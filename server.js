@@ -1,21 +1,25 @@
-// ChessLens local server: serves the app and exposes native Stockfish via /api/*
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+// ChessLens local server — serves the UI, drives native Stockfish, stores the library (AES-256-GCM),
+// and proxies game imports. Bound to 127.0.0.1 only; every API call needs a per-launch secret token.
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn } = require('child_process'), readline = require('readline');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.css': 'text/css' };
+const UP = { chesscom: process.env.CL_UP_CHESSCOM || 'https://api.chess.com', lichess: process.env.CL_UP_LICHESS || 'https://lichess.org' };
+const UA = 'Mozilla/5.0 (compatible; ChessLens/2.0; +https://github.com)';
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
+/* ---------------- native engine ---------------- */
 class Engine {
   constructor(exe) {
     this.proc = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
-    this.waiters = []; this.name = 'Stockfish';
+    this.waiters = []; this.name = 'Stockfish'; this.queue = Promise.resolve();
     this.rl = readline.createInterface({ input: this.proc.stdout });
     this.rl.on('line', l => { if (l.startsWith('id name')) this.name = l.slice(8).trim(); this.waiters.slice().forEach(w => w(l)); });
     this.proc.on('exit', () => { this.dead = true; this.waiters.slice().forEach(w => w(null)); });
     const cores = os.cpus().length || 2;
     this.threads = Math.max(1, Math.min(cores - 1, 16)); this.hash = cores >= 6 ? 512 : 256;
-    this.queue = Promise.resolve();
   }
-  send(s) { this.proc.stdin.write(s + '\n'); }
+  send(s) { if (!this.dead) this.proc.stdin.write(s + '\n'); }
   until(test) {
     return new Promise((res, rej) => {
       const w = l => { if (l === null) { this.waiters = this.waiters.filter(x => x !== w); return rej(new Error('engine exited')); } if (test(l)) { this.waiters = this.waiters.filter(x => x !== w); res(); } };
@@ -48,37 +52,181 @@ class Engine {
   }
   close() { try { this.send('quit'); this.proc.kill(); } catch (e) {} }
 }
+const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 
-async function start({ root, engine, port = 0 }) {
-  let eng = null;
-  try { if (engine && fs.existsSync(engine)) { eng = new Engine(engine); await eng.init(); } } catch (e) { console.error('Engine failed:', e.message); eng = null; }
-  const json = (res, code, o) => { const b = JSON.stringify(o); res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(b); };
-  const server = http.createServer((req, res) => {
-    const u = new URL(req.url, 'http://x');
-    if (u.pathname === '/api/info') return eng ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash }) : json(res, 503, { error: 'no engine' });
-    if (u.pathname === '/api/analyze' && req.method === 'POST') {
-      if (!eng) return json(res, 503, { error: 'no engine' });
-      let body = ''; req.on('data', c => { body += c; if (body.length > 1e5) req.destroy(); });
-      req.on('end', async () => {
-        try { const j = JSON.parse(body); json(res, 200, await eng.analyze(String(j.fen), Math.max(1, Math.min(+j.depth || 18, 30)))); }
-        catch (e) { json(res, 500, { error: e.message }); }
-      });
-      return;
+/* ---------------- encrypted storage ---------------- */
+function makeStore(dir, protect) {
+  fs.mkdirSync(dir, { recursive: true });
+  const keyFile = path.join(dir, 'key.bin'), dataFile = path.join(dir, 'library.enc');
+  let key = null, data = { games: [], settings: {} };
+  const getKey = () => {
+    if (key) return key;
+    try { const raw = fs.readFileSync(keyFile); key = protect ? protect.dec(raw) : raw; if (key.length !== 32) throw new Error('bad key'); }
+    catch (e) { key = crypto.randomBytes(32); fs.writeFileSync(keyFile, protect ? protect.enc(key) : key, { mode: 0o600 }); }
+    return key;
+  };
+  const encrypt = obj => {
+    const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', getKey(), iv); c.setAAD(Buffer.from('chesslens-v1'));
+    const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+    return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+  };
+  const decrypt = txt => {
+    const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', getKey(), Buffer.from(j.iv, 'base64')); d.setAAD(Buffer.from('chesslens-v1')); d.setAuthTag(Buffer.from(j.tag, 'base64'));
+    return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
+  };
+  const flush = () => {
+    const tmp = dataFile + '.tmp';
+    fs.writeFileSync(tmp, encrypt(data), { mode: 0o600 });
+    try { if (fs.existsSync(dataFile)) fs.copyFileSync(dataFile, dataFile + '.bak'); } catch (e) {}
+    fs.renameSync(tmp, dataFile);
+  };
+  try { if (fs.existsSync(dataFile)) data = decrypt(fs.readFileSync(dataFile, 'utf8')); }
+  catch (e) { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; }
+  const okGame = g => g && typeof g.id === 'string' && /^[a-z0-9]{1,16}$/.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
+  return {
+    get: () => data,
+    putGame(g) { if (!okGame(g)) throw new Error('bad game'); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
+    delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
+    setSettings(s) { if (!s || typeof s !== 'object' || JSON.stringify(s).length > 300000) throw new Error('bad settings'); data.settings = s; flush(); },
+    wipe() { data.games = []; flush(); },
+    file: dataFile
+  };
+}
+
+/* ---------------- network (allow-listed hosts only) + imports ---------------- */
+const IMP = require('./implib.js');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hostOf = u => new URL(u).host;
+function makeNet(fetchImpl) {
+  const avOk = u => IMP.AV_RE.test(u) || (process.env.CL_TEST === '1' && u.startsWith(UP.chesscom));
+  const allowed = new Set([hostOf(UP.chesscom), hostOf(UP.lichess)]);
+  async function raw(url, accept) {
+    if (!allowed.has(hostOf(url))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
+    let last;
+    for (let a = 0; a < 3; a++) {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+      try {
+        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA, Accept: accept || 'application/json' }, redirect: 'follow' });
+        if (r.ok) return r;
+        const e = new Error('upstream ' + r.status); e.status = r.status;
+        if (r.status === 404) { e.code = 'not_found'; throw e; }
+        if (r.status === 403) e.code = 'blocked'; else if (r.status === 429) e.code = 'rate_limited'; else e.code = 'upstream';
+        last = e; if (r.status < 500 && r.status !== 429) throw e;
+      } catch (e) {
+        if (e.code === 'not_found' || e.code === 'blocked') throw e;
+        if (!e.code) e.code = e.name === 'AbortError' ? 'timeout' : /ENOTFOUND|ECONNREFUSED|fetch failed|ERR_|network/i.test(String(e.message)) ? 'network' : 'upstream';
+        last = e;
+      } finally { clearTimeout(to); }
+      await sleep(500 * (a + 1));
     }
-    let p = path.normalize(path.join(root, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
-    if (!p.startsWith(path.resolve(root))) { res.writeHead(403); return res.end(); }
-    fs.readFile(p, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(data);
-    });
+    throw last;
+  }
+  const getText = async (url, accept) => { const t = await (await raw(url, accept)).text(); if (t.length > 12e6) throw new Error('too large'); return t; };
+  const getJSON = async url => JSON.parse(await getText(url));
+  async function dataUri(url) {
+    try {
+      if (!avOk(url)) return '';
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+      try {
+        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA, Accept: 'image/*' }, redirect: 'follow' });
+        const ct = (r.headers.get('content-type') || '').split(';')[0];
+        if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 90000) return '';
+        return `data:${ct};base64,${buf.toString('base64')}`;
+      } finally { clearTimeout(to); }
+    } catch (e) { return ''; }
+  }
+  return IMP.mk({ UP, getText, getJSON, dataUri, avOk: avOk });
+}
+const USER_RE = IMP.USER_RE;
+const HTTP_FOR = { not_found: 404, blocked: 502, rate_limited: 429, timeout: 504, network: 502, upstream: 502 };
+
+/* ---------------- bundled static assets (logo, favicon, sound files shipped with the app) ---------------- */
+const ASSET_EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4' };
+function serveAsset(root, pathname, res, secHeaders) {
+  if (pathname === '/sounds/index.json') {   // lets the page load only the sound files that really exist (no 404 noise)
+    secHeaders(res); let list = [];
+    try { list = fs.readdirSync(path.join(root, 'sounds')).filter(f => /^(move|capture|castle|check|promote|checkmate|draw|stalemate|correct|wrong)\.(mp3|wav|ogg|m4a)$/.test(f)); } catch (e) { /* none */ }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(list)); return true;
+  }
+  const m = /^\/(assets|sounds)\/([\w.-]+)$/.exec(pathname); if (!m) return false;
+  const ext = m[2].split('.').pop().toLowerCase(), type = ASSET_EXT[ext], file = path.join(root, m[1], m[2]);
+  secHeaders(res);
+  if (!type || !file.startsWith(path.join(root, m[1]) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return true; }
+  const h = { 'Content-Type': type, 'Cache-Control': 'no-cache' };
+  if (ext === 'svg') h['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'";
+  res.writeHead(200, h); res.end(fs.readFileSync(file)); return true;
+}
+
+/* ---------------- http server ---------------- */
+function secHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin'); res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'); res.setHeader('Cache-Control', 'no-store');
+}
+function buildIndex(file, token) {
+  const html = fs.readFileSync(file, 'utf8').split('%%TOKEN%%').join(token);
+  const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
+  const csp = ["default-src 'none'", `script-src ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
+    'font-src data:', "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
+  return { html, csp };
+}
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+
+async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
+  let eng = null;
+  try { if (engine && fs.existsSync(engine)) { eng = new Engine(engine); await eng.init(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
+  const dd = dataDir || path.join(os.homedir(), '.chesslens');
+  const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
+  const token = crypto.randomBytes(24).toString('hex');
+  const index = buildIndex(path.join(root, 'index.html'), token);
+  const json = (res, code, o) => { secHeaders(res); res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  const readBody = (req, max) => new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { req.destroy(); no(new Error('too large')); } }); req.on('end', () => ok(b)); req.on('error', no); });
+  let actualPort = 0;
+  const server = http.createServer(async (req, res) => {
+    try {
+      const host = (req.headers.host || '').toLowerCase();
+      if (host !== `127.0.0.1:${actualPort}` && host !== `localhost:${actualPort}`) { secHeaders(res); res.writeHead(403); return res.end(); }   // DNS-rebinding guard
+      const u = new URL(req.url, 'http://x');
+      if (u.pathname === '/' || u.pathname === '/index.html') {
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': index.csp }); return res.end(index.html);
+      }
+      if (serveAsset(root, u.pathname, res, secHeaders)) return;
+      if (!u.pathname.startsWith('/api/')) { secHeaders(res); res.writeHead(404); return res.end('Not found'); }
+      const sfs = req.headers['sec-fetch-site'];
+      if ((sfs && sfs !== 'same-origin' && sfs !== 'none') || (req.headers.origin && req.headers.origin !== `http://${host}`)) return json(res, 403, { error: 'forbidden' });
+      if (!safeEq(req.headers['x-cl-token'] || '', token)) return json(res, 401, { error: 'unauthorized' });
+      const P = u.pathname, M = req.method;
+      if (P === '/api/info' && M === 'GET') return eng ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash }) : json(res, 503, { error: 'no engine' });
+      if (P === '/api/analyze' && M === 'POST') {
+        if (!eng) return json(res, 503, { error: 'no engine' });
+        const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
+        return json(res, 200, await eng.analyze(j.fen, Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30))));
+      }
+      if (P === '/api/store' && M === 'GET') return json(res, 200, store.get());
+      if (P === '/api/game' && M === 'PUT') { store.putGame(JSON.parse(await readBody(req, 600000))); return json(res, 200, { ok: 1 }); }
+      if (P === '/api/game' && M === 'DELETE') { const id = u.searchParams.get('id') || ''; if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' }); store.delGame(id); return json(res, 200, { ok: 1 }); }
+      if (P === '/api/settings' && M === 'PUT') { store.setSettings(JSON.parse(await readBody(req, 320000))); return json(res, 200, { ok: 1 }); }
+      if (P === '/api/wipe' && M === 'POST') { store.wipe(); return json(res, 200, { ok: 1 }); }
+      if ((P === '/api/import' || P === '/api/account') && M === 'GET') {
+        const site = u.searchParams.get('site'), user = u.searchParams.get('user') || '';
+        if (!USER_RE.test(user) || (site !== 'c' && site !== 'l')) return json(res, 400, { error: 'bad_request' });
+        try {
+          if (P === '/api/account') return json(res, 200, site === 'c' ? await imp.accountChesscom(user) : await imp.accountLichess(user));
+          return json(res, 200, site === 'c' ? await imp.importChesscom(user, u.searchParams.get('page')) : await imp.importLichess(user, u.searchParams.get('before')));
+        } catch (e) { const code = e.code || 'upstream'; return json(res, HTTP_FOR[code] || 502, { error: code, detail: String(e.message).slice(0, 80) }); }
+      }
+      return json(res, 404, { error: 'not found' });
+    } catch (e) { try { json(res, 500, { error: String(e.message).slice(0, 80) }); } catch (_) {} }
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
-  return { port: server.address().port, engine: eng, close() { server.close(); if (eng) eng.close(); } };
+  actualPort = server.address().port;
+  return { port: actualPort, token, engine: eng, store, close() { server.close(); if (eng) eng.close(); } };
 }
-module.exports = { start };
+module.exports = { start, makeStore };
 
 if (require.main === module) {   // standalone: node server.js [engine-path]
   const exe = process.argv[2] || process.env.ENGINE_PATH;
-  start({ root: path.join(__dirname, 'app'), engine: exe, port: +process.env.PORT || 8765 })
+  start({ root: path.join(__dirname, 'app'), engine: exe, port: +process.env.PORT || 8765, dataDir: process.env.CL_DATA })
     .then(s => console.log(`ChessLens: http://127.0.0.1:${s.port}/index.html  engine=${s.engine ? s.engine.name : 'none'}`));
 }

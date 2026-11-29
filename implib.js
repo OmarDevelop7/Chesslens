@@ -1,0 +1,105 @@
+// ChessLens shared import logic. Used by the desktop server (Node) and by the self-hosted site build (browser).
+// ctx = { UP:{chesscom,lichess}, getJSON(url), getText(url,accept), dataUri(url)|null }
+(function (root) {
+  'use strict';
+  const USER_RE = /^[A-Za-z0-9_-]{2,40}$/;
+  const AV_RE = /^https:\/\/([\w-]+\.)?chesscomfiles\.com\//;
+  const hdrOf = (pgn, k) => { const m = new RegExp('\\[' + k + ' "([^"]*)"\\]').exec(pgn); return m ? m[1] : ''; };
+  const fmtTC = tc => {
+    if (!tc) return '';
+    if (String(tc).includes('/')) return 'Daily';
+    const [b, i] = String(tc).split('+'), m = (+b) / 60;
+    return (m >= 1 ? (Number.isInteger(m) ? m : m.toFixed(1)) : b + 's') + (i && i !== '0' ? '+' + i : m >= 1 ? ' min' : '');
+  };
+  const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
+
+  function mk(ctx) {
+    const { UP, getJSON, getText } = ctx, avOk = ctx.avOk || (u => AV_RE.test(u));
+    const avCache = new Map();
+    async function avatarOf(name) {
+      if (avCache.has(name)) return avCache.get(name);
+      let out = '';
+      try {
+        const p = await getJSON(`${UP.chesscom}/pub/player/${name}`);
+        if (typeof p.avatar === 'string' && avOk(p.avatar)) out = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || '' : p.avatar;
+      } catch (e) { /* no avatar */ }
+      avCache.set(name, out); return out;
+    }
+    async function avatars(names) {
+      const out = {}; let i = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => { while (i < names.length) { const n = names[i++]; out[n] = await avatarOf(n); } }));
+      return out;
+    }
+    const profileOf = async (p, fallback, avatar) => ({
+      name: p.username || fallback, avatar: avatar || '', country: String(p.country || '').split('/').pop(), title: p.title || ''
+    });
+
+    async function importChesscom(user, page) {
+      const u = user.toLowerCase(), pg = Math.max(0, parseInt(page, 10) || 0);
+      const arch = await getJSON(`${UP.chesscom}/pub/player/${u}/games/archives`);
+      const all = arch.archives || [], end = all.length - pg * 3, start = Math.max(0, end - 3);
+      let games = [];
+      for (const url of all.slice(start, Math.max(0, end)).reverse()) {
+        if (!url.startsWith(`${UP.chesscom}/pub/player/${u}/games/`)) continue;
+        const j = await getJSON(url); games.push(...(j.games || []).reverse());
+      }
+      games = games.filter(g => g && g.pgn && g.rules === 'chess');
+      const names = new Set([u]); games.forEach(g => { names.add(String(g.white.username).toLowerCase()); names.add(String(g.black.username).toLowerCase()); });
+      const av = await avatars([...names].filter(n => USER_RE.test(n)).slice(0, 60));
+      const list = games.map(g => {
+        const wn = g.white.username, bn = g.black.username;
+        const res = hdrOf(g.pgn, 'Result') || (g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2');
+        const eco = hdrOf(g.pgn, 'ECOUrl'), open = eco ? decodeURIComponent(eco.split('/openings/')[1] || '').replace(/-/g, ' ').replace(/\s+\d+\..*$/, '').slice(0, 60) : '';
+        return { id: g.url, url: g.url, t: (g.end_time || 0) * 1000, pgn: g.pgn, w: { n: wn, r: g.white.rating, a: av[wn.toLowerCase()] || '' }, b: { n: bn, r: g.black.rating, a: av[bn.toLowerCase()] || '' },
+          res, date: hdrOf(g.pgn, 'Date').replace(/\./g, '-'), tc: fmtTC(g.time_control), cls: g.time_class || '', open, me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null };
+      });
+      const mine = list.find(g => g.me);
+      let prof = { username: user };
+      try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
+      const profile = await profileOf(prof, user, av[u]);
+      if (mine) profile.rating = mine.me === 'w' ? mine.w.r : mine.b.r;
+      return { profile, games: list, more: start > 0 };
+    }
+
+    async function importLichess(user, before) {
+      const enc = encodeURIComponent(user), b = parseInt(before, 10);
+      const url = `${UP.lichess}/api/games/user/${enc}?max=30&pgnInJson=true&opening=true&clocks=false&evals=false${b > 0 ? '&until=' + (b - 1) : ''}`;
+      const [nd, prof] = await Promise.all([getText(url, 'application/x-ndjson'), getJSON(`${UP.lichess}/api/user/${enc}`).catch(() => ({ username: user }))]);
+      const u = user.toLowerCase(), list = [];
+      for (const line of nd.split('\n')) {
+        if (!line.trim()) continue; let g; try { g = JSON.parse(line); } catch (e) { continue; }
+        if (g.variant !== 'standard' || g.status === 'aborted' || !g.pgn) continue;
+        const nameOf = p => (p && p.user && p.user.name) || (p && p.aiLevel ? 'Stockfish ' + p.aiLevel : 'Anonymous');
+        const W = g.players.white, B = g.players.black, wn = nameOf(W), bn = nameOf(B);
+        list.push({ id: g.id, url: 'https://lichess.org/' + g.id, t: g.createdAt, pgn: g.pgn, w: { n: wn, r: W.rating || '', a: '' }, b: { n: bn, r: B.rating || '', a: '' },
+          res: g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '1/2-1/2', date: new Date(g.createdAt).toISOString().slice(0, 10),
+          tc: g.clock ? fmtTC(g.clock.initial + '+' + g.clock.increment) : '', cls: g.speed || '', open: g.opening ? cut(g.opening.name, 60) : '',
+          me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null });
+      }
+      const pf = prof.perfs || {}, r = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
+      return { profile: { name: prof.username || user, avatar: '', country: (prof.profile && prof.profile.country) || '', title: prof.title || '', rating: r }, games: list, more: list.length >= 30 };
+    }
+
+    async function accountChesscom(user) {
+      const u = user.toLowerCase();
+      const [prof, st] = await Promise.all([getJSON(`${UP.chesscom}/pub/player/${u}`), getJSON(`${UP.chesscom}/pub/player/${u}/stats`)]);
+      const modes = {}; let W = 0, L = 0, D = 0;
+      for (const k of ['bullet', 'blitz', 'rapid', 'daily']) {
+        const o = st['chess_' + k]; if (!o) continue; const r = o.record || {};
+        modes[k] = { rating: (o.last && o.last.rating) || '', best: (o.best && o.best.rating) || '', w: r.win || 0, l: r.loss || 0, d: r.draw || 0 };
+        W += r.win || 0; L += r.loss || 0; D += r.draw || 0;
+      }
+      const av = await avatarOf(u);
+      return { profile: await profileOf(prof, user, av), stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
+    }
+    async function accountLichess(user) {
+      const p = await getJSON(`${UP.lichess}/api/user/${encodeURIComponent(user)}`), c = p.count || {}, modes = {};
+      for (const k of ['bullet', 'blitz', 'rapid', 'classical']) { const o = (p.perfs || {})[k]; if (o && o.games) modes[k] = { rating: o.rating || '', games: o.games }; }
+      return { profile: { name: p.username || user, avatar: '', country: (p.profile && p.profile.country) || '', title: p.title || '' },
+        stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
+    }
+    return { importChesscom, importLichess, accountChesscom, accountLichess };
+  }
+  const api = { mk, USER_RE, AV_RE, hdrOf, fmtTC };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CLIMP = api;
+})(typeof window !== 'undefined' ? window : this);
