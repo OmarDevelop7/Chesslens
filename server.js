@@ -48,7 +48,7 @@ class Engine {
   }
   // depth is the quality ceiling; movetime is the hard per-position time cap, so one long
   // position can never stall a whole game analysis.
-  analyze(fen, depth, movetime) {
+  analyze(fen, depth, movetime, searchmoves) {
     const myGen = this.gen;
     const run = () => new Promise((res, rej) => {
       if (this.dead) return rej(new Error('engine exited'));
@@ -70,7 +70,7 @@ class Engine {
       };
       this.waiters.push(w);
       this.send('position fen ' + fen);
-      this.send('go depth ' + depth + (movetime ? ' movetime ' + movetime : ''));
+      this.send('go depth ' + depth + (movetime ? ' movetime ' + movetime : '') + (searchmoves ? ' searchmoves ' + searchmoves : ''));
     });
     this.pending++;
     const out = this.queue.then(run, run);
@@ -140,11 +140,11 @@ class EnginePool {
     this.timer = setTimeout(() => this.close(), IDLE_MS);
     if (this.timer.unref) this.timer.unref();
   }
-  async analyze(fen, depth, movetime) {
+  async analyze(fen, depth, movetime, searchmoves) {
     await this.ensure();
     let pick = this.engines[0];
     for (const e of this.engines) if (e.pending < pick.pending) pick = e;
-    return pick.analyze(fen, depth, movetime);
+    return pick.analyze(fen, depth, movetime, searchmoves);
   }
   async stop() { await Promise.all(this.engines.map(e => e.stop())); }
   close() {
@@ -320,7 +320,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
         const depth = Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30));
         const movetime = Math.max(0, Math.min(parseInt(j.movetime, 10) || 0, 15000));
-        try { return json(res, 200, await eng.analyze(j.fen, depth, movetime)); }
+        try { return json(res, 200, await eng.analyze(j.fen, depth, movetime, j.searchmoves)); }
         catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }
       if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }

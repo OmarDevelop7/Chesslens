@@ -2312,8 +2312,8 @@ function judgeOne(o){
 // position was around it (a quiet game should not be scored as if every move
 // were critical), then average the weighted mean with the harmonic mean so one
 // disaster cannot be hidden by fifty easy moves.
-function gameAccuracy(winW,whiteStarts){
- const n=winW.length;if(n<3)return{w:100,b:100};
+function gameAccuracy(winW,rows){
+ const n=winW.length;if(n<3||!rows||!rows.length)return{w:100,b:100};
  const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};
  const sq=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const size=Math.max(2,Math.min(8,Math.floor((n-1)/10)));
@@ -2322,12 +2322,7 @@ function gameAccuracy(winW,whiteStarts){
  for(let i=0;i+size<=n;i++)wins.push(winW.slice(i,i+size));
  const weights=wins.map(w=>w.length===size?sq(sd(w),0.5,12):null);
  const acc={w:[],b:[]};
- for(let i=0;i+1<n;i++){
-  const w=weights[i];if(w==null)continue;
-  const white=(i%2===0)===whiteStarts;
-  const before=white?winW[i]:100-winW[i],after=white?winW[i+1]:100-winW[i+1];
-  acc[white?'w':'b'].push([accPct(before,after),w]);
- }
+ rows.forEach((r,i)=>{const w=weights[i];if(w==null)return;acc[r.m.color].push([r.acc,w])});
  const out={};
  for(const c of ['w','b']){
   const a=acc[c];if(!a.length){out[c]=0;continue}
@@ -2414,11 +2409,11 @@ async function initPool(){
    setEngineNote(L('محرك الديسكتوب مش قادر يشتغل ('+desc(e)+')، فهنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start ('+desc(e)+'), so the slower in-page engine is being used.'),true)}}
  await initInline()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
-function an(w,fen,d,mt){
- const key=fen+'|'+d;if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
+function an(w,fen,d,mt,only){
+ const key=fen+'|'+d+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
  const g=new Chess(fen);
  if(g.game_over())return Promise.resolve([{cp:g.in_checkmate()?(g.turn()==='w'?-1e4:1e4):0,pv:[]}]);
- if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0})}).then(L=>{CACHE.set(key,L);return L});
+ if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{CACHE.set(key,L);return L});
  const sg=g.turn()==='w'?1:-1;
  return new Promise((ok,no)=>{const Ls=[];WPEND.add(no);
   const h=e=>{const t=e.data;if(typeof t!=='string')return;
@@ -2426,32 +2421,59 @@ function an(w,fen,d,mt){
     const k=+(/multipv (\d+)/.exec(t)||[0,1])[1],m=/score (cp|mate) (-?\d+)/.exec(t);if(!m)return;
     let v=+m[2];if(m[1]==='mate')v=v>0?1e4-v:-1e4-v;Ls[k-1]={cp:v*sg,pv:t.split(' pv ')[1].trim().split(' ')}}
    else if(t.startsWith('bestmove')){w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];CACHE.set(key,r);ok(r)}};
-  w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d)})}
+  w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d+(only?' searchmoves '+only:'')+(mt?' movetime '+mt:''))})}
 // Which positions deserve the deeper second look: the ones whose verdict sits within
 // two win% points of a judgement boundary, and the ones that could become "great"
 // because the engine's second choice is much worse than its first.
-function flagForDeep(p,ev){
+// A label is a claim about a move, and a shallow search can turn a brilliancy into a
+// blunder: 11...Na4 in Byrne-Fischer reads 19 win% worse than the engine's choice at
+// depth 12 and is the engine's own first choice at depth 18. So nothing gets accused
+// on the quick pass. Every move that would come out as an inaccuracy or worse, every
+// move sitting near a boundary, and every candidate for "great" is searched again
+// deeper before its label is shown. Moves that come out clean are left alone.
+function flagForDeep(p,ev,R){
  const line=i=>ev[i]&&ev[i][0]?ev[i]:[{cp:0,pv:[]}];
- const pick=new Set(),B=[CLS.EXCELLENT,CLS.GOOD,CLS.INACC,CLS.MISTAKE];
+ const B=[CLS.EXCELLENT,CLS.GOOD,CLS.INACC,CLS.MISTAKE],accused=[],other=[];
  for(let i=0;i<p.moves.length;i++){
-  const wB=winPct(line(i)[0].cp),wA=winPct(-line(i+1)[0].cp),drop=Math.max(0,wB-wA);
+  const wB=winPct(line(i)[0].cp),wA=line(i).played!=null?winPct(line(i).played):winPct(-line(i+1)[0].cp);
+  const drop=Math.max(0,wB-wA);
   const near=B.some(t=>Math.abs(drop-t)<=2);
   const gap=line(i)[1]?wB-winPct(line(i)[1].cp):0;
   const cand=p.moves[i].uci===(line(i)[0].pv||[])[0]&&gap>=CLS.GREAT_GAP-3;
-  if(near||cand){pick.add(i);pick.add(i+1)}
+  const bad=R&&R[i]&&['inacc','mistake','blunder'].includes(R[i].k);
+  if(bad)accused.push([i,drop]);
+  else if(near||cand)other.push([i,drop]);
  }
- return[...pick].sort((a,b)=>a-b).slice(0,18)}
+ accused.sort((a,b)=>b[1]-a[1]);
+ const pick=[];
+ for(const [i] of accused.concat(other)){if(!pick.includes(i)&&!pick.includes(i+1))pick.push(i);
+  if(pick.length>=24)break}
+ return pick.sort((a,b)=>a-b)}
 async function verifyMoves(p,ev,depth,list,tk,onp){
  const out=ev.slice();
  for(let k=0;k<list.length;k++){
   if(tk&&tk.stop)throw CANC();
   const i=list[k];
-  out[i]=await an(POOL[0],p.fens[i],depth,1200);
+  const L=await an(POOL[0],p.fens[i],depth,1200);
+  const mv=p.moves[i];
+  if(L[0]&&mv){const u=mv.uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
+   if(u===top)L.played=L[0].cp;
+   else if(u===alt)L.played=L[1].cp;
+   else{const one=await an(POOL[0],p.fens[i],depth,1200,u);L.played=one&&one[0]?one[0].cp:null}}
+  out[i]=L;
   onp(k+1,list.length);
  }
  return out}
-async function analyzeAll(fens,d,onp,tk,mt){const out=new Array(fens.length);let next=0,done=0;
- const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;out[i]=await an(w,fens[i],d,mt);if(tk&&tk.stop)throw CANC();onp(++done)}};
+async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.length);let next=0,done=0;
+ // The score of the move that was played comes from the same position and the same
+ // search as the score of the best move. Borrowing the next position's evaluation
+ // instead mixes two searches, and at any depth that noise looks like a real loss.
+ const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;
+  const L=await an(w,fens[i],d,mt);
+  if(moves&&moves[i]&&L[0]){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
+   if(u===top)L.played=L[0].cp;else if(u===alt)L.played=L[1].cp;
+   else{const p=await an(w,fens[i],d,mt,u);L.played=p&&p[0]?p[0].cp:null}}
+  out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
 const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
 const depths=()=>MODE==='app'&&KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
@@ -2477,8 +2499,10 @@ function evaluate(){
  // EV[i] holds the engine's lines for the position before move i, scored from the side to move.
  const line=i=>EV[i]&&EV[i][0]?EV[i]:[{cp:0,pv:[]}];
  const pv=(i,k)=>{const l=line(i)[k];return l&&l.pv&&l.pv[0]?l.pv[0]:null};
- const wBefore=i=>winPct(line(i)[0].cp);            // side to move, before it moves
- const wAfter=i=>winPct(-line(i+1)[0].cp);          // same side, after the move
+ const wBefore=i=>winPct(line(i)[0].cp);            // best available, from the mover's side
+ // The played move's own score, when the analysis has it; otherwise the next
+ // position's evaluation is the only evidence there is.
+ const wAfter=i=>{const L=line(i);if(L.played!=null)return winPct(L.played);return winPct(-line(i+1)[0].cp)}
  const sacrificeAt=(i,m)=>{
   if(m.uci!==pv(i,0))return false;
   const reply=pv(i+1,0);
@@ -2493,12 +2517,14 @@ function evaluate(){
   const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
    isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
    wBefore:wBefore(i),wAfter:wAfter(i)});
-  const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great';
+  // A known opening line is not an excuse for a bad move: book only masks moves that
+  // are also sound. Anything the engine scores as a real loss is judged on its merits.
+  const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD;
   return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
  });
  // White's win% at every position, which is what the accuracy calculation reads.
  P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp*(f.split(' ')[1]==='w'?1:-1)));
- P.acc=gameAccuracy(P.winW,P.moves[0]&&P.moves[0].color==='w');
+ P.acc=gameAccuracy(P.winW,R);
 }
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
 function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const tn=g.turn(),num=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push({san:m.san,color:tn,num:tn==='w'?num+'.':(o.length?'':num+'…')})}return o}
@@ -2789,13 +2815,14 @@ async function analyzeText(txt,meta){
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;
   const mt=KIND==='native'?(BUDGET[d]||900):0;
   prog(0,p.fens.length);
-  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt);
+  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt,p.moves);
   if(tk.stop)throw CANC();
   // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
   // about the move, so every verdict that lands near a boundary, and every candidate for
   // "great", is searched again at a fixed deeper depth before it is shown.
   const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2);
-  const flagged=flagForDeep(p,ev);
+  P=p;EV=ev;evaluate();                      // provisional, used only to pick what to re-check
+  const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
    const t2=$('#ptitle'),m2=$('#pmeta');
    if(t2)t2.textContent=L('بيراجع','Double-checking');
@@ -2817,10 +2844,10 @@ async function saveGame(txt){
  const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
-  ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
+  ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
 function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
- try{P=parse(e.pgn);P.meta=e.meta||{};EV=e.ev;DEPTH=e.d||DEPTH;evaluate();openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
+ try{P=parse(e.pgn);P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t">${esc(e.w)} vs ${esc(e.b)}</div><div class="m">${esc(e.date)} · ${esc(e.res)}${e.open?' · '+esc(e.open):''}</div><div class="a"><b>${Math.round(e.S.aw)}%</b><b>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
