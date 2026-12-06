@@ -138,7 +138,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .empty b{color:var(--ink);font-size:var(--t-lg)}
 .empty p{margin:0;max-width:38ch;font-size:var(--t-sm);line-height:1.5}
 .empty .btn{margin-top:10px}
-.home2{align-items:stretch}.home2>.card{height:100%}.home2>.card+.card{margin-top:0}
+.home2{align-items:stretch}.home2>.card{height:auto}.home2>.card+.card{margin-top:0}
 .impcard{display:flex;flex-direction:column}
 .impcard #gl{flex:1;align-content:flex-start}
 /* game view */
@@ -370,6 +370,7 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
 /* home */
 .impcard .row{gap:8px}
 #gl{margin-top:14px;min-height:154px}
+#gl:has(.steps){min-height:0;overflow:visible}
 .gc{border-radius:13px;padding:11px 13px}
 #recent .rc{border-radius:14px}
 .rc{padding:14px;box-shadow:var(--e1),var(--hl);border-radius:14px;transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s}
@@ -527,7 +528,7 @@ nav#nav button{border-radius:10px}
 #recent .rc{min-height:124px}
 #v-home .card:last-child{padding-bottom:18px}
 /* steps list in the import card */
-.steps{display:flex;flex-direction:column;gap:7px;margin-top:auto;padding-top:10px}
+.steps{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:4px}
 .steps .st{display:flex;gap:9px;align-items:flex-start;color:var(--mute);font-size:12.2px;line-height:1.4}
 .steps .st i{flex:none;width:21px;height:21px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:10.5px;
   color:var(--acc2);background:var(--srf3);border:1px solid var(--edge);box-shadow:var(--e1),var(--hl)}
