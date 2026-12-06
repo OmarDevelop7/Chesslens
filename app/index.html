@@ -136,6 +136,8 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .impcard #gl{flex:1;align-content:flex-start}
 /* game view */
 .gh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.oldn{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:12px;border:1px solid #e2b71455;background:#e2b71414;border-radius:12px;font-size:13px}
+.oldn b{display:block;font-size:13px}.oldn p{margin:2px 0 0;color:var(--mute);font-size:12px}.oldn svg{flex:none}
 .gh .pp{display:flex;align-items:center;gap:10px;direction:ltr}.gh .pp b{display:block;line-height:1.2}.gh .vs{color:var(--mute);font-weight:700}
 .gh .res2{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}.gh .res2 small{font-weight:400;color:var(--mute)}
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
@@ -176,6 +178,7 @@ svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .tabs button.on{color:var(--ink);font-weight:700}.tabs button.on::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:3px;border-radius:3px;background:var(--acc2);animation:grow var(--dur) var(--ease)}
 .acc{display:flex;gap:10px;direction:ltr}.acc>div{flex:1;text-align:center;border-radius:14px;padding:10px 6px;background:var(--chip)}
 .acc small{color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;overflow:hidden;white-space:nowrap}.acc strong{font-size:30px;font-weight:800;line-height:1.2}
+.acc .dpth{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:2px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 td{padding:5px 6px;border-bottom:1px solid var(--line)}td.n{text-align:center;width:54px;font-weight:700;direction:ltr}
 tr.cl{cursor:pointer;transition:background .12s}tr.cl:hover td,tr.cl.on td{background:var(--chip)}
@@ -2278,7 +2281,7 @@ const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.f
 const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
 let SET={lang:sysLang(),theme:'auto',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 const DB={games:[]};
-let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null;
+let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false;
 const CACHE=new Map(),VAL={p:1,n:3,b:3,r:5,q:9};
 /* ---------- move judgement and accuracy ----------
    Grounded in Lichess's published method rather than invented thresholds:
@@ -2467,25 +2470,28 @@ function flagForDeep(p,ev,R){
   const gap=line(i)[1]?wB-winPct(line(i)[1].cp):0;
   const cand=p.moves[i].uci===(line(i)[0].pv||[])[0]&&gap>=CLS.GREAT_GAP-3;
   const bad=R&&R[i]&&['inacc','mistake','blunder'].includes(R[i].k);
+  // A contested position that the engine thinks was played perfectly still deserves the
+  // deeper look: "no loss" from a 450ms search is not evidence that there was no loss.
+  const contested=wB>15&&wB<85&&p.moves[i].uci!==(line(i)[0].pv||[])[0];
   if(bad)accused.push([i,drop]);
-  else if(near||cand)other.push([i,drop]);
+  else if(near||cand||contested)other.push([i,drop]);
  }
  accused.sort((a,b)=>b[1]-a[1]);
  const pick=[];
  for(const [i] of accused.concat(other)){if(!pick.includes(i)&&!pick.includes(i+1))pick.push(i);
-  if(pick.length>=24)break}
+  if(pick.length>=30)break}
  return pick.sort((a,b)=>a-b)}
 async function verifyMoves(p,ev,depth,list,tk,onp){
  const out=ev.slice();
  for(let k=0;k<list.length;k++){
   if(tk&&tk.stop)throw CANC();
   const i=list[k];
-  const L=await an(POOL[0],p.fens[i],depth,1200);
+  const L=await an(POOL[0],p.fens[i],depth,2500);
   const mv=p.moves[i];
   if(L[0]&&mv){const u=mv.uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;
    else if(u===alt)L.played=L[1].cp;
-   else{const one=await an(POOL[0],p.fens[i],depth,1200,u);L.played=one&&one[0]?one[0].cp:null}}
+   else{const one=await an(POOL[0],p.fens[i],depth,2500,u);L.played=one&&one[0]?one[0].cp:null}}
   out[i]=L;
   onp(k+1,list.length);
  }
@@ -2782,16 +2788,32 @@ function setTheme(v){
  clearTimeout(themeT);
  themeT=setTimeout(()=>r.classList.remove('theming'),260);
 }
-function graph(){const N=EV.length-1,pts=EV.map((l,i)=>[i/N*600,80-wpf(l[0].cp)*.8]),dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
- $('#gr').innerHTML=`<path d="M0 80L${pts.map(p=>p.join(' ')).join('L')}L600 80Z" fill="${dk?'#d7d7d7':'#fff'}" opacity="${dk?.85:1}"/><path d="M0 40H600" stroke="#888" stroke-width=".6" stroke-dasharray="3"/><line x1="${pts[cur][0]}" x2="${pts[cur][0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="2"/>`}
+function graph(){
+ const N=Math.max(1,EV.length-1);
+ // White's winning chances at every position, so the area above the middle line is
+ // White's advantage and the area below it is Black's.
+ const w=i=>{const l=EV[i]&&EV[i][0];if(!l)return 50;return winPct(l.cp*(P.fens[i].split(' ')[1]==='w'?1:-1))};
+ const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(40-(w(i)-50)*0.62).toFixed(1)]);
+ const line=pts.map(p=>p[0]+' '+p[1]).join('L');
+ const dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+ const now=pts[Math.max(0,Math.min(pts.length-1,cur))];
+ $('#gr').innerHTML=
+  `<path d="M0 40L${line}L600 40Z" fill="${dk?'#2f4630':'#dfeacd'}" opacity=".9"/>`+
+  `<path d="M0 40H600" stroke="${dk?'#ffffff33':'#00000022'}" stroke-width="1" stroke-dasharray="4 4"/>`+
+  `<path d="M0 40L${line}" fill="none" stroke="${dk?'#8fd05c':'#5d8a2e'}" stroke-width="1.6" stroke-linejoin="round"/>`+
+  `<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="1.2" opacity=".55"/>`+
+  `<circle cx="${now[0]}" cy="${now[1]}" r="3.2" fill="${dk?'#8fd05c':'#5d8a2e'}" stroke="${dk?'#111':'#fff'}" stroke-width="1.4"/>`}
 function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}const o=cur;cur=Math.max(0,Math.min(P.moves.length,i));vr=null;LN=lineInfo();
  if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph()}
 /* panels */
 function countUp(el,v,dec){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=(v*e).toFixed(dec)+'%';if(k<1)requestAnimationFrame(f)})(t0)}
+// An analysis saved by an older build carries numbers the current judging would not
+// produce, and a stale accuracy is worse than a slow one: say so and offer the re-run.
+function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('التحليل ده قديم','This analysis is older')}</b><p>${L('الأرقام دي اتحسبت بطريقة قديمة. أعد التحليل عشان تاخد التقييم الحالي.','These numbers were worked out by an older method. Re-analyse to get the current judging.')}</p></div><button class="btn sm pri" data-act="rejudge">${L('أعد التحليل','Re-analyse')}</button></div>`:''}
 function renderSum(){
  const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length,av=(P.meta||{}).av||{};
  const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
- $('#p-sum').innerHTML=`<div class="acc">${['w','b'].map(c=>`<div><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small><strong data-acc="${accOf(c)}">0%</strong></div>`).join('')}</div>
+ $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small><strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${DEPTH}</em></div>`).join('')}</div>
  <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${cnt('w',k)}</td><td class="n" data-s="b">${cnt('b',k)}</td></tr>`).join('')}</table>
  <p class="mu" style="margin:8px 0 0">${L('دوس على أي تصنيف (أو رقم الأبيض/الأسود) تشوف كل حركاته.','Click a rating (or a count) to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`}`;
@@ -2864,7 +2886,7 @@ async function analyzeText(txt,meta){
   // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
   // about the move, so every verdict that lands near a boundary, and every candidate for
   // "great", is searched again at a fixed deeper depth before it is shown.
-  const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2);
+  const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
   P=p;EV=ev;evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
@@ -2874,7 +2896,7 @@ async function analyzeText(txt,meta){
     if(m2)m2.textContent=L('نقلة ','move ')+n+L(' من ',' of ')+tot;
     pi.style.width=(n/tot*100)+'%'});
    if(tk.stop)throw CANC()}
-  P=p;EV=ev;evaluate();await saveGame(txt);msg.textContent='';openGameView()}
+  P=p;P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('اتلغى التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
@@ -2888,10 +2910,10 @@ async function saveGame(txt){
  const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
-  ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
+  v:3,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
 function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
- try{P=parse(e.pgn);P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
+ try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=3&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t">${esc(e.w)} vs ${esc(e.b)}</div><div class="m">${esc(e.date)} · ${esc(e.res)}${e.open?' · '+esc(e.open):''}</div><div class="a"><b>${Math.round(e.S.aw)}%</b><b>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
@@ -3055,6 +3077,7 @@ document.addEventListener('click',e=>{
  if(d.ms){MS=d.ms;renderMis();return}
  if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;RT=null;EX.note='';board()}else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
+  if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('مفيش PGN محفوظ','No saved PGN'));return}
   if(a==='new'){route('home')}else if(a==='train')startRetry(misList());else if(a==='retry1')startRetry([+d.i]);
   else if(a==='explore')startExplore();else if(a==='trainw')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='w'));else if(a==='trainb')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='b'));
   else if(a==='cpgn')copyTxt(annotated());else if(a==='cfen')copyTxt(curFen());
