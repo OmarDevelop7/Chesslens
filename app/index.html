@@ -170,7 +170,7 @@ svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .lb{font-size:12px;color:var(--mute);margin:6px 0 4px;text-align:center}
 .ch{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;justify-content:center}
 .ch .btn{padding:3px 10px;font-size:var(--t-sm);font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}.ch .btn.on,.mv .on{background:var(--acc);border-color:var(--acc);color:#fff}
-.gr{width:100%;height:80px;display:block;cursor:pointer;border-radius:11px;background:var(--chip);margin-top:12px}
+.gr{width:100%;height:80px;display:block;cursor:pointer;border-radius:11px;background:var(--chip);margin-top:12px;border:1px solid var(--line);box-sizing:border-box}
 .nm2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;direction:ltr}
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px -4px 12px}
@@ -245,7 +245,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .sq.ck{background-image:radial-gradient(circle at 50% 50%,rgba(255,42,42,.78) 14%,rgba(214,20,20,.55) 44%,rgba(214,20,20,0) 72%)}
 .bd{width:100%;margin-inline:auto}
 @media(max-height:900px){#info,#ln{display:none}.gr{height:56px}}
-@media(max-height:780px){#v-game .gm>.card{max-height:calc(100dvh - 215px)}}
+@media(max-height:780px){#v-game .gm>.card{max-height:calc(100dvh - 215px)}.bwrap{width:min(100%,calc(100dvh - 430px))}}
 #v-game .gm>.card{max-height:calc(100dvh - 150px);overflow-y:auto;overflow-x:hidden}
 @media(max-height:840px){.gr{height:64px;margin-top:8px}.ctl{margin:8px 0}.nm2{margin-bottom:4px}}.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
 code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;word-break:break-all}
@@ -2421,6 +2421,12 @@ async function initInline(){
   catch(e){ERRS.push(kind+': '+desc(e));POOL.forEach(w=>w.terminate&&w.terminate());POOL=[]}}
  throw new Error('engine')}
 let ENGT='',ABORT=null;const WPEND=new Set();
+// How much searching this machine can pay for. The classification pass sizes its
+// per-position budget and its whole-stage cap from this, so a laptop with several
+// cores gets a real search and a weak machine still finishes.
+let CORES=1,JUDGE_D=0;
+const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
+const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
@@ -2433,6 +2439,7 @@ async function initPool(){
  if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';
   const th=n=>n+(n===1?' thread':' threads');
+  CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
   setEngineNote(L('المحرك: ','Engine: ')+ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
    setEngineNote(L('محرك الديسكتوب مش قادر يشتغل ('+desc(e)+')، فهنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start ('+desc(e)+'), so the slower in-page engine is being used.'),true)}}
@@ -2481,20 +2488,24 @@ function flagForDeep(p,ev,R){
  for(const [i] of accused.concat(other)){if(!pick.includes(i)&&!pick.includes(i+1))pick.push(i);
   if(pick.length>=30)break}
  return pick.sort((a,b)=>a-b)}
-async function verifyMoves(p,ev,depth,list,tk,onp){
- const out=ev.slice();
+async function verifyMoves(p,ev,depth,list,tk,onp,bud,capMs){
+ const out=ev.slice(),t0=Date.now();let capped=false;
  for(let k=0;k<list.length;k++){
   if(tk&&tk.stop)throw CANC();
+  if(Date.now()-t0>capMs){capped=true;break}
   const i=list[k];
-  const L=await an(POOL[0],p.fens[i],depth,2500);
+  const L=await an(POOL[0],p.fens[i],depth,bud);
   const mv=p.moves[i];
   if(L[0]&&mv){const u=mv.uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;
    else if(u===alt)L.played=L[1].cp;
-   else{const one=await an(POOL[0],p.fens[i],depth,2500,u);L.played=one&&one[0]?one[0].cp:null}}
+   else{const one=await an(POOL[0],p.fens[i],depth,bud,u);L.played=one&&one[0]?one[0].cp:null}}
   out[i]=L;
   onp(k+1,list.length);
  }
+ // When the stage hits its cap the deeper numbers only cover some positions, so the
+ // figure is labelled with the depth every position really got.
+ JUDGE_D=capped?DEPTH:depth;
  return out}
 async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.length);let next=0,done=0;
  // The score of the move that was played comes from the same position and the same
@@ -2798,9 +2809,9 @@ function graph(){
  const dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
  const now=pts[Math.max(0,Math.min(pts.length-1,cur))];
  $('#gr').innerHTML=
-  `<path d="M0 40L${line}L600 40Z" fill="${dk?'#2f4630':'#dfeacd'}" opacity=".9"/>`+
+  `<path d="M0 40L${line}L600 40Z" fill="${dk?'#3a5738':'#cfe4ab'}"/>`+
   `<path d="M0 40H600" stroke="${dk?'#ffffff33':'#00000022'}" stroke-width="1" stroke-dasharray="4 4"/>`+
-  `<path d="M0 40L${line}" fill="none" stroke="${dk?'#8fd05c':'#5d8a2e'}" stroke-width="1.6" stroke-linejoin="round"/>`+
+  `<path d="M0 40L${line}" fill="none" stroke="${dk?'#8fd05c':'#4f7a26'}" stroke-width="1.8" stroke-linejoin="round"/>`+
   `<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="1.2" opacity=".55"/>`+
   `<circle cx="${now[0]}" cy="${now[1]}" r="3.2" fill="${dk?'#8fd05c':'#5d8a2e'}" stroke="${dk?'#111':'#fff'}" stroke-width="1.4"/>`}
 function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}const o=cur;cur=Math.max(0,Math.min(P.moves.length,i));vr=null;LN=lineInfo();
@@ -2813,7 +2824,7 @@ function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('
 function renderSum(){
  const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length,av=(P.meta||{}).av||{};
  const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
- $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small><strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${DEPTH}</em></div>`).join('')}</div>
+ $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small><strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em></div>`).join('')}</div>
  <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${cnt('w',k)}</td><td class="n" data-s="b">${cnt('b',k)}</td></tr>`).join('')}</table>
  <p class="mu" style="margin:8px 0 0">${L('دوس على أي تصنيف (أو رقم الأبيض/الأسود) تشوف كل حركاته.','Click a rating (or a count) to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`}`;
@@ -2892,9 +2903,10 @@ async function analyzeText(txt,meta){
   if(flagged.length){
    const t2=$('#ptitle'),m2=$('#pmeta');
    if(t2)t2.textContent=L('بيراجع','Double-checking');
+   JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
     if(m2)m2.textContent=L('نقلة ','move ')+n+L(' من ',' of ')+tot;
-    pi.style.width=(n/tot*100)+'%'});
+    pi.style.width=(n/tot*100)+'%'},vBudget(),vCap());
    if(tk.stop)throw CANC()}
   P=p;P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
