@@ -2424,6 +2424,11 @@ function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
 let DR=null,PALDRAG=false;
 const sqFromPt=(el,x,y,fl)=>{const r=el.getBoundingClientRect(),fx=(x-r.left)/r.width*8,fy=(y-r.top)/r.height*8;if(fx<0||fx>=8||fy<0||fy>=8)return null;const f=fl?7-Math.floor(fx):Math.floor(fx),rk=fl?Math.floor(fy):7-Math.floor(fy);return 'abcdefgh'[f]+(rk+1)};
 function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.15)+'px';g.innerHTML=`<use href="#${pid}"/>`;document.body.appendChild(g);return g}
+/* a drop that isn't a legal move sends the piece back to its square instead of vanishing */
+function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getBoundingClientRect(),n=r.width/8,f='abcdefgh'.indexOf(sq[0]),rk=+sq[1]-1;
+ g.style.transition='left .17s cubic-bezier(.2,.8,.3,1),top .17s cubic-bezier(.2,.8,.3,1),opacity .17s linear';
+ g.style.left=(r.left+(fl?7-f:f)*n+n/2)+'px';g.style.top=(r.top+(fl?rk:7-rk)*n+n/2)+'px';g.style.opacity='0';
+ setTimeout(()=>g.remove(),190)}
 const hover=(el,t)=>{el.querySelectorAll('.sq.ho').forEach(x=>x.classList.remove('ho'));if(t){const q=el.querySelector(`.sq[data-sq="${t}"]`);if(q)q.classList.add('ho')}};
 function attachDrag(el,h){
  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const sq=sqFromPt(el,e.clientX,e.clientY,h.flip());if(!sq)return;
@@ -2432,8 +2437,10 @@ function attachDrag(el,h){
   if(!DR.moved){if(!DR.pid||Math.hypot(e.clientX-DR.x,e.clientY-DR.y)<5)return;DR.moved=true;h.pick(DR.sq);DR.g=ghost(DR.pid,el.getBoundingClientRect().width/8);
    const pc=el.querySelector(`.sq[data-sq="${DR.sq}"] .pc`);if(pc)pc.style.opacity='.25'}
   DR.g.style.left=e.clientX+'px';DR.g.style.top=e.clientY+'px';hover(el,sqFromPt(el,e.clientX,e.clientY,h.flip()))});
- const end=e=>{if(!DR||DR.el!==el||e.pointerId!==DR.id)return;const d=DR;DR=null;if(d.g)d.g.remove();hover(el,null);
-  if(d.moved)h.drop(d.sq,e.type==='pointercancel'?null:sqFromPt(el,e.clientX,e.clientY,h.flip()));else if(e.type==='pointerup')h.click(d.sq)};
+ const end=e=>{if(!DR||DR.el!==el||e.pointerId!==DR.id)return;const d=DR;DR=null;hover(el,null);
+  if(d.moved){const t=e.type==='pointercancel'?null:sqFromPt(el,e.clientX,e.clientY,h.flip());
+   const ok=h.drop(d.sq,t)!==false;if(d.g){if(ok)d.g.remove();else snapBack(d.g,el,d.sq,h.flip())}}
+  else{if(d.g)d.g.remove();if(e.type==='pointerup')h.click(d.sq)}};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 /* ---------- explorer (what-if analysis) ---------- */
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -2786,12 +2793,12 @@ const gridAt=()=>fenGrid(EX.on?EX.fen:curFen());
 attachDrag($('#bd1'),{flip:()=>flip,pieceAt:sq=>R?(gridAt()[sq]||null):null,
  pick:sq=>{if(!R)return;if(!EX.on)startExplore();EX.select(sq)},
  click:sq=>{if(!R)return;if(!EX.on)startExplore();EX.click(sq)},
- drop:(f,t)=>{if(!R)return;if(!EX.on)startExplore();if(t&&t!==f)EX.tryMove(f,t);else{EX.sel=null;EX.render()}}});
+ drop:(f,t)=>{if(!R)return false;if(!EX.on)startExplore();if(t&&t!==f)return EX.tryMove(f,t);EX.sel=null;EX.render();return false}});
 attachDrag($('#bd2'),{flip:()=>BV.flip,pieceAt:sq=>BV.mode==='play'?(fenGrid(EB.fen)[sq]||null):(BV.grid[sq]||null),
  pick:sq=>{if(BV.mode==='play')EB.select(sq);else{BV.sel=sq;drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel})}},
  click:sq=>bdSq(sq),
- drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)EB.tryMove(f,t);else{EB.sel=null;EB.render()}return}
-  if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.err='';renderBoard()}});
+ drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)return EB.tryMove(f,t);EB.sel=null;EB.render();return false}
+  if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.err='';renderBoard();return true}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal||b.dataset.pal==='x')return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
