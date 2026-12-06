@@ -2827,7 +2827,7 @@ async function initPool(){
  await initInline()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
- const key=fen+'|'+d+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
+ const key=fen+'|'+d+'|'+(mt||0)+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
  const g=new Chess(fen);
  if(g.game_over())return Promise.resolve([{cp:g.in_checkmate()?(g.turn()==='w'?-1e4:1e4):0,pv:[]}]);
  if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{CACHE.set(key,L);return L});
@@ -2837,7 +2837,8 @@ function an(w,fen,d,mt,only){
    if(t.startsWith('info')&&t.includes(' pv ')&&!/bound/.test(t)){
     const k=+(/multipv (\d+)/.exec(t)||[0,1])[1],m=/score (cp|mate) (-?\d+)/.exec(t);if(!m)return;
     let v=+m[2];if(m[1]==='mate')v=v>0?1e4-v:-1e4-v;Ls[k-1]={cp:v*sg,pv:t.split(' pv ')[1].trim().split(' ')}}
-   else if(t.startsWith('bestmove')){w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];CACHE.set(key,r);ok(r)}};
+   else if(t.startsWith('bestmove')){clearTimeout(guard);w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];CACHE.set(key,r);ok(r)}};
+  const guard=setTimeout(()=>{try{w.removeEventListener('message',h)}catch(_){}WPEND.delete(no);no(Object.assign(new Error('engine stopped'),{code:'engine_dead'}))},30000+d*3000+(mt||0)*2);
   w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d+(only?' searchmoves '+only:'')+(mt?' movetime '+mt:''))})}
 // Which positions deserve the deeper second look: the ones whose verdict sits within
 // two win% points of a judgement boundary, and the ones that could become "great"
@@ -3314,7 +3315,7 @@ async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast(L('ا
 const hs=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return(h>>>0).toString(36)};
 function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(P.hd.White||'').toLowerCase(),b=String(P.hd.Black||'').toLowerCase();return n.includes(w)?'w':n.includes(b)?'b':null}
 async function analyzeText(txt,meta){
- if(busy)return;const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
+ if(busy){toast(L('فيه تحليل شغال — استنى أو الغيه الأول.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
  p.meta=meta||{};busy=true;$('#go').disabled=true;pb.hidden=false;
  const tk=ABORT={stop:false},t0=Date.now();
