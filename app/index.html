@@ -178,6 +178,12 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 #sign em{display:inline-block;width:5px;height:9px;background:#7fb13c;animation:blink 1s steps(2) infinite}
 #sign svg{width:22px;height:22px;animation:hop 1.6s steps(1) infinite;shape-rendering:crispEdges}
 #toast{position:fixed;bottom:84px;left:50%;transform:translate(-50%,10px);background:#222;color:#fff;padding:9px 18px;border-radius:30px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;font-size:14px}#toast.on{opacity:.96;transform:translate(-50%,0)}
+.pcard{margin-top:12px;padding:12px 14px;border:1px solid var(--line);background:var(--card);border-radius:14px;box-shadow:var(--sh)}
+.pcrow{display:flex;align-items:center;gap:10px;font-size:13px}
+.pcrow b{font-weight:700}
+.pcrow .btn{margin-inline-start:auto}
+.pcard .pb{margin:9px 0 7px}
+.pcard #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 .pb{height:5px;border-radius:5px;background:var(--chip);overflow:hidden;margin-top:12px}.pb i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
 .err{color:var(--danger)}
@@ -240,7 +246,11 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <select id="dp"></select>
 </div>
 <div class="row" style="margin-top:10px"><button class="btn pri" id="go" style="flex:1;padding:11px"><svg class="i"><use href="#i-zap"/></svg><span data-l="go"></span></button></div>
-<div class="pbr" id="pbw" hidden><div class="pb"><i id="pbi"></i></div><button class="btn sm" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div><div id="msg" class="mu" style="margin-top:8px"></div>
+<div class="pcard" id="pbw" hidden>
+  <div class="pcrow"><b id="ptitle">Analyzing</b><span class="mu" id="pmeta"></span><button class="btn sm" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div>
+  <div class="pb"><i id="pbi"></i></div>
+  <div class="pcrow mu"><span id="pmove"></span><span id="ptime"></span></div>
+</div><div id="msg" class="mu" style="margin-top:8px"></div>
 </div>
 </div>
 <div class="card" style="margin-top:14px"><h3><svg class="i"><use href="#i-history"/></svg><span data-l="recent"></span></h3><div id="recent" class="rg"></div></div>
@@ -2298,7 +2308,8 @@ function setEngineNote(text,warn){
 async function initPool(){
  if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';
-  ENGT=(j.pool>1?`${j.name} · ${j.pool}×${j.threads} threads · ${j.hash}MB`:`${j.name} · ${j.threads} threads · ${j.hash}MB`);
+  const th=n=>n+(n===1?' thread':' threads');
+  ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
   setEngineNote(L('المحرك: ','Engine: ')+ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
    setEngineNote(L('محرك الديسكتوب مش قادر يشتغل ('+desc(e)+')، فهنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start ('+desc(e)+'), so the slower in-page engine is being used.'),true)}}
  await initInline()}
@@ -2609,8 +2620,18 @@ async function analyzeText(txt,meta){
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
  p.meta=meta||{};busy=true;$('#go').disabled=true;pb.hidden=false;
  const tk=ABORT={stop:false},t0=Date.now();
- const prog=(n,tot)=>{const el=(Date.now()-t0)/1000,left=tot>n?Math.round(el/Math.max(1,n)*(tot-n)):0;
-  msg.innerHTML=`<span class="sp"></span> ${L('بيحلّل','Analyzing')} ${n}/${tot}${left>0?' · '+left+'s '+L('متبقي','left'):''}`};
+ // The progress card answers the three questions a long wait raises: how far along,
+ // what is being worked on right now, and how long is left.
+ const prog=(n,tot)=>{
+  const el=Math.round((Date.now()-t0)/1000),per=n?el/n:0,left=n&&tot>n?Math.round(per*(tot-n)):0;
+  const cur=p.moves[Math.min(n,tot-1)];
+  const t=$('#ptitle'),m=$('#pmeta'),mv=$('#pmove'),tm=$('#ptime');
+  if(t)t.textContent=L('بيحلّل','Analyzing');
+  if(m)m.textContent=L('نقلة ','move ')+(n||1)+L(' من ',' of ')+tot;
+  if(mv)mv.innerHTML=cur?fig(cur.san,cur.color,(Math.floor(Math.min(n,tot-1)/2)+1)+'.'):'';   // pnum() needs a loaded game; this card runs before there is one
+  if(tm)tm.textContent=L(el+'ث مستمر · باقي '+left+'ث',el+'s elapsed · '+left+'s left');
+  if(msg.textContent)msg.textContent='';   // the card replaces the "starting engine" line
+  pi.style.width=(tot?n/tot*100:0)+'%'};
  try{msg.innerHTML=`<span class="sp"></span> ${L('بيجهّز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;
