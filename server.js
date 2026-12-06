@@ -238,6 +238,9 @@ function makeStore(dir, protect) {
       data.settings = s; flush();
     },
     wipe() { data.games = []; flush(); },
+    // A backup has to carry the whole game, not the index the page loads at startup: the index
+    // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.
+    exportAll() { return { v: 1, at: new Date().toISOString(), settings: data.settings, games: data.games }; },
     error: () => storeErr,
     writable: () => !degraded,
     file: dataFile
@@ -389,6 +392,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       }
       if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }
       if (P === '/api/store' && M === 'GET') return json(res, 200, store.index());
+      if (P === '/api/export' && M === 'GET') return json(res, 200, store.exportAll());
       if (P === '/api/game' && M === 'GET') {
         const id = u.searchParams.get('id') || '';
         if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' });

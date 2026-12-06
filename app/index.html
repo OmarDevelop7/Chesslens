@@ -2767,13 +2767,16 @@ async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'
  let c='',m='';try{const j=await r.json();c=j.error||'';m=j.message||''}catch(_){}
  const e=new Error(m||('api '+r.status));e.code=c;e.status=r.status;throw e}return r.json()}
 const ls={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 const store={
  async load(){if(MODE==='app'){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{})}catch(e){ERRS.push('store: '+desc(e))}}
   else{DB.games=ls.g('cl_games',[]);Object.assign(SET,ls.g('cl_set',{}))}},
- async put(e){DB.games=[e,...DB.games.filter(x=>x.id!==e.id)].slice(0,200);if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){toast(L('تعذّر الحفظ','Could not save'))}}else{ls.s('cl_games',DB.games);}},
- async del(id){DB.games=DB.games.filter(x=>x.id!==id);if(MODE==='app'){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){}}else ls.s('cl_games',DB.games)},
- async set(){if(MODE==='app'){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){}}else ls.s('cl_set',SET)},
- async wipe(){DB.games=[];if(MODE==='app'){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){}}else ls.s('cl_games',[])}};
+ async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)].slice(0,200);
+  if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}}else ls.s('cl_games',DB.games)},
+ async del(id){if(MODE==='app'){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}}DB.games=DB.games.filter(x=>x.id!==id);if(MODE!=='app')ls.s('cl_games',DB.games)},
+ async set(){if(MODE==='app'){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}}else ls.s('cl_set',SET)},
+ async wipe(){const before=DB.games;if(MODE==='app'){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}}DB.games=[];if(MODE!=='app')ls.s('cl_games',[])},
+ async exportAll(){if(MODE==='app'){const j=await api('/api/export');return Array.isArray(j.games)?j.games:[]}return DB.games}};
 /* ---------- engine ---------- */
 const PRE="var __b=atob(__W),__u=new Uint8Array(__b.length);for(let i=0;i<__b.length;i++)__u[i]=__b.charCodeAt(i);globalThis.fetch=()=>Promise.resolve(new Response(__u,{status:200,headers:{'content-type':'application/wasm'}}));\n";
 function mkURL(kind){const src=kind==='wasm'?"var __W='"+$('#wasm').textContent.trim()+"';"+PRE+$('#sf19').textContent:$('#sf').textContent;return URL.createObjectURL(new Blob([src],{type:'text/javascript'}))}
@@ -3457,9 +3460,33 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
 async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!f||f.size>2e7){toast(L('الملف كبير أوي','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف مش نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف مش نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- let n=0;for(const g of arr){if(!g||typeof g.id!=='string'||typeof g.pgn!=='string'||!Array.isArray(g.ev))continue;try{await store.put(g);n++}catch(x){}}
+ let n=0,skipped=0,failed=0;
+ for(const g of arr){
+  if(!backupGameOk(g)){skipped++;continue}
+  try{await store.put(g);n++}catch(x){failed++}
+ }
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
- toast(n?L(`اترجّع ${n} جيم`,'Restored '+n+' game'+(n===1?'':'s')):L('مفيش جيمات صالحة في الملف','No valid games in that file'))}
+ const bad=skipped+failed;
+ if(!n)toast(L('مفيش جيمات صالحة في الملف','No valid games in that file'));
+ else if(bad)toast(L(`اترجّع ${n} جيم، و${bad} ما اترجّعوش`,'Restored '+n+', skipped '+bad));
+ else toast(L(`اترجّع ${n} جيم`,'Restored '+n+' game'+(n===1?'':'s')))}
+/* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
+   and one evaluation per position (a short ev array makes the board throw when you open it). */
+function backupGameOk(g){
+ if(!g||typeof g.id!=='string'||!/^[a-z0-9]{1,16}$/.test(g.id))return false;
+ if(typeof g.pgn!=='string'||!g.pgn.length||g.pgn.length>300000)return false;
+ if(typeof g.S!=='number'||!isFinite(g.S))return false;
+ if(!Array.isArray(g.ev)||g.ev.length<2||g.ev.length>1000)return false;
+ if(!g.ev.every(a=>Array.isArray(a)&&a.length&&a[0]&&typeof a[0].cp==='number'))return false;
+ try{const c=new Chess();if(!c.load_pgn(g.pgn,{sloppy:true}))return false;return g.ev.length===c.history().length+1}catch(e){return false}
+}
+async function exportBackup(){
+ let games;
+ try{games=await store.exportAll()}catch(e){toast(L('مش قادر أجهّز النسخة الاحتياطية','Could not build the backup'));return}
+ const t=JSON.stringify(games);
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='chesslens-backup.json';a.click();
+  toast(L(`النسخة فيها ${games.length} جيم بكل تحليلها`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
+ catch(x){copyTxt(t)}}
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',pal:null,flip:false,sel:null,err:''};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
@@ -3546,7 +3573,7 @@ document.addEventListener('click',e=>{
   if(k==='lang'){SET.lang=v;applyLang()}else if(k==='theme'){SET.theme=v;setTheme(v);if(P&&R)graph()}else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else renderView()}
   else if(k==='snd'){SET.snd=v==='1'}else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('اتحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
-  else if(k==='export'){const t=JSON.stringify(DB.games);try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='chesslens-backup.json';a.click()}catch(x){copyTxt(t)}}
+  else if(k==='export'){exportBackup();return}
   else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('اتمسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('متأكد؟ دوس تاني','Sure? Click again');return}}
   store.set();if(k!=='lang')renderSet();return}
  if(b.id==='igo'){doImport();return}
