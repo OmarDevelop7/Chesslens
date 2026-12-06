@@ -166,11 +166,21 @@ function makeStore(dir, protect) {
   fs.mkdirSync(dir, { recursive: true });
   const keyFile = path.join(dir, 'key.bin'), dataFile = path.join(dir, 'library.enc');
   let key = null, data = { games: [], settings: {} };
+  // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY,
+  // a locked handle) means the key is there and we simply cannot see it: minting a new key over
+  // it would make the existing library permanently unreadable, so we refuse instead.
+  let storeErr = null, degraded = false;
   const getKey = () => {
     if (key) return key;
-    try { const raw = fs.readFileSync(keyFile); key = protect ? protect.dec(raw) : raw; if (key.length !== 32) throw new Error('bad key'); }
-    catch (e) { key = crypto.randomBytes(32); fs.writeFileSync(keyFile, protect ? protect.enc(key) : key, { mode: 0o600 }); }
-    return key;
+    let raw;
+    try { raw = fs.readFileSync(keyFile); }
+    catch (e) {
+      if (e.code !== 'ENOENT') throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
+      key = crypto.randomBytes(32); fs.writeFileSync(keyFile, protect ? protect.enc(key) : key, { mode: 0o600 }); return key;
+    }
+    const k = protect ? protect.dec(raw) : raw;
+    if (!k || k.length !== 32) throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
+    key = k; return key;
   };
   const encrypt = obj => {
     const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', getKey(), iv); c.setAAD(Buffer.from('chesslens-v1'));
@@ -182,6 +192,7 @@ function makeStore(dir, protect) {
     return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
   };
   const flush = () => {
+    if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
     const tmp = dataFile + '.tmp';
     fs.writeFileSync(tmp, encrypt(data), { mode: 0o600 });
     try { if (fs.existsSync(dataFile)) fs.copyFileSync(dataFile, dataFile + '.bak'); } catch (e) {}
@@ -197,7 +208,18 @@ function makeStore(dir, protect) {
     }
   };
   try { if (fs.existsSync(dataFile)) data = decrypt(fs.readFileSync(dataFile, 'utf8')); }
-  catch (e) { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; }
+  catch (e) {
+    const unreadableKey = e && e.code === 'key_unreadable';
+    let recovered = false;
+    if (!unreadableKey) {
+      try { data = decrypt(fs.readFileSync(dataFile + '.bak', 'utf8')); recovered = true; storeErr = 'the library was restored from its backup'; }
+      catch (_) {}
+    }
+    if (!recovered) {
+      if (unreadableKey) { degraded = true; storeErr = 'the key file could not be read, so the library was left untouched and changes will not be saved'; }
+      else { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; storeErr = 'the library could not be decrypted and was moved aside'; }
+    }
+  }
   const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
   const okGame = g => g && typeof g.id === 'string' && /^[a-z0-9]{1,16}$/.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
   return {
@@ -216,6 +238,8 @@ function makeStore(dir, protect) {
       data.settings = s; flush();
     },
     wipe() { data.games = []; flush(); },
+    error: () => storeErr,
+    writable: () => !degraded,
     file: dataFile
   };
 }
@@ -325,13 +349,15 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   // answered with 413 and the rest of it is drained, so the page sees a real status instead
   // of a network error.
   const readBody = (req, max) => new Promise((ok, no) => {
-    let b = '', over = false;
+    const chunks = []; let n = 0, over = false;
     req.on('data', c => {
       if (over) return;
-      b += c;
-      if (b.length > max) { over = true; const e = new Error('too large'); e.code = 'too_large'; no(e); }
+      chunks.push(c); n += c.length;
+      if (n > max) { over = true; const e = new Error('too large'); e.code = 'too_large'; no(e); }
     });
-    req.on('end', () => { if (!over) ok(b); });
+    // Decode once, at the end: decoding chunk by chunk splits multi-byte UTF-8 characters
+    // across reads and turns them into U+FFFD.
+    req.on('end', () => { if (!over) ok(Buffer.concat(chunks).toString('utf8')); });
     req.on('error', e => { if (!over) no(e); });
   });
   let actualPort = 0;
@@ -357,7 +383,8 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
         const depth = Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30));
         const movetime = Math.max(0, Math.min(parseInt(j.movetime, 10) || 0, 15000));
-        try { return json(res, 200, await eng.analyze(j.fen, depth, movetime, j.searchmoves)); }
+        const sm = Array.isArray(j.searchmoves) ? j.searchmoves.filter(m => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)).slice(0, 64) : [];
+        try { return json(res, 200, await eng.analyze(j.fen, depth, movetime, sm.length ? sm : undefined)); }
         catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }
       if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }
