@@ -2,7 +2,8 @@ const { app, BrowserWindow, shell, session, safeStorage, net } = require('electr
 const path = require('path');
 const { start } = require('./server');
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit();   // a second launch just focuses the window that is already open
 let srv, win;
 const OK_HOSTS = ['www.chess.com', 'chess.com', 'lichess.org', 'github.com'];
 
@@ -16,6 +17,7 @@ app.on('web-contents-created', (_, c) => {
 });
 
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   const exe = process.platform === 'win32' ? 'stockfish.exe' : 'stockfish';

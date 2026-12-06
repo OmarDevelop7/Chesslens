@@ -1,0 +1,14 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# Stockfish binaries are downloaded by the build workflow, never committed
+engine/*
+!engine/README.md
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+*.log

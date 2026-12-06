@@ -1,12 +1,13 @@
 {
   "name": "chesslens",
   "version": "2.1.0",
-  "description": "ChessLens - free chess game analysis with native Stockfish",
+  "description": "Free and open-source chess game analysis desktop app, powered by the native Stockfish 19 engine.",
   "main": "main.js",
   "author": "Omar",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
+    "serve": "node server.js",
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {
@@ -52,5 +53,6 @@
       "category": "Game",
       "icon": "build/icon.png"
     }
-  }
+  },
+  "homepage": "https://github.com/OmarDevelop7/Chesslens#readme"
 }
