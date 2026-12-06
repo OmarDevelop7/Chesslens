@@ -10,16 +10,26 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 /* ---------------- native engine ---------------- */
 const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
+const INIT_TIMEOUT_MS = 5000;
+const withTimeout = (p, ms, msg) => new Promise((ok, no) => {
+  const t = setTimeout(() => no(Object.assign(new Error(msg), { code: 'timeout' })), ms);
+  p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); });
+});
 class Engine {
   constructor(exe, threads, hash) {
     this.proc = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
     this.waiters = []; this.name = 'Stockfish'; this.queue = Promise.resolve(); this.pending = 0; this.gen = 0;
     this.rl = readline.createInterface({ input: this.proc.stdout });
     this.rl.on('line', l => { if (l.startsWith('id name')) this.name = l.slice(8).trim(); this.waiters.slice().forEach(w => w(l)); });
+    // An engine that cannot run (quarantined, wrong CPU, corrupt download) reports 'error'
+    // here. Without these two handlers the write below throws EPIPE into the main process
+    // and the whole app dies with no window and no message.
+    this.proc.on('error', e => { this.dead = true; this.failure = e; this.waiters.slice().forEach(w => w(null)); });
+    this.proc.stdin.on('error', () => { this.dead = true; });
     this.proc.on('exit', () => { this.dead = true; this.waiters.slice().forEach(w => w(null)); });
     this.threads = threads; this.hash = hash;
   }
-  send(s) { if (!this.dead) this.proc.stdin.write(s + '\n'); }
+  send(s) { if (this.dead) return; try { this.proc.stdin.write(s + '\n'); } catch (e) { this.dead = true; } }
   until(test) {
     return new Promise((res, rej) => {
       const w = (l, ab) => {
@@ -30,9 +40,11 @@ class Engine {
     });
   }
   async init() {
-    const a = this.until(l => l.startsWith('uciok')); this.send('uci'); await a;
+    const a = withTimeout(this.until(l => l.startsWith('uciok')), INIT_TIMEOUT_MS, 'engine did not answer uci');
+    this.send('uci'); await a;
     for (const o of [`Threads value ${this.threads}`, `Hash value ${this.hash}`, 'MultiPV value 2']) this.send('setoption name ' + o);
-    const b = this.until(l => l.startsWith('readyok')); this.send('isready'); await b;
+    const b = withTimeout(this.until(l => l.startsWith('readyok')), INIT_TIMEOUT_MS, 'engine did not answer isready');
+    this.send('isready'); await b;
   }
   // depth is the quality ceiling; movetime is the hard per-position time cap, so one long
   // position can never stall a whole game analysis.
@@ -112,9 +124,12 @@ class EnginePool {
     this.name = 'Stockfish';
     this.timer = null;
   }
-  start() {
+  async start() {
     this.engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
-    return Promise.all(this.engines.map(e => e.init())).then(() => { this.name = this.engines[0].name; this.touch(); });
+    try { await Promise.all(this.engines.map(e => e.init())); }
+    catch (e) { this.close(); throw e; }   // never leave a half-started pool behind
+    this.name = this.engines[0].name;
+    this.touch();
   }
   async ensure() {
     if (!this.engines.length) await this.start();
@@ -265,8 +280,17 @@ function buildIndex(file, token) {
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
-  let eng = null;
-  try { if (engine && fs.existsSync(engine)) { eng = new EnginePool(engine); await eng.start(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
+  let eng = null, engError = '';
+  try {
+    if (!engine) engError = 'no engine binary is bundled with this build';
+    else if (!fs.existsSync(engine)) engError = 'the engine binary is missing from the install';
+    else { eng = new EnginePool(engine); await eng.start(); }
+  } catch (e) {
+    console.error('Engine failed:', e.message);
+    engError = e.message || String(e);
+    if (eng) eng.close();
+    eng = null;
+  }
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
@@ -288,7 +312,9 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       if ((sfs && sfs !== 'same-origin' && sfs !== 'none') || (req.headers.origin && req.headers.origin !== `http://${host}`)) return json(res, 403, { error: 'forbidden' });
       if (!safeEq(req.headers['x-cl-token'] || '', token)) return json(res, 401, { error: 'unauthorized' });
       const P = u.pathname, M = req.method;
-      if (P === '/api/info' && M === 'GET') return eng ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores }) : json(res, 503, { error: 'no engine' });
+      if (P === '/api/info' && M === 'GET') return eng
+        ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores })
+        : json(res, 503, { error: 'engine_failed', message: engError || 'the engine is not running' });
       if (P === '/api/analyze' && M === 'POST') {
         if (!eng) return json(res, 503, { error: 'no engine' });
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
