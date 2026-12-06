@@ -9,20 +9,23 @@ const UA = 'Mozilla/5.0 (compatible; ChessLens/2.0; +https://github.com)';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 /* ---------------- native engine ---------------- */
+const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
 class Engine {
-  constructor(exe) {
+  constructor(exe, threads, hash) {
     this.proc = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
-    this.waiters = []; this.name = 'Stockfish'; this.queue = Promise.resolve();
+    this.waiters = []; this.name = 'Stockfish'; this.queue = Promise.resolve(); this.pending = 0; this.gen = 0;
     this.rl = readline.createInterface({ input: this.proc.stdout });
     this.rl.on('line', l => { if (l.startsWith('id name')) this.name = l.slice(8).trim(); this.waiters.slice().forEach(w => w(l)); });
     this.proc.on('exit', () => { this.dead = true; this.waiters.slice().forEach(w => w(null)); });
-    const cores = os.cpus().length || 2;
-    this.threads = Math.max(1, Math.min(cores - 1, 16)); this.hash = cores >= 6 ? 512 : 256;
+    this.threads = threads; this.hash = hash;
   }
   send(s) { if (!this.dead) this.proc.stdin.write(s + '\n'); }
   until(test) {
     return new Promise((res, rej) => {
-      const w = l => { if (l === null) { this.waiters = this.waiters.filter(x => x !== w); return rej(new Error('engine exited')); } if (test(l)) { this.waiters = this.waiters.filter(x => x !== w); res(); } };
+      const w = (l, ab) => {
+        if (ab || l === null) { this.waiters = this.waiters.filter(x => x !== w); return rej(ab ? ABORTED() : new Error('engine exited')); }
+        if (test(l)) { this.waiters = this.waiters.filter(x => x !== w); res(); }
+      };
       this.waiters.push(w);
     });
   }
@@ -31,26 +34,75 @@ class Engine {
     for (const o of [`Threads value ${this.threads}`, `Hash value ${this.hash}`, 'MultiPV value 2']) this.send('setoption name ' + o);
     const b = this.until(l => l.startsWith('readyok')); this.send('isready'); await b;
   }
-  analyze(fen, depth) {
+  // depth is the quality ceiling; movetime is the hard per-position time cap, so one long
+  // position can never stall a whole game analysis.
+  analyze(fen, depth, movetime) {
+    const myGen = this.gen;
     const run = () => new Promise((res, rej) => {
-      const best = {};
-      const w = l => {
-        if (l === null) { this.waiters = this.waiters.filter(x => x !== w); return rej(new Error('engine exited')); }
+      if (this.dead) return rej(new Error('engine exited'));
+      if (myGen !== this.gen) return rej(ABORTED());   // cancelled while queued
+      const best = {}; let fin = false;
+      const done = (fn, v) => { if (fin) return; fin = true; this.waiters = this.waiters.filter(x => x !== w); fn(v); };
+      const w = (l, ab) => {
+        if (fin) return;
+        if (ab) return done(rej, ABORTED());
+        if (l === null) return done(rej, new Error('engine exited'));
         if (l.startsWith('info') && l.includes(' pv ') && !l.includes('bound')) {
           const k = +((/multipv (\d+)/.exec(l) || [0, 1])[1]), sc = /score (cp|mate) (-?\d+)/.exec(l); if (!sc) return;
           let v = +sc[2]; if (sc[1] === 'mate') v = v > 0 ? 10000 - v : -10000 - v;
           best[k] = [v, l.split(' pv ')[1].trim().split(' ')];
         } else if (l.startsWith('bestmove')) {
-          this.waiters = this.waiters.filter(x => x !== w);
           const sg = fen.split(' ')[1] === 'w' ? 1 : -1, ks = Object.keys(best).sort((a, b) => a - b);
-          res(ks.length ? ks.map(k => ({ cp: best[k][0] * sg, pv: best[k][1] })) : [{ cp: 0, pv: [] }]);
+          done(res, ks.length ? ks.map(k => ({ cp: best[k][0] * sg, pv: best[k][1] })) : [{ cp: 0, pv: [] }]);
         }
       };
-      this.waiters.push(w); this.send('position fen ' + fen); this.send('go depth ' + depth);
+      this.waiters.push(w);
+      this.send('position fen ' + fen);
+      this.send('go depth ' + depth + (movetime ? ' movetime ' + movetime : ''));
     });
-    const p = this.queue.then(run, run); this.queue = p.catch(() => {}); return p;
+    this.pending++;
+    const out = this.queue.then(run, run);
+    this.queue = out.catch(() => {});
+    return out.finally(() => { this.pending--; });
+  }
+  // Stop = reject everything in flight and everything still queued, tell Stockfish to halt the
+  // running search, then wait for readyok before releasing the queue. Stockfish answers the
+  // stopped search with "bestmove" first, so this barrier is what keeps that stale bestmove from
+  // ever being read as the answer to the next search.
+  async stop() {
+    if (this.dead) return;
+    this.gen++;
+    this.waiters.slice().forEach(w => w(null, true));
+    this.send('stop');
+    const r = this.until(l => l.startsWith('readyok'));
+    this.send('isready');
+    this.queue = this.queue.then(() => r, () => r).catch(() => {});
+    try { await r; } catch (e) {}
   }
   close() { try { this.send('quit'); this.proc.kill(); } catch (e) {} }
+}
+// A full game is dozens of positions searched one after another. One engine process per core-pair,
+// each with its own thread count, turns that serial walk into real parallel work; a single engine
+// with all the threads is slower in total because Lazy SMP gains flatten out while positions queue.
+class EnginePool {
+  constructor(exe) {
+    const cores = os.cpus().length || 2;
+    const n = cores >= 8 ? 4 : cores >= 4 ? 2 : 1;
+    this.size = n;
+    this.cores = cores;
+    this.threads = Math.max(1, Math.floor((cores - 1) / n));
+    this.hash = Math.max(64, Math.round(512 / n));
+    this.engines = Array.from({ length: n }, () => new Engine(exe, this.threads, this.hash));
+  }
+  get name() { return this.engines[0].name; }
+  async init() { await Promise.all(this.engines.map(e => e.init())); }
+  analyze(fen, depth, movetime) {
+    let pick = this.engines[0];
+    for (const e of this.engines) if (e.pending < pick.pending) pick = e;
+    return pick.analyze(fen, depth, movetime);
+  }
+  async stop() { await Promise.all(this.engines.map(e => e.stop())); }
+  close() { this.engines.forEach(e => e.close()); }
 }
 const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 
@@ -179,7 +231,7 @@ const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Str
 
 async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
   let eng = null;
-  try { if (engine && fs.existsSync(engine)) { eng = new Engine(engine); await eng.init(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
+  try { if (engine && fs.existsSync(engine)) { eng = new EnginePool(engine); await eng.init(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
@@ -201,12 +253,16 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       if ((sfs && sfs !== 'same-origin' && sfs !== 'none') || (req.headers.origin && req.headers.origin !== `http://${host}`)) return json(res, 403, { error: 'forbidden' });
       if (!safeEq(req.headers['x-cl-token'] || '', token)) return json(res, 401, { error: 'unauthorized' });
       const P = u.pathname, M = req.method;
-      if (P === '/api/info' && M === 'GET') return eng ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash }) : json(res, 503, { error: 'no engine' });
+      if (P === '/api/info' && M === 'GET') return eng ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores }) : json(res, 503, { error: 'no engine' });
       if (P === '/api/analyze' && M === 'POST') {
         if (!eng) return json(res, 503, { error: 'no engine' });
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
-        return json(res, 200, await eng.analyze(j.fen, Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30))));
+        const depth = Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30));
+        const movetime = Math.max(0, Math.min(parseInt(j.movetime, 10) || 0, 15000));
+        try { return json(res, 200, await eng.analyze(j.fen, depth, movetime)); }
+        catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }
+      if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }
       if (P === '/api/store' && M === 'GET') return json(res, 200, store.get());
       if (P === '/api/game' && M === 'PUT') { store.putGame(JSON.parse(await readBody(req, 600000))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/game' && M === 'DELETE') { const id = u.searchParams.get('id') || ''; if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' }); store.delGame(id); return json(res, 200, { ok: 1 }); }

@@ -70,19 +70,19 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ## Download and install
 
-The current version is **2.2.1**, published as [v2.2.1](https://github.com/OmarDevelop7/Chesslens/releases/tag/v2.2.1). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **2.2.2**, published as [v2.2.2](https://github.com/OmarDevelop7/Chesslens/releases/tag/v2.2.2). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.2.2.1.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.1/ChessLens.Setup.2.2.1.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-2.2.1-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.1/ChessLens-2.2.1-universal.dmg) |
-| Linux (x64) | [`ChessLens-2.2.1.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.1/ChessLens-2.2.1.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.2.2.2.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens.Setup.2.2.2.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-2.2.2-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens-2.2.2-universal.dmg) |
+| Linux (x64) | [`ChessLens-2.2.2.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens-2.2.2.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-2.2.1.AppImage
-./ChessLens-2.2.1.AppImage
+chmod +x ChessLens-2.2.2.AppImage
+./ChessLens-2.2.2.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
@@ -117,7 +117,7 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v2.2.1` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v2.2.2` and the installers are attached to a GitHub Release as well.
 
 The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
 
