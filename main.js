@@ -95,4 +95,10 @@ app.whenReady().then(async () => {
   win.webContents.on('did-finish-load', () => sendState(win.isMaximized()));
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on('window-all-closed', () => { if (srv) srv.close(); app.quit(); });
+// Never strand the engine: if the app goes down for any reason, the child goes with it.
+// A stockfish left behind would sit on a core and on the hash it was given.
+const shutdown = () => { try { if (srv) srv.close(); } catch (e) {} };
+process.on('exit', shutdown);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { shutdown(); process.exit(0); });
+app.on('before-quit', shutdown);
+app.on('window-all-closed', () => { shutdown(); app.quit(); });
