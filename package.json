@@ -46,7 +46,8 @@
     },
     "mac": {
       "target": "dmg",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "x64ArchFiles": "Contents/Resources/engine/**"
     },
     "linux": {
       "target": "AppImage",
