@@ -4,7 +4,7 @@ const path = require('path');
 const { start } = require('./server');
 
 const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) app.quit();   // a second launch just focuses the window that is already open
+if (!gotLock) { app.quit(); return; }   // a second launch just focuses the window that is already open
 let srv, win;
 const OK_HOSTS = ['www.chess.com', 'chess.com', 'lichess.org', 'github.com'];
 const isMac = process.platform === 'darwin';

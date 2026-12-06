@@ -2464,7 +2464,10 @@ const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 function setEngineNote(text,warn){
  if(!$('#engnote')){const n=document.createElement('div');n.id='engnote';const dp=$('#dp');if(dp&&dp.parentNode)dp.insertAdjacentElement('afterend',n)}
  const el=$('#engnote');if(!el)return;el.textContent=text||'';el.hidden=!text;
- el.style.cssText='font-size:12px;margin:4px 0 0;line-height:1.45;'+(warn?'color:#e0463f':'color:var(--mute)')}
+ el.style.cssText='font-size:12px;margin:4px 0 0;line-height:1.45;'+(warn?'color:#e0463f':'color:var(--mute)');
+ // A dead engine is not the user's fault and it is fixable: offer the retry rather than
+ // leaving them with a sentence telling them the app is slower than it should be.
+ if(warn&&text){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('جرّب تاني','Retry');el.appendChild(b)}}
 async function initPool(){
  if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';
@@ -2949,7 +2952,11 @@ async function analyzeText(txt,meta){
  try{msg.innerHTML=`<span class="sp"></span> ${L('بيجهّز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;
-  const mt=KIND==='native'?(BUDGET[d]||900):0;
+  // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
+  // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
+  // searches each position for less time rather than the analysis being cut off half way.
+  const GAME_CAP=240000;
+  const mt=KIND==='native'?Math.max(120,Math.min(BUDGET[d]||900,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
   prog(0,p.fens.length);
   let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt,p.moves);
   if(tk.stop)throw CANC();
@@ -3133,6 +3140,7 @@ document.addEventListener('click',e=>{
  if(tr){const td=e.target.closest('td.n'),k=tr.dataset.k,s=td?td.dataset.s:null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#tb tr').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.k===CF.k));flt();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.nav){route(d.nav);return}
+ if(d.act==='retryeng'){setEngineNote(L('بنجرّب المحرك تاني…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك اشتغل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لسه مش قادر يشتغل (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('بيحدّث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
