@@ -154,6 +154,11 @@ class EnginePool {
     this.engines = [];
   }
 }
+// Legality has one source of truth and it is in the page: chess.js, bundled in app/index.html,
+// validates every move, generates the legal move list and produces the FENs the engine is asked
+// about. This expression is not a second rules engine - it only refuses a string that could not
+// be a position at all, so a malformed request never reaches the engine. If the two ever disagree
+// about a position, the page wins; keep it that way rather than growing rules here.
 const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 
 /* ---------------- encrypted storage ---------------- */
@@ -186,7 +191,11 @@ function makeStore(dir, protect) {
   catch (e) { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; }
   const okGame = g => g && typeof g.id === 'string' && /^[a-z0-9]{1,16}$/.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
   return {
-    get: () => data,
+    // The library arrives as an index, not as the whole library: a game carries its PGN and
+    // every position's evaluation, which is most of the file. The page fetches one game's body
+    // when it opens it, so startup cost stays flat as the library grows.
+    index: () => ({ settings: data.settings, games: data.games.map(({ pgn, ev, pm, ...rest }) => rest) }),
+    game: id => data.games.find(g => g.id === id) || null,
     putGame(g) { if (!okGame(g)) throw new Error('bad game'); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
     delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
     setSettings(s) { if (!s || typeof s !== 'object' || JSON.stringify(s).length > 300000) throw new Error('bad settings'); data.settings = s; flush(); },
@@ -324,7 +333,13 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }
       if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }
-      if (P === '/api/store' && M === 'GET') return json(res, 200, store.get());
+      if (P === '/api/store' && M === 'GET') return json(res, 200, store.index());
+      if (P === '/api/game' && M === 'GET') {
+        const id = u.searchParams.get('id') || '';
+        if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' });
+        const g = store.game(id);
+        return g ? json(res, 200, g) : json(res, 404, { error: 'not found' });
+      }
       if (P === '/api/game' && M === 'PUT') { store.putGame(JSON.parse(await readBody(req, 600000))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/game' && M === 'DELETE') { const id = u.searchParams.get('id') || ''; if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' }); store.delGame(id); return json(res, 200, { ok: 1 }); }
       if (P === '/api/settings' && M === 'PUT') { store.setSettings(JSON.parse(await readBody(req, 320000))); return json(res, 200, { ok: 1 }); }

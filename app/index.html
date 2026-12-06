@@ -2990,7 +2990,10 @@ async function saveGame(txt){
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
-function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
+async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
+ // The library index carries no PGN and no evals, so a game's body is fetched the first time it
+ // is opened and kept in memory after that.
+ if(!e.pgn&&MODE==='app'){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('مش قادر يجيب الجيم','Could not load this game'));return}}
  try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b><i class="sw w"></i>${Math.round(e.S.aw)}%</b><b><i class="sw b"></i>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
