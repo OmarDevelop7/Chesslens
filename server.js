@@ -185,10 +185,20 @@ function makeStore(dir, protect) {
     const tmp = dataFile + '.tmp';
     fs.writeFileSync(tmp, encrypt(data), { mode: 0o600 });
     try { if (fs.existsSync(dataFile)) fs.copyFileSync(dataFile, dataFile + '.bak'); } catch (e) {}
-    fs.renameSync(tmp, dataFile);
+    // Windows can hold the library open for a moment (indexer, antivirus, another handle), and
+    // rename over a locked file fails with EPERM/EBUSY. Retry briefly, then fall back to a copy.
+    for (let i = 0; i < 6; i++) {
+      try { fs.renameSync(tmp, dataFile); return; }
+      catch (e) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+        if (i === 5) { fs.copyFileSync(tmp, dataFile); try { fs.unlinkSync(tmp); } catch (_) {} return; }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+      }
+    }
   };
   try { if (fs.existsSync(dataFile)) data = decrypt(fs.readFileSync(dataFile, 'utf8')); }
   catch (e) { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; }
+  const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
   const okGame = g => g && typeof g.id === 'string' && /^[a-z0-9]{1,16}$/.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
   return {
     // The library arrives as an index, not as the whole library: a game carries its PGN and
@@ -196,9 +206,15 @@ function makeStore(dir, protect) {
     // when it opens it, so startup cost stays flat as the library grows.
     index: () => ({ settings: data.settings, games: data.games.map(({ pgn, ev, pm, ...rest }) => rest) }),
     game: id => data.games.find(g => g.id === id) || null,
-    putGame(g) { if (!okGame(g)) throw new Error('bad game'); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
+    putGame(g) { if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' }); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
     delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
-    setSettings(s) { if (!s || typeof s !== 'object' || JSON.stringify(s).length > 300000) throw new Error('bad settings'); data.settings = s; flush(); },
+    setSettings(s) {
+      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300000) throw new Error('bad settings');
+      // No prototype keys: settings get spread into objects all over the page, and a
+      // "__proto__" key would land on Object.prototype instead of on the settings object.
+      if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
+      data.settings = s; flush();
+    },
     wipe() { data.games = []; flush(); },
     file: dataFile
   };
@@ -305,7 +321,19 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   const token = crypto.randomBytes(24).toString('hex');
   const index = buildIndex(path.join(root, 'index.html'), token);
   const json = (res, code, o) => { secHeaders(res); res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-  const readBody = (req, max) => new Promise((ok, no) => { let b = ''; req.on('data', c => { b += c; if (b.length > max) { req.destroy(); no(new Error('too large')); } }); req.on('end', () => ok(b)); req.on('error', no); });
+  // Read a request body, but never drop the connection on the client: an oversize body is
+  // answered with 413 and the rest of it is drained, so the page sees a real status instead
+  // of a network error.
+  const readBody = (req, max) => new Promise((ok, no) => {
+    let b = '', over = false;
+    req.on('data', c => {
+      if (over) return;
+      b += c;
+      if (b.length > max) { over = true; const e = new Error('too large'); e.code = 'too_large'; no(e); }
+    });
+    req.on('end', () => { if (!over) ok(b); });
+    req.on('error', e => { if (!over) no(e); });
+  });
   let actualPort = 0;
   const server = http.createServer(async (req, res) => {
     try {
@@ -353,7 +381,14 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         } catch (e) { const code = e.code || 'upstream'; return json(res, HTTP_FOR[code] || 502, { error: code, detail: String(e.message).slice(0, 80) }); }
       }
       return json(res, 404, { error: 'not found' });
-    } catch (e) { try { json(res, 500, { error: String(e.message).slice(0, 80) }); } catch (_) {} }
+    } catch (e) {
+      try {
+        if (e && e.code === 'too_large') { res.setHeader('Connection', 'close'); return json(res, 413, { error: 'too_large' }); }
+        if (e instanceof SyntaxError) return json(res, 400, { error: 'bad json' });
+        if (e && (e.code === 'bad_settings' || e.code === 'bad_game')) return json(res, 400, { error: e.code });
+        json(res, 500, { error: String(e.message).slice(0, 80) });
+      } catch (_) {}
+    }
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   actualPort = server.address().port;
