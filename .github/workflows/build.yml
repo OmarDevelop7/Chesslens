@@ -107,6 +107,8 @@ jobs:
         run: |
           set -e
           cd installers
-          find . -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -printf '%P\n' | sort | while read -r f; do sha256sum "$f"; done > SHA256SUMS.txt
+          # Bare filenames: `sha256sum -c SHA256SUMS.txt` has to work for someone who
+          # downloaded the assets flat, and the artifact folders are not part of the name.
+          find . -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | sort | while read -r f; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
