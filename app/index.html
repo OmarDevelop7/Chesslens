@@ -2723,9 +2723,13 @@ function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.eb
 function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
  const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
  // a short eased slide with a small lift, so the piece reads as picked up and set down
- d.animate([{transform:`translate(${(fl?-fx:fx)*100}%,${(fl?-fy:fy)*100}%) scale(1.06)`,offset:0},
-            {transform:'translate(0,0) scale(1.02)',offset:.72},
-            {transform:'none',offset:1}],{duration:170,easing:'cubic-bezier(.2,.8,.3,1)'})}
+ // Motion blur: the piece smears while it travels and is sharp the instant it lands, so the
+ // eye reads speed without the final position ever being soft. Small radius, short hold.
+ const tx=(fl?-fx:fx)*100,ty=(fl?-fy:fy)*100;
+ d.animate([{transform:`translate(${tx}%,${ty}%) scale(1.06)`,filter:'blur(0px)',offset:0},
+            {transform:`translate(${(tx*.42).toFixed(2)}%,${(ty*.42).toFixed(2)}%) scale(1.04)`,filter:'blur(1.7px)',offset:.34},
+            {transform:'translate(0,0) scale(1.02)',filter:'blur(.5px)',offset:.8},
+            {transform:'none',filter:'blur(0px)',offset:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
 function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
  if(g.in_checkmate())o.end={w:g.turn()==='w'?'b':'w',k:'mate'};
  else if(g.in_stalemate())o.end={w:'d',k:'stale'};
