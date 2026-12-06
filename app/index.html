@@ -138,17 +138,17 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .gh .res2{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}.gh .res2 small{font-weight:400;color:var(--mute)}
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
 @media(max-width:960px){.gm{grid-template-columns:minmax(0,1fr)}}
-.bw{display:flex;gap:8px;direction:ltr}
-.eb{width:26px;border-radius:7px;overflow:hidden;background:#2a2a2a;position:relative;flex:none}
+.bw{display:flex;gap:4px;direction:ltr}
+.eb{width:16px;border-radius:4px;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid #00000022}
 .ebw{position:absolute;bottom:0;left:0;right:0;background:#f2f2f2;transition:height .35s cubic-bezier(.3,.7,.3,1)}.eb.fl .ebw{top:0;bottom:auto}
-.ebt{position:absolute;left:0;right:0;font-size:10px;font-weight:800;text-align:center;padding:2px 0}
-.bd{--lt:#e8c999;--dk:#8f5e34;--hl:rgba(250,190,30,.58);position:relative;flex:1;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:9px;overflow:hidden;user-select:none;container-type:inline-size;box-shadow:0 8px 28px #0004}
-.bd.green{--lt:#ebecd0;--dk:#739552;--hl:rgba(255,235,60,.5)}.bd.blue{--lt:#dee3e6;--dk:#8ca2ad;--hl:rgba(255,235,60,.5)}.bd.slate{--lt:#cfd3d8;--dk:#5b6573;--hl:rgba(130,190,255,.45)}
+.ebt{position:absolute;left:0;right:0;font-size:9px;font-weight:800;text-align:center;padding:1px 0;letter-spacing:-.2px}
+.bd{--lt:#ebecd0;--dk:#739552;--hl:rgba(255,214,0,.42);position:relative;flex:1;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:9px;overflow:hidden;user-select:none;container-type:inline-size;box-shadow:0 8px 28px #0004}
+.bd.green{--lt:#ebecd0;--dk:#739552}.bd.brown{--lt:#f0d9b5;--dk:#b58863}.bd.blue{--lt:#dee3e6;--dk:#8ca2ad}.bd.slate{--lt:#cfd3d8;--dk:#5b6573}
 .sq{position:relative}.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
 .sq.h::before{content:"";position:absolute;inset:0;background:var(--hl)}
-.sq.s::before{content:"";position:absolute;inset:0;background:rgba(80,140,255,.5)}
-.sq.t::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(20,20,20,.28);z-index:1}
-.sq.tc::after{left:6%;top:6%;width:88%;height:88%;background:none;border:.7cqw solid rgba(20,20,20,.28)}
+.sq.s::before{content:"";position:absolute;inset:0;background:rgba(255,214,0,.32)}
+.sq.t::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(20,20,20,.16);z-index:1;animation:dotIn var(--dur-fast) var(--ease)}
+.sq.tc::after{left:2%;top:2%;width:96%;height:96%;transform:none;background:none;border:.55cqw solid rgba(20,20,20,.16);animation:dotIn var(--dur-fast) var(--ease)}
 .pc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .sq i{position:absolute;left:3px;top:1px;z-index:2;font:700 2.6cqw/1.2 Cairo,sans-serif;font-style:normal}.sq i.f{left:auto;top:auto;right:3px;bottom:1px}
 .sq.l i{color:var(--dk)}.sq.d i{color:var(--lt)}
@@ -216,7 +216,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 .pb{height:5px;border-radius:5px;background:var(--chip);overflow:hidden;margin-top:12px}.pb i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
 .err{color:var(--danger)}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}}@keyframes pop{from{transform:scale(0)}}@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}@keyframes dotIn{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}@keyframes pop{from{transform:scale(0)}}@keyframes grow{from{transform:scaleX(0)}}
 @keyframes float{50%{transform:translateY(-3px)}}@keyframes shine{to{background-position:300% 0}}@keyframes blink{50%{opacity:0}}@keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.ctl{position:sticky;bottom:64px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 4px;box-shadow:var(--sh);gap:4px}.ctl .btn{flex:1;min-width:0;padding:9px 0}.acc strong{font-size:24px}.eb{width:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -231,8 +231,8 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 @keyframes promoIn{from{opacity:0;transform:scale(.94)}}
 .ghost{position:fixed;pointer-events:none;z-index:90;transform:translate(-50%,-56%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .sq.ho{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.85)}
-.sq.ck{box-shadow:inset 0 0 0 .45cqw rgba(224,70,63,.95),inset 0 0 9cqw rgba(224,70,63,.8)}
-.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
+.sq.ck{background-image:radial-gradient(circle at 50% 50%,rgba(255,42,42,.78) 14%,rgba(214,20,20,.55) 44%,rgba(214,20,20,0) 72%)}
+.bd{max-height:calc(100dvh - 250px);max-width:calc(100dvh - 250px);margin-inline:auto}.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
 code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;word-break:break-all}
 #imore{align-self:center;margin-top:4px}
 .gm>*,.grid2>*{min-width:0}.mi{min-width:0}.mi .bt{flex-wrap:wrap}.sr{min-width:0}.sr .row{justify-content:flex-end}
@@ -2263,7 +2263,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
 const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
-let SET={lang:sysLang(),theme:'auto',board:'wood',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
+let SET={lang:sysLang(),theme:'auto',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 const DB={games:[]};
 let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null;
 const CACHE=new Map(),VAL={p:1,n:3,b:3,r:5,q:9};
@@ -2465,7 +2465,7 @@ function drawBoard(el,o){
   if(o.end&&(n===o.end.ws||n===o.end.bs))b=endBadge(o.end,n===o.end.ws?'w':'b');
   else if(o.badge&&n===o.badge.sq)b=`<u style="background:${CL[o.badge.k].c}">${clg(o.badge.k)}</u>`;
   h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${x===0?`<i>${rk+1}</i>`:''}${y===7?`<i class="f">${'abcdefgh'[f]}</i>`:''}${b}</div>`}
- el.className='bd '+(SET.board==='wood'?'':SET.board);el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+'</svg>'}
+ el.className='bd '+(SET.board||'green');el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+'</svg>'}
 // The promotion picker: the four pieces stacked on the promotion file, board style.
 // It owns its own Escape handler and closes itself if the board is clicked elsewhere.
 function promoLayer(el,promo,fl,ex){
@@ -2492,7 +2492,10 @@ function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.eb
  t.textContent=(cp>=0?'+':'−')+(Math.abs(cp)>=9000?'M'+(1e4-Math.abs(cp)):(Math.abs(cp)/100).toFixed(1));const bot=(cp>=0)!==fl;t.style.top=bot?'auto':'0';t.style.bottom=bot?'0':'auto';t.style.color=cp>=0?'#333':'#ddd'}
 function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
  const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
- d.animate([{transform:`translate(${(fl?-fx:fx)*100}%,${(fl?-fy:fy)*100}%)`},{transform:'none'}],{duration:150,easing:'cubic-bezier(.3,.7,.3,1)'})}
+ // a short eased slide with a small lift, so the piece reads as picked up and set down
+ d.animate([{transform:`translate(${(fl?-fx:fx)*100}%,${(fl?-fy:fy)*100}%) scale(1.06)`,offset:0},
+            {transform:'translate(0,0) scale(1.02)',offset:.72},
+            {transform:'none',offset:1}],{duration:170,easing:'cubic-bezier(.2,.8,.3,1)'})}
 function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
  if(g.in_checkmate())o.end={w:g.turn()==='w'?'b':'w',k:'mate'};
  else if(g.in_stalemate())o.end={w:'d',k:'stale'};
@@ -2502,7 +2505,7 @@ function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
 /* drag & drop (mouse + touch) with click-to-move fallback */
 let DR=null,PALDRAG=false;
 const sqFromPt=(el,x,y,fl)=>{const r=el.getBoundingClientRect(),fx=(x-r.left)/r.width*8,fy=(y-r.top)/r.height*8;if(fx<0||fx>=8||fy<0||fy>=8)return null;const f=fl?7-Math.floor(fx):Math.floor(fx),rk=fl?Math.floor(fy):7-Math.floor(fy);return 'abcdefgh'[f]+(rk+1)};
-function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.15)+'px';g.innerHTML=`<use href="#${pid}"/>`;document.body.appendChild(g);return g}
+function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.18)+'px';g.innerHTML=`<use href="#${pid}"/>`;document.body.appendChild(g);return g}
 /* a drop that isn't a legal move sends the piece back to its square instead of vanishing */
 function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getBoundingClientRect(),n=r.width/8,f='abcdefgh'.indexOf(sq[0]),rk=+sq[1]-1;
  g.style.transition='left .17s cubic-bezier(.2,.8,.3,1),top .17s cubic-bezier(.2,.8,.3,1),opacity .17s linear';
@@ -2779,7 +2782,7 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  $('#setc').innerHTML=`<h3>${ic('settings')} ${L('الإعدادات','Settings')}</h3>
  <div class="it"><label>${L('اللغة','Language')}<small>${L('العربي: الواجهة عربي والشطرنج (القطع والحركات والتصنيفات) إنجليزي.','Arabic: UI in Arabic, chess terms (pieces, moves, ratings) stay English.')}</small></label>${sg('lang',[['ar','العربية'],['en','English']])}</div>
  <div class="it"><label>${L('المظهر','Theme')}</label>${sg('theme',[['auto',L('تلقائي','Auto')],['dark',L('داكن','Dark')],['light',L('فاتح','Light')]])}</div>
- <div class="it"><label>${L('لون الرقعة','Board colors')}</label>${sg('board',[['wood',L('خشب','Wood')],['green',L('أخضر','Green')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]])}</div>
+ <div class="it"><label>${L('لون الرقعة','Board colors')}</label>${sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]])}</div>
  <div class="it"><label>${L('الصوت','Sound')}</label><div class="row"><button class="btn" data-set="snd:${SET.snd?0:1}">${ic(SET.snd?'volume-2':'volume-x')} ${SET.snd?L('شغّال','On'):L('مقفول','Off')}</button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol"></div></div>
  <div class="it"><label>${L('حساباتي','My accounts')}<small>${L('بيستخدمها التطبيق عشان يعرف جيماتك وإحصائياتك.','Used to find your side in games and build your statistics.')}</small></label><div class="row"><input id="sme-c" placeholder="Chess.com" value="${esc(SET.me.c)}" maxlength="40"><input id="sme-l" placeholder="Lichess" value="${esc(SET.me.l)}" maxlength="40"><button class="btn pri" data-set="acc:1">${ic('check')}</button></div></div>
  <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('جيم محفوظ','saved games')} · ${MODE==='app'?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الجيمات','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
