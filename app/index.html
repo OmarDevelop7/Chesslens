@@ -445,6 +445,92 @@ nav#nav button{border-radius:10px}
 #v-game .grw{margin-top:9px}
 #v-game #info,#v-game #ln{font-size:12.5px}
 
+/* --- page fill + library cards --- */
+#v-lib .card,#v-stats .card,#v-set .card{min-height:calc(100dvh - 152px)}
+#lib{gap:12px}
+.rc{padding:15px 16px}
+.rc .t{font-size:14.5px;line-height:1.35;padding-inline-end:26px}
+.rc .m{margin-top:4px;font-size:12px}
+.rc .a{margin-top:auto;padding-top:12px;border-top:1px solid var(--edge-soft);gap:8px}
+.rc .a b{display:inline-flex;align-items:center;gap:6px;background:var(--srf3);border:1px solid var(--edge);border-radius:8px;padding:3px 9px;font-weight:700;font-size:12.5px}
+.rc .a .sw{width:8px;height:8px;border-radius:2px;box-shadow:inset 0 0 0 1px #00000033}
+.rc:hover{border-color:var(--acc2)}
+.rc:active{transform:translateY(0)}
+.rcw .x2{opacity:0;transition:opacity .12s}
+.rcw:hover .x2,.rcw:focus-within .x2{opacity:.55}
+/* stats tiles */
+.st4{gap:12px}
+.st4>div{position:relative;overflow:hidden}
+.st4>div::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(220px 90px at 100% 0%,#7fb13c1f,transparent 70%)}
+#v-stats .card{padding:20px}
+#v-stats h4{margin:18px 0 8px}
+.wdlrow{margin:0 0 8px}
+
+/* ================= 3.0.2 · depth pass 2 ================= */
+:root[data-theme="dark"]{
+  --bg:#0e1013;--card:#1b1f25;--line:#2b313a;--chip:#20252c;--hov:#2a3038;
+  --srf1:linear-gradient(180deg,#22272f,#1a1e24);
+  --srf2:linear-gradient(180deg,#272d36,#1e232a);
+  --srf3:linear-gradient(180deg,#2f3641,#232932);
+  --edge:#333b45;--edge-soft:#2a3038;--edge-strong:#48515e;
+  --hl:inset 0 1px 0 #ffffff1a;
+  --e1:0 1px 2px #00000080,0 3px 6px #0000004d;
+  --e2:0 2px 5px #0000008c,0 16px 34px -14px #000000cc;
+  --e3:0 6px 16px #00000099,0 34px 70px -24px #000000f2;
+  --amb:radial-gradient(1200px 520px at 50% -220px,#232a34,transparent 72%),radial-gradient(900px 500px at 100% 100%,#0a0c0f,transparent 60%);
+}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{
+  --bg:#0e1013;--card:#1b1f25;--line:#2b313a;--chip:#20252c;--hov:#2a3038;
+  --srf1:linear-gradient(180deg,#22272f,#1a1e24);--srf2:linear-gradient(180deg,#272d36,#1e232a);
+  --srf3:linear-gradient(180deg,#2f3641,#232932);--edge:#333b45;--edge-soft:#2a3038;--edge-strong:#48515e;
+  --hl:inset 0 1px 0 #ffffff1a;--e1:0 1px 2px #00000080,0 3px 6px #0000004d;
+  --e2:0 2px 5px #0000008c,0 16px 34px -14px #000000cc;--e3:0 6px 16px #00000099,0 34px 70px -24px #000000f2;
+  --amb:radial-gradient(1200px 520px at 50% -220px,#232a34,transparent 72%),radial-gradient(900px 500px at 100% 100%,#0a0c0f,transparent 60%)}}
+:root[data-theme="light"]{
+  --bg:#eceade;--card:#ffffff;--line:#ddd9cb;--chip:#f1efe6;
+  --srf1:linear-gradient(180deg,#ffffff,#fdfcf8);--srf2:linear-gradient(180deg,#ffffff,#f7f5ee);
+  --srf3:linear-gradient(180deg,#ffffff,#f0eee5);
+  --e1:0 1px 2px #2b2a2412,0 2px 4px #2b2a241a;
+  --e2:0 2px 4px #2b2a2414,0 14px 28px -10px #2b2a2438;
+  --e3:0 4px 10px #2b2a241a,0 30px 60px -20px #2b2a244d;
+}
+@media (prefers-color-scheme:light){:root[data-theme="auto"]{
+  --bg:#eceade;--card:#ffffff;--line:#ddd9cb;--chip:#f1efe6;
+  --srf1:linear-gradient(180deg,#ffffff,#fdfcf8);--srf2:linear-gradient(180deg,#ffffff,#f7f5ee);
+  --srf3:linear-gradient(180deg,#ffffff,#f0eee5);
+  --e1:0 1px 2px #2b2a2412,0 2px 4px #2b2a241a;--e2:0 2px 4px #2b2a2414,0 14px 28px -10px #2b2a2438;
+  --e3:0 4px 10px #2b2a241a,0 30px 60px -20px #2b2a244d}}
+/* hero: actual light */
+.hero{padding:22px 26px;background:linear-gradient(135deg,#232a33,#191d23 55%);border-color:#3a434f;
+  box-shadow:var(--e3),inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff08}
+:root[data-theme="light"] .hero{background:linear-gradient(135deg,#ffffff,#f4f2e9 60%);border-color:#dcd7c6}
+.hero::before{background:radial-gradient(520px 220px at 6% -10%,#8fd05c33,transparent 66%),radial-gradient(420px 200px at 98% 130%,#5d8a2e2e,transparent 70%)}
+.hero img{height:104px;filter:drop-shadow(0 18px 26px #00000066)}
+.hero h2{font-size:28px}
+/* game chrome slimmed so the board wins */
+#gh{padding:7px 14px;gap:10px;border-radius:14px;box-shadow:var(--e1),var(--hl)}
+#gh .pp{gap:9px}#gh .pp b{font-size:13.5px}#gh .pp .mu{font-size:11.5px}
+#gh .res2{padding:0 10px;min-width:120px}#gh .res2 .rs{font-size:20px}#gh .res2 small{font-size:11px}
+#gh .btn{min-height:32px;font-size:12.5px}
+#v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 246px))}
+#v-game .nm2{min-height:32px;padding:3px 10px;font-size:13px;margin-bottom:5px}
+#v-game .ctl .btn{height:36px}
+#v-game .bwrap::before{inset:-14px -14px -10px -14px;border-radius:22px;
+  background:var(--srf3);border-color:var(--edge-strong);
+  box-shadow:0 10px 24px #000000a6,0 46px 90px -30px #000000f2,inset 0 1px 0 #ffffff26,inset 0 0 0 1px #00000059}
+:root[data-theme="light"] #v-game .bwrap::before{box-shadow:0 8px 20px #2b2a2426,0 40px 80px -30px #2b2a2459,inset 0 1px 0 #ffffff,inset 0 0 0 1px #ffffff}
+#v-game .bd{box-shadow:inset 0 0 0 1px #00000073,0 2px 0 #ffffff1a}
+/* recent shelf */
+#recent{gap:12px}
+#recent .rc{min-height:132px}
+#v-home .card:last-child{padding-bottom:18px}
+/* steps list in the import card */
+.steps{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:16px}
+.steps .st{display:flex;gap:11px;align-items:flex-start;color:var(--mute);font-size:13px;line-height:1.45}
+.steps .st i{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:11.5px;
+  color:var(--acc2);background:var(--srf3);border:1px solid var(--edge);box-shadow:var(--e1),var(--hl)}
+.steps .st b{color:var(--ink);font-weight:650}
+
 </style>
 </head>
 <body>
@@ -3178,7 +3264,11 @@ const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
- g.innerHTML=emptyBox('search',L('اكتب اسم اللاعب فوق','Search a player above'),L('هنجيب آخر جيماتك من الموقع اللي مختاره، وتختار واحدة تتحلل.','We pull their recent games from the site you pick, and you choose one to analyze.'),'')}
+ const st=(n,t,d)=>`<div class="st"><i>${n}</i><div><b>${t}</b><br>${d}</div></div>`;
+ const a=L('اكتب اسمك','Type your username'),ad=L('نفس الاسم اللي على Chess.com أو Lichess. بنفتكره للمرة الجاية.','The one you use on Chess.com or Lichess. We remember it next time.');
+ const b=L('اختار من آخر جيماتك','Pick from your latest games'),bd=L('بنجيب آخر جيماتك العامة، من غير ما ترفع أي ملف.','We list your recent public games. Nothing to upload.');
+ const c=L('Stockfish يحلل كل حركة','Stockfish rates every move'),cd=L('تشوف أفضل حركة، غلطاتك، ودقتك لكل لاعب.','Best move, your mistakes, and an accuracy score for both sides.');
+ g.innerHTML='<div class="steps">'+st(1,a,ad)+st(2,b,bd)+st(3,c,cd)+'</div>'}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('مفيش تحليلات لسه','No analyses yet'),L('أي جيم تحلّله بيتحفظ هنا تلقائيًا وبيفضل بعد ما تقفل البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
 function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q));
