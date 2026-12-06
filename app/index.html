@@ -3510,9 +3510,10 @@ async function exportBackup(){
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',pal:null,flip:false,sel:null,err:''};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
+const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
  const host=$('#setc');if(!host)return;
- const sign=$('#sign');if(!sign)return;
+ const sign=$('#sign')||SIGN_EL;if(!sign)return;
  if(!$('#about')){const d=document.createElement('div');d.className='it about';d.id='about';
   d.innerHTML=`<label>${L('الإصدار','Version')}<small>ChessLens ${VERSION}</small></label><div id="aboutsign"></div>`;
   host.appendChild(d)}
