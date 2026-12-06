@@ -3492,7 +3492,8 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!
 function backupGameOk(g){
  if(!g||typeof g.id!=='string'||!/^[a-z0-9]{1,16}$/.test(g.id))return false;
  if(typeof g.pgn!=='string'||!g.pgn.length||g.pgn.length>300000)return false;
- if(typeof g.S!=='number'||!isFinite(g.S))return false;
+ const acc=g.S,accOk=typeof acc==='number'?isFinite(acc):!!(acc&&typeof acc==='object'&&isFinite(acc.aw)&&isFinite(acc.ab));
+ if(!accOk)return false;
  if(!Array.isArray(g.ev)||g.ev.length<2||g.ev.length>1000)return false;
  if(!g.ev.every(a=>Array.isArray(a)&&a.length&&a[0]&&typeof a[0].cp==='number'))return false;
  try{const c=new Chess();if(!c.load_pgn(g.pgn,{sloppy:true}))return false;return g.ev.length===c.history().length+1}catch(e){return false}
