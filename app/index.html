@@ -189,6 +189,11 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .wdl{display:flex;height:10px;border-radius:8px;overflow:hidden;margin:8px 0;direction:ltr;background:var(--chip)}.wdl i{display:block}
 .grp2{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;background:var(--bg)}.grp2 h4{margin:12px 0 6px;font-size:13px;color:var(--mute);font-weight:700}.grp2>h3{margin-top:0}
 .stable{display:grid;gap:6px;margin-top:10px}.sr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.sn{direction:ltr;text-align:start}.sn small{display:block;color:var(--mute);font-size:12px}
+.promo{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0007;overflow:hidden;animation:promoIn .14s cubic-bezier(.2,.8,.3,1)}
+.promo button{border:0;background:none;padding:0;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;transition:background .12s}
+.promo button:hover{background:var(--hov)}
+.promo svg{width:84%;height:84%;pointer-events:none}
+@keyframes promoIn{from{opacity:0;transform:scale(.94)}}
 .ghost{position:fixed;pointer-events:none;z-index:90;transform:translate(-50%,-56%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .sq.ho{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.85)}
 .sq.ck{box-shadow:inset 0 0 0 .45cqw rgba(224,70,63,.95),inset 0 0 9cqw rgba(224,70,63,.8)}
@@ -2421,6 +2426,28 @@ function drawBoard(el,o){
   else if(o.badge&&n===o.badge.sq)b=`<u style="background:${CL[o.badge.k].c}">${clg(o.badge.k)}</u>`;
   h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${x===0?`<i>${rk+1}</i>`:''}${y===7?`<i class="f">${'abcdefgh'[f]}</i>`:''}${b}</div>`}
  el.className='bd '+(SET.board==='wood'?'':SET.board);el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+'</svg>'}
+// The promotion picker: the four pieces stacked on the promotion file, board style.
+// It owns its own Escape handler and closes itself if the board is clicked elsewhere.
+function promoLayer(el,promo,fl,ex){
+ if(!el)return;
+ el.querySelectorAll('.promo').forEach(n=>n.remove());
+ if(!promo)return;
+ const f='abcdefgh'.indexOf(promo.to[0]),rk=+promo.to[1]-1,col=(fl?7-f:f),row=(fl?rk:7-rk);
+ const box=document.createElement('div');box.className='promo';
+ box.style.left=(col*12.5)+'%';
+ if(row>=3)box.style.bottom='0';else box.style.top='0';
+ box.innerHTML=promo.options.map(k=>`<button type="button" data-promo="${k}" title="${k.toUpperCase()}"><svg viewBox="0 0 50 50"><use href="#${promo.color}${k.toUpperCase()}"/></svg></button>`).join('');
+ el.appendChild(box);
+ const close=()=>{ex.promo=null;document.removeEventListener('keydown',key,true);ex.render()};
+ const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
+ document.addEventListener('keydown',key,true);
+ box.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button[data-promo]');
+  e.preventDefault();e.stopPropagation();
+  if(!b)return;
+  document.removeEventListener('keydown',key,true);
+  ex.choosePromotion(b.dataset.promo)});
+}
 function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt');b.style.height=wpf(cp)+'%';eb.classList.toggle('fl',fl);
  t.textContent=(cp>=0?'+':'−')+(Math.abs(cp)>=9000?'M'+(1e4-Math.abs(cp)):(Math.abs(cp)/100).toFixed(1));const bot=(cp>=0)!==fl;t.style.top=bot?'auto':'0';t.style.bottom=bot?'0':'auto';t.style.color=cp>=0?'#333':'#ddd'}
 function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
@@ -2463,8 +2490,23 @@ class Explorer{
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
  movesFor(sq){const g=this.gameFor(sq);return g?g.moves({square:sq,verbose:true}):[]}
  select(sq){this.sel=new Chess(this.fen).get(sq)?sq:null;this.render()}
- tryMove(from,to){const g=this.gameFor(from);this.sel=null;if(g&&g.get(to)&&g.get(to).type==='k'){this.render();return false}   // a king is never captured: that is check or mate
- const m=g&&g.move({from,to,promotion:'q'});if(m){this.push(m,g);return true}this.render();return false}
+ tryMove(from,to){const g=this.gameFor(from);this.sel=null;
+ if(!g){this.promo=null;this.render();return false}
+ if(g.get(to)&&g.get(to).type==='k'){this.promo=null;this.render();return false}   // a king is never captured: that is check or mate
+ // A pawn reaching the last rank is a choice, not a default. Nothing is committed
+ // until the player picks the piece.
+ const pc=g.get(from);
+ if(pc&&pc.type==='p'&&(to[1]==='8'||to[1]==='1')){
+  const legal=g.moves({square:from,verbose:true}).filter(m=>m.to===to);
+  if(!legal.length){this.promo=null;this.render();return false}
+  const opts=[];legal.forEach(m=>{if(m.promotion&&opts.indexOf(m.promotion)<0)opts.push(m.promotion)});
+  this.promo={from,to,color:pc.color,options:['q','r','b','n'].filter(k=>opts.indexOf(k)>=0)};
+  this.render();return false}
+ this.promo=null;
+ const m=g.move({from,to});if(m){this.push(m,g);return true}this.render();return false}
+ choosePromotion(k){const p=this.promo;if(!p)return;this.promo=null;
+  const g=new Chess(this.fen),m=g.move({from:p.from,to:p.to,promotion:k});
+  if(m)this.push(m,g);else this.render()}
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
  push(m,g){this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   if(g.in_stalemate())setTimeout(()=>play('stalemate'),300);else if(g.in_draw())setTimeout(()=>play('draw'),300);
@@ -2476,6 +2518,7 @@ class Explorer{
   if(tk===this.tok)this.render()}
  render(anim){const c=this.c,fl=c.flip(),gr=fenGrid(this.fen),st=boardStatus(this.fen),K=kingsOf(gr),tg=this.sel?new Set(this.movesFor(this.sel).map(m=>m.to)):null;
   drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
+  promoLayer($(c.bd),this.promo,fl,this);
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
   if(anim&&this.lm)animMove($(c.bd),this.lm.from,this.lm.to,fl);
   const el=$(c.lines);if(!el)return;
