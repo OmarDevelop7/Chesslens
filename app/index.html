@@ -129,7 +129,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .empty .btn{margin-top:10px}
 .impcard{display:flex;flex-direction:column}
 .impcard .seg3{align-self:flex-start}
-.ipane{flex:1;display:flex;flex-direction:column;min-height:190px}
+.ipane{flex:1;display:flex;flex-direction:column}
 .ipane[hidden]{display:none}
 .ipane #gl{margin-top:10px}
 /* game view */
@@ -264,6 +264,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <div class="seg seg3" id="isite" role="tablist"><button data-s="c" class="on" role="tab">Chess.com</button><button data-s="l" role="tab">Lichess</button><button data-s="p" role="tab"><svg class="i"><use href="#i-file-text"/></svg> PGN</button></div>
 <div id="ipane-u" class="ipane">
 <div class="row" style="margin-top:12px"><input id="iuser" style="flex:1" data-lp="imp_ph" autocomplete="off" spellcheck="false" maxlength="40"><button class="btn pri" id="igo"><svg class="i"><use href="#i-search"/></svg><span data-l="imp_go"></span></button></div>
+<p class="mu" style="margin:10px 0 0" data-l="imp_hint"></p>
 <div id="iprof" style="margin-top:12px"></div><div id="gl" class="gl"></div>
 </div>
 <div id="ipane-p" class="ipane" hidden>
@@ -2271,7 +2272,7 @@ const L=(a,e)=>SET.lang==='ar'?a:e;
 /* ---------- i18n (static texts) ---------- */
 const D={nav_an:['تحليل','Analyze'],nav_bd:['الرقعة','Board'],nav_lib:['المكتبة','Library'],nav_st:['إحصائيات','Stats'],nav_set:['الإعدادات','Settings'],
 h_title:['حلّل جيمك بمحرك Stockfish','Analyze your games with Stockfish'],h_sub:['استورد جيماتك أو الصق PGN وشوف أخطاءك وأفضل حركة في كل موقف.','Import your games or paste a PGN to see your mistakes and the best move in every position.'],
-imp_t:['استيراد جيمات','Import games'],imp_ph:['اسم المستخدم','Username'],imp_go:['هات جيماتي','Fetch games'],
+imp_t:['استيراد جيمات','Import games'],imp_hint:['هات جيماتك العامة من الموقع. اسم المستخدم بيتحفظ.','Fetches your public games. The username is remembered.'],imp_ph:['اسم المستخدم','Username'],imp_go:['هات جيماتي','Fetch games'],
 pgn_t:['الصق PGN','Paste PGN'],pgn_ph:['الصق الـ PGN هنا…','Paste your PGN here…'],pgn_up:['رفع ملف','Upload file'],go:['حلّل الجيم','Analyze game'],
 recent:['آخر تحليلاتك','Recent analyses'],tab_sum:['ملخص','Summary'],tab_mv:['الحركات','Moves'],tab_mis:['الأخطاء','Mistakes'],tab_tl:['أدوات','Tools'],
 t_first:['البداية','Start'],t_prev:['السابق','Previous'],t_next:['التالي','Next'],t_last:['النهاية','End'],t_flip:['اقلب الرقعة','Flip board'],t_snd:['الصوت','Sound'],lib_srch:['ابحث بالاسم أو الافتتاحية…','Search by name or opening…'],pgn_hint:['الصق جيم واحد، أو ملف PGN فيه جيمات كتير (من Chess.com أو Lichess) وتختار منه.','Paste one game, or a whole PGN file with many games (Chess.com / Lichess) and pick one.'],stop:['إلغاء','Cancel'],w_min:['تصغير','Minimize'],w_max:['تكبير','Maximize'],w_close:['إغلاق','Close']};
