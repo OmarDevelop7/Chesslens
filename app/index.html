@@ -2908,9 +2908,16 @@ function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)r
 function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
 /* ---------- fen helpers ---------- */
 function fenGrid(fen){const o={};fen.split(' ')[0].split('/').forEach((r,y)=>{let x=0;for(const c of r){if(/\d/.test(c))x+=+c;else{o['abcdefgh'[x]+(8-y)]=(c===c.toUpperCase()?'w':'b')+c.toUpperCase();x++}}});return o}
-function gridFen(o,turn){const s=[];for(let r=8;r>=1;r--){let e=0,row='';for(const f of 'abcdefgh'){const p=o[f+r];if(!p)e++;else{if(e){row+=e;e=0}row+=p[0]==='w'?p[1]:p[1].toLowerCase()}}if(e)row+=e;s.push(row)}
+function epOk(o,turn,ep){ // the en passant target, kept only while the position still supports it
+ if(!ep||!o||!/^[a-h][36]$/.test(ep))return '-';
+ const t=turn||'w',r=+ep[1];
+ if(t==='w'?r!==6:r!==3)return '-';
+ const f=ep[0],rk=t==='w'?'5':'4',back=f+rk,pawn=(t==='w'?'b':'w')+'P',mine=t+'P',i='abcdefgh'.indexOf(f);
+ if(o[back]!==pawn)return '-';
+ return (o['abcdefgh'[i-1]+rk]===mine||o['abcdefgh'[i+1]+rk]===mine)?ep:'-'}
+function gridFen(o,turn,ep){const s=[];for(let r=8;r>=1;r--){let e=0,row='';for(const f of 'abcdefgh'){const p=o[f+r];if(!p)e++;else{if(e){row+=e;e=0}row+=p[0]==='w'?p[1]:p[1].toLowerCase()}}if(e)row+=e;s.push(row)}
  let c='';if(o.e1==='wK'){if(o.h1==='wR')c+='K';if(o.a1==='wR')c+='Q'}if(o.e8==='bK'){if(o.h8==='bR')c+='k';if(o.a8==='bR')c+='q'}
- return s.join('/')+' '+(turn||'w')+' '+(c||'-')+' - 0 1'}
+ return s.join('/')+' '+(turn||'w')+' '+(c||'-')+' '+epOk(o,turn,ep)+' 0 1'}
 /* ---------- game logic ---------- */
 function parse(txt){
  // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
@@ -3515,7 +3522,7 @@ async function exportBackup(){
   toast(L(`النسخة فيها ${games.length} جيم بكل تحليلها`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
  catch(x){copyTxt(t)}}
 /* ---------- board editor ---------- */
-const BV={mode:'edit',grid:fenGrid(START),turn:'w',pal:null,flip:false,sel:null,err:''};
+const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:''};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
@@ -3533,21 +3540,21 @@ function renderBoard(){
  (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب القطع من الأسفل وسيبها على الرقعة، أو اسحب قطعة موجودة لمكان تاني. اسحب القطعة بره الرقعة عشان تتمسح. تقدر كمان تدوس على قطعة وبعدين على المربع.','Drag pieces from below onto the board, or drag a piece to move it. Drag a piece off the board to delete it. You can also click a piece, then a square.')}</p>
  <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}">${pcs('w'+p)}</button>`).join('')}${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}">${pcs('b'+p)}</button>`).join('')}</div>
  <div class="row" style="margin-top:10px"><button class="btn sm${BV.pal==='x'?' pri':''}" data-pal="x">${ic('eraser')} ${L('ممحاة','Eraser')}</button><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><span class="mu">${L('الدور على','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div>
- <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
+ <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
  ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
  <div class="row" style="margin-top:12px"><button class="btn pri" style="flex:1;padding:11px" data-b="go">${ic('zap')} ${L('ابدأ العب وحلّل مع نفسك','Start playing & analyzing')}</button></div>`
  :`<p class="mu" style="margin:12px 0 4px">${L('دوس على قطعة وبعدين المربع اللي عايز تروحه. المحرك بيقيّم كل موقف وبيوريك الخطوط الأفضل. تقدر تتراجع أو ترجع تعدّل الوضع.','Click a piece, then a square. The engine evaluates every position and shows the best lines. You can undo or go back to editing.')}</p><div class="row"><input id="fen" style="flex:1;direction:ltr" value="${esc(EB.fen)}" readonly><button class="btn" data-b="cfen">${ic('copy')} FEN</button></div>`);
  if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
- if(BV.pal){if(BV.pal==='x')delete BV.grid[sq];else BV.grid[sq]=BV.pal;BV.err='';BV.sel=null}
- else if(BV.sel&&BV.sel!==sq){BV.grid[sq]=BV.grid[BV.sel];delete BV.grid[BV.sel];BV.sel=null}else BV.sel=BV.grid[sq]?sq:null;
+ if(BV.pal){if(BV.pal==='x')delete BV.grid[sq];else BV.grid[sq]=BV.pal;BV.ep='-';BV.err='';BV.sel=null}
+ else if(BV.sel&&BV.sel!==sq){BV.grid[sq]=BV.grid[BV.sel];delete BV.grid[BV.sel];BV.ep='-';BV.sel=null}else BV.sel=BV.grid[sq]?sq:null;
  renderBoard()}
 function gridErr(g,turn){const ks={w:0,b:0};let pawn=false;for(const s in g){if(g[s][1]==='K')ks[g[s][0]]++;if(g[s][1]==='P'&&(s[1]==='1'||s[1]==='8'))pawn=true}
  if(ks.w!==1||ks.b!==1||pawn)return L('الوضع مش صالح: لازم ملك واحد لكل لون، ومفيش بيادق في الصف الأول أو الأخير.','Invalid position: each side needs exactly one king, and no pawns on the first or last rank.');
  try{if(new Chess(gridFen(g,turn==='w'?'b':'w')).in_check())return L('الوضع مش قانوني: الملك اللي مش دوره تحت كش.','Illegal position: the side not to move is in check.')}catch(e){return L('الوضع مش صالح.','Invalid position.')}
  return''}
-function bdGo(){const fen=gridFen(BV.grid,BV.turn),e=gridErr(BV.grid,BV.turn);
+function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع مش صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
@@ -3583,17 +3590,17 @@ document.addEventListener('click',e=>{
   if(a==='new'){route('home')}else if(a==='train')startRetry(misList());else if(a==='retry1')startRetry([+d.i]);
   else if(a==='explore')startExplore();else if(a==='trainw')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='w'));else if(a==='trainb')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='b'));
   else if(a==='cpgn')copyTxt(annotated());else if(a==='cfen')copyTxt(curFen());
-  else if(a==='tobd'){const f=curFen();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.mode='play';EB.on=true;EB.note='';EB.start(f);route('board')}
+  else if(a==='tobd'){const f=curFen();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.ep=f.split(' ')[3]||'-';BV.mode='play';EB.on=true;EB.note='';EB.start(f);route('board')}
   return}
  if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){flip=!flip;board()}
   else if(a==='m'){SET.snd=!SET.snd;$('#sndi').innerHTML=`<use href="#i-${SET.snd?'volume-2':'volume-x'}"/>`;store.set();if(SET.snd)sfx('move')}return}
  if(d.b){const a=d.b;
   if(a==='flip'){BV.flip=!BV.flip;renderBoard()}else if(a==='snd'){SET.snd=!SET.snd;store.set();renderBoard()}
-  else if(a==='start'){BV.grid=fenGrid(START);BV.turn='w';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
-  else if(a==='empty'){BV.grid={};BV.turn='w';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
-  else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.mode='edit';EB.on=false;renderBoard()}
+  else if(a==='start'){BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
+  else if(a==='empty'){BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
+  else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.on=false;renderBoard()}
   else if(a==='go')bdGo();else if(a==='cfen')copyTxt(EB.fen);
-  else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('الـ FEN مش صالح.','Invalid FEN.');renderBoard()}
+  else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('الـ FEN مش صالح.','Invalid FEN.');renderBoard()}
   return}
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
@@ -3665,12 +3672,12 @@ attachDrag($('#bd2'),{flip:()=>BV.flip,pieceAt:sq=>BV.mode==='play'?(fenGrid(EB.
  pick:sq=>{if(BV.mode==='play')EB.select(sq);else{BV.sel=sq;drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel})}},
  click:sq=>bdSq(sq),
  drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)return EB.tryMove(f,t);EB.sel=null;EB.render();return false}
-  if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.err='';renderBoard();return true}});
+  if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.ep='-';BV.err='';renderBoard();return true}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal||b.dataset.pal==='x')return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
  const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mvf);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(g)g.remove();hover(bd,null);
-  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){BV.grid[t]=pid;BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
+  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
