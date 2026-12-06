@@ -277,7 +277,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
    so the mode was on with nothing on screen to say so, and no way back except Escape. */
 @media(max-height:900px){body.x-on #ln{display:block}}
 @media(max-height:780px){#v-game .gm>.card{max-height:calc(100dvh - 215px)}.bwrap{width:min(100%,calc(100dvh - 430px))}}
-#v-game .gm>.card{max-height:calc(100dvh - 182px);overflow-y:auto;overflow-x:hidden}
+#v-game .gm>.card{max-height:calc(100dvh - 128px);overflow-y:auto;overflow-x:hidden}
 @media(max-height:840px){.gr{height:64px;margin-top:8px}.ctl{margin:8px 0}.nm2{margin-bottom:4px}}.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
 code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
 #imore{align-self:center;margin-top:4px}
@@ -755,7 +755,10 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (min-width:961px){
   /* the board column is exactly as wide as the board can be at this height */
-  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 414px)) 404px;gap:var(--sp-5);justify-content:center}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 414px)) 404px;gap:var(--sp-5);justify-content:center;align-items:stretch}
+  #v-game .gm>.card{display:flex;flex-direction:column;min-height:0}
+  #v-game .gm>.card>.tabs{flex:none}
+  #v-game #p-sum,#v-game #p-mv,#v-game #p-mis,#v-game #p-tl{flex:1;min-height:0}
   #v-game .bw{width:auto;align-self:stretch}
   #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bww,100%);margin-inline-start:var(--bwl,0);margin-inline-end:0}
 }
@@ -774,22 +777,25 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
   border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);
-  padding:8px 12px 8px;
+  padding:7px 11px 7px;
 }
-#v-game .grh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);margin-bottom:1px}
+#v-game .grh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);margin-bottom:1px;line-height:1.05}
+#v-game .swfind{display:flex;align-items:baseline;gap:7px;margin-bottom:4px;min-width:0}
 #v-game .grk{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--mute)}
 #v-game .grc{font-size:var(--fs-100);font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 #v-game .grbox{position:relative;margin:0 -2px}
-#v-game .gr{display:block;width:100%;height:clamp(48px,7.0vh,64px);border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+#v-game .swcol{fill:var(--acc-300);opacity:.22}
+#v-game .swb .fg{width:1.15em;height:1.15em}
+#v-game .gr{display:block;width:100%;height:clamp(50px,6.6vh,64px);border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
 #v-game .swl{stroke:var(--mute);stroke-width:1;opacity:.28}
 #v-game .swl.big{stroke:var(--acc-500);stroke-width:1.4;opacity:.85}
 #v-game .swm{fill:var(--mute);opacity:.7}
 #v-game .swm.big{fill:var(--acc-500);stroke:var(--p1a);stroke-width:1.6}
-#v-game .swing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;margin-top:5px}
+#v-game .swing{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);margin-top:4px;min-height:0;line-height:1}
 #v-game .swmv{direction:ltr;font-size:var(--fs-400);font-weight:700;color:var(--ink);letter-spacing:-.018em;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:1px;line-height:1.15}
-#v-game .swb{font-size:var(--fs-200);color:var(--mute);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:2px;margin-top:1px;white-space:nowrap}
-#v-game .swn{font-size:var(--fs-200);color:var(--mute);grid-column:1/-1}
-#v-game .swing .btn{grid-column:2;grid-row:1/span 2;height:32px;padding:0 12px;font-size:var(--fs-100);font-weight:600;white-space:nowrap}
+#v-game .swb{font-size:var(--fs-300);color:var(--mute);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:2px;white-space:nowrap}
+#v-game .swn{font-size:var(--fs-200);color:var(--mute);margin-inline-end:auto}
+#v-game .swing .btn{height:26px;padding:0 10px;line-height:1;min-height:0;font-size:var(--fs-100);font-weight:600;white-space:nowrap}
 
 /* ---- the analysis panel: plane 1 with a segmented header ---- */
 #v-game .gm>.card{
@@ -954,7 +960,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 <button class="btn" data-a="m" data-lt="t_snd"><svg class="i" id="sndi"><use href="#i-volume-2"/></svg></button>
 </div>
 <div id="info"></div><div id="ln"></div>
-<div class="grw" id="grw"><div class="grh"><span class="grk" id="swk"></span><span class="grc" id="swc"></span></div><div class="grbox"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div class="swing" id="swing"></div></div>
+<div class="grw" id="grw"><div class="grh"><span class="grk" id="swk"></span><span class="grc" id="swc"></span></div><div class="swfind" id="swfind"></div><div class="grbox"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div class="swing" id="swing"></div></div>
 </div>
 <div class="card">
 <div class="tabs" id="tabs">
@@ -3540,32 +3546,38 @@ function graph(){
 // Every swing is marked on the spine; the biggest one is named at rest with the alternative it
 // cost, and the same strip carries the control that takes you to that move.
 function swings(pts){
- // Every swing is a notch on the spine; the biggest one is lit and named, at rest, in this card.
- const list=R.map((r,i)=>[r,i]).filter(x=>x[0]&&x[0].loss>=8).sort((a,b)=>b[0].loss-a[0].loss);
- const big=list[0],on=!!big&&big[0].loss>=12,box=document.getElementById('swing');
+ // A turning point is a position where the move played was NOT the best move. What it cost is
+ // the evaluation it gave away, in pawns, and the biggest one is named at rest in this card.
  const at=i=>pts[Math.max(0,Math.min(pts.length-1,i+1))]||[0,64];
+ const cost=i=>{const r=R[i];if(!r||!r.best||r.best===r.m.uci)return -1;
+  const sg=r.m.color==='w'?1:-1,c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
+  // A game that is already lost has no turning point left in it: the move that finally allows
+  // mate from -9 is not the moment it turned, it is the end of a game decided much earlier.
+  if(wpf(c0)<12)return -1;
+  if(c0>=8000||c1<=-8000)return 99;
+  return Math.max(0,(c0-c1)/100)};
+ const list=R.map((r,i)=>[cost(i),r,i]).filter(x=>x[0]>=0.7).sort((a,b)=>b[0]-a[0]);
+ const big=list[0],on=!!big&&big[0]>=1.2,box=document.getElementById('swing'),find=document.getElementById('swfind');
  let marks='';
- for(const [r,i] of list.slice(0,12)){
-  if(on&&r===big[0])continue;
+ for(const [,r,i] of list.slice(0,12)){
+  if(on&&r===big[1])continue;
   const p=at(i);
   marks+=`<line class="swl" x1="${p[0]}" x2="${p[0]}" y1="${p[1]}" y2="64" vector-effect="non-scaling-stroke"/>`+
    `<circle class="swm" cx="${p[0]}" cy="${p[1]}" r="4.4"/>`
  }
  if(on){
-  const p=at(big[1]);
-  marks+=`<line class="swl big" x1="${p[0]}" x2="${p[0]}" y1="0" y2="128" vector-effect="non-scaling-stroke"/>`+
+  const p=at(big[2]);
+  marks+=`<rect class="swcol" x="${Math.max(0,p[0]-15)}" y="0" width="30" height="128"/>`+
+   `<line class="swl big" x1="${p[0]}" x2="${p[0]}" y1="0" y2="128" vector-effect="non-scaling-stroke"/>`+
    `<circle class="swm big" cx="${p[0]}" cy="${p[1]}" r="7.4"/>`
  }
  const k=document.getElementById('swk'),c=document.getElementById('swc');
  if(k)k.textContent=L('اللحظة الفارقة','Turning point');
- if(c)c.textContent=on?L('خسر','cost')+' '+(big[0].loss/100).toFixed(1):'';
- if(box){
-  if(!on){box.innerHTML=`<span class="swn">${L('مفيش لحظة واحدة قلبت الجيم','No single moment turned this game')}</span>`}
-  else{const i=big[1],m=big[0];
-   box.innerHTML=`<b class="swmv">${esc(pnum(i))} ${fig(m.m.san,m.m.color,'')}</b>`+
-    `<span class="swb">${m.best&&m.best!==m.m.uci?L('الأفضل','best')+' '+fig(sanOf(i,m.best),m.m.color,''):L('مفيش أحسن من كده','nothing better')}</span>`+
-    `<button class="btn" data-i="${i+1}">${L('خدني هناك','Take me there')}</button>`}
- }
+ if(c)c.textContent=on?L('خسر','cost')+' '+(big[0]>=99?L('كش مات','mate'):big[0].toFixed(1)):'';
+ if(find)find.innerHTML=on?`<b class="swmv">${esc(pnum(big[2]))} ${fig(big[1].m.san,big[1].m.color,'')}</b>`+
+   `<span class="swb">${L('الأفضل','best')} ${fig(sanOf(big[2],big[1].best),big[1].m.color,'')}</span>`:'';
+ if(box)box.innerHTML=on?`<button class="btn" data-i="${big[2]+1}">${L('خدني هناك','Take me there')}</button>`
+   :`<span class="swn">${L('مفيش لحظة واحدة قلبت الجيم','No single moment turned this game')}</span>`;
  return marks}
 
 // Points of the graph currently on screen, for the hover readout.
