@@ -2454,7 +2454,7 @@ let ENGT='',ABORT=null;const WPEND=new Set();
 // How much searching this machine can pay for. The classification pass sizes its
 // per-position budget and its whole-stage cap from this, so a laptop with several
 // cores gets a real search and a weak machine still finishes.
-let CORES=1,JUDGE_D=0;
+let CORES=1,JUDGE_D=0,SECURE=false;
 const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
@@ -2470,7 +2470,7 @@ function setEngineNote(text,warn){
  if(warn&&text){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('جرّب تاني','Retry');el.appendChild(b)}}
 async function initPool(){
  if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
-  POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';
+  POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
   const th=n=>n+(n===1?' thread':' threads');
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
@@ -3081,7 +3081,7 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  <div class="it"><label>${L('لون الرقعة','Board colors')}</label>${sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]])}</div>
  <div class="it"><label>${L('الصوت','Sound')}</label><div class="row"><button class="btn" data-set="snd:${SET.snd?0:1}">${ic(SET.snd?'volume-2':'volume-x')} ${SET.snd?L('شغّال','On'):L('مقفول','Off')}</button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol"></div></div>
  <div class="it"><label>${L('حساباتي','My accounts')}<small>${L('بيستخدمها التطبيق عشان يعرف جيماتك وإحصائياتك.','Used to find your side in games and build your statistics.')}</small></label><div class="row"><input id="sme-c" placeholder="Chess.com" value="${esc(SET.me.c)}" maxlength="40"><input id="sme-l" placeholder="Lichess" value="${esc(SET.me.l)}" maxlength="40"><button class="btn pri" data-set="acc:1">${ic('check')} ${L('حفظ','Save')}</button></div></div>
- <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('جيم محفوظ','saved games')} · ${MODE==='app'?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الجيمات','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
+ <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('جيم محفوظ','saved games')} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز من غير تشفير (مفيش خزنة مفاتيح في النظام ده)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الجيمات','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
  <div class="it"><label>${L('اختصارات الكيبورد','Keyboard shortcuts')}<small>${L('يمين/شمال: الحركة اللي بعدها/اللي قبلها · Home/End: أول/آخر حركة · F: اقلب الرقعة','Right/Left: next/previous move · Home/End: first/last move · F: flip board')}<br>${L('Ctrl+O: افتح ملف PGN · Ctrl+V: الصق PGN · Ctrl+F: بحث المكتبة · Esc: إلغاء التحليل','Ctrl+O: open a PGN file · Ctrl+V: paste a PGN · Ctrl+F: search the library · Esc: cancel the analysis')}<br>${L('على ماك استخدم Cmd بدل Ctrl.','On macOS use Cmd instead of Ctrl.')}</small></label></div>
  <div class="it"><label>${L('الاعتمادات','Credits')}<small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('مش تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></label></div>`;
  const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup)}

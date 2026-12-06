@@ -313,7 +313,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       if (!safeEq(req.headers['x-cl-token'] || '', token)) return json(res, 401, { error: 'unauthorized' });
       const P = u.pathname, M = req.method;
       if (P === '/api/info' && M === 'GET') return eng
-        ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores })
+        ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores, secure: !!protect })
         : json(res, 503, { error: 'engine_failed', message: engError || 'the engine is not running' });
       if (P === '/api/analyze' && M === 'POST') {
         if (!eng) return json(res, 503, { error: 'no engine' });
