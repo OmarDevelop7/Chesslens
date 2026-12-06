@@ -1,6 +1,6 @@
 {
   "name": "chesslens",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Free and open-source chess game analysis desktop app, powered by the native Stockfish 19 engine.",
   "main": "main.js",
   "author": "Omar",

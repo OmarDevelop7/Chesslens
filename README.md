@@ -69,6 +69,15 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 3.0.2
+
+- **The logo is clean at every size.** The mark carried a dark contour that came from the 2.2.2 alpha cut: the artwork's pale rim had been pushed into semi-transparency, which exposed the shading just inside it as a ~1px near-black edge. All sizes are now rebuilt from the same 512 master with the rim recoloured from the interior, so the outline is gone at 44px in the header and at 512px in the app icon.
+- **Real depth, decided once.** One set of surface levels, one shadow scale and one gradient rule, applied to every screen: the board sits on a lifted panel with a cast shadow, cards and panels are layered above the page, the hero band carries its own light, and primary actions have a lit top edge.
+- **The board is the biggest thing on the game screen.** The header band, player rows and controls were slimmed so the board wins the window: 408px at the default 1180x800, up from 375. Pieces carry a contact shadow so they sit on their squares rather than over them.
+- **Windows-style window controls, in both languages.** Close, maximise/restore, minimise, reading inward from the right edge, drawn with the app's own icons, and pinned left-to-right so Arabic does not mirror them.
+- **Backend hardening.** An oversize request body is answered with 413 instead of a dropped connection, malformed JSON with 400 instead of 500, settings reject prototype keys, and a library write retries when Windows holds the file open.
+- **Everything from 3.0.1 and 3.0.0**, which this release supersedes.
+
 ## What's new in 3.0.1
 
 - **Moves carry a short motion blur.** The piece smears as it travels and is sharp the moment it lands, on the same 190ms slide, at no measurable cost in frames.
@@ -86,19 +95,19 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ## Download and install
 
-The current version is **3.0.1**, published as [v3.0.1](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.1). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **3.0.2**, published as [v3.0.2](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.2). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.1.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens.Setup.3.0.1.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.1-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens-3.0.1-universal.dmg) |
-| Linux (x64) | [`ChessLens-3.0.1.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens-3.0.1.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.2.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens.Setup.3.0.2.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.2-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2-universal.dmg) |
+| Linux (x64) | [`ChessLens-3.0.2.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-3.0.1.AppImage
-./ChessLens-3.0.1.AppImage
+chmod +x ChessLens-3.0.2.AppImage
+./ChessLens-3.0.2.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
