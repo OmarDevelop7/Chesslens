@@ -651,7 +651,8 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #gh{
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
   border:1px solid var(--edge);
-  border-radius:var(--r-3);
+  border-radius:var(--r-2);
+  width:min(100%,calc(100dvh - 372px + 424px));margin-inline:auto;
   box-shadow:var(--z2),var(--bevel);
   padding:2px var(--sp-3);
   gap:var(--sp-3);
@@ -688,16 +689,19 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
   border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);
-  padding:2px var(--sp-3);min-height:30px;
-  font-size:var(--fs-300);font-weight:600;letter-spacing:-.008em;
-  margin:0 0 var(--sp-2);
+  padding:var(--sp-2) var(--sp-3);min-height:44px;
+  font-size:var(--fs-400);font-weight:600;letter-spacing:-.012em;
+  margin:0 0 var(--sp-2);position:relative;overflow:hidden;
 }
-#v-game .nm2 .av{box-shadow:0 0 0 1px var(--edge),0 1px 4px rgba(0,0,0,.35)}
+#v-game .nm2 .av{width:32px;height:32px;font-size:13px;border-radius:9px;box-shadow:0 0 0 1px var(--edge),0 1px 4px rgba(0,0,0,.35)}
+#v-game .nm2::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:transparent}
+#v-game .nm2.lead::before{background:var(--acc-500)}
+#v-game .nm2.lead{border-color:var(--acc-700)}
 #v-game .nm2 .mu{font-size:var(--fs-100);font-variant-numeric:tabular-nums;opacity:.85}
 
 /* ---- the board: an object with a frame, not a card ---- */
 #v-game .bw{
-  padding:10px 10px 25px 25px;
+  padding:6px;margin-bottom:16px;
   border-radius:var(--r-3);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
   border:1px solid var(--edge);
@@ -705,23 +709,26 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   gap:0;
 }
 #v-game .bwrap{
-  padding:0 0 15px 15px;width:auto;flex:1;min-width:0;
+  padding:0;width:auto;flex:1;min-width:0;
   border:0;background:none;box-shadow:none;border-radius:0;
 }
-#v-game .crd-r{left:0;top:0;bottom:15px;width:15px}
-#v-game .crd-f{left:15px;right:0;bottom:0;height:15px}
-#v-game .bd{border-radius:var(--r-1);box-shadow:inset 0 0 0 1px #00000047}
+#v-game .crd-r{left:-15px;top:0;bottom:0;width:14px}
+#v-game .crd-f{left:0;right:0;bottom:-15px;height:14px}
+#v-game .bd{border-radius:0;box-shadow:none}
 
 /* ---- the eval bar, read as a gauge ---- */
 #v-game .eb{
-  width:18px;border-radius:5px;margin:0 var(--sp-2) 15px 0;
+  width:26px;border-radius:8px;margin:0 36px 0 0;
   align-self:stretch;height:auto;
-  background:linear-gradient(180deg,#3a4048,#22272d);
-  border:1px solid #00000080;
-  box-shadow:inset 0 1px 3px #000000b3,0 1px 0 var(--rim),0 2px 6px -2px #000000cc;
+  background:linear-gradient(180deg,#4a525c,#333a43);
+  border:1px solid #00000073;
+  box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc;
 }
-#v-game .ebw{background:linear-gradient(180deg,#ffffff,#e8e6df);box-shadow:inset 0 1px 0 #ffffff}
-#v-game .ebt{font-size:9.5px;font-weight:800;letter-spacing:0;opacity:.92}
+#v-game .ebw{background:linear-gradient(180deg,#ffffff,#eceae3);box-shadow:inset 0 1px 0 #ffffff,0 -2px 0 var(--acc-500)}
+#v-game .ebt{writing-mode:horizontal-tb;text-orientation:initial;left:50%;transform:translateX(-50%);
+  width:auto;min-width:26px;padding:2px 4px;border-radius:4px;background:#fff;color:#0b0d10;
+  font-size:9.5px;font-weight:800;letter-spacing:0;text-align:center;
+  box-shadow:0 1px 2px #00000059,0 0 0 1px #0000001f}
 
 /* ---- plane 2: the transport dock ---- */
 #v-game .ctl{
@@ -744,9 +751,9 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (min-width:961px){
   /* the board column is exactly as wide as the board can be at this height */
-  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 352px)) 404px;gap:var(--sp-5);justify-content:center}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 372px)) 404px;gap:var(--sp-5);justify-content:center}
   #v-game .bw{width:100%}
-  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 24px);margin-inline:24px 0}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 38px);margin-inline:38px 0}
 }
 
 /* ---- the info line and the eval graph ---- */
@@ -793,7 +800,21 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .tabs button.on::after{display:none}
 #v-game .tabs button:hover{color:var(--ink)}
 
+/* the verdict is the headline; the rating table is reference under it */
+#v-game .vd{margin:var(--sp-4) 0 0;font-size:var(--fs-300);line-height:1.45;color:var(--ink);
+  padding:var(--sp-3);border-radius:var(--r-2);
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));border:1px solid var(--edge);box-shadow:var(--z1),var(--bevel)}
+#v-game .vd b{font-weight:700;font-variant-numeric:tabular-nums}
+#v-game .vd .vdl{color:var(--mute);font-size:var(--fs-200);white-space:nowrap}
+#v-game .reftab{margin-top:var(--sp-3)}
+#v-game .reftab table{font-size:var(--fs-200)}
+#v-game .reftab table .cn{font-weight:500;color:var(--mute)}
+#v-game .reftab table .n{font-variant-numeric:tabular-nums;color:var(--ink);opacity:.9}
+
 /* ---- controls: one micro-3D button language inside the game screen ---- */
+#v-game .i{width:16px;height:16px;stroke-width:1.75}
+#v-game .bdg{width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+#v-game .bdg .i{width:11px;height:11px;stroke-width:2.4}
 #v-game .btn{
   border:1px solid var(--edge);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
@@ -812,6 +833,10 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 @media (max-width:960px){
   #v-game .gm>div:first-child{--bw:min(100%,calc(100vw - 56px))}
+  #v-game .eb{width:12px;margin:0 12px 0 0;border-radius:6px}
+  #v-game .ebt{display:none}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 24px);margin-inline:24px 0}
+  #v-game .nm2{min-height:38px;font-size:var(--fs-300)}
 }
 
 /* ---- 420: the same system, fewer columns, never smaller type ---- */
@@ -3304,8 +3329,11 @@ function promoLayer(el,promo,fl,ex){
   dropKey();
   ex.choosePromotion(b.dataset.promo)});
 }
-function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt');b.style.height=wpf(cp)+'%';eb.classList.toggle('fl',fl);
- t.textContent=evTxt(cp);const bot=(cp>=0)!==fl;t.style.top=bot?'auto':'0';t.style.bottom=bot?'0':'auto';t.style.color=cp>=0?'#333':'#ddd'}
+function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt'),h=wpf(cp);
+ b.style.height=h+'%';eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
+ // The number rides at the level it describes rather than at the end of the bar, which is what
+ // turns a strip of two colours into a gauge you can read at a glance.
+ t.style.top='calc('+(fl?h:100-h)+'% - 9px)';t.style.bottom='auto'}
 function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
  const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
  // a short eased slide with a small lift, so the piece reads as picked up and set down
@@ -3411,7 +3439,10 @@ function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
  $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
 function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
- $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w')}
+ $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
+ // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
+ const cp=EV&&EV[cur]&&EV[cur][0]?EV[cur][0].cp:0,wh=cp>=0?'w':'b';
+ [['#ntop',flip?'w':'b'],['#nbot',flip?'b':'w']].forEach(([sel,c])=>{const e=$(sel);if(e)e.classList.toggle('lead',Math.abs(cp)>=30&&c===wh)})}
 function board(anim){
  if(EX.on){EX.render(anim);return}
  const V=vr,fen=V?V.fens[V.k]:P.fens[cur],end=!V&&cur===P.moves.length?outcome():null,gr=fenGrid(fen);
@@ -3486,8 +3517,13 @@ function renderSum(){
  // A stale analysis is not a verdict: its numbers are withheld, not shown small or greyed,
  // because the big figure is what the eye takes and "0 blunders" from an old pass reads as one.
  const stale=OLDAN,dash='—';
+ // The verdict is the headline: one sentence about what decided the game. The table is reference.
+ const turn=R.map((r,i)=>[r,i]).sort((a,b)=>b[0].loss-a[0].loss)[0];
+ const verdict=stale?'':(!turn||turn[0].loss<15)
+  ?`<p class="vd">${L('مفيش لحظة واحدة قلبت الجيم — الطرفين حافظوا على مستواهم.','No single moment decided this one — both sides held their level.')}</p>`
+  :`<p class="vd">${L('اللحظة اللي قلبت الجيم','The moment it turned')}: <b>${esc(pnum(turn[1]))}</b> ${fig(turn[0].m.san,turn[0].m.color,'')} <span class="vdl">${L('خسر','lost')} ${(turn[0].loss/100).toFixed(1)}</span></p>`;
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لسه متقيّمش','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
- <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table>
+ ${verdict}<div class="reftab"><table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف أو رقم للاعب، وهتشوف كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لسه متقيّمش.','Not rated yet.')}</p>`:(top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
