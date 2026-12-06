@@ -63,7 +63,7 @@ button{cursor:pointer;touch-action:manipulation}
 .fg{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.28em;filter:drop-shadow(0 0 .6px rgba(0,0,0,.7))}
 .san{direction:ltr;unicode-bidi:isolate;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .wrap{max-width:1200px;margin:0 auto;padding:14px 16px 90px}
-#v-game{min-height:0}#v-game .gm>div:first-child{padding-bottom:6px}
+#v-game{min-height:0}#v-game .gm>div:first-child{padding-bottom:12px}
 body.game-open .wrap{padding-bottom:0}
 body.game-open .gm{margin-bottom:0}
 body.game-open #v-game>.gh{margin-bottom:0}
@@ -136,6 +136,10 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .impcard #gl{flex:1;align-content:flex-start}
 /* game view */
 .gh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.res2{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:150px}
+.res2 .rs{font-size:24px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.res2 small{color:var(--mute);font-size:12px;text-align:center;display:flex;align-items:center;gap:5px}
+.res2 .op{font-size:11px;opacity:.85}
 .oldn{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:12px;border:1px solid #e2b71455;background:#e2b71414;border-radius:12px;font-size:13px}
 .oldn b{display:block;font-size:13px}.oldn p{margin:2px 0 0;color:var(--mute);font-size:12px}.oldn svg{flex:none}
 .gh .pp{display:flex;align-items:center;gap:10px;direction:ltr}.gh .pp b{display:block;line-height:1.2}.gh .vs{color:var(--mute);font-weight:700}
@@ -143,7 +147,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
 @media(max-width:960px){.gm{grid-template-columns:minmax(0,1fr)}}
 .bw{display:flex;gap:4px;direction:ltr;justify-content:center}
-.bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 415px));margin-inline:auto;padding:0 0 15px 15px}
+.bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 425px));margin-inline:auto;padding:0 0 15px 15px}
 .crd{position:absolute;display:grid;pointer-events:none;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);opacity:.7}
 .crd-r{left:0;top:0;bottom:15px;width:15px;grid-template-rows:repeat(8,1fr);place-items:center}
 .crd-f{left:15px;right:0;bottom:0;height:15px;grid-template-columns:repeat(8,1fr);place-items:center}
@@ -2768,7 +2772,7 @@ const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
- $('#gh').innerHTML=pp('w')+`<div class="res2"><span style="font-size:18px">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small>${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
+ $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
 function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w')}
 function board(anim){
