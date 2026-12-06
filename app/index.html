@@ -149,16 +149,16 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .gh .res2{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}.gh .res2 small{font-weight:400;color:var(--mute)}
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
 @media(max-width:960px){.gm{grid-template-columns:minmax(0,1fr)}}
-.bw{display:flex;gap:4px;direction:ltr;justify-content:center}
+.bw{display:flex;gap:0;direction:ltr;justify-content:center}
 .bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 425px));margin-inline:auto;padding:0 0 15px 15px}
 .crd{position:absolute;display:grid;pointer-events:none;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);opacity:.7}
 .crd-r{left:0;top:0;bottom:15px;width:15px;grid-template-rows:repeat(8,1fr);place-items:center}
 .crd-f{left:15px;right:0;bottom:0;height:15px;grid-template-columns:repeat(8,1fr);place-items:center}
 .mv .ev{font-size:11px;color:var(--mute);margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .mv .on .ev{color:#fff;opacity:.85}
-.eb{width:16px;border-radius:4px;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid #00000022}
+.eb{width:12px;border-radius:6px 0 0 6px;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid var(--line);border-right:0;box-shadow:inset 0 0 0 1px #00000018}
 .ebw{position:absolute;bottom:0;left:0;right:0;background:#f2f2f2;transition:height .35s cubic-bezier(.3,.7,.3,1)}.eb.fl .ebw{top:0;bottom:auto}
-.ebt{position:absolute;left:0;right:0;font-size:9px;font-weight:800;text-align:center;padding:1px 0;letter-spacing:-.2px}
+.ebt{position:absolute;left:0;right:0;font-size:8px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:-.1px;writing-mode:vertical-rl;text-orientation:mixed;line-height:1}
 .bd{--lt:#ebecd0;--dk:#739552;--hl:rgba(255,214,0,.42);position:relative;flex:1;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:9px;overflow:hidden;user-select:none;container-type:inline-size;box-shadow:0 8px 28px #0004}
 .bd.green{--lt:#ebecd0;--dk:#739552}.bd.brown{--lt:#f0d9b5;--dk:#b58863}.bd.blue{--lt:#dee3e6;--dk:#8ca2ad}.bd.slate{--lt:#cfd3d8;--dk:#5b6573}
 .sq{position:relative}.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
@@ -200,6 +200,7 @@ tr.th td{color:var(--mute);font-size:12px;font-weight:600;border-bottom:1px soli
 .mv .r{display:grid;grid-template-columns:38px 1fr 1fr;align-items:center;gap:3px;margin-bottom:2px}
 .mv .mh{display:grid;grid-template-columns:38px 1fr 1fr;align-items:center;gap:3px;padding:0 2px 6px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mute)}
 .mv .mh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv .mhs{font-size:10.5px;color:var(--mute);padding:0 2px 8px;text-align:start}
 .mv .no{color:var(--mute);text-align:right;font-size:12px;padding-inline-end:7px;font-variant-numeric:tabular-nums}
 .mv button{border:0;background:none;border-radius:8px;padding:5px 8px;text-align:left;display:flex;align-items:center;gap:7px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;min-height:30px}.mv button:hover{background:var(--hov)}.mv button.on{background:var(--acc);color:#fff;font-weight:700}.mv button.on:hover{background:var(--acc)}
 .mv .bdg{width:17px;height:17px;font-size:8px;margin-inline-start:auto}
@@ -2863,9 +2864,12 @@ function renderSum(){
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${CL[CF.k].n} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('مفيش حركات من النوع ده.','No moves of this type.')}</p>`);hl()}
-const cpWhite=i=>{const l=EV[i+1]&&EV[i+1][0];if(!l)return 0;return l.cp*(P.fens[i+1].split(' ')[1]==='w'?1:-1)};
+// EV[].cp is already White-relative (the server reports every score from White's side), so the
+// move list shows it as it is. Flipping it by the side to move made every Black move look like
+// the opposite of the White move before it.
+const cpWhite=i=>{const l=EV[i+1]&&EV[i+1][0];return l?l.cp:0};
 const cpTxt=cp=>Math.abs(cp)>=9000?(cp>0?'#':'-#'):(cp>0?'+':'-')+(Math.abs(cp)/100).toFixed(1);
-function renderMoves(){let m=`<div class="mh"><span></span><span>${esc(nm('w'))}</span><span>${esc(nm('b'))}</span></div>`;for(let i=0;i<R.length;i+=2){const c=j=>R[j]?`<button data-i="${j+1}">${fig(R[j].m.san,R[j].m.color)}${bdg(R[j].k)}<em class="ev">${cpTxt(cpWhite(j))}</em></button>`:'<span></span>';m+=`<div class="r"><span class="no">${i/2+1}</span>${c(i)}${c(i+1)}</div>`}
+function renderMoves(){let m=`<div class="mh"><span></span><span>${esc(nm('w'))}</span><span>${esc(nm('b'))}</span></div><div class="mhs">${L('التقييم من ناحية الأبيض','Eval from White\'s side')}</div>`;for(let i=0;i<R.length;i+=2){const c=j=>R[j]?`<button data-i="${j+1}">${fig(R[j].m.san,R[j].m.color)}${bdg(R[j].k)}<em class="ev">${cpTxt(cpWhite(j))}</em></button>`:'<span></span>';m+=`<div class="r"><span class="no">${i/2+1}</span>${c(i)}${c(i+1)}</div>`}
  $('#p-mv').className='mv';$('#p-mv').innerHTML=m;markMove()}
 // The move being looked at is the one thing on this screen that must always be obvious.
 function markMove(){const box=$('#p-mv');if(!box)return;
