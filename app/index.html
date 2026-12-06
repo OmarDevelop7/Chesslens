@@ -652,7 +652,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
   border:1px solid var(--edge);
   border-radius:var(--r-2);
-  width:min(100%,calc(100dvh - 372px + 424px));margin-inline:auto;
+  width:min(100%,calc(100dvh - 372px + 468px));margin-inline:auto;
   box-shadow:var(--z2),var(--bevel);
   padding:2px var(--sp-3);
   gap:var(--sp-3);
@@ -667,6 +667,8 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #gh .res2 .rs{font-size:var(--fs-400);padding-inline-end:var(--sp-3);border-inline-end:1px solid var(--edge)}
 #gh .res2 small{font-size:var(--fs-100)}
 #gh .res2 .op{margin-inline-start:var(--sp-2);padding:2px var(--sp-2);border-radius:999px;background:var(--p2b);border:1px solid var(--edge)}
+/* the match state reads as a header row anchored at the start, not a pill floating in dead space */
+#v-game #gh .res2{margin-inline:0;background:none;border:0;box-shadow:none;padding:0}
 #gh .av.lg{width:32px;height:32px;font-size:12.5px}
 #gh .res2 small{font-size:10.5px;line-height:1.3}
 #gh .res2 .rs{font-size:15px;line-height:1.15}
@@ -701,25 +703,27 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 /* ---- the board: an object with a frame, not a card ---- */
 #v-game .bw{
-  padding:6px;margin-bottom:16px;
+  position:relative;display:block;
+  padding:6px;margin:0 0 18px 51px;
   border-radius:var(--r-3);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
   border:1px solid var(--edge);
   box-shadow:var(--z2),var(--bevel),0 3px 0 -1px var(--edge-strong);
-  gap:0;
 }
 #v-game .bwrap{
-  padding:0;width:auto;flex:1;min-width:0;
+  position:relative;padding:0;width:auto;min-width:0;
   border:0;background:none;box-shadow:none;border-radius:0;
 }
-#v-game .crd-r{left:-15px;top:0;bottom:0;width:14px}
-#v-game .crd-f{left:0;right:0;bottom:-15px;height:14px}
+/* Coordinates sit in the gutter outside the frame: mono digits, 3px clear of the border, on the
+   rows and files they label. They hang off the squares box, so they never take width from it. */
+#v-game .crd-r{left:-24px;top:0;bottom:0;width:14px;font-size:10px;opacity:.6}
+#v-game .crd-f{left:0;right:0;bottom:-24px;height:14px;font-size:10px;opacity:.6}
 #v-game .bd{border-radius:0;box-shadow:none}
 
 /* ---- the eval bar, read as a gauge ---- */
 #v-game .eb{
-  width:26px;border-radius:8px;margin:0 36px 0 0;
-  align-self:stretch;height:auto;
+  position:absolute;left:-51px;top:0;bottom:0;width:24px;
+  border-radius:8px;margin:0;
   background:linear-gradient(180deg,#4a525c,#333a43);
   border:1px solid #00000073;
   box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc;
@@ -751,9 +755,9 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (min-width:961px){
   /* the board column is exactly as wide as the board can be at this height */
-  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 372px)) 404px;gap:var(--sp-5);justify-content:center}
-  #v-game .bw{width:100%}
-  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 38px);margin-inline:38px 0}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 414px)) 404px;gap:var(--sp-5);justify-content:center}
+  #v-game .bw{width:auto;align-self:stretch}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bww,100%);margin-inline-start:var(--bwl,0);margin-inline-end:0}
 }
 
 /* ---- the info line and the eval graph ---- */
@@ -765,12 +769,27 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   box-shadow:var(--z1),var(--bevel);
 }
 #v-game #info small{font-size:var(--fs-100);font-weight:400;letter-spacing:.006em;margin-top:2px}
-#v-game .gr{
-  height:clamp(48px,7vh,80px);border-radius:var(--r-2);
+#v-game .grw{
+  position:relative;
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
-  border:1px solid var(--edge);
+  border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);
+  padding:8px 12px 8px;
 }
+#v-game .grh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);margin-bottom:1px}
+#v-game .grk{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--mute)}
+#v-game .grc{font-size:var(--fs-100);font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+#v-game .grbox{position:relative;margin:0 -2px}
+#v-game .gr{display:block;width:100%;height:clamp(48px,7.0vh,64px);border:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+#v-game .swl{stroke:var(--mute);stroke-width:1;opacity:.28}
+#v-game .swl.big{stroke:var(--acc-500);stroke-width:1.4;opacity:.85}
+#v-game .swm{fill:var(--mute);opacity:.7}
+#v-game .swm.big{fill:var(--acc-500);stroke:var(--p1a);stroke-width:1.6}
+#v-game .swing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;margin-top:5px}
+#v-game .swmv{direction:ltr;font-size:var(--fs-400);font-weight:700;color:var(--ink);letter-spacing:-.018em;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:1px;line-height:1.15}
+#v-game .swb{font-size:var(--fs-200);color:var(--mute);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:2px;margin-top:1px;white-space:nowrap}
+#v-game .swn{font-size:var(--fs-200);color:var(--mute);grid-column:1/-1}
+#v-game .swing .btn{grid-column:2;grid-row:1/span 2;height:32px;padding:0 12px;font-size:var(--fs-100);font-weight:600;white-space:nowrap}
 
 /* ---- the analysis panel: plane 1 with a segmented header ---- */
 #v-game .gm>.card{
@@ -801,15 +820,34 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .tabs button:hover{color:var(--ink)}
 
 /* the verdict is the headline; the rating table is reference under it */
-#v-game .vd{margin:var(--sp-4) 0 0;font-size:var(--fs-300);line-height:1.45;color:var(--ink);
+#v-game .vd{margin:var(--sp-4) 0 0;font-size:var(--fs-500);line-height:1.3;color:var(--ink);
   padding:var(--sp-3);border-radius:var(--r-2);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));border:1px solid var(--edge);box-shadow:var(--z1),var(--bevel)}
-#v-game .vd b{font-weight:700;font-variant-numeric:tabular-nums}
-#v-game .vd .vdl{color:var(--mute);font-size:var(--fs-200);white-space:nowrap}
+#v-game .vd{display:flex;flex-direction:column;gap:1px}
+#v-game .vd .vdk{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--mute);opacity:.8}
+#v-game .vd b{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+#v-game .vd .vdl{color:var(--mute);font-size:var(--fs-200);white-space:nowrap;margin-top:1px}
 #v-game .reftab{margin-top:var(--sp-3)}
 #v-game .reftab table{font-size:var(--fs-200)}
 #v-game .reftab table .cn{font-weight:500;color:var(--mute)}
 #v-game .reftab table .n{font-variant-numeric:tabular-nums;color:var(--ink);opacity:.9}
+
+/* the empty part of the gauge is the page's own paper, one step darker; only the fill carries colour */
+:root[data-theme="light"] #v-game .eb,
+:root[data-theme="auto"] #v-game .eb{
+  background:#ded9c8;border:0;box-shadow:none;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-theme="auto"] #v-game .eb{background:linear-gradient(180deg,#4a525c,#333a43);border:1px solid #00000073;
+    box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc}
+}
+:root[data-theme="light"] #v-game .ebw,:root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#ffffff,#f2efe4)}
+/* In light the paper-white fill would be the same value as the page, so the fill is ink and the
+   track is paper one step down: the fill is the only thing on the gauge that carries colour. */
+:root[data-theme="light"] #v-game .ebw,:root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#43402f,#23211a)}
+@media (prefers-color-scheme:dark){
+  :root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#ffffff,#eceae3)}
+}
 
 /* ---- controls: one micro-3D button language inside the game screen ---- */
 #v-game .i{width:16px;height:16px;stroke-width:1.75}
@@ -829,7 +867,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (max-height:860px){
   #v-game .nm2{min-height:32px;padding:2px var(--sp-3);margin-bottom:6px}
-  #v-game .grw{margin-top:var(--sp-2)}
+  #v-game .grw{margin-top:6px}
 }
 @media (max-width:960px){
   #v-game .gm>div:first-child{--bw:min(100%,calc(100vw - 56px))}
@@ -842,9 +880,10 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 /* ---- 420: the same system, fewer columns, never smaller type ---- */
 @media (max-width:960px){
   #v-game .gm{gap:var(--sp-4)}
-  #v-game .bwrap{padding:8px 8px 22px 22px}
-  #v-game .crd-r{left:8px;top:8px;bottom:22px;width:14px}
-  #v-game .crd-f{left:22px;right:8px;bottom:8px;height:14px}
+  #v-game .bw{margin:0 0 19px 33px}
+  #v-game .eb{left:-33px;width:12px;border-radius:6px}
+  #v-game .crd-r{left:-21px;width:12px;font-size:9px}
+  #v-game .crd-f{bottom:-21px;height:12px;font-size:9px}
   #gh{padding:var(--sp-2) var(--sp-3);gap:var(--sp-2)}
   #gh .res2{min-width:0;padding:2px var(--sp-3)}
   #v-game .gm>.card{padding:var(--sp-3)}
@@ -915,7 +954,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 <button class="btn" data-a="m" data-lt="t_snd"><svg class="i" id="sndi"><use href="#i-volume-2"/></svg></button>
 </div>
 <div id="info"></div><div id="ln"></div>
-<div class="grw"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 80"></svg><div class="grtip" id="grtip" hidden></div></div>
+<div class="grw" id="grw"><div class="grh"><span class="grk" id="swk"></span><span class="grc" id="swc"></span></div><div class="grbox"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div class="swing" id="swing"></div></div>
 </div>
 <div class="card">
 <div class="tabs" id="tabs">
@@ -3458,6 +3497,11 @@ function board(anim){
  if(end)h+=`<small>${esc(resultText())}</small>`;
  $('#info').innerHTML=h;
  if(anim&&lm)animMove($('#bd1'),lm.from,lm.to,flip);
+ // The plates, the dock and the spine line up with the board frame exactly, whatever the gauge costs.
+ {const fit=()=>{const col=$('#v-game .gm>div'),sl=$('#v-game .bw');
+  if(col&&sl){const a=col.getBoundingClientRect(),b=sl.getBoundingClientRect();
+   col.style.setProperty('--bwl',(b.left-a.left)+'px');col.style.setProperty('--bww',b.width+'px')}};
+  fit();requestAnimationFrame(fit)}
  nameRows();graph();chips();hl()}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
@@ -3471,7 +3515,8 @@ function graph(){
  // White's winning chances at every position, so the area above the middle line is
  // White's advantage and the area below it is Black's.
  const w=i=>{const l=EV[i]&&EV[i][0];if(!l)return 50;return winPct(l.cp)};
- const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(40-(w(i)-50)*0.62).toFixed(1)]);
+ const M=64,H=128;
+ const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(M-(w(i)-50)*1.05).toFixed(1)]);
  const line=pts.map(p=>p[0]+' '+p[1]).join('L');
  const now=pts[Math.max(0,Math.min(pts.length-1,cur))];
  GRN=N;GRPTS=pts;
@@ -3483,13 +3528,46 @@ function graph(){
  // switch repaints the graph with the rest of the screen instead of leaving a fill
  // from the other theme sitting on the card.
  $('#gr').innerHTML=
-  `<path d="M0 40L${line}L600 40Z" fill="var(--gr-fill)"/>`+
-  `<path d="M0 40H600" stroke="var(--gr-mid)" stroke-width="1" stroke-dasharray="4 4"/>`+
-  `<path d="M0 40L${line}" fill="none" stroke="var(--gr-line)" stroke-width="1.8" stroke-linejoin="round"/>`+
-  `<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="1.2" opacity=".55"/>`+
-  `<line id="grhv" x1="0" x2="0" y1="0" y2="80" stroke="var(--gr-line)" stroke-width="1" opacity=".7" style="display:none"/>`+
-  `<circle id="grhd" cx="0" cy="40" r="2.8" fill="var(--gr-line)" style="display:none"/>`+
-  `<circle cx="${now[0]}" cy="${now[1]}" r="3.2" fill="var(--gr-dot)" stroke="var(--gr-ring)" stroke-width="1.4"/>`}
+  `<path d="M0 ${M}L${line}L600 ${M}Z" fill="var(--gr-fill)"/>`+
+  `<path d="M0 ${M}H600" stroke="var(--gr-mid)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`+
+  `<path d="M0 ${M}L${line}" fill="none" stroke="var(--gr-line)" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`+
+  (cur>0?`<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="${H}" stroke="var(--mute)" stroke-width="1" opacity=".35" vector-effect="non-scaling-stroke"/>`:'')+
+  `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--gr-line)" stroke-width="1" opacity=".7" vector-effect="non-scaling-stroke" style="display:none"/>`+
+  `<circle id="grhd" cx="0" cy="${M}" r="4.6" fill="var(--gr-line)" style="display:none"/>`+
+  `<circle cx="${now[0]}" cy="${now[1]}" r="7" fill="var(--gr-dot)" stroke="var(--gr-ring)" stroke-width="1.6"/>`+
+  swings(pts)}
+// ---- the signature: the turning point is an object, not a row in a list ----
+// Every swing is marked on the spine; the biggest one is named at rest with the alternative it
+// cost, and the same strip carries the control that takes you to that move.
+function swings(pts){
+ // Every swing is a notch on the spine; the biggest one is lit and named, at rest, in this card.
+ const list=R.map((r,i)=>[r,i]).filter(x=>x[0]&&x[0].loss>=8).sort((a,b)=>b[0].loss-a[0].loss);
+ const big=list[0],on=!!big&&big[0].loss>=12,box=document.getElementById('swing');
+ const at=i=>pts[Math.max(0,Math.min(pts.length-1,i+1))]||[0,64];
+ let marks='';
+ for(const [r,i] of list.slice(0,12)){
+  if(on&&r===big[0])continue;
+  const p=at(i);
+  marks+=`<line class="swl" x1="${p[0]}" x2="${p[0]}" y1="${p[1]}" y2="64" vector-effect="non-scaling-stroke"/>`+
+   `<circle class="swm" cx="${p[0]}" cy="${p[1]}" r="4.4"/>`
+ }
+ if(on){
+  const p=at(big[1]);
+  marks+=`<line class="swl big" x1="${p[0]}" x2="${p[0]}" y1="0" y2="128" vector-effect="non-scaling-stroke"/>`+
+   `<circle class="swm big" cx="${p[0]}" cy="${p[1]}" r="7.4"/>`
+ }
+ const k=document.getElementById('swk'),c=document.getElementById('swc');
+ if(k)k.textContent=L('اللحظة الفارقة','Turning point');
+ if(c)c.textContent=on?L('خسر','cost')+' '+(big[0].loss/100).toFixed(1):'';
+ if(box){
+  if(!on){box.innerHTML=`<span class="swn">${L('مفيش لحظة واحدة قلبت الجيم','No single moment turned this game')}</span>`}
+  else{const i=big[1],m=big[0];
+   box.innerHTML=`<b class="swmv">${esc(pnum(i))} ${fig(m.m.san,m.m.color,'')}</b>`+
+    `<span class="swb">${m.best&&m.best!==m.m.uci?L('الأفضل','best')+' '+fig(sanOf(i,m.best),m.m.color,''):L('مفيش أحسن من كده','nothing better')}</span>`+
+    `<button class="btn" data-i="${i+1}">${L('خدني هناك','Take me there')}</button>`}
+ }
+ return marks}
+
 // Points of the graph currently on screen, for the hover readout.
 let GRPTS=[],GRN=0;
 function moveNo(i){return i<=0?L('البداية','start'):Math.ceil(i/2)+(i%2?'.':'…')}
@@ -3519,9 +3597,7 @@ function renderSum(){
  const stale=OLDAN,dash='—';
  // The verdict is the headline: one sentence about what decided the game. The table is reference.
  const turn=R.map((r,i)=>[r,i]).sort((a,b)=>b[0].loss-a[0].loss)[0];
- const verdict=stale?'':(!turn||turn[0].loss<15)
-  ?`<p class="vd">${L('مفيش لحظة واحدة قلبت الجيم — الطرفين حافظوا على مستواهم.','No single moment decided this one — both sides held their level.')}</p>`
-  :`<p class="vd">${L('اللحظة اللي قلبت الجيم','The moment it turned')}: <b>${esc(pnum(turn[1]))}</b> ${fig(turn[0].m.san,turn[0].m.color,'')} <span class="vdl">${L('خسر','lost')} ${(turn[0].loss/100).toFixed(1)}</span></p>`;
+ const verdict='';
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لسه متقيّمش','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
  ${verdict}<div class="reftab"><table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف أو رقم للاعب، وهتشوف كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
