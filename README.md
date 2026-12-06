@@ -9,6 +9,8 @@ ChessLens takes a game — imported from Chess.com or Lichess, pasted as a PGN, 
 
 There are no accounts, no uploads and no servers in the middle. Everything runs on your computer.
 
+> **Version 3.0.0 is built on the `v3.0.0-design` branch and is not published yet.** The download links below are the current public release, 2.2.2. The 3.0.0 installers will replace them once the release is tagged.
+
 ![ChessLens game analysis](docs/screenshots/analysis.png)
 
 ## Contents
@@ -67,6 +69,16 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 - Native window with no browser chrome; the UI is the same on any desktop size.
 
 ![ChessLens home screen](docs/screenshots/home.png)
+
+## What's new in 3.0.0
+
+- **Accuracy rebuilt.** Every move is judged from the side that played it, against the best move in that position, using Lichess's published win-probability method. A game that was lost cannot come out at 100% any more, and the move that sealed the loss is named at least a mistake.
+- **A design system, not a reskin.** One radius scale, one type scale, both themes driven by tokens, and the same empty state, card and row everywhere. Home, library, stats, settings and the game screen were each rebuilt against what the screen is for.
+- **The board reads like the site you know.** Legal-move dots, last-move highlight, drag or click to move, a promotion picker that waits for your choice, coordinates outside the board, and the eval bar flush against it.
+- **The engine tells you what it is doing.** Name, threads and hash next to the depth control; if the desktop engine cannot start, the app says so and offers a retry instead of quietly switching to the slower in-page engine.
+- **A whole game has a time budget.** A long game at the Deep setting used to run for ten minutes; the first pass now divides a four-minute wall clock across the positions.
+- **The library loads as an index.** Opening the app no longer parses every game you have ever analysed; a game's moves and evaluations are fetched when you open it.
+- **Arabic is a first-class layout.** Right-to-left everywhere including the board column, with an AR | EN switch in the header.
 
 ## Download and install
 
@@ -192,7 +204,7 @@ The local server reads a few environment variables, which is handy when running 
 
 ## Data and privacy
 
-- Your library is a single encrypted file (AES-256-GCM, key protected by the operating system's credential store) in the app's data folder.
+- Your library is a single file in the app's data folder, encrypted with AES-256-GCM and a key held by the operating system's credential store. On a Linux system with no credential store available the file is still written, but it is **not** encrypted; Settings says which of the two you have instead of assuming.
 - The local server listens only on `127.0.0.1`, requires a per-launch secret token on every API call, rejects requests whose `Host` or `Origin` do not match, and will only talk to Chess.com and Lichess.
 - The renderer runs sandboxed with context isolation, a strict Content-Security-Policy, no Node integration, and all permission requests denied.
 - Imports call the public Chess.com and Lichess APIs from your machine. Nothing is sent anywhere else.
