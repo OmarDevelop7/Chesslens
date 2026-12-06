@@ -2912,9 +2912,16 @@ function gridFen(o,turn){const s=[];for(let r=8;r>=1;r--){let e=0,row='';for(con
  return s.join('/')+' '+(turn||'w')+' '+(c||'-')+' - 0 1'}
 /* ---------- game logic ---------- */
 function parse(txt){
- const g=new Chess();if(!g.load_pgn(txt,{sloppy:true})||!g.history().length)throw new Error(L('الـ PGN مش صالح أو فاضي. اتأكد إنك نسخته كامل.','Invalid or empty PGN. Make sure you copied it completely.'));
+ // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
+ txt=String(txt).replace(/\b0-0-0\b/gi,'O-O-O').replace(/\b0-0\b/gi,'O-O');
+ const bad=()=>new Error(L('الـ PGN مش صالح أو فاضي. اتأكد إنك نسخته كامل.','Invalid or empty PGN. Make sure you copied it completely.'));
+ const g=new Chess();if(!g.load_pgn(txt,{sloppy:true})||!g.history().length)throw bad();
  const hd=g.header(),b=hd.FEN?new Chess(hd.FEN):new Chess(),fens=[b.fen()],moves=[];
- for(const m of g.history({verbose:true})){const r=b.move({from:m.from,to:m.to,promotion:m.promotion});moves.push({san:r.san,cap:r.captured,from:r.from,to:r.to,color:r.color,uci:r.from+r.to+(r.promotion||'')});fens.push(b.fen())}
+ for(const m of g.history({verbose:true})){const r=b.move({from:m.from,to:m.to,promotion:m.promotion});
+  // A [FEN] header whose castling rights or side to move do not match the moves makes this
+  // null; say the PGN is invalid instead of throwing "cannot read properties of null".
+  if(!r)throw bad();
+  moves.push({san:r.san,cap:r.captured,from:r.from,to:r.to,color:r.color,uci:r.from+r.to+(r.promotion||'')});fens.push(b.fen())}
  return{fens,moves,hd,meta:{}}}
 function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
 let OP,OPRE;
@@ -3325,7 +3332,7 @@ async function analyzeText(txt,meta){
   pi.style.width=(tot?n/tot*100:0)+'%'};
  try{msg.innerHTML=`<span class="sp"></span> ${L('بيجهّز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
-  const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;
+  const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;JUDGE_D=0;
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
   // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
   // searches each position for less time rather than the analysis being cut off half way.
@@ -3419,7 +3426,7 @@ async function doImport(more){
  catch(e){if(!more)box.innerHTML=impErrBox(e.code);else toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}
  $('#igo').disabled=false}
 /* many games in one PGN (Chess.com "Download games", Lichess export…) */
-const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*\n(?=\[Event )/).filter(x=>/\[White /.test(x));
+const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
 function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
  return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
 function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(`لقيت ${IG.length} جيم — اختار الجيم اللي عايز تحلله`,`Found ${IG.length} games — pick the one to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
@@ -3428,7 +3435,7 @@ function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
 const SITEN={c:'Chess.com',l:'Lichess'};
 async function refreshAcct(site,force){const u=SET.me[site];if(!u||!CAN_IMPORT)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
- try{const j=await fetchAccount(site,u);SET.acct[site]={u,t:Date.now(),profile:j.profile,stats:j.stats};if(j.profile&&j.profile.avatar&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...j.profile};store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats'&&force)toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
+ try{const j=await fetchAccount(site,u);SET.acct[site]={u,t:Date.now(),profile:j.profile,stats:j.stats};if(j.profile&&j.profile.avatar&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...j.profile};store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
 function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
  const head=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,A&&A.profile&&A.profile.avatar,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
  if(!CAN_IMPORT)return `<div class="grp2">${head}<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p></div>`;
@@ -3465,7 +3472,10 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('جيم محفوظ','saved games')} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز من غير تشفير (مفيش خزنة مفاتيح في النظام ده)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الجيمات','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
  <div class="it"><label>${L('اختصارات الكيبورد','Keyboard shortcuts')}<small>${L('يمين/شمال: الحركة اللي بعدها/اللي قبلها · Home/End: أول/آخر حركة · F: اقلب الرقعة','Right/Left: next/previous move · Home/End: first/last move · F: flip board')}<br>${L('Ctrl+O: افتح ملف PGN · Ctrl+V: الصق PGN · Ctrl+F: بحث المكتبة · Esc: إلغاء التحليل','Ctrl+O: open a PGN file · Ctrl+V: paste a PGN · Ctrl+F: search the library · Esc: cancel the analysis')}<br>${L('على ماك استخدم Cmd بدل Ctrl.','On macOS use Cmd instead of Ctrl.')}</small></label></div>
  <div class="it"><label>${L('الاعتمادات','Credits')}<small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('مش تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></label></div>`;
- const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup)}
+ const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup);
+ // renderSet rewrites the whole card, so the About block (and the signature inside it) has to
+ // be put back every time or it disappears after any settings change.
+ renderSetAbout()}
 /* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
 async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!f||f.size>2e7){toast(L('الملف كبير أوي','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف مش نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
