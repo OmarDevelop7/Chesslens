@@ -68,6 +68,16 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 3.0.3
+
+Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Nothing else changed.
+
+- **Try-a-move works at the default window size.** The mode's controls - the note, Back to game, Undo, Reset, and the engine's lines - lived in a box that was hidden below 900px of window height, and the default window is 800. The mode switched on with nothing on screen to say so and no way out except the Escape key. The box now stays visible while the mode is on, which also restores the Hint and Skip buttons in the practice exercises.
+- **The Board tab gets the 3.0.2 board.** The lifted panel and the board's inset shadow were still scoped to the game screen, so the board sat flat on the Board tab. Both now apply everywhere the board appears.
+- **Disabled buttons look disabled.** A disabled primary button was the live green at half opacity, which in the light theme is white text on pale green and reads as unfinished rather than unavailable. Disabled buttons are now a neutral chip with muted text in both themes. It matters most while a game is being analysed, where that button sits on screen for the whole run.
+- **A centre tick on the eval bar.** Dead level is exactly half the bar, so it now carries a hairline: light above, dark below, so it reads against both the white fill and the dark track. A close game can be read at a glance instead of by measuring where the fill stops.
+- **Everything from 3.0.2, 3.0.1 and 3.0.0**, which this release supersedes.
+
 ## What's new in 3.0.2
 
 - **The logo is clean at every size.** The mark carried a dark contour that came from the 2.2.2 alpha cut: the artwork's pale rim had been pushed into semi-transparency, which exposed the shading just inside it as a ~1px near-black edge. All sizes are now rebuilt from the same 512 master with the rim recoloured from the interior, so the outline is gone at 44px in the header and at 512px in the app icon.
@@ -94,19 +104,19 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ## Download and install
 
-The current version is **3.0.2**, published as [v3.0.2](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.2). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **3.0.3**, published as [v3.0.3](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.3). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.2.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens.Setup.3.0.2.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.2-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2-universal.dmg) |
-| Linux (x64) | [`ChessLens-3.0.2.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.3.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens.Setup.3.0.3.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.3-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens-3.0.3-universal.dmg) |
+| Linux (x64) | [`ChessLens-3.0.3.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens-3.0.3.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-3.0.2.AppImage
-./ChessLens-3.0.2.AppImage
+chmod +x ChessLens-3.0.3.AppImage
+./ChessLens-3.0.3.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
@@ -147,7 +157,7 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.2` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.3` and the installers are attached to a GitHub Release as well.
 
 The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
 
