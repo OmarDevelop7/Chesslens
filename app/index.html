@@ -2298,21 +2298,27 @@ const CACHE=new Map(),VAL={p:1,n:3,b:3,r:5,q:9};
    volatility-weighted mean and the harmonic mean (lila gameAccuracy).
    A judgement is only made when the drop exceeds 5 / 10 / 15 win% points,
    which is lila's 0.1 / 0.2 / 0.3 in its -1..1 winning-chance scale. */
-const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411};
+const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,DECIDED:5,CP_DEAD:100,TIP:10,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411};
 function winPct(cp){const v=Math.max(-1500,Math.min(1500,cp||0));return 50+50*(2/(1+Math.exp(-CLS.K*v))-1)}
 const wpf=winPct;
 function accPct(before,after){if(after>=before)return 100;const d=before-after;return Math.max(0,Math.min(100,CLS.A*Math.exp(CLS.B*d)+CLS.C+1))}
 const accFromDrop=d=>accPct(50,50-d);
-// Win probability saturates: a player at -8 has 2% left, so nothing he does can move
-// the number and every move would score as perfect. Once a side is decided, the size
-// of the mistake in centipawns is the only signal left, so it is read on the same
-// scale a balanced position would give it.
-const DECIDED=5;
+// Win probability saturates at the losing end: a player at -8 has 2% left, so nothing
+// he does can move the number and every move would score as perfect. Once a side is
+// decided, how far the move was from the best move in that position, in centipawns, is
+// the only signal left, and it is read on the scale a balanced position would give it.
+// Two hundredths of a pawn of difference in a decided position is search noise, so the
+// first CP_DEAD centipawns are ignored and only the rest counts as a loss.
+// Mate is stored as 10000 - distance, so mate in 3 and mate in 8 differ by five
+// centipawns and throwing a mate away would cost nothing; cpEq spreads mate scores out
+// so every move of distance is worth 25 and any mate beats any ordinary score.
+function cpEq(cp){const a=Math.abs(cp||0);if(a<9000)return cp||0;const d=Math.max(1,1e4-a);return Math.sign(cp)*(1500+Math.max(0,40-d)*25)}
 function lossPct(wBefore,wAfter,cpBest,cpPlayed){
  const drop=Math.max(0,wBefore-wAfter);
- if(wBefore>DECIDED)return drop;   // only the losing end saturates; giving material back while winning is not an error
- const cpLoss=Math.max(0,(cpBest==null?0:cpBest)-(cpPlayed==null?cpBest:cpPlayed));
- return Math.max(drop,50-winPct(-Math.min(cpLoss,1500)));
+ if(cpPlayed!=null&&cpPlayed<=-9000&&!(cpBest<=-9000))return Math.max(drop,60);   // walked into mate where the best move did not
+ if(wBefore>CLS.DECIDED)return drop;   // only the losing end saturates; giving material back while winning is not an error
+ const cpLoss=Math.max(0,cpEq(cpBest)-cpEq(cpPlayed));
+ return Math.max(drop,50-winPct(-Math.max(0,cpLoss-CLS.CP_DEAD)));
 }
 // One move's verdict. Everything is in the mover's point of view.
 //  - a forced move (the only legal one) is never an error: there was no choice to get wrong.
@@ -2323,7 +2329,6 @@ function lossPct(wBefore,wAfter,cpBest,cpPlayed){
 //  - "brilliant" needs a real sacrifice that the opponent can accept, still good for the mover.
 function judgeOne(o){
  const drop=o.uci===o.best?0:lossPct(o.wBefore,o.wAfter,o.cpBest,o.cpPlayed);
- const acc=accFromDrop(o.uci===o.best?Math.max(0,o.wBefore-o.wAfter):drop);
  if(o.forced||o.legalCount===1)return{k:'best',loss:0,acc:100,forced:true,exempt:'forced'};
  const alts=o.alts||[],rank=alts.findIndex(a=>a&&a.uci===o.uci);
  const gap=alts[1]?Math.max(0,alts[0].w-alts[1].w):0;
@@ -2337,11 +2342,18 @@ function judgeOne(o){
  else if(drop<CLS.INACC)k='inacc';
  else if(drop<CLS.MISTAKE)k='mistake';
  else k='blunder';
+ // The move that turns a playable position into a lost one is a mistake at minimum,
+ // whatever the arithmetic says: once a side is lost the win% has almost no room left
+ // to fall, and a game that was level and is now lost must never read as a clean move.
+ if(o.wBefore>=CLS.TIP&&o.wAfter<CLS.DECIDED&&k!=='best'&&k!=='great'&&k!=='brilliant'){
+  if(k==='excellent'||k==='good'||k==='inacc')k='mistake';loss=Math.max(loss,CLS.INACC);exempt=exempt||'tipped'}
  // The engine's top two moves were equivalent, and this was one of them: no real loss.
- if(rank>=0&&rank<=1&&gap<CLS.EXCELLENT&&k!=='best'&&k!=='great'&&k!=='brilliant'){k='excellent';exempt='equal-alternatives'}
+ // Not in a decided position, where every move is within two win% of every other one
+ // because there is nothing left of the number to differ over.
+ if(rank>=0&&rank<=1&&gap<CLS.EXCELLENT&&o.wBefore>CLS.DECIDED&&k!=='best'&&k!=='great'&&k!=='brilliant'){k='excellent';exempt='equal-alternatives'}
  // Taking back the piece that just captured is not a decision, unless it loses the game.
  if(o.isRecapture&&k!=='best'&&k!=='great'&&k!=='brilliant'&&loss<CLS.MISTAKE){k=loss<CLS.GOOD?'excellent':'good';exempt='recapture'}
- return{k,loss,acc,forced:false,exempt}
+ return{k,loss,acc:accFromDrop(loss),forced:false,exempt}
 }
 // Game accuracy, the way lila does it: weight each move by how volatile the
 // position was around it (a quiet game should not be scored as if every move
@@ -2476,11 +2488,12 @@ function an(w,fen,d,mt,only){
 function flagForDeep(p,ev,R){
  const line=i=>ev[i]&&ev[i][0]?ev[i]:[{cp:0,pv:[]}];
  const B=[CLS.EXCELLENT,CLS.GOOD,CLS.INACC,CLS.MISTAKE],accused=[],other=[];
+ const sg=i=>p.fens[i].split(' ')[1]==='w'?1:-1;
  for(let i=0;i<p.moves.length;i++){
-  const wB=winPct(line(i)[0].cp),wA=line(i).played!=null?winPct(line(i).played):winPct(-line(i+1)[0].cp);
+  const wB=winPct(line(i)[0].cp*sg(i)),wA=winPct((line(i).played!=null?line(i).played:line(i+1)[0].cp)*sg(i));
   const drop=Math.max(0,wB-wA);
   const near=B.some(t=>Math.abs(drop-t)<=2);
-  const gap=line(i)[1]?wB-winPct(line(i)[1].cp):0;
+  const gap=line(i)[1]?wB-winPct(line(i)[1].cp*sg(i)):0;
   const cand=p.moves[i].uci===(line(i)[0].pv||[])[0]&&gap>=CLS.GREAT_GAP-3;
   const bad=R&&R[i]&&['inacc','mistake','blunder'].includes(R[i].k);
   // A contested position that the engine thinks was played perfectly still deserves the
@@ -2545,13 +2558,18 @@ function evaluate(){
  opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
  if(!P.hd.FEN){for(let i=1;i<=sn.length;i++){if(OPRE.has(sn.slice(0,i).join(' ')))bk=i;else break}
   for(let i=bk;i>=1;i--){const n=OP[sn.slice(0,i).join(' ')];if(n){P.open=n;break}}}
- // EV[i] holds the engine's lines for the position before move i, scored from the side to move.
+ // EV[i] holds the engine's lines for the position before move i. The server hands every
+ // score back from White's side, and every judgement here is made from the mover's side,
+ // so each score is flipped into the mover's frame at the point it is read. Reading them
+ // in White's frame is what let Black's mistakes score as perfect: a move that helped
+ // White looked like a gain for whoever played it, so Black could never lose accuracy.
  const line=i=>EV[i]&&EV[i][0]?EV[i]:[{cp:0,pv:[]}];
+ const sg=i=>P.fens[i].split(' ')[1]==='w'?1:-1;
  const pv=(i,k)=>{const l=line(i)[k];return l&&l.pv&&l.pv[0]?l.pv[0]:null};
- const wBefore=i=>winPct(line(i)[0].cp);            // best available, from the mover's side
+ const wBefore=i=>winPct(line(i)[0].cp*sg(i));      // best available, from the mover's side
  // The played move's own score, when the analysis has it; otherwise the next
  // position's evaluation is the only evidence there is.
- const wAfter=i=>{const L=line(i);if(L.played!=null)return winPct(L.played);return winPct(-line(i+1)[0].cp)}
+ const wAfter=i=>{const L=line(i);return winPct((L.played!=null?L.played:line(i+1)[0].cp)*sg(i))}
  const sacrificeAt=(i,m)=>{
   if(m.uci!==pv(i,0))return false;
   const reply=pv(i+1,0);
@@ -2561,9 +2579,9 @@ function evaluate(){
   return mat(P.fens[i+1],m.color)<=mat(P.fens[i],m.color)-2;
  };
  R=P.moves.map((m,i)=>{
-  const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp)}));
+  const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))}));
   const prev=i?P.moves[i-1]:null;
-  const cpBest=line(i)[0].cp,cpPlayed=line(i).played!=null?line(i).played:-line(i+1)[0].cp;
+  const cpBest=line(i)[0].cp*sg(i),cpPlayed=(line(i).played!=null?line(i).played:line(i+1)[0].cp)*sg(i);
   const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
    isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
    wBefore:wBefore(i),wAfter:wAfter(i),cpBest,cpPlayed});
@@ -2573,7 +2591,7 @@ function evaluate(){
   return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
  });
  // White's win% at every position, which is what the accuracy calculation reads.
- P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp*(f.split(' ')[1]==='w'?1:-1)));
+ P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp));
  P.acc=gameAccuracy(P.winW,R);
 }
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
@@ -2809,7 +2827,7 @@ function graph(){
  const N=Math.max(1,EV.length-1);
  // White's winning chances at every position, so the area above the middle line is
  // White's advantage and the area below it is Black's.
- const w=i=>{const l=EV[i]&&EV[i][0];if(!l)return 50;return winPct(l.cp*(P.fens[i].split(' ')[1]==='w'?1:-1))};
+ const w=i=>{const l=EV[i]&&EV[i][0];if(!l)return 50;return winPct(l.cp)};
  const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(40-(w(i)-50)*0.62).toFixed(1)]);
  const line=pts.map(p=>p[0]+' '+p[1]).join('L');
  const dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
@@ -2931,10 +2949,10 @@ async function saveGame(txt){
  const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
-  v:3,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
+  v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
 function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
- try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=3&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
+ try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t">${esc(e.w)} vs ${esc(e.b)}</div><div class="m">${esc(e.date)} · ${esc(e.res)}${e.open?' · '+esc(e.open):''}</div><div class="a"><b>${Math.round(e.S.aw)}%</b><b>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
