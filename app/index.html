@@ -449,11 +449,13 @@ nav#nav button{border-radius:10px}
 /* --- page fill + library cards --- */
 #v-lib .card,#v-stats .card,#v-set .card{min-height:calc(100dvh - 152px)}
 #lib{gap:12px}
-.rc{padding:15px 16px}
+.rc{padding:14px 15px;background:linear-gradient(180deg,#fbfaf4,#f4f1e5);border-color:#e2ddcb}
+:root[data-theme="dark"] .rc,:root[data-theme="auto"] .rc{background:var(--srf2);border-color:var(--edge)}
 .rc .t{font-size:14.5px;line-height:1.35;padding-inline-end:26px}
 .rc .m{margin-top:4px;font-size:12px}
 .rc .a{margin-top:auto;padding-top:12px;border-top:1px solid var(--edge-soft);gap:8px}
-.rc .a b{display:inline-flex;align-items:center;gap:6px;background:var(--srf3);border:1px solid var(--edge);border-radius:8px;padding:3px 9px;font-weight:700;font-size:12.5px}
+.rc .a b{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #e0dbc9;border-radius:9px;padding:4px 10px;font-weight:700;font-size:12.5px;box-shadow:0 1px 2px #2b2a2414}
+:root[data-theme="dark"] .rc .a b,:root[data-theme="auto"] .rc .a b{background:var(--srf3);border-color:var(--edge);box-shadow:var(--e1)}
 .rc .a .sw{width:8px;height:8px;border-radius:2px;box-shadow:inset 0 0 0 1px #00000033}
 .rc:hover{border-color:var(--acc2)}
 .rc:active{transform:translateY(0)}
@@ -490,20 +492,22 @@ nav#nav button{border-radius:10px}
   --heroA:#242b35;--heroB:#171b21;--heroEdge:#3b4450;
   --amb:radial-gradient(1200px 520px at 50% -220px,#232a34,transparent 72%),radial-gradient(900px 500px at 100% 100%,#0a0c0f,transparent 60%)}}
 :root[data-theme="light"]{
-  --bg:#eceade;--card:#ffffff;--line:#ddd9cb;--chip:#f1efe6;
-  --srf1:linear-gradient(180deg,#ffffff,#fdfcf8);--srf2:linear-gradient(180deg,#ffffff,#f7f5ee);
-  --srf3:linear-gradient(180deg,#ffffff,#f0eee5);
-  --e1:0 1px 2px #2b2a2412,0 2px 4px #2b2a241a;
-  --e2:0 2px 4px #2b2a2414,0 14px 28px -10px #2b2a2438;
-  --e3:0 4px 10px #2b2a241a,0 30px 60px -20px #2b2a244d;
-  --heroA:#ffffff;--heroB:#f2f0e5;--heroEdge:#d8d3c1;
+  --bg:#e3e0d1;--card:#ffffff;--line:#d5cfbd;--chip:#efecdf;
+  --srf1:linear-gradient(180deg,#ffffff,#fefdfa);--srf2:linear-gradient(180deg,#ffffff,#faf8f1);
+  --srf3:linear-gradient(180deg,#ffffff,#f2efe4);
+  --e1:0 1px 2px #2b2a241a,0 3px 5px #2b2a2424;
+  --e2:0 2px 5px #2b2a241f,0 18px 34px -12px #2b2a2447;
+  --e3:0 5px 14px #2b2a2424,0 40px 70px -24px #2b2a2461;
+  --heroA:#ffffff;--heroB:#e9f0d9;--heroEdge:#c9d4ae;
+  --amb:radial-gradient(1200px 520px at 50% -240px,#ffffff,transparent 70%),radial-gradient(900px 520px at 100% 110%,#d8d5c4,transparent 62%);
 }
 @media (prefers-color-scheme:light){:root[data-theme="auto"]{
-  --bg:#eceade;--card:#ffffff;--line:#ddd9cb;--chip:#f1efe6;
-  --srf1:linear-gradient(180deg,#ffffff,#fdfcf8);--srf2:linear-gradient(180deg,#ffffff,#f7f5ee);
-  --srf3:linear-gradient(180deg,#ffffff,#f0eee5);
-  --e1:0 1px 2px #2b2a2412,0 2px 4px #2b2a241a;--e2:0 2px 4px #2b2a2414,0 14px 28px -10px #2b2a2438;
-  --e3:0 4px 10px #2b2a241a,0 30px 60px -20px #2b2a244d;--heroA:#ffffff;--heroB:#f2f0e5;--heroEdge:#d8d3c1}}
+  --bg:#e3e0d1;--card:#ffffff;--line:#d5cfbd;--chip:#efecdf;
+  --srf1:linear-gradient(180deg,#ffffff,#fefdfa);--srf2:linear-gradient(180deg,#ffffff,#faf8f1);
+  --srf3:linear-gradient(180deg,#ffffff,#f2efe4);
+  --e1:0 1px 2px #2b2a241a,0 3px 5px #2b2a2424;--e2:0 2px 5px #2b2a241f,0 18px 34px -12px #2b2a2447;
+  --e3:0 5px 14px #2b2a2424,0 40px 70px -24px #2b2a2461;--heroA:#ffffff;--heroB:#e9f0d9;--heroEdge:#c9d4ae;
+  --amb:radial-gradient(1200px 520px at 50% -240px,#ffffff,transparent 70%),radial-gradient(900px 520px at 100% 110%,#d8d5c4,transparent 62%)}}
 /* hero: actual light */
 .hero{padding:15px 22px;background:linear-gradient(135deg,var(--heroA),var(--heroB) 58%);border-color:var(--heroEdge);
   box-shadow:var(--e3),inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff08}
@@ -525,7 +529,7 @@ nav#nav button{border-radius:10px}
 #v-game .bd{box-shadow:inset 0 0 0 1px #00000073,0 2px 0 #ffffff1a}
 /* recent shelf */
 #recent{gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
-#recent .rc{min-height:124px}
+#recent .rc{min-height:118px}
 #v-home .card:last-child{padding-bottom:18px}
 /* steps list in the import card */
 .steps{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:4px}
