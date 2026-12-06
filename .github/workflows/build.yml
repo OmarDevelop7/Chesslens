@@ -32,7 +32,7 @@ jobs:
           - os: macos-latest
             asset: stockfish-macos-universal.tar.gz
             exe: stockfish
-            flag: --mac
+            flag: --mac --universal
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +57,13 @@ jobs:
           quit" | head -n 2 || true
 
       - run: npm install
+
+      # dmg-builder loads dmg-license as an optional dependency; npm does not
+      # install macOS-only optional packages from a lockfile written on Linux,
+      # so pull it in explicitly before packaging the .dmg.
+      - name: Install the macOS dmg helper
+        if: runner.os == 'macOS'
+        run: npm install --no-save dmg-license
 
       - name: Package installer
         run: npx electron-builder ${{ matrix.flag }} --publish never
