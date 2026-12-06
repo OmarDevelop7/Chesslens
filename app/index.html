@@ -600,6 +600,231 @@ input[type=range]::-webkit-slider-thumb:active{transform:scale(1.06)}
   .hero .sub{font-size:12.5px}
 }
 
+
+/* =====================================================================
+   3.2 · one design language. Tokens first, then the game screen built
+   from them. See docs/design-system.md for the values and the rules.
+   ===================================================================== */
+:root{
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;--sp-8:40px;--sp-9:56px;
+  --fs-100:11px;--fs-200:12.5px;--fs-300:14px;--fs-400:17px;--fs-500:21px;--fs-600:26px;--fs-700:34px;
+  --r-1:6px;--r-2:10px;--r-3:14px;--r-4:20px;
+  --dur-1:120ms;--dur-2:200ms;--dur-3:320ms;
+  --ease-1:cubic-bezier(.2,.7,.3,1);--ease-2:cubic-bezier(.2,.9,.2,1);
+  --acc-700:#3f6120;--acc-600:#5d8a2e;--acc-500:#7fb13c;--acc-300:#a8d16a;
+  /* plane 0..3, light theme: warm paper, shadows are the paper darkened */
+  --canvas:#e7e3d6;--canvas-hi:#fdfcf7;
+  --p1a:#ffffff;--p1b:#fbfaf4;--p2a:#ffffff;--p2b:#f4f1e7;
+  --rim:#ffffff;--bevel:inset 0 1px 0 var(--rim);
+  --z1:0 1px 2px #2b2a2426,0 1px 1px #2b2a2414;
+  --z2:0 2px 6px #2b2a241f,0 20px 40px -18px #2b2a2447;
+  --z3:0 10px 24px #2b2a2429,0 40px 80px -34px #2b2a2459;
+}
+:root[data-theme="dark"]{
+  --canvas:#0b0d10;--canvas-hi:#1b2028;
+  --p1a:#191d24;--p1b:#13171c;--p2a:#232932;--p2b:#1a1f26;
+  --rim:#ffffff1f;--bevel:inset 0 1px 0 var(--rim);
+  --z1:0 1px 2px #000000a6,0 1px 1px #00000080;
+  --z2:0 2px 6px #0000008c,0 18px 38px -16px #000000d9;
+  --z3:0 12px 28px #000000b3,0 40px 80px -30px #000000f2;
+}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{
+  --canvas:#0b0d10;--canvas-hi:#1b2028;
+  --p1a:#191d24;--p1b:#13171c;--p2a:#232932;--p2b:#1a1f26;
+  --rim:#ffffff1f;--bevel:inset 0 1px 0 var(--rim);
+  --z1:0 1px 2px #000000a6,0 1px 1px #00000080;
+  --z2:0 2px 6px #0000008c,0 18px 38px -16px #000000d9;
+  --z3:0 12px 28px #000000b3,0 40px 80px -30px #000000f2;
+}}
+
+/* ---- plane 0: the canvas the game screen sits on ---- */
+body.game-open{
+  background:
+    radial-gradient(1200px 560px at 50% -260px,var(--canvas-hi),transparent 72%),
+    radial-gradient(900px 520px at 88% 112%,rgba(0,0,0,.22),transparent 66%),
+    var(--canvas);
+  background-repeat:no-repeat;
+}
+body.game-open .wrap{padding-top:var(--sp-4)}
+
+/* ---- plane 1: the match bar ---- */
+#gh{
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);
+  border-radius:var(--r-3);
+  box-shadow:var(--z2),var(--bevel);
+  padding:2px var(--sp-3);
+  gap:var(--sp-3);
+  min-height:44px;
+}
+/* the players live on the plates beside the board; this strip is the match state */
+#gh .pp{display:none}
+#gh .res2{
+  flex-direction:row;align-items:center;gap:var(--sp-3);
+  background:none;border:0;box-shadow:none;padding:0;min-width:0;margin-inline:auto;
+}
+#gh .res2 .rs{font-size:var(--fs-400);padding-inline-end:var(--sp-3);border-inline-end:1px solid var(--edge)}
+#gh .res2 small{font-size:var(--fs-100)}
+#gh .res2 .op{margin-inline-start:var(--sp-2);padding:2px var(--sp-2);border-radius:999px;background:var(--p2b);border:1px solid var(--edge)}
+#gh .av.lg{width:32px;height:32px;font-size:12.5px}
+#gh .res2 small{font-size:10.5px;line-height:1.3}
+#gh .res2 .rs{font-size:15px;line-height:1.15}
+#v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 312px))}
+#gh .pp{gap:var(--sp-3)}
+#gh .av{border-radius:var(--r-2);box-shadow:0 0 0 1px var(--edge),0 2px 8px -2px rgba(0,0,0,.45),inset 0 1px 0 #ffffff26}
+#gh .pp b{font-size:var(--fs-300);font-weight:600;letter-spacing:-.012em;line-height:1.25}
+#gh .pp .mu{font-size:var(--fs-100);letter-spacing:.006em;font-variant-numeric:tabular-nums;opacity:.85}
+#gh .res2{
+  gap:2px;padding:var(--sp-1) var(--sp-4);min-width:132px;
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);border-radius:999px;box-shadow:var(--z1),var(--bevel);
+}
+#gh .res2 .rs{font-size:var(--fs-400);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#gh .res2 small{font-size:var(--fs-100);letter-spacing:.006em}
+#gh .res2 .op{display:inline-flex;align-items:center;gap:4px;color:var(--acc-500);font-weight:600}
+
+/* ---- plane 2: the player plates that hug the board ---- */
+#v-game .nm2{
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);border-radius:var(--r-2);
+  box-shadow:var(--z1),var(--bevel);
+  padding:2px var(--sp-3);min-height:30px;
+  font-size:var(--fs-300);font-weight:600;letter-spacing:-.008em;
+  margin:0 0 var(--sp-2);
+}
+#v-game .nm2 .av{box-shadow:0 0 0 1px var(--edge),0 1px 4px rgba(0,0,0,.35)}
+#v-game .nm2 .mu{font-size:var(--fs-100);font-variant-numeric:tabular-nums;opacity:.85}
+
+/* ---- the board: an object with a frame, not a card ---- */
+#v-game .bw{
+  padding:10px 10px 25px 25px;
+  border-radius:var(--r-3);
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);
+  box-shadow:var(--z2),var(--bevel),0 3px 0 -1px var(--edge-strong);
+  gap:0;
+}
+#v-game .bwrap{
+  padding:0 0 15px 15px;width:auto;flex:1;min-width:0;
+  border:0;background:none;box-shadow:none;border-radius:0;
+}
+#v-game .crd-r{left:0;top:0;bottom:15px;width:15px}
+#v-game .crd-f{left:15px;right:0;bottom:0;height:15px}
+#v-game .bd{border-radius:var(--r-1);box-shadow:inset 0 0 0 1px #00000047}
+
+/* ---- the eval bar, read as a gauge ---- */
+#v-game .eb{
+  width:18px;border-radius:5px;margin:0 var(--sp-2) 15px 0;
+  align-self:stretch;height:auto;
+  background:linear-gradient(180deg,#3a4048,#22272d);
+  border:1px solid #00000080;
+  box-shadow:inset 0 1px 3px #000000b3,0 1px 0 var(--rim),0 2px 6px -2px #000000cc;
+}
+#v-game .ebw{background:linear-gradient(180deg,#ffffff,#e8e6df);box-shadow:inset 0 1px 0 #ffffff}
+#v-game .ebt{font-size:9.5px;font-weight:800;letter-spacing:0;opacity:.92}
+
+/* ---- plane 2: the transport dock ---- */
+#v-game .ctl{
+  gap:var(--sp-1);margin:var(--sp-2) 0;
+  padding:3px;
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);border-radius:var(--r-3);
+  box-shadow:var(--z2),var(--bevel);
+  justify-content:center;
+}
+#v-game .ctl .btn{
+  border:0;background:transparent;box-shadow:none;color:var(--ink);
+  border-radius:var(--r-2);min-width:44px;height:28px;padding:0 var(--sp-2);
+  transition:background var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),transform var(--dur-1) var(--ease-1);
+}
+#v-game .ctl .btn:hover{background:var(--hov);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge-soft);transform:none}
+#v-game .ctl .btn:active{transform:translateY(1px);box-shadow:inset 0 2px 3px #00000040}
+#v-game .ctl .btn:first-child{margin-inline-end:var(--sp-1)}
+#v-game .ctl .btn[data-a="n"]{background:linear-gradient(180deg,var(--p1a),var(--p1b));box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft)}
+
+@media (min-width:961px){
+  /* the board column is exactly as wide as the board can be at this height */
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 352px)) 404px;gap:var(--sp-5);justify-content:center}
+  #v-game .bw{width:100%}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 24px);margin-inline:24px 0}
+}
+
+/* ---- the info line and the eval graph ---- */
+#v-game #info{
+  min-height:0;font-size:var(--fs-300);font-weight:600;letter-spacing:-.006em;
+  padding:var(--sp-3);margin-bottom:var(--sp-2);
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);border-radius:var(--r-2);
+  box-shadow:var(--z1),var(--bevel);
+}
+#v-game #info small{font-size:var(--fs-100);font-weight:400;letter-spacing:.006em;margin-top:2px}
+#v-game .gr{
+  height:clamp(48px,7vh,80px);border-radius:var(--r-2);
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);
+  box-shadow:var(--z1),var(--bevel);
+}
+
+/* ---- the analysis panel: plane 1 with a segmented header ---- */
+#v-game .gm>.card{
+  padding:var(--sp-4);
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);border-radius:var(--r-3);
+  box-shadow:var(--z2),var(--bevel);
+}
+#v-game .gm>.card>.tabs{
+  margin:calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) var(--sp-4);
+  padding:var(--sp-2);
+  gap:var(--sp-1);
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border-bottom:1px solid var(--edge);
+  border-radius:var(--r-3) var(--r-3) 0 0;
+}
+#v-game .tabs button{
+  border-radius:var(--r-1);padding:var(--sp-2) var(--sp-3);
+  font-size:var(--fs-200);font-weight:600;letter-spacing:.006em;color:var(--mute);
+  transition:color var(--dur-1) var(--ease-1),background var(--dur-2) var(--ease-1),box-shadow var(--dur-2) var(--ease-1);
+}
+#v-game .tabs button.on{
+  color:var(--ink);
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft);
+}
+#v-game .tabs button.on::after{display:none}
+#v-game .tabs button:hover{color:var(--ink)}
+
+/* ---- controls: one micro-3D button language inside the game screen ---- */
+#v-game .btn{
+  border:1px solid var(--edge);
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  box-shadow:var(--z1),var(--bevel);
+  border-radius:var(--r-2);
+  font-size:var(--fs-200);font-weight:600;
+  transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),background var(--dur-1) var(--ease-1);
+}
+#v-game .btn:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
+#v-game .btn:active{transform:translateY(0);box-shadow:inset 0 2px 4px #00000033}
+#v-game .btn.pri{background:linear-gradient(180deg,var(--acc-500),var(--acc-600));border-color:var(--acc-700);color:#fff;box-shadow:0 1px 2px #00000033,0 10px 22px -10px #5d8a2ecc,var(--bevel)}
+
+@media (max-height:860px){
+  #v-game .nm2{min-height:32px;padding:2px var(--sp-3);margin-bottom:6px}
+  #v-game .grw{margin-top:var(--sp-2)}
+}
+@media (max-width:960px){
+  #v-game .gm>div:first-child{--bw:min(100%,calc(100vw - 56px))}
+}
+
+/* ---- 420: the same system, fewer columns, never smaller type ---- */
+@media (max-width:960px){
+  #v-game .gm{gap:var(--sp-4)}
+  #v-game .bwrap{padding:8px 8px 22px 22px}
+  #v-game .crd-r{left:8px;top:8px;bottom:22px;width:14px}
+  #v-game .crd-f{left:22px;right:8px;bottom:8px;height:14px}
+  #gh{padding:var(--sp-2) var(--sp-3);gap:var(--sp-2)}
+  #gh .res2{min-width:0;padding:2px var(--sp-3)}
+  #v-game .gm>.card{padding:var(--sp-3)}
+  #v-game .gm>.card>.tabs{margin:calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) var(--sp-3)}
+}
 </style>
 </head>
 <body>
