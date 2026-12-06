@@ -70,20 +70,26 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ## Download and install
 
-Installers are built by the **Build desktop app** workflow:
-
-- Tagged builds (`v2.2.0`, …) are attached to [Releases](https://github.com/OmarDevelop7/Chesslens/releases).
-- Any run of the workflow leaves the installers in its *Artifacts* section under [Actions](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml).
+The current version is **2.2.0**, published as [v2.2.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v2.2.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows | `ChessLens Setup <version>.exe` |
-| macOS | `ChessLens-<version>.dmg` |
-| Linux | `ChessLens-<version>.AppImage` |
+| Windows 10/11 (x64) | [`ChessLens.Setup.2.2.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.0/ChessLens.Setup.2.2.0.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-2.2.0-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.0/ChessLens-2.2.0-universal.dmg) |
+| Linux (x64) | [`ChessLens-2.2.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.0/ChessLens-2.2.0.AppImage) |
+
+Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
+
+```bash
+chmod +x ChessLens-2.2.0.AppImage
+./ChessLens-2.2.0.AppImage
+```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
 
-The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch.
+The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch. That is expected: choose *More info* then *Run anyway* on Windows, and open the app from the Finder's context menu on macOS if Gatekeeper blocks the first double-click.
+
+Builds are produced by the **Build desktop app** workflow, which runs on every `v*` tag and can also be started by hand from the [Actions](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml) tab. A manual run leaves the same installers in that run's *Artifacts* section.
 
 ## Run from source
 
