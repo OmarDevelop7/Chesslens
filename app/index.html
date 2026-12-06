@@ -28,8 +28,10 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
   :root{--dur-fast:1ms;--dur:1ms;--dur-slow:1ms}
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
 }
-/* A theme switch should read as a change of light, not a flash. */
-html.theming,html.theming *{transition:background-color var(--dur-slow) linear,color var(--dur-slow) linear,border-color var(--dur-slow) linear,box-shadow var(--dur-slow) linear!important}
+/* A theme switch is one frame, not a cross-fade. Fading every colour in the document
+   means the background can reach its new value while text is still on its old one, and
+   for as long as that lasts the text is the same shade as the surface it sits on. On a
+   slow machine that frame is visible. Text stays legible through the switch instead. */
 /* ---------- app chrome: one scrollbar and one title bar for the whole product ---------- */
 :root{--sb:#1c20261c;--sbh:#5d8a2e66;--sba:#5d8a2ecc}
 :root[data-theme="dark"]{--sb:#ffffff21;--sbh:#7fb13c8c;--sba:#7fb13ccc}
@@ -2813,15 +2815,8 @@ function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.cla
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
  e.innerHTML=`<div class="lb">${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('دوس على أي حركة تشوفها على الرقعة','tap any move to preview it')}</div><div class="ch"><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('الجيم','Game')}</button>${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
-// Theme changes cross-fade instead of flashing: the class is removed as soon as
-// the fade is done so it never slows down normal interaction.
-let themeT=null;
 function setTheme(v){
- const r=document.documentElement;
- r.classList.add('theming');
- r.dataset.theme=v;
- clearTimeout(themeT);
- themeT=setTimeout(()=>r.classList.remove('theming'),260);
+ document.documentElement.dataset.theme=v;
 }
 function graph(){
  const N=Math.max(1,EV.length-1);
