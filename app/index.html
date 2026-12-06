@@ -3435,9 +3435,15 @@ function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
 const SITEN={c:'Chess.com',l:'Lichess'};
 async function refreshAcct(site,force){const u=SET.me[site];if(!u||!CAN_IMPORT)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
- try{const j=await fetchAccount(site,u);SET.acct[site]={u,t:Date.now(),profile:j.profile,stats:j.stats};if(j.profile&&j.profile.avatar&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...j.profile};store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
+ try{const j=await fetchAccount(site,u);
+  // The avatar is a base64 data URL and can be 120k characters on its own. Keeping a copy in
+  // both SET.acct and SET.prof spent most of the settings budget twice over and made saves fail.
+  const prof=j.profile||{},AV=prof.avatar,rest={...prof};delete rest.avatar;
+  SET.acct[site]={u,t:Date.now(),profile:rest,stats:j.stats};
+  if(AV&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...rest,avatar:AV};
+  store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
 function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
- const head=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,A&&A.profile&&A.profile.avatar,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
+ const head=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
  if(!CAN_IMPORT)return `<div class="grp2">${head}<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p></div>`;
  if(!A||A.u!==u)return `<div class="grp2">${head}<div class="empty"><span class="sp"></span></div></div>`;
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
