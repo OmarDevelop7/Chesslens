@@ -124,7 +124,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-items:stretch}
 .rc{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px;text-align:start;transition:border-color .15s,transform .15s;display:flex;flex-direction:column;width:100%;height:100%}
 .rc:hover{border-color:var(--acc2);transform:translateY(-1px)}
-.rc .t{font-weight:700;direction:ltr;text-align:left;padding-inline-end:24px}.rc .m{color:var(--mute);font-size:12px;margin-top:2px}
+.rc .t{font-weight:700;text-align:start;padding-inline-end:24px}.rc .m{color:var(--mute);font-size:12px;margin-top:2px;text-align:start}
 .rc .a{display:flex;gap:8px;margin-top:auto;padding-top:10px;direction:ltr;align-items:center}.rc .a b{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:600}.rc .a .sw{width:9px;height:9px;border-radius:3px;border:1px solid transparent}.rc .a .sw.w{background:#fff;border-color:#00000030}.rc .a .sw.b{background:#222;border-color:#ffffff2e}
 .rc .x{position:absolute;top:8px;inset-inline-end:8px;border:0;background:none;color:var(--mute);padding:4px;border-radius:8px}.rc .x:hover{color:var(--danger);background:var(--chip)}
 .empty{grid-column:1/-1;width:100%;text-align:center;color:var(--mute);padding:34px 16px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -2951,7 +2951,7 @@ function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.not
 function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('الجيم ده مش بيفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t">${esc(e.w)} vs ${esc(e.b)}</div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b><i class="sw w"></i>${Math.round(e.S.aw)}%</b><b><i class="sw b"></i>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
+const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b><i class="sw w"></i>${Math.round(e.S.aw)}%</b><b><i class="sw b"></i>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
@@ -3038,10 +3038,10 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  <div class="it"><label>${L('المظهر','Theme')}</label>${sg('theme',[['auto',L('تلقائي','Auto')],['dark',L('داكن','Dark')],['light',L('فاتح','Light')]])}</div>
  <div class="it"><label>${L('لون الرقعة','Board colors')}</label>${sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]])}</div>
  <div class="it"><label>${L('الصوت','Sound')}</label><div class="row"><button class="btn" data-set="snd:${SET.snd?0:1}">${ic(SET.snd?'volume-2':'volume-x')} ${SET.snd?L('شغّال','On'):L('مقفول','Off')}</button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol"></div></div>
- <div class="it"><label>${L('حساباتي','My accounts')}<small>${L('بيستخدمها التطبيق عشان يعرف جيماتك وإحصائياتك.','Used to find your side in games and build your statistics.')}</small></label><div class="row"><input id="sme-c" placeholder="Chess.com" value="${esc(SET.me.c)}" maxlength="40"><input id="sme-l" placeholder="Lichess" value="${esc(SET.me.l)}" maxlength="40"><button class="btn pri" data-set="acc:1">${ic('check')}</button></div></div>
+ <div class="it"><label>${L('حساباتي','My accounts')}<small>${L('بيستخدمها التطبيق عشان يعرف جيماتك وإحصائياتك.','Used to find your side in games and build your statistics.')}</small></label><div class="row"><input id="sme-c" placeholder="Chess.com" value="${esc(SET.me.c)}" maxlength="40"><input id="sme-l" placeholder="Lichess" value="${esc(SET.me.l)}" maxlength="40"><button class="btn pri" data-set="acc:1">${ic('check')} ${L('حفظ','Save')}</button></div></div>
  <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('جيم محفوظ','saved games')} · ${MODE==='app'?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الجيمات','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
  <div class="it"><label>${L('اختصارات الكيبورد','Keyboard shortcuts')}<small>${L('يمين/شمال: الحركة اللي بعدها/اللي قبلها · Home/End: أول/آخر حركة · F: اقلب الرقعة','Right/Left: next/previous move · Home/End: first/last move · F: flip board')}<br>${L('Ctrl+O: افتح ملف PGN · Ctrl+V: الصق PGN · Ctrl+F: بحث المكتبة · Esc: إلغاء التحليل','Ctrl+O: open a PGN file · Ctrl+V: paste a PGN · Ctrl+F: search the library · Esc: cancel the analysis')}<br>${L('على ماك استخدم Cmd بدل Ctrl.','On macOS use Cmd instead of Ctrl.')}</small></label></div>
- <div class="it"><label>${L('عن ChessLens','About ChessLens')}<small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('مش تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></label></div>`;
+ <div class="it"><label>${L('الاعتمادات','Credits')}<small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('مش تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></label></div>`;
  const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup)}
 /* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
 async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!f||f.size>2e7){toast(L('الملف كبير أوي','That file is too large'));return}
@@ -3057,7 +3057,7 @@ function renderSetAbout(){
  const host=$('#setc');if(!host)return;
  const sign=$('#sign');if(!sign)return;
  if(!$('#about')){const d=document.createElement('div');d.className='it about';d.id='about';
-  d.innerHTML=`<label>${L('حول','About')}<small>ChessLens ${VERSION}</small></label><div id="aboutsign"></div>`;
+  d.innerHTML=`<label>${L('الإصدار','Version')}<small>ChessLens ${VERSION}</small></label><div id="aboutsign"></div>`;
   host.appendChild(d)}
  const slot=$('#aboutsign');if(slot&&!slot.contains(sign)){sign.hidden=false;slot.appendChild(sign)}
 }
