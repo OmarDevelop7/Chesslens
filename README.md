@@ -69,6 +69,11 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 3.0.1
+
+- **Moves carry a short motion blur.** The piece smears as it travels and is sharp the moment it lands, on the same 190ms slide, at no measurable cost in frames.
+- **Everything from 3.0.0**, which this release supersedes: accuracy rebuilt, the design system, the board feel, the engine status and retry, the whole-game time budget, the library index, and the Arabic layout.
+
 ## What's new in 3.0.0
 
 - **Accuracy rebuilt.** Every move is judged from the side that played it, against the best move in that position, using Lichess's published win-probability method. A game that was lost cannot come out at 100% any more, and the move that sealed the loss is named at least a mistake.
@@ -81,19 +86,19 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ## Download and install
 
-The current version is **3.0.0**, published as [v3.0.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **3.0.1**, published as [v3.0.1](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.1). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.0/ChessLens.Setup.3.0.0.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.0-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.0/ChessLens-3.0.0-universal.dmg) |
-| Linux (x64) | [`ChessLens-3.0.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.0/ChessLens-3.0.0.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.1.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens.Setup.3.0.1.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.1-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens-3.0.1-universal.dmg) |
+| Linux (x64) | [`ChessLens-3.0.1.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.1/ChessLens-3.0.1.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-3.0.0.AppImage
-./ChessLens-3.0.0.AppImage
+chmod +x ChessLens-3.0.1.AppImage
+./ChessLens-3.0.1.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
@@ -134,7 +139,7 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.0` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.1` and the installers are attached to a GitHub Release as well.
 
 The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
 
