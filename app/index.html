@@ -127,11 +127,9 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .empty b{color:var(--ink);font-size:var(--t-lg)}
 .empty p{margin:0;max-width:38ch;font-size:var(--t-sm);line-height:1.5}
 .empty .btn{margin-top:10px}
+.home2{align-items:stretch}.home2>.card{height:100%}.home2>.card+.card{margin-top:0}
 .impcard{display:flex;flex-direction:column}
-.impcard .seg3{align-self:flex-start}
-.ipane{flex:1;display:flex;flex-direction:column}
-.ipane[hidden]{display:none}
-.ipane #gl{margin-top:10px}
+.impcard #gl{flex:1;align-content:flex-start}
 /* game view */
 .gh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .gh .pp{display:flex;align-items:center;gap:10px;direction:ltr}.gh .pp b{display:block;line-height:1.2}.gh .vs{color:var(--mute);font-weight:700}
@@ -258,16 +256,17 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <main class="wrap">
 <!-- HOME -->
 <section id="v-home" class="view">
-<div class="hero"><div><h2 data-l="h_title"></h2><p class="sub" style="margin:0" data-l="h_sub"></p></div></div>
+<div class="hero"><img src="assets/logo-96.png" srcset="assets/logo-96.png 1x,assets/logo-192.png 2x,assets/logo-288.png 3x" width="96" height="96" alt=""><div><h2 data-l="h_title"></h2><p class="sub" style="margin:0" data-l="h_sub"></p></div></div>
+<div class="grid2 home2">
 <div class="card impcard" id="impc">
 <h3><svg class="i"><use href="#i-download"/></svg><span data-l="imp_t"></span></h3>
-<div class="seg seg3" id="isite" role="tablist"><button data-s="c" class="on" role="tab">Chess.com</button><button data-s="l" role="tab">Lichess</button><button data-s="p" role="tab"><svg class="i"><use href="#i-file-text"/></svg> PGN</button></div>
-<div id="ipane-u" class="ipane">
+<div class="seg" id="isite" role="tablist"><button data-s="c" class="on" role="tab">Chess.com</button><button data-s="l" role="tab">Lichess</button></div>
 <div class="row" style="margin-top:12px"><input id="iuser" style="flex:1" data-lp="imp_ph" autocomplete="off" spellcheck="false" maxlength="40"><button class="btn pri" id="igo"><svg class="i"><use href="#i-search"/></svg><span data-l="imp_go"></span></button></div>
 <p class="mu" style="margin:10px 0 0" data-l="imp_hint"></p>
 <div id="iprof" style="margin-top:12px"></div><div id="gl" class="gl"></div>
 </div>
-<div id="ipane-p" class="ipane" hidden>
+<div class="card impcard" id="pgnc">
+<h3><svg class="i"><use href="#i-file-text"/></svg><span data-l="pgn_t"></span></h3>
 <textarea id="pgn" data-lp="pgn_ph" spellcheck="false"></textarea>
 <p class="mu" style="margin:6px 0 0" data-l="pgn_hint"></p>
 <div class="row" style="margin-top:10px">
@@ -2267,7 +2266,79 @@ let SET={lang:sysLang(),theme:'auto',board:'green',snd:true,vol:.7,di:1,me:{c:''
 const DB={games:[]};
 let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null;
 const CACHE=new Map(),VAL={p:1,n:3,b:3,r:5,q:9};
-const wpf=c=>50+50*(2/(1+Math.exp(-0.00368208*c))-1);
+/* ---------- move judgement and accuracy ----------
+   Grounded in Lichess's published method rather than invented thresholds:
+   win% from a Stockfish score is 50 + 50 * (2/(1+e^(-0.00368208*cp)) - 1)
+   (lichess.org/page/accuracy), a move's accuracy is
+   103.1668 * e^(-0.04354415 * winPercentDrop) - 3.16692 + 1 clamped to 0..100
+   (lila AccuracyPercent.scala), and a game's accuracy is the mean of the
+   volatility-weighted mean and the harmonic mean (lila gameAccuracy).
+   A judgement is only made when the drop exceeds 5 / 10 / 15 win% points,
+   which is lila's 0.1 / 0.2 / 0.3 in its -1..1 winning-chance scale. */
+const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411};
+function winPct(cp){const v=Math.max(-1500,Math.min(1500,cp||0));return 50+50*(2/(1+Math.exp(-CLS.K*v))-1)}
+const wpf=winPct;
+function accPct(before,after){if(after>=before)return 100;const d=before-after;return Math.max(0,Math.min(100,CLS.A*Math.exp(CLS.B*d)+CLS.C+1))}
+// One move's verdict. Everything is in the mover's point of view.
+//  - a forced move (the only legal one) is never an error: there was no choice to get wrong.
+//  - a move that sits within 2 win% of another available move is not an error either,
+//    because the engine's own second choice would have scored the same.
+//  - a recapture of the piece that just took is capped at "good" unless it really loses.
+//  - "great" needs the move to be the only one that holds the position.
+//  - "brilliant" needs a real sacrifice that the opponent can accept, still good for the mover.
+function judgeOne(o){
+ const drop=o.uci===o.best?0:Math.max(0,o.wBefore-o.wAfter);
+ const acc=accPct(o.wBefore,o.wAfter);
+ if(o.forced||o.legalCount===1)return{k:'best',loss:0,acc:100,forced:true,exempt:'forced'};
+ const alts=o.alts||[],rank=alts.findIndex(a=>a&&a.uci===o.uci);
+ const gap=alts[1]?Math.max(0,alts[0].w-alts[1].w):0;
+ let k,loss=drop,exempt='';
+ if(o.uci===o.best){
+  k='best';
+  if(o.wBefore<92&&gap>=CLS.GREAT_GAP)k='great';
+  if(o.sacrifice&&o.wBefore<88&&o.wAfter>=45&&gap>=CLS.SAC_GAP)k='brilliant';
+ }else if(drop<CLS.EXCELLENT)k='excellent';
+ else if(drop<CLS.GOOD)k='good';
+ else if(drop<CLS.INACC)k='inacc';
+ else if(drop<CLS.MISTAKE)k='mistake';
+ else k='blunder';
+ // The engine's top two moves were equivalent, and this was one of them: no real loss.
+ if(rank>=0&&rank<=1&&gap<CLS.EXCELLENT&&k!=='best'&&k!=='great'&&k!=='brilliant'){k='excellent';exempt='equal-alternatives'}
+ // Taking back the piece that just captured is not a decision, unless it loses the game.
+ if(o.isRecapture&&k!=='best'&&k!=='great'&&k!=='brilliant'&&loss<CLS.MISTAKE){k=loss<CLS.GOOD?'excellent':'good';exempt='recapture'}
+ return{k,loss,acc,forced:false,exempt}
+}
+// Game accuracy, the way lila does it: weight each move by how volatile the
+// position was around it (a quiet game should not be scored as if every move
+// were critical), then average the weighted mean with the harmonic mean so one
+// disaster cannot be hidden by fifty easy moves.
+function gameAccuracy(winW,whiteStarts){
+ const n=winW.length;if(n<3)return{w:100,b:100};
+ const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};
+ const sq=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ const size=Math.max(2,Math.min(8,Math.floor((n-1)/10)));
+ const wins=[];
+ for(let i=0;i<Math.min(size,n)-2;i++)wins.push(winW.slice(0,size));
+ for(let i=0;i+size<=n;i++)wins.push(winW.slice(i,i+size));
+ const weights=wins.map(w=>w.length===size?sq(sd(w),0.5,12):null);
+ const acc={w:[],b:[]};
+ for(let i=0;i+1<n;i++){
+  const w=weights[i];if(w==null)continue;
+  const white=(i%2===0)===whiteStarts;
+  const before=white?winW[i]:100-winW[i],after=white?winW[i+1]:100-winW[i+1];
+  acc[white?'w':'b'].push([accPct(before,after),w]);
+ }
+ const out={};
+ for(const c of ['w','b']){
+  const a=acc[c];if(!a.length){out[c]=0;continue}
+  const sw=a.reduce((s,x)=>s+x[1],0);
+  const weighted=sw?a.reduce((s,x)=>s+x[0]*x[1],0)/sw:0;
+  const pos=a.filter(x=>x[0]>0);
+  const harmonic=pos.length?pos.length/pos.reduce((s,x)=>s+1/x[0],0):0;
+  out[c]=(weighted+harmonic)/2;
+ }
+ return out;
+}
 const L=(a,e)=>SET.lang==='ar'?a:e;
 /* ---------- i18n (static texts) ---------- */
 const D={nav_an:['تحليل','Analyze'],nav_bd:['الرقعة','Board'],nav_lib:['المكتبة','Library'],nav_st:['إحصائيات','Stats'],nav_set:['الإعدادات','Settings'],
@@ -2356,6 +2427,29 @@ function an(w,fen,d,mt){
     let v=+m[2];if(m[1]==='mate')v=v>0?1e4-v:-1e4-v;Ls[k-1]={cp:v*sg,pv:t.split(' pv ')[1].trim().split(' ')}}
    else if(t.startsWith('bestmove')){w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];CACHE.set(key,r);ok(r)}};
   w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d)})}
+// Which positions deserve the deeper second look: the ones whose verdict sits within
+// two win% points of a judgement boundary, and the ones that could become "great"
+// because the engine's second choice is much worse than its first.
+function flagForDeep(p,ev){
+ const line=i=>ev[i]&&ev[i][0]?ev[i]:[{cp:0,pv:[]}];
+ const pick=new Set(),B=[CLS.EXCELLENT,CLS.GOOD,CLS.INACC,CLS.MISTAKE];
+ for(let i=0;i<p.moves.length;i++){
+  const wB=winPct(line(i)[0].cp),wA=winPct(-line(i+1)[0].cp),drop=Math.max(0,wB-wA);
+  const near=B.some(t=>Math.abs(drop-t)<=2);
+  const gap=line(i)[1]?wB-winPct(line(i)[1].cp):0;
+  const cand=p.moves[i].uci===(line(i)[0].pv||[])[0]&&gap>=CLS.GREAT_GAP-3;
+  if(near||cand){pick.add(i);pick.add(i+1)}
+ }
+ return[...pick].sort((a,b)=>a-b).slice(0,18)}
+async function verifyMoves(p,ev,depth,list,tk,onp){
+ const out=ev.slice();
+ for(let k=0;k<list.length;k++){
+  if(tk&&tk.stop)throw CANC();
+  const i=list[k];
+  out[i]=await an(POOL[0],p.fens[i],depth,1200);
+  onp(k+1,list.length);
+ }
+ return out}
 async function analyzeAll(fens,d,onp,tk,mt){const out=new Array(fens.length);let next=0,done=0;
  const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;out[i]=await an(w,fens[i],d,mt);if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
@@ -2380,16 +2474,32 @@ function evaluate(){
  opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
  if(!P.hd.FEN){for(let i=1;i<=sn.length;i++){if(OPRE.has(sn.slice(0,i).join(' ')))bk=i;else break}
   for(let i=bk;i>=1;i--){const n=OP[sn.slice(0,i).join(' ')];if(n){P.open=n;break}}}
+ // EV[i] holds the engine's lines for the position before move i, scored from the side to move.
+ const line=i=>EV[i]&&EV[i][0]?EV[i]:[{cp:0,pv:[]}];
+ const pv=(i,k)=>{const l=line(i)[k];return l&&l.pv&&l.pv[0]?l.pv[0]:null};
+ const wBefore=i=>winPct(line(i)[0].cp);            // side to move, before it moves
+ const wAfter=i=>winPct(-line(i+1)[0].cp);          // same side, after the move
+ const sacrificeAt=(i,m)=>{
+  if(m.uci!==pv(i,0))return false;
+  const reply=pv(i+1,0);
+  if(!reply||reply.slice(2,4)!==m.to)return false;  // nothing attacks the square it moved to
+  const g=new Chess(P.fens[i+1]),r=g.move({from:reply.slice(0,2),to:reply.slice(2,4),promotion:reply[4]});
+  if(!r||!r.captured)return false;
+  return mat(P.fens[i+1],m.color)<=mat(P.fens[i],m.color)-2;
+ };
  R=P.moves.map((m,i)=>{
-  const sg=m.color==='w'?1:-1,Ls=EV[i],best=Ls[0].pv[0],wB=wpf(Ls[0].cp*sg),wA=wpf(EV[i+1][0].cp*sg);
-  const loss=m.uci===best?0:Math.max(0,wB-wA);
-  let k=m.uci===best||loss<.5?'best':loss<2?'excellent':loss<5?'good':loss<10?'inacc':loss<20?'mistake':'blunder';
-  if(k==='best'&&Ls[1]&&wB<92&&wB-wpf(Ls[1].cp*sg)>=15)k='great';
-  const rp=EV[i+1][0].pv[0];
-  if(loss<2&&rp&&wA>=45&&wB<88&&!m.uci[4]){const g=new Chess(P.fens[i+1]);
-   if(g.move({from:rp.slice(0,2),to:rp.slice(2,4),promotion:rp[4]})&&mat(g.fen(),m.color)<=mat(P.fens[i],m.color)-2)k='brilliant'}
-  const acc=Math.max(0,Math.min(100,103.1668*Math.exp(-.04354*loss)-3.1669)),bkm=i<bk&&k!=='brilliant'&&k!=='great';
-  return{k:bkm?'book':k,loss:bkm?0:loss,acc:bkm?100:acc,best,m}})}
+  const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp)}));
+  const prev=i?P.moves[i-1]:null;
+  const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
+   isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
+   wBefore:wBefore(i),wAfter:wAfter(i)});
+  const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great';
+  return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
+ });
+ // White's win% at every position, which is what the accuracy calculation reads.
+ P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp*(f.split(' ')[1]==='w'?1:-1)));
+ P.acc=gameAccuracy(P.winW,P.moves[0]&&P.moves[0].color==='w');
+}
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
 function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const tn=g.turn(),num=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push({san:m.san,color:tn,num:tn==='w'?num+'.':(o.length?'':num+'…')})}return o}
 const PN={p:['بيدق','pawn'],n:['حصان','knight'],b:['فيل','bishop'],r:['طابية','rook'],q:['وزير','queen'],k:['ملك','king']},pn=x=>PN[x][SET.lang==='ar'?0:1];
@@ -2571,7 +2681,7 @@ class Explorer{
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('رجوع للجيم','Back to game')}</button>${RT?`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Hint')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:''}`});
 /* ---------- game view ---------- */
-const accOf=c=>{const a=R.filter(r=>r.m.color===c);return a.length?Math.round(a.reduce((s,r)=>s+r.acc,0)/a.length*10)/10:0};
+const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${accOf(c)}%</span></div></div>`;
@@ -2679,8 +2789,20 @@ async function analyzeText(txt,meta){
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;
   const mt=KIND==='native'?(BUDGET[d]||900):0;
   prog(0,p.fens.length);
-  const ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt);
+  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt);
   if(tk.stop)throw CANC();
+  // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
+  // about the move, so every verdict that lands near a boundary, and every candidate for
+  // "great", is searched again at a fixed deeper depth before it is shown.
+  const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2);
+  const flagged=flagForDeep(p,ev);
+  if(flagged.length){
+   const t2=$('#ptitle'),m2=$('#pmeta');
+   if(t2)t2.textContent=L('بيراجع','Double-checking');
+   ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
+    if(m2)m2.textContent=L('نقلة ','move ')+n+L(' من ',' of ')+tot;
+    pi.style.width=(n/tot*100)+'%'});
+   if(tk.stop)throw CANC()}
   P=p;EV=ev;evaluate();await saveGame(txt);msg.textContent='';openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('اتلغى التحليل.','Analysis cancelled.')}
@@ -2692,7 +2814,7 @@ async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true
  if(KIND!=='native'){WPEND.forEach(no=>{try{no(CANC())}catch(_){}});WPEND.clear();POOL.forEach(w=>{try{w.terminate&&w.terminate()}catch(_){}});POOL=[];KIND=''}}
 $('#pstop').addEventListener('click',cancelAnalysis);
 async function saveGame(txt){
- const rs=c=>R.filter(r=>r.m.color===c),acc=c=>{const a=rs(c);return a.length?a.reduce((s,r)=>s+r.acc,0)/a.length:0},cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
+ const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
@@ -2702,6 +2824,9 @@ function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
 /* ---------- home: recent / library cards ---------- */
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t">${esc(e.w)} vs ${esc(e.b)}</div><div class="m">${esc(e.date)} · ${esc(e.res)}${e.open?' · '+esc(e.open):''}</div><div class="a"><b>${Math.round(e.S.aw)}%</b><b>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
+// The import card is empty until a username is searched: say so instead of leaving a hole.
+function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
+ g.innerHTML=emptyBox('search',L('اكتب اسم اللاعب فوق','Search a player above'),L('هنجيب آخر جيماتك من الموقع اللي مختاره، وتختار واحدة تتحلل.','We pull their recent games from the site you pick, and you choose one to analyze.'),'')}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('مفيش تحليلات لسه','No analyses yet'),L('أي جيم تحلّله بيتحفظ هنا تلقائيًا وبيفضل بعد ما تقفل البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
 function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q));
@@ -2832,7 +2957,7 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع مش صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){VIEW=v;$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
+function route(v){VIEW=v;if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
  const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
 function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board')renderBoard()}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
@@ -2848,13 +2973,9 @@ document.addEventListener('click',e=>{
 
  if(d.tab){setTab(d.tab);return}
  const ep=e.target.closest('[data-empty-pgn]');
- if(ep){route('home');const b2=document.querySelector('#isite [data-s="p"]');if(b2)b2.click();e.preventDefault();return}
+ if(ep){route('home');const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  if(d.s&&b.parentNode.id==='isite'){$$('#isite button').forEach(x=>x.classList.toggle('on',x===b));
-  const paste=d.s==='p';
-  if($('#ipane-u'))$('#ipane-u').hidden=paste;
-  if($('#ipane-p'))$('#ipane-p').hidden=!paste;
-  if(paste){const t=$('#pgn');if(t)setTimeout(()=>t.focus(),0);return}
-  ISITE=d.s;$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';return}
+  ISITE=d.s;$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
  if(d.open){openEntry(d.open);return}
  if(d.del){store.del(d.del).then(()=>{renderLib();renderRecent()});return}
  if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},tc:g.tc,url:g.url,site:ISITE});return}
