@@ -2716,10 +2716,15 @@ function gameAccuracy(winW,rows){
  const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};
  const sq=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const size=Math.max(2,Math.min(8,Math.floor((n-1)/10)));
- const wins=[];
- for(let i=0;i<Math.min(size,n)-2;i++)wins.push(winW.slice(0,size));
- for(let i=0;i+size<=n;i++)wins.push(winW.slice(i,i+size));
- const weights=wins.map(w=>w.length===size?sq(sd(w),0.5,12):null);
+ // One weight per move, taken from the window centred on that move and clamped at the ends.
+ // The old version padded the opening window in size-2 times, which shifted every weight
+ // against the move it belonged to and mis-scored the whole game.
+ const weights=[];
+ for(let i=0;i<n;i++){
+  const lo=Math.max(0,Math.min(i-Math.floor(size/2),n-size));
+  const w=winW.slice(lo,lo+size);
+  weights.push(w.length===size?sq(sd(w),0.5,12):null);
+ }
  const acc={w:[],b:[]};
  rows.forEach((r,i)=>{const w=weights[i];if(w==null)return;acc[r.m.color].push([r.acc,w])});
  const out={};
@@ -3044,9 +3049,13 @@ function drawBoard(el,o){
  el.className='bd '+(SET.board||'green');el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+((o.an&&o.an.ar)?o.an.ar.map(a=>arrowSvg(a,fl,'#ffb43a')).join(''):'')+'</svg>';boardCoords(el,fl)}
 // The promotion picker: the four pieces stacked on the promotion file, board style.
 // It owns its own Escape handler and closes itself if the board is clicked elsewhere.
+let PROMO_KEY=null;
 function promoLayer(el,promo,fl,ex){
  if(!el)return;
  el.querySelectorAll('.promo').forEach(n=>n.remove());
+ // One picker owns one Escape handler. Leaving an old handler behind would swallow the
+ // global Escape after a couple of promotions, which is what stopped analysis cancelling.
+ if(PROMO_KEY){document.removeEventListener('keydown',PROMO_KEY,true);PROMO_KEY=null}
  if(!promo)return;
  const f='abcdefgh'.indexOf(promo.to[0]),rk=+promo.to[1]-1,col=(fl?7-f:f),row=(fl?rk:7-rk);
  const box=document.createElement('div');box.className='promo';
@@ -3054,14 +3063,15 @@ function promoLayer(el,promo,fl,ex){
  if(row>=3)box.style.bottom='0';else box.style.top='0';
  box.innerHTML=promo.options.map(k=>`<button type="button" data-promo="${k}" title="${k.toUpperCase()}"><svg viewBox="0 0 50 50"><use href="#${promo.color}${k.toUpperCase()}"/></svg></button>`).join('');
  el.appendChild(box);
- const close=()=>{ex.promo=null;document.removeEventListener('keydown',key,true);ex.render()};
+ const dropKey=()=>{if(PROMO_KEY){document.removeEventListener('keydown',PROMO_KEY,true);PROMO_KEY=null}};
+ const close=()=>{ex.promo=null;dropKey();ex.render()};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
- document.addEventListener('keydown',key,true);
+ PROMO_KEY=key;document.addEventListener('keydown',key,true);
  box.addEventListener('pointerdown',e=>{
   const b=e.target.closest('button[data-promo]');
   e.preventDefault();e.stopPropagation();
   if(!b)return;
-  document.removeEventListener('keydown',key,true);
+  dropKey();
   ex.choosePromotion(b.dataset.promo)});
 }
 function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt');b.style.height=wpf(cp)+'%';eb.classList.toggle('fl',fl);
