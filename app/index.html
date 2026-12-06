@@ -63,7 +63,7 @@ button{cursor:pointer;touch-action:manipulation}
 .fg{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.28em;filter:drop-shadow(0 0 .6px rgba(0,0,0,.7))}
 .san{direction:ltr;unicode-bidi:isolate;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .wrap{max-width:1200px;margin:0 auto;padding:14px 16px 90px}
-#v-game{min-height:0}
+#v-game{min-height:0}#v-game .gm>div:first-child{padding-bottom:6px}
 body.game-open .wrap{padding-bottom:0}
 body.game-open .gm{margin-bottom:0}
 body.game-open #v-game>.gh{margin-bottom:0}
@@ -143,7 +143,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
 @media(max-width:960px){.gm{grid-template-columns:minmax(0,1fr)}}
 .bw{display:flex;gap:4px;direction:ltr;justify-content:center}
-.bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 400px));margin-inline:auto;padding:0 0 15px 15px}
+.bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 415px));margin-inline:auto;padding:0 0 15px 15px}
 .crd{position:absolute;display:grid;pointer-events:none;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);opacity:.7}
 .crd-r{left:0;top:0;bottom:15px;width:15px;grid-template-rows:repeat(8,1fr);place-items:center}
 .crd-f{left:15px;right:0;bottom:0;height:15px;grid-template-columns:repeat(8,1fr);place-items:center}
@@ -186,7 +186,7 @@ tr.cl{cursor:pointer;transition:background .12s}tr.cl:hover td,tr.cl.on td{backg
 .bdg .i{width:62%;height:62%;stroke-width:2.6}
 .cn{display:inline-flex;align-items:center;gap:8px}
 .fl{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto;margin-top:10px;direction:ltr}.fl .btn{flex-direction:column;align-items:flex-start;gap:0;padding:4px 10px}.fl small{opacity:.7;font-size:11px}
-.mv{max-height:520px;overflow-y:auto;overflow-x:hidden;direction:ltr;position:relative;padding:2px 2px 10px}
+.mv{max-height:min(520px,calc(100dvh - 320px));overflow-y:auto;overflow-x:hidden;direction:ltr;position:relative;padding:2px 2px 10px}
 .mv .r{padding:1px 2px;border-radius:9px}.mv .r:hover{background:var(--chip)}
 .mv .r{display:grid;grid-template-columns:38px 1fr 1fr;align-items:center;gap:3px;margin-bottom:2px}
 .mv .no{color:var(--mute);text-align:right;font-size:12px;padding-inline-end:7px;font-variant-numeric:tabular-nums}
