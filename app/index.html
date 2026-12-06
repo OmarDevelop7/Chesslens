@@ -63,6 +63,10 @@ button{cursor:pointer;touch-action:manipulation}
 .fg{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.28em;filter:drop-shadow(0 0 .6px rgba(0,0,0,.7))}
 .san{direction:ltr;unicode-bidi:isolate;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .wrap{max-width:1200px;margin:0 auto;padding:14px 16px 90px}
+#v-game{min-height:0}
+body.game-open .wrap{padding-bottom:0}
+body.game-open .gm{margin-bottom:0}
+body.game-open #v-game>.gh{margin-bottom:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;box-shadow:var(--sh)}
 .card+.card{margin-top:14px}
 h2{margin:0 0 4px;font-size:22px;font-weight:700}h3{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -136,7 +140,13 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .gh .res2{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800}.gh .res2 small{font-weight:400;color:var(--mute)}
 .gm{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start;margin-top:14px}
 @media(max-width:960px){.gm{grid-template-columns:minmax(0,1fr)}}
-.bw{display:flex;gap:4px;direction:ltr}
+.bw{display:flex;gap:4px;direction:ltr;justify-content:center}
+.bwrap{position:relative;flex:none;width:min(100%,calc(100dvh - 400px));margin-inline:auto;padding:0 0 15px 15px}
+.crd{position:absolute;display:grid;pointer-events:none;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);opacity:.7}
+.crd-r{left:0;top:0;bottom:15px;width:15px;grid-template-rows:repeat(8,1fr);place-items:center}
+.crd-f{left:15px;right:0;bottom:0;height:15px;grid-template-columns:repeat(8,1fr);place-items:center}
+.mv .ev{font-size:11px;color:var(--mute);margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.mv .on .ev{color:#fff;opacity:.85}
 .eb{width:16px;border-radius:4px;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid #00000022}
 .ebw{position:absolute;bottom:0;left:0;right:0;background:#f2f2f2;transition:height .35s cubic-bezier(.3,.7,.3,1)}.eb.fl .ebw{top:0;bottom:auto}
 .ebt{position:absolute;left:0;right:0;font-size:9px;font-weight:800;text-align:center;padding:1px 0;letter-spacing:-.2px}
@@ -230,7 +240,11 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .ghost{position:fixed;pointer-events:none;z-index:90;transform:translate(-50%,-56%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 .sq.ho{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.85)}
 .sq.ck{background-image:radial-gradient(circle at 50% 50%,rgba(255,42,42,.78) 14%,rgba(214,20,20,.55) 44%,rgba(214,20,20,0) 72%)}
-.bd{max-height:calc(100dvh - 250px);max-width:calc(100dvh - 250px);margin-inline:auto}.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
+.bd{width:100%;margin-inline:auto}
+@media(max-height:900px){#info,#ln{display:none}.gr{height:56px}}
+@media(max-height:780px){#v-game .gm>.card{max-height:calc(100dvh - 215px)}}
+#v-game .gm>.card{max-height:calc(100dvh - 150px);overflow-y:auto;overflow-x:hidden}
+@media(max-height:840px){.gr{height:64px;margin-top:8px}.ctl{margin:8px 0}.nm2{margin-bottom:4px}}.bd{touch-action:none}.pal button{touch-action:none;cursor:grab}.sq{cursor:pointer}
 code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;word-break:break-all}
 #imore{align-self:center;margin-top:4px}
 .gm>*,.grid2>*{min-width:0}.mi{min-width:0}.mi .bt{flex-wrap:wrap}.sr{min-width:0}.sr .row{justify-content:flex-end}
@@ -290,7 +304,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <div class="gm">
 <div>
 <div class="nm2" id="ntop"></div>
-<div class="bw" id="bw1"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bd" id="bd1"></div></div>
+<div class="bw" id="bw1"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bwrap"><div class="bd" id="bd1"></div></div></div>
 <div class="nm2" id="nbot" style="margin-top:6px"></div>
 <div class="ctl" id="ctl">
 <button class="btn" data-a="s" data-lt="t_first"><svg class="i"><use href="#i-chevrons-left"/></svg></button>
@@ -319,7 +333,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <section id="v-board" class="view" hidden>
 <div class="gm">
 <div>
-<div class="bw" id="bw2"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bd" id="bd2"></div></div>
+<div class="bw" id="bw2"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bwrap"><div class="bd" id="bd2"></div></div></div>
 <div class="ctl" id="ctl2"></div>
 <div id="ln2"></div>
 </div>
@@ -2607,14 +2621,25 @@ function endBadge(e,col){const d=e.w==='d',win=e.w===col,bg=d?'#8b8b8b':win?'#81
 function arrowSvg(a,fl){const pt=s=>{const f='abcdefgh'.indexOf(s[0]),r=+s[1]-1;return[(fl?7-f:f)+.5,(fl?r:7-r)+.5]};
  const p=pt(a.slice(0,2)),q=pt(a.slice(2,4)),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!d)return'';const ux=(q[0]-p[0])/d,uy=(q[1]-p[1])/d,e=[q[0]-ux*.3,q[1]-uy*.3];
  return`<line x1="${p[0]}" y1="${p[1]}" x2="${e[0]}" y2="${e[1]}" stroke="#7fb13c" stroke-width=".17" opacity=".85" stroke-linecap="round"/><polygon points="${q[0]},${q[1]} ${e[0]-uy*.2},${e[1]+ux*.2} ${e[0]+uy*.2},${e[1]-ux*.2}" fill="#7fb13c" opacity=".85"/>`}
+// Coordinates sit in the gutter outside the squares, in the same place and weight on
+// every board, and they turn with the board when it is flipped.
+function boardCoords(el,fl){
+ const w=el.parentNode;if(!w||!w.classList.contains('bwrap'))return;
+ w.querySelectorAll('.crd').forEach(n=>n.remove());
+ const r=document.createElement('div');r.className='crd crd-r';
+ for(let i=0;i<8;i++)r.innerHTML+=`<span>${fl?i+1:8-i}</span>`;
+ const f=document.createElement('div');f.className='crd crd-f';
+ for(let i=0;i<8;i++)f.innerHTML+=`<span>${'abcdefgh'[fl?7-i:i]}</span>`;
+ w.appendChild(r);w.appendChild(f);
+}
 function drawBoard(el,o){
  const gr=o.grid||fenGrid(o.fen),fl=o.flip;let h='';
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const f=fl?7-x:x,rk=fl?y:7-y,n='abcdefgh'[f]+(rk+1),p=gr[n];let b='';
   if(o.end&&(n===o.end.ws||n===o.end.bs))b=endBadge(o.end,n===o.end.ws?'w':'b');
   else if(o.badge&&n===o.badge.sq)b=`<u style="background:${CL[o.badge.k].c}">${clg(o.badge.k)}</u>`;
-  h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${x===0?`<i>${rk+1}</i>`:''}${y===7?`<i class="f">${'abcdefgh'[f]}</i>`:''}${b}</div>`}
- el.className='bd '+(SET.board||'green');el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+'</svg>'}
+  h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${b}</div>`}
+ el.className='bd '+(SET.board||'green');el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+'</svg>';boardCoords(el,fl)}
 // The promotion picker: the four pieces stacked on the promotion file, board style.
 // It owns its own Escape handler and closes itself if the board is clicked elsewhere.
 function promoLayer(el,promo,fl,ex){
@@ -2760,7 +2785,7 @@ function setTheme(v){
 function graph(){const N=EV.length-1,pts=EV.map((l,i)=>[i/N*600,80-wpf(l[0].cp)*.8]),dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
  $('#gr').innerHTML=`<path d="M0 80L${pts.map(p=>p.join(' ')).join('L')}L600 80Z" fill="${dk?'#d7d7d7':'#fff'}" opacity="${dk?.85:1}"/><path d="M0 40H600" stroke="#888" stroke-width=".6" stroke-dasharray="3"/><line x1="${pts[cur][0]}" x2="${pts[cur][0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="2"/>`}
 function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}const o=cur;cur=Math.max(0,Math.min(P.moves.length,i));vr=null;LN=lineInfo();
- if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1)}
+ if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph()}
 /* panels */
 function countUp(el,v,dec){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=(v*e).toFixed(dec)+'%';if(k<1)requestAnimationFrame(f)})(t0)}
 function renderSum(){
@@ -2774,8 +2799,14 @@ function renderSum(){
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${CL[CF.k].n} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('مفيش حركات من النوع ده.','No moves of this type.')}</p>`);hl()}
-function renderMoves(){let m='';for(let i=0;i<R.length;i+=2){const c=j=>R[j]?`<button data-i="${j+1}">${fig(R[j].m.san,R[j].m.color)}${bdg(R[j].k)}</button>`:'<span></span>';m+=`<div class="r"><span class="no">${i/2+1}</span>${c(i)}${c(i+1)}</div>`}
- $('#p-mv').className='mv';$('#p-mv').innerHTML=m}
+const cpWhite=i=>{const l=EV[i+1]&&EV[i+1][0];if(!l)return 0;return l.cp*(P.fens[i+1].split(' ')[1]==='w'?1:-1)};
+const cpTxt=cp=>Math.abs(cp)>=9000?(cp>0?'#':'-#'):(cp>0?'+':'-')+(Math.abs(cp)/100).toFixed(1);
+function renderMoves(){let m='';for(let i=0;i<R.length;i+=2){const c=j=>R[j]?`<button data-i="${j+1}">${fig(R[j].m.san,R[j].m.color)}${bdg(R[j].k)}<em class="ev">${cpTxt(cpWhite(j))}</em></button>`:'<span></span>';m+=`<div class="r"><span class="no">${i/2+1}</span>${c(i)}${c(i+1)}</div>`}
+ $('#p-mv').className='mv';$('#p-mv').innerHTML=m;markMove()}
+// The move being looked at is the one thing on this screen that must always be obvious.
+function markMove(){const box=$('#p-mv');if(!box)return;
+ $$('#p-mv button').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
+ const on=box.querySelector('button.on');if(on&&box.offsetParent)on.scrollIntoView({block:'nearest'})}
 function misList(){return R.map((r,i)=>i).filter(i=>R[i].loss>=10&&(MS==='both'||R[i].m.color===MS[0]))}
 function renderMis(){const Ls=misList();
  $('#p-mis').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="msseg">${[['both',L('الاتنين','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<button data-ms="${v}" class="${MS===v||(MS==='both'&&v==='both')?'on':''}">${esc(t)}</button>`).join('')}</div><button class="btn pri sm" data-act="train" ${Ls.length?'':'disabled'}>${ic('target')} ${L('تمرّن عليها','Train on these')}</button></div>
@@ -2997,7 +3028,7 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع مش صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){VIEW=v;if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
+function route(v){VIEW=v;document.body.classList.toggle('game-open',v==='game');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
  const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
 function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board')renderBoard()}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
