@@ -68,26 +68,56 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 3.0.2
+
+- **The logo is clean at every size.** The mark carried a dark contour that came from the 2.2.2 alpha cut: the artwork's pale rim had been pushed into semi-transparency, which exposed the shading just inside it as a ~1px near-black edge. All sizes are now rebuilt from the same 512 master with the rim recoloured from the interior, so the outline is gone at 44px in the header and at 512px in the app icon.
+- **Real depth, decided once.** One set of surface levels, one shadow scale and one gradient rule, applied to every screen: the board sits on a lifted panel with a cast shadow, cards and panels are layered above the page, the hero band carries its own light, and primary actions have a lit top edge.
+- **The board is the biggest thing on the game screen.** The header band, player rows and controls were slimmed so the board wins the window: 408px at the default 1180x800, up from 375. Pieces carry a contact shadow so they sit on their squares rather than over them.
+- **Windows-style window controls, in both languages.** Close, maximise/restore, minimise, reading inward from the right edge, drawn with the app's own icons, and pinned left-to-right so Arabic does not mirror them.
+- **Backend hardening.** An oversize request body is answered with 413 instead of a dropped connection, malformed JSON with 400 instead of 500, settings reject prototype keys, and a library write retries when Windows holds the file open.
+- **Everything from 3.0.1 and 3.0.0**, which this release supersedes.
+
+## What's new in 3.0.1
+
+- **Moves carry a short motion blur.** The piece smears as it travels and is sharp the moment it lands, on the same 190ms slide, at no measurable cost in frames.
+- **Everything from 3.0.0**, which this release supersedes: accuracy rebuilt, the design system, the board feel, the engine status and retry, the whole-game time budget, the library index, and the Arabic layout.
+
+## What's new in 3.0.0
+
+- **Accuracy rebuilt.** Every move is judged from the side that played it, against the best move in that position, using Lichess's published win-probability method. A game that was lost cannot come out at 100% any more, and the move that sealed the loss is named at least a mistake.
+- **A design system, not a reskin.** One radius scale, one type scale, both themes driven by tokens, and the same empty state, card and row everywhere. Home, library, stats, settings and the game screen were each rebuilt against what the screen is for.
+- **The board reads like the site you know.** Legal-move dots, last-move highlight, drag or click to move, a promotion picker that waits for your choice, coordinates outside the board, and the eval bar flush against it.
+- **The engine tells you what it is doing.** Name, threads and hash next to the depth control; if the desktop engine cannot start, the app says so and offers a retry instead of quietly switching to the slower in-page engine.
+- **A whole game has a time budget.** A long game at the Deep setting used to run for ten minutes; the first pass now divides a four-minute wall clock across the positions.
+- **The library loads as an index.** Opening the app no longer parses every game you have ever analysed; a game's moves and evaluations are fetched when you open it.
+- **Arabic is a first-class layout.** Right-to-left everywhere including the board column, with an AR | EN switch in the header.
+
 ## Download and install
 
-The current version is **2.2.2**, published as [v2.2.2](https://github.com/OmarDevelop7/Chesslens/releases/tag/v2.2.2). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **3.0.2**, published as [v3.0.2](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.2). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.2.2.2.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens.Setup.2.2.2.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-2.2.2-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens-2.2.2-universal.dmg) |
-| Linux (x64) | [`ChessLens-2.2.2.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v2.2.2/ChessLens-2.2.2.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.2.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens.Setup.3.0.2.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.2-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2-universal.dmg) |
+| Linux (x64) | [`ChessLens-3.0.2.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.2/ChessLens-3.0.2.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-2.2.2.AppImage
-./ChessLens-2.2.2.AppImage
+chmod +x ChessLens-3.0.2.AppImage
+./ChessLens-3.0.2.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
 
-The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch. That is expected: choose *More info* then *Run anyway* on Windows, and open the app from the Finder's context menu on macOS if Gatekeeper blocks the first double-click.
+The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch: choose *More info* then *Run anyway* on Windows, and open the app from the Finder's context menu on macOS if Gatekeeper blocks the first double-click.
+
+Every release also publishes a `SHA256SUMS.txt`, so you can check that the file you downloaded is the file that was built:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
 
 Builds are produced by the **Build desktop app** workflow, which runs on every `v*` tag and can also be started by hand from the [Actions](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml) tab. A manual run leaves the same installers in that run's *Artifacts* section.
 
@@ -117,7 +147,7 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v2.2.2` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.2` and the installers are attached to a GitHub Release as well.
 
 The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
 
@@ -192,7 +222,7 @@ The local server reads a few environment variables, which is handy when running 
 
 ## Data and privacy
 
-- Your library is a single encrypted file (AES-256-GCM, key protected by the operating system's credential store) in the app's data folder.
+- Your library is a single file in the app's data folder, encrypted with AES-256-GCM and a key held by the operating system's credential store. On a Linux system with no credential store available the file is still written, but it is **not** encrypted; Settings says which of the two you have instead of assuming.
 - The local server listens only on `127.0.0.1`, requires a per-launch secret token on every API call, rejects requests whose `Host` or `Origin` do not match, and will only talk to Chess.com and Lichess.
 - The renderer runs sandboxed with context isolation, a strict Content-Security-Policy, no Node integration, and all permission requests denied.
 - Imports call the public Chess.com and Lichess APIs from your machine. Nothing is sent anywhere else.
