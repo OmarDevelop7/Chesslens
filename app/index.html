@@ -3324,7 +3324,7 @@ function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCa
 async function analyzeText(txt,meta){
  if(busy){toast(L('فيه تحليل شغال — استنى أو الغيه الأول.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
- p.meta=meta||{};busy=true;$('#go').disabled=true;pb.hidden=false;
+ p.meta=meta||{};busy=true;$('#go').disabled=true;impLock(true);pb.hidden=false;
  const tk=ABORT={stop:false},t0=Date.now();
  // The progress card answers the three questions a long wait raises: how far along,
  // what is being worked on right now, and how long is left.
@@ -3367,7 +3367,7 @@ async function analyzeText(txt,meta){
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('اتلغى التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
- finally{busy=false;$('#go').disabled=false;pb.hidden=true;pi.style.width='0';if(ABORT===tk)ABORT=null}}
+ finally{busy=false;$('#go').disabled=false;impLock(false);pb.hidden=true;pi.style.width='0';if(ABORT===tk)ABORT=null}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('بيوقف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
@@ -3637,7 +3637,15 @@ m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('[data-di]')
 document.addEventListener('click',e=>{if(!d.contains(e.target))closeDD()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDD()});
 })();
-$('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||f.size>8e6)return;const r=new FileReader();r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;if(g.length>1)showPgnGames(g)};r.readAsText(f)});
+function impLock(b){const u=$('#pup');if(u)u.disabled=b;document.querySelectorAll('[data-ig]').forEach(x=>x.disabled=b)}
+$('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ if(busy){toast(L('فيه تحليل شغال — استنى أو الغيه الأول.','An analysis is already running — wait for it or cancel it first.'));return}
+ if(f.size>8e6){toast(L('الملف أكبر من 8 ميجا. قسّمه أو الصق النص بدل الملف.','That file is over 8 MB. Split it up, or paste the text instead.'));return}
+ const r=new FileReader();
+ r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;if(g.length>1)showPgnGames(g)};
+ r.onerror=()=>toast(L('مقدرتش أقرا الملف ده.','Could not read that file.'));
+ r.readAsText(f)});
 $('#iuser').addEventListener('keydown',e=>{if(e.key==='Enter')doImport()});
 $('#gr').addEventListener('click',e=>{if(!EV)return;const r=e.currentTarget.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
 const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)};
