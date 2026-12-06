@@ -539,6 +539,42 @@ nav#nav button{border-radius:10px}
   color:var(--acc2);background:var(--srf3);border:1px solid var(--edge);box-shadow:var(--e1),var(--hl)}
 .steps .st b{color:var(--ink);font-weight:650}
 
+/* --- settings: rhythm + a slider that is ours, not the OS's --- */
+.set{gap:0}
+.set .it{padding:15px 0;border-bottom:1px solid var(--edge-soft);gap:18px;align-items:center}
+.set .it>label{min-width:0}
+.set .it label{font-size:14px;font-weight:650;letter-spacing:-.1px}
+.set .it small{display:block;font-size:12.2px;color:var(--mute);font-weight:400;margin-top:3px;line-height:1.45;max-width:62ch}
+.set .seg{flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;padding:0;min-height:22px;width:150px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:var(--chip);box-shadow:inset 0 1px 2px #00000033}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-5px;
+  background:linear-gradient(180deg,#fff,#e8e6da);border:1px solid #bdb8a4;box-shadow:0 1px 3px #00000059}
+:root[data-theme="dark"] input[type=range]::-webkit-slider-thumb{background:linear-gradient(180deg,#eef1f4,#c3c9d1);border-color:#5b6472}
+input[type=range]::-webkit-slider-thumb:active{transform:scale(1.06)}
+#setc .row{gap:8px}
+
+/* --- small windows: the board fits the width, controls stop floating over it --- */
+@media(max-width:760px){
+  #v-game .gm>div:first-child{--bw:min(100%,calc(100vw - 52px))}
+  #v-game .ctl{position:static;margin:10px 0}
+  #v-game .bwrap::before{inset:-9px -9px -7px -9px;border-radius:18px}
+  #v-game .bwrap{padding:0 0 15px 15px}
+  #v-game .bd{border-radius:8px}
+  #hd .brand img{height:32px}
+  .wrap{padding:10px 12px 84px}
+  #gh{gap:8px;padding:8px 10px}
+  #gh .res2{min-width:0;margin:0}
+  #gh .res2 small{display:none}
+  #gh .btn{min-height:30px;font-size:12px;padding:0 10px}
+  #gh .pp b{font-size:12.5px}
+  #gh .pp .mu{font-size:11px}
+  .hero{padding:12px 14px;gap:14px}
+  .hero img{height:60px}
+  .hero h2{font-size:19px}
+  .hero .sub{font-size:12.5px}
+}
+
 </style>
 </head>
 <body>
