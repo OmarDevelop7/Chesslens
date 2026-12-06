@@ -1,37 +1,207 @@
-# ChessLens — تحليل الشطرنج
+# ChessLens
 
-ثلاث نسخ من نفس الكود:
+**Free, open-source chess game analysis for your PC, powered by the native Stockfish 19 engine.**
 
-| النسخة | المحرك | الاستيراد من Chess.com/Lichess | التخزين |
-|---|---|---|---|
-| **كمبيوتر** (Electron) | Stockfish 19 الأصلي، كل الأنوية | شغّال (عن طريق التطبيق) + صور اللاعبين | ملف مشفّر على جهازك |
-| **موقع** (`chesslens-site`) على Netlify/GitHub Pages | Stockfish Lite (WASM) | شغّال مباشرة من المتصفح | متصفح المستخدم |
-| **claude.ai** (artifact) | Stockfish Lite | مش متاح (المنصة بتمنع الاتصال بمواقع تانية) → الصق ملف PGN فيه جيمات كتير | متصفح المستخدم |
+[![Build desktop app](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml/badge.svg)](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-## بناء الـ installer (من غير ما تنصّب حاجة)
-1. ارفع محتوى الفولدر ده على repo في GitHub (بما فيه `.github`).
-2. **Actions → Build desktop app → Run workflow**.
-3. نزّل الـ installer من **Artifacts** (ويندوز `.exe` / لينكس `.AppImage` / ماك `.dmg`).
+ChessLens takes a game — imported from Chess.com or Lichess, pasted as a PGN, or set up by hand — runs it through Stockfish on every position, and tells you where the game turned: accuracy for both players, every move rated from *Brilliant* to *Blunder*, the best move you missed, and a plain-language explanation of what the mistake cost. Analyses are saved automatically, in an encrypted library on your own machine.
 
-## التجربة محليًا
-```
+There are no accounts, no uploads and no servers in the middle. Everything runs on your computer.
+
+![ChessLens game analysis](docs/screenshots/analysis.png)
+
+## Contents
+
+- [Features](#features)
+- [Download and install](#download-and-install)
+- [Run from source](#run-from-source)
+- [Build the installer](#build-the-installer)
+- [How it works](#how-it-works)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Configuration](#configuration)
+- [Data and privacy](#data-and-privacy)
+- [Licence and credits](#licence-and-credits)
+
+## Features
+
+**Game analysis**
+
+- Native Stockfish 19, multi-threaded, two principal variations per position, up to 24 plies deep.
+- Accuracy score for both players, using a win-probability model rather than raw centipawns.
+- Every move classified: Brilliant, Great, Book, Best, Excellent, Good, Inaccuracy, Mistake, Blunder.
+- Book moves detected against the bundled Lichess openings database, so the opening is named and left unjudged.
+- Eval bar and eval graph for the whole game; the engine's best move is drawn as an arrow on the board.
+- A plain-language reason for each serious mistake: what the move allowed, what it missed, how far the evaluation dropped.
+- Key moments: the biggest swings in the game, one click away.
+- Expected-line preview: step through the engine's continuation without leaving the game.
+
+**Getting games in**
+
+- Import by username from **Chess.com** or **Lichess**, with player ratings, avatars, time control, result and opening, plus older games on demand.
+- Paste a single PGN, or drop in a whole PGN export and pick the game you want.
+- Upload a `.pgn` file from disk.
+
+**Working on your chess**
+
+- **Explore ("What if?")** — try any move from any position and watch the evaluation change.
+- **Board editor** — build a position by dragging pieces, load or copy a FEN, then play it out against the engine.
+- **Train on your mistakes** — ChessLens turns the blunders in a game into exercises: find the better move, get a hint, or skip.
+- Copy an annotated PGN back out, with evaluations and move classifications attached.
+
+![ChessLens board editor](docs/screenshots/board-editor.png)
+
+**Library and statistics**
+
+- Every analysis is saved automatically and searchable by player or opening.
+- Account statistics for Chess.com and Lichess: ratings per time control, win/draw/loss, win rate.
+- Statistics for the games you analysed here: average accuracy, accuracy trend, mistakes by game phase, results by opening.
+- Back up your library to a JSON file, and restore it on the same or another machine.
+
+**The app itself**
+
+- Arabic and English interface, right-to-left layout included, with a light and dark theme.
+- Four board colour schemes, move sounds (replaceable with your own files), and volume control.
+- Native window with no browser chrome; the UI is the same on any desktop size.
+
+![ChessLens home screen](docs/screenshots/home.png)
+
+## Download and install
+
+Installers are built by the **Build desktop app** workflow:
+
+- Tagged builds (`v2.2.0`, …) are attached to [Releases](https://github.com/OmarDevelop7/Chesslens/releases).
+- Any run of the workflow leaves the installers in its *Artifacts* section under [Actions](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml).
+
+| Platform | File |
+| --- | --- |
+| Windows | `ChessLens Setup <version>.exe` |
+| macOS | `ChessLens-<version>.dmg` |
+| Linux | `ChessLens-<version>.AppImage` |
+
+Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
+
+The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch.
+
+## Run from source
+
+Requires [Node.js](https://nodejs.org/) 18 or newer.
+
+```bash
+git clone https://github.com/OmarDevelop7/Chesslens.git
+cd Chesslens
 npm install
-# حط ملف Stockfish في engine/ (stockfish.exe على ويندوز)
+```
+
+Put a native Stockfish binary at `engine/stockfish.exe` (Windows) or `engine/stockfish` (macOS/Linux), then:
+
+```bash
 npm start
 ```
 
-## أصواتك والشعار (ملفات في المشروع، مش في الإعدادات)
-- **الأصوات:** حط ملفاتك في `app/sounds/` بالأسماء دي بالظبط (بأي امتداد: mp3 / wav / ogg / m4a). اللي مش موجود بيشتغل بدله صوت مدمج:
-  `move` · `capture` · `castle` · `check` · `promote` · `checkmate` · `draw` · `stalemate` · `correct` · `wrong`
-- **الشعار اللي جنب «حلّل جيمك» وفوق في الهيدر:** `app/assets/logo.png` (شفاف، يفضّل ارتفاع 400px أو أكتر).
-- **أيقونة التبويب:** `app/assets/favicon.png` (64×64).
-- **أيقونة التطبيق/الـ installer:** `build/icon.png` (512×512).
+Grab a binary from the [official Stockfish releases](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19). If you skip this step the app still runs — it falls back to the WebAssembly engine that is built into the UI, at a lower depth.
 
-## الأمان
-- سيرفر محلي على `127.0.0.1` فقط + توكن سري مع كل تشغيل + حماية DNS-rebinding/CORS.
-- المكتبة مشفّرة AES-256-GCM والمفتاح محمي بنظام التشغيل (safeStorage).
-- CSP صارمة (من غير unsafe-inline للسكريبتات)، Electron بـ sandbox + context isolation، والنوافذ/الأذونات محظورة.
-- الاستيراد بيتم من مواقع Chess.com وLichess بس، وبأسماء مستخدمين متحقق منها، وصور اللاعبين بتتحمّل وتتخزّن محليًا.
+`npm run serve` starts the same app's local server without the Electron window, which is handy for debugging in a normal browser.
 
-## تراخيص
-شوف `NOTICE.md` و`LICENSE` (GPL-3.0). قطع Staunty للاستخدام غير التجاري فقط. «ChessLens» اسم مؤقت.
+## Build the installer
+
+```bash
+npm run dist               # electron-builder for the current platform, output in dist/
+```
+
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v2.2.0` and the installers are attached to a GitHub Release as well.
+
+The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
+
+## How it works
+
+The desktop app is a thin Electron shell around a local web app:
+
+1. `main.js` starts an HTTP server bound to `127.0.0.1` and opens a sandboxed window pointed at it.
+2. `server.js` serves the UI, keeps an encrypted library on disk, and drives a native Stockfish process over UCI, handing the engine's analysis back to the page.
+3. `implib.js` turns Chess.com and Lichess API responses into a common game list, so the UI does not care where a game came from.
+
+The renderer has no Node access: it talks to the server over HTTP with a token generated at every launch.
+
+## Keyboard shortcuts
+
+In the game view:
+
+| Key | Action |
+| --- | --- |
+| `←` / `→` | Previous / next move |
+| `Home` / `End` | Start / end of the game |
+| `f` | Flip the board |
+
+## Tech stack
+
+| Layer | What it uses |
+| --- | --- |
+| Interface | Hand-written HTML, CSS and JavaScript in a single page (`app/index.html`) — no framework, no bundler |
+| Chess rules, PGN | [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), inlined |
+| Analysis engine | Native [Stockfish 19](https://github.com/official-stockfish/Stockfish) over UCI, with the [stockfish.js](https://github.com/nmrugg/stockfish.js) WebAssembly build as a fallback |
+| Openings | Lichess `chess-openings` data (CC0), inlined |
+| Desktop shell | [Electron](https://www.electronjs.org/) 33 with `electron-builder` 25 |
+| Local API | Node's built-in `http` module — no Express, no runtime dependencies |
+| Packaging | GitHub Actions on Windows, macOS and Linux runners |
+
+## Project structure
+
+```
+Chesslens/
+├── app/
+│   ├── index.html          the entire UI: markup, styles, app logic, chess.js,
+│   │                       the WebAssembly engine and the openings book
+│   ├── assets/             logo and favicon
+│   └── sounds/             move, capture, castle, check, promote, checkmate,
+│                           draw, stalemate, correct, wrong (.mp3)
+├── main.js                 Electron main process (window, permissions, engine path)
+├── server.js               local HTTP server: static files, UCI engine bridge,
+│                           AES-256-GCM encrypted library, import proxy
+├── implib.js               Chess.com / Lichess import logic
+├── engine/                 native Stockfish binary goes here (downloaded at build time)
+├── build/                  installer icon
+├── docs/screenshots/       images used in this README
+└── .github/workflows/
+    └── build.yml           builds Windows/macOS/Linux installers
+```
+
+## Configuration
+
+![ChessLens settings](docs/screenshots/settings.png)
+
+The app is configured from its **Settings** screen: language, theme, board colours, sound and volume, your Chess.com and Lichess usernames, library backup and restore, and library reset.
+
+The local server reads a few environment variables, which is handy when running `npm run serve` by hand:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8765` | Port for the local server (always bound to `127.0.0.1`) |
+| `ENGINE_PATH` | `engine/stockfish` | Native engine binary to launch |
+| `CL_DATA` | OS user-data folder | Where the encrypted library lives |
+| `CL_UP_CHESSCOM` | `https://api.chess.com` | Upstream for Chess.com imports |
+| `CL_UP_LICHESS` | `https://lichess.org` | Upstream for Lichess imports |
+
+## Data and privacy
+
+- Your library is a single encrypted file (AES-256-GCM, key protected by the operating system's credential store) in the app's data folder.
+- The local server listens only on `127.0.0.1`, requires a per-launch secret token on every API call, rejects requests whose `Host` or `Origin` do not match, and will only talk to Chess.com and Lichess.
+- The renderer runs sandboxed with context isolation, a strict Content-Security-Policy, no Node integration, and all permission requests denied.
+- Imports call the public Chess.com and Lichess APIs from your machine. Nothing is sent anywhere else.
+
+## Licence and credits
+
+ChessLens is released under the **GNU General Public License v3.0 or later** — see [LICENSE](LICENSE). Because it bundles Stockfish, the source has to stay open; that is the point.
+
+- **Stockfish** — GPL-3.0, © the Stockfish developers.
+- **stockfish.js** (WebAssembly build) — GPL-3.0, © Nathan Rugg and contributors.
+- **chess.js** — BSD-2-Clause, © Jeff Hlywa.
+- **Staunty chess pieces** — CC BY-NC-SA 4.0, by sadsnake1. Non-commercial use only; replace them before any commercial use.
+- **Openings** — Lichess `chess-openings`, CC0.
+- **Icons** — [Lucide](https://lucide.dev/), ISC. **Fonts** — Cairo and Press Start 2P, SIL OFL 1.1.
+
+See [NOTICE.md](NOTICE.md) for the full third-party notice.
+
+ChessLens is not affiliated with, endorsed by, or sponsored by Chess.com or Lichess.
