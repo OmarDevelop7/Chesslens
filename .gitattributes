@@ -1,0 +1,13 @@
+# One canonical line ending in the repository and in every checkout. The UI hashes its
+# inline scripts for the Content-Security-Policy, and a CRLF working tree (git on Windows
+# defaults to core.autocrlf=true) used to make every hash stop matching, which killed all
+# of the app's JavaScript and left a mirrored, text-less window.
+* text=auto eol=lf
+
+# Binary assets: never touched by the text conversion.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.mp3 binary
+*.woff2 binary

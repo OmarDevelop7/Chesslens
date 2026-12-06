@@ -165,7 +165,11 @@ function secHeaders(res) {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'); res.setHeader('Cache-Control', 'no-store');
 }
 function buildIndex(file, token) {
-  const html = fs.readFileSync(file, 'utf8').split('%%TOKEN%%').join(token);
+  // The HTML parser normalises CRLF and CR to LF before it tokenises, so the script text the
+  // browser hashes for CSP is never the raw file text on a CRLF checkout (git on Windows,
+  // core.autocrlf=true). Hash and serve the same normalised string or every inline-script
+  // hash stops matching and the whole UI silently stays dead.
+  const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('%%TOKEN%%').join(token);
   const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
   const csp = ["default-src 'none'", `script-src ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
     'font-src data:', "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
