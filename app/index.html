@@ -178,6 +178,8 @@ svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .tabs button.on{color:var(--ink);font-weight:700}.tabs button.on::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:3px;border-radius:3px;background:var(--acc2);animation:grow var(--dur) var(--ease)}
 .acc{display:flex;gap:10px;direction:ltr}.acc>div{flex:1;text-align:center;border-radius:14px;padding:10px 6px;background:var(--chip)}
 .acc small{color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;overflow:hidden;white-space:nowrap}.acc strong{font-size:30px;font-weight:800;line-height:1.2}
+.acc strong.na{color:var(--mute);font-weight:700}
+.acc .stale{background:transparent;border:1px dashed var(--line)}
 .acc .dpth{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:2px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 td{padding:5px 6px;border-bottom:1px solid var(--line)}td.n{text-align:center;width:54px;font-weight:700;direction:ltr}
@@ -2765,7 +2767,7 @@ const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m
 const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
- const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${accOf(c)}%</span></div></div>`;
+ const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
  $('#gh').innerHTML=pp('w')+`<div class="res2"><span style="font-size:18px">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small>${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
 function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w')}
@@ -2824,11 +2826,14 @@ function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('
 function renderSum(){
  const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length,av=(P.meta||{}).av||{};
  const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
- $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small><strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em></div>`).join('')}</div>
- <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${cnt('w',k)}</td><td class="n" data-s="b">${cnt('b',k)}</td></tr>`).join('')}</table>
- <p class="mu" style="margin:8px 0 0">${L('دوس على أي تصنيف (أو رقم الأبيض/الأسود) تشوف كل حركاته.','Click a rating (or a count) to list its moves.')}</p><div id="fl"></div>
- <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`}`;
- $$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
+ // A stale analysis is not a verdict: its numbers are withheld, not shown small or greyed,
+ // because the big figure is what the eye takes and "0 blunders" from an old pass reads as one.
+ const stale=OLDAN,dash='—';
+ $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لسه متقيّمش','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
+ <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table>
+ <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف (أو رقم الأبيض/الأسود) تشوف كل حركاته.','Click a rating (or a count) to list its moves.')}</p><div id="fl"></div>
+ <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لسه متقيّمش.','Not rated yet.')}</p>`:(top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`)}`;
+ if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${CL[CF.k].n} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('مفيش حركات من النوع ده.','No moves of this type.')}</p>`);hl()}
