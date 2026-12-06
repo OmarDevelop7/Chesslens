@@ -84,25 +84,60 @@ class Engine {
 // A full game is dozens of positions searched one after another. One engine process per core-pair,
 // each with its own thread count, turns that serial walk into real parallel work; a single engine
 // with all the threads is slower in total because Lazy SMP gains flatten out while positions queue.
+// Engine memory is sized to the machine instead of a fixed number: a small laptop must never
+// hand Stockfish more RAM than the app itself uses. Roughly 6% of system RAM in total, never
+// below 64MB or above 768MB, split across the processes below.
+const HASH_SHARE = 1 / 16, HASH_MIN = 64, HASH_MAX = 768, HASH_FLOOR = 32, HASH_PER_CORE = 96;
+function enginePlan() {
+  const cores = os.cpus().length || 2;
+  const ramMb = Math.round(os.totalmem() / (1024 * 1024));
+  const procs = cores >= 8 && ramMb >= 8192 ? 4 : cores >= 4 && ramMb >= 4096 ? 2 : 1;
+  // a machine with few cores has nothing to cache for, so core count caps the share too
+  const totalHash = Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE)), Math.max(HASH_MIN, cores * HASH_PER_CORE));
+  return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(totalHash / procs)), threads: Math.max(1, Math.floor((cores - 1) / procs)) };
+}
+// An engine nobody is using is just reserved memory, so the pool shuts down after a few idle
+// minutes and starts again on the next analysis (about 100ms).
+const IDLE_MS = Number(process.env.CL_ENGINE_IDLE_MS) || 5 * 60 * 1000;
+
 class EnginePool {
   constructor(exe) {
-    const cores = os.cpus().length || 2;
-    const n = cores >= 8 ? 4 : cores >= 4 ? 2 : 1;
-    this.size = n;
-    this.cores = cores;
-    this.threads = Math.max(1, Math.floor((cores - 1) / n));
-    this.hash = Math.max(64, Math.round(512 / n));
-    this.engines = Array.from({ length: n }, () => new Engine(exe, this.threads, this.hash));
+    this.exe = exe;
+    const plan = enginePlan();
+    this.cores = plan.cores;
+    this.size = plan.procs;
+    this.threads = plan.threads;
+    this.hash = plan.hash;
+    this.engines = [];
+    this.name = 'Stockfish';
+    this.timer = null;
   }
-  get name() { return this.engines[0].name; }
-  async init() { await Promise.all(this.engines.map(e => e.init())); }
-  analyze(fen, depth, movetime) {
+  start() {
+    this.engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
+    return Promise.all(this.engines.map(e => e.init())).then(() => { this.name = this.engines[0].name; this.touch(); });
+  }
+  async ensure() {
+    if (!this.engines.length) await this.start();
+    this.touch();
+  }
+  touch() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.close(), IDLE_MS);
+    if (this.timer.unref) this.timer.unref();
+  }
+  async analyze(fen, depth, movetime) {
+    await this.ensure();
     let pick = this.engines[0];
     for (const e of this.engines) if (e.pending < pick.pending) pick = e;
     return pick.analyze(fen, depth, movetime);
   }
   async stop() { await Promise.all(this.engines.map(e => e.stop())); }
-  close() { this.engines.forEach(e => e.close()); }
+  close() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.engines.forEach(e => e.close());
+    this.engines = [];
+  }
 }
 const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 
@@ -231,7 +266,7 @@ const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Str
 
 async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
   let eng = null;
-  try { if (engine && fs.existsSync(engine)) { eng = new EnginePool(engine); await eng.init(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
+  try { if (engine && fs.existsSync(engine)) { eng = new EnginePool(engine); await eng.start(); } } catch (e) { console.error('Engine failed:', e.message); if (eng) eng.close(); eng = null; }
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
