@@ -86,6 +86,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .seg{display:inline-flex;background:var(--chip);border-radius:12px;padding:3px;gap:2px}
 .seg button{border:0;background:none;border-radius:9px;padding:6px 14px;color:var(--mute);transition:background .15s,color .15s}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0002}
+.lseg{padding:2px;border-radius:10px}.lseg button{padding:4px 9px;border-radius:8px;font-size:12px;line-height:1.2;min-width:30px}
 /* header */
 #hd{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--line)}
 #hd .in{max-width:1200px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:14px}
@@ -275,7 +276,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <button data-nav="set"><svg class="i"><use href="#i-settings"/></svg><span data-l="nav_set"></span></button>
 </nav>
 <div id="me" hidden></div>
-<button class="btn ic" id="lang" title="Language"><svg class="i"><use href="#i-languages"/></svg><b id="langt"></b></button>
+<div class="seg lseg" id="lang" role="group" aria-label="Language"><button data-lang="ar" lang="ar">ع</button><button data-lang="en" lang="en">EN</button></div>
 </div><div class="wc" id="wc"><button id="wmin" data-lt="w_min" title="Minimize"><svg class="i"><use href="#i-win-min"/></svg></button><button id="wmax" data-lt="w_max" title="Maximize"><svg class="i"><use href="#i-win-max"/></svg></button><button id="wclose" class="wcl" data-lt="w_close" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div></header>
 
 <main class="wrap">
@@ -2393,7 +2394,7 @@ recent:['آخر تحليلاتك','Recent analyses'],tab_sum:['ملخص','Summar
 t_first:['البداية','Start'],t_prev:['السابق','Previous'],t_next:['التالي','Next'],t_last:['النهاية','End'],t_flip:['اقلب الرقعة','Flip board'],t_snd:['الصوت','Sound'],lib_srch:['ابحث بالاسم أو الافتتاحية…','Search by name or opening…'],pgn_hint:['الصق جيم واحد، أو ملف PGN فيه جيمات كتير (من Chess.com أو Lichess) وتختار منه.','Paste one game, or a whole PGN file with many games (Chess.com / Lichess) and pick one.'],stop:['إلغاء','Cancel'],w_min:['تصغير','Minimize'],w_max:['تكبير','Maximize'],w_close:['إغلاق','Close']};
 const applyLang=()=>{const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
- $('#langt').textContent=ar?'EN':'ع';$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();renderRecent();if(IG.length)renderGames();if(P&&R)renderGameAll();renderView()};
+ document.querySelectorAll('#lang [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===SET.lang));$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();renderRecent();if(IG.length)renderGames();if(P&&R)renderGameAll();renderView()};
 /* ---------- icons / pieces ---------- */
 const ic=(n,c='')=>`<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
 const pcs=id=>`<svg class="fg" viewBox="0 0 50 50"><use href="#${id}"/></svg>`;
@@ -2541,7 +2542,7 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
  await Promise.all(POOL.map(step));return out}
 const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
 const depths=()=>MODE==='app'&&KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
-function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Deep'),L('أقصى','Max')],d=depths(),cap=MODE==='app'&&KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${v}${cap?' · '+(BUDGET[v]/1000).toFixed(1)+'s':''})</option>`).join('')}
+function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Deep'),L('أقصى','Max')],d=depths(),cap=MODE==='app'&&KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('')}
 /* ---------- fen helpers ---------- */
 function fenGrid(fen){const o={};fen.split(' ')[0].split('/').forEach((r,y)=>{let x=0;for(const c of r){if(/\d/.test(c))x+=+c;else{o['abcdefgh'[x]+(8-y)]=(c===c.toUpperCase()?'w':'b')+c.toUpperCase();x++}}});return o}
 function gridFen(o,turn){const s=[];for(let r=8;r>=1;r--){let e=0,row='';for(const f of 'abcdefgh'){const p=o[f+r];if(!p)e++;else{if(e){row+=e;e=0}row+=p[0]==='w'?p[1]:p[1].toLowerCase()}}if(e)row+=e;s.push(row)}
@@ -2616,7 +2617,7 @@ function outcome(){
  let k=g.in_checkmate()?'mate':/استسلام|resign/.test(t)?'resign':/انسحاب|abandon/.test(t)?'abandon':/وقت|time/.test(t)?'time':null;
  if(w==='d'||!k){if(w==='d')k=g.in_stalemate()||/stalemate|جمود/.test(t)?'stale':/repetition|تكرار/.test(t)||g.in_threefold_repetition()?'rep':/insufficient|نقص|كفاية/.test(t)||g.insufficient_material()?'insuf':/50|خمسين/.test(t)?'fifty':'agree';else k='end'}
  return{w,k}}
-const REASON={mate:['بكش مات','by checkmate'],resign:['بالاستسلام','by resignation'],time:['على الوقت','on time'],abandon:['بالانسحاب','by abandonment'],stale:['بالجمود','by stalemate'],rep:['بالتكرار','by repetition'],insuf:['بنقص القوة','by insufficient material'],fifty:['بقاعدة الـ50 نقلة','by the 50-move rule'],agree:['بالاتفاق','by agreement'],end:['','']};
+const REASON={mate:['بالكش مات','by checkmate'],resign:['بالاستسلام','by resignation'],time:['على الوقت','on time'],abandon:['بالانسحاب','by abandonment'],stale:['بالجمود','by stalemate'],rep:['بالتكرار','by repetition'],insuf:['بنقص القوة','by insufficient material'],fifty:['بقاعدة الـ50 نقلة','by the 50-move rule'],agree:['بالاتفاق','by agreement'],end:['','']};
 function resultText(){const o=outcome(),h=P.hd,wn=h.White||L('الأبيض','White'),bn=h.Black||L('الأسود','Black'),r=REASON[o.k][SET.lang==='ar'?0:1];
  if(o.w==='d')return L(`تعادل ${r}`,`Draw ${r}`.trim());if(!o.w)return L('انتهى الجيم','Game over');
  const n=o.w==='w'?wn:bn;return L(`فاز ${n} ${r}`.trim(),`${n} won ${r}`.trim())}
@@ -2850,7 +2851,7 @@ function renderSum(){
  const stale=OLDAN,dash='—';
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لسه متقيّمش','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
  <table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table>
- <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف (أو رقم الأبيض/الأسود) تشوف كل حركاته.','Click a rating (or a count) to list its moves.')}</p><div id="fl"></div>
+ <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف أو رقم للاعب، وهتشوف كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لسه متقيّمش.','Not rated yet.')}</p>`:(top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
@@ -3027,7 +3028,7 @@ function renderStats(quiet){
    const k=(e.open||L('بدون افتتاحية','No opening')).replace(/:.*/,''),o=op[k]=op[k]||{n:0,a:0,s:0};o.n++;o.a+=a;o.s+=sc});
   const n=G.length,pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' '),tp=ph.reduce((a,b)=>a+b,0)||1;
   h+=`<div class="st4 k2"><div><strong>${(acc/n).toFixed(0)}%</strong><span class="mu">${L('متوسط الدقة','Avg accuracy')}</span></div><div><strong>${(bm/n).toFixed(1)}</strong><span class="mu">${L('أخطاء كبيرة/جيم','Big mistakes/game')}</span></div></div><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${W}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${Dr}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${Lo}</b> ${L('خسارة','lost')}</span></div>${WDLB(W,Dr,Lo)}
-  <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل جيمين على الأقل عشان يظهر الاتجاه.','Two analysed games are enough to draw a trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
+  <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل جيم واحد كمان عشان تشوف اتجاهك.','Analyse one more game to see your trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
   <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطائك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل جيم','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
   <div><h4>${L('افتتاحياتك','Your openings')}</h4><table><tr class="th"><td>${L('الافتتاحية','Opening')}</td><td class="n">${L('جيمات','Games')}</td><td class="n">${L('النتيجة','Score')}</td></tr>${Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${Math.round(o.s/o.n*100)}%</td></tr>`).join('')}</table></div></div></div>`}
  el.innerHTML=h}
@@ -3142,7 +3143,7 @@ document.addEventListener('click',e=>{
  if(b.id==='go'){const t=$('#pgn').value,g=splitPgn(t);if(g.length>1)showPgnGames(g);else analyzeText(t);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.id==='pup'){$('#pfile').click();return}
- if(b.id==='lang'){SET.lang=SET.lang==='ar'?'en':'ar';store.set();applyLang()}
+ if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
  if(t.id==='vol'){SET.vol=+t.value;clearTimeout(input.t);input.t=setTimeout(()=>{store.set();sfx('move')},250)}
