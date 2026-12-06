@@ -177,7 +177,9 @@ svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .lb{font-size:12px;color:var(--mute);margin:6px 0 4px;text-align:center}
 .ch{display:flex;flex-wrap:wrap;gap:6px;direction:ltr;justify-content:center}
 .ch .btn{padding:3px 10px;font-size:var(--t-sm);font-family:ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}.ch .btn.on,.mv .on{background:var(--acc);border-color:var(--acc);color:#fff}
-.gr{width:100%;height:80px;display:block;cursor:pointer;border-radius:11px;background:var(--chip);margin-top:12px;border:1px solid var(--line);box-sizing:border-box}
+.grw{position:relative;margin-top:12px}
+.gr{width:100%;height:80px;display:block;cursor:pointer;border-radius:11px;background:var(--chip);border:1px solid var(--line);box-sizing:border-box}
+.grtip{position:absolute;top:6px;transform:translate(-50%,0);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 7px;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:var(--sh);z-index:3;font-variant-numeric:tabular-nums}
 .nm2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;direction:ltr}
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px -4px 12px}
@@ -334,7 +336,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px;wor
 <button class="btn" data-a="m" data-lt="t_snd"><svg class="i" id="sndi"><use href="#i-volume-2"/></svg></button>
 </div>
 <div id="info"></div><div id="ln"></div>
-<svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 80"></svg>
+<div class="grw"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 80"></svg><div class="grtip" id="grtip" hidden></div></div>
 </div>
 <div class="card">
 <div class="tabs" id="tabs">
@@ -2834,6 +2836,12 @@ function graph(){
  const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(40-(w(i)-50)*0.62).toFixed(1)]);
  const line=pts.map(p=>p[0]+' '+p[1]).join('L');
  const now=pts[Math.max(0,Math.min(pts.length-1,cur))];
+ GRN=N;GRPTS=pts;
+ const g=$('#gr');
+ if(g&&!g._h){g._h=1;const idx=e=>{const r=g.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*GRN)};
+  g.addEventListener('mousemove',e=>graphHover(idx(e)));
+  g.addEventListener('mouseleave',()=>graphHover(-1));
+  g.addEventListener('click',e=>mv(idx(e)))}
  // Colours come from the theme tokens rather than being baked in here, so a theme
  // switch repaints the graph with the rest of the screen instead of leaving a fill
  // from the other theme sitting on the card.
@@ -2842,7 +2850,23 @@ function graph(){
   `<path d="M0 40H600" stroke="var(--gr-mid)" stroke-width="1" stroke-dasharray="4 4"/>`+
   `<path d="M0 40L${line}" fill="none" stroke="var(--gr-line)" stroke-width="1.8" stroke-linejoin="round"/>`+
   `<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="80" stroke="#7fb13c" stroke-width="1.2" opacity=".55"/>`+
+  `<line id="grhv" x1="0" x2="0" y1="0" y2="80" stroke="var(--gr-line)" stroke-width="1" opacity=".7" style="display:none"/>`+
+  `<circle id="grhd" cx="0" cy="40" r="2.8" fill="var(--gr-line)" style="display:none"/>`+
   `<circle cx="${now[0]}" cy="${now[1]}" r="3.2" fill="var(--gr-dot)" stroke="var(--gr-ring)" stroke-width="1.4"/>`}
+// Points of the graph currently on screen, for the hover readout.
+let GRPTS=[],GRN=0;
+function moveNo(i){return i<=0?L('البداية','start'):Math.ceil(i/2)+(i%2?'.':'…')}
+// Reading the graph should not require guessing: hovering shows the position's move and eval,
+// and clicking jumps there, the same as clicking a row in the move list.
+function graphHover(i){const hv=document.getElementById('grhv'),hd=document.getElementById('grhd'),tip=document.getElementById('grtip');
+ if(!hv||!hd||!tip)return;
+ if(i<0||!GRPTS.length){hv.style.display='none';hd.style.display='none';tip.hidden=true;return}
+ const p=GRPTS[Math.max(0,Math.min(GRPTS.length-1,i))],l=EV[i]&&EV[i][0];
+ hv.setAttribute('x1',p[0]);hv.setAttribute('x2',p[0]);hv.style.display='';
+ hd.setAttribute('cx',p[0]);hd.setAttribute('cy',p[1]);hd.style.display='';
+ if(!l){tip.hidden=true;return}
+ const r=document.getElementById('gr').getBoundingClientRect();
+ const w=r.width;tip.hidden=false;tip.style.left=Math.max(34,Math.min(w-34,p[0]/600*w))+'px';tip.textContent=moveNo(i)+'  '+cpTxt(l.cp)}
 function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}const o=cur;cur=Math.max(0,Math.min(P.moves.length,i));vr=null;LN=lineInfo();
  if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph()}
 /* panels */
