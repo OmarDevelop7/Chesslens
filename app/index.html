@@ -2279,6 +2279,18 @@ const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_
 function winPct(cp){const v=Math.max(-1500,Math.min(1500,cp||0));return 50+50*(2/(1+Math.exp(-CLS.K*v))-1)}
 const wpf=winPct;
 function accPct(before,after){if(after>=before)return 100;const d=before-after;return Math.max(0,Math.min(100,CLS.A*Math.exp(CLS.B*d)+CLS.C+1))}
+const accFromDrop=d=>accPct(50,50-d);
+// Win probability saturates: a player at -8 has 2% left, so nothing he does can move
+// the number and every move would score as perfect. Once a side is decided, the size
+// of the mistake in centipawns is the only signal left, so it is read on the same
+// scale a balanced position would give it.
+const DECIDED=5;
+function lossPct(wBefore,wAfter,cpBest,cpPlayed){
+ const drop=Math.max(0,wBefore-wAfter);
+ if(wBefore>DECIDED)return drop;   // only the losing end saturates; giving material back while winning is not an error
+ const cpLoss=Math.max(0,(cpBest==null?0:cpBest)-(cpPlayed==null?cpBest:cpPlayed));
+ return Math.max(drop,50-winPct(-Math.min(cpLoss,1500)));
+}
 // One move's verdict. Everything is in the mover's point of view.
 //  - a forced move (the only legal one) is never an error: there was no choice to get wrong.
 //  - a move that sits within 2 win% of another available move is not an error either,
@@ -2287,8 +2299,8 @@ function accPct(before,after){if(after>=before)return 100;const d=before-after;r
 //  - "great" needs the move to be the only one that holds the position.
 //  - "brilliant" needs a real sacrifice that the opponent can accept, still good for the mover.
 function judgeOne(o){
- const drop=o.uci===o.best?0:Math.max(0,o.wBefore-o.wAfter);
- const acc=accPct(o.wBefore,o.wAfter);
+ const drop=o.uci===o.best?0:lossPct(o.wBefore,o.wAfter,o.cpBest,o.cpPlayed);
+ const acc=accFromDrop(o.uci===o.best?Math.max(0,o.wBefore-o.wAfter):drop);
  if(o.forced||o.legalCount===1)return{k:'best',loss:0,acc:100,forced:true,exempt:'forced'};
  const alts=o.alts||[],rank=alts.findIndex(a=>a&&a.uci===o.uci);
  const gap=alts[1]?Math.max(0,alts[0].w-alts[1].w):0;
@@ -2514,9 +2526,10 @@ function evaluate(){
  R=P.moves.map((m,i)=>{
   const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp)}));
   const prev=i?P.moves[i-1]:null;
+  const cpBest=line(i)[0].cp,cpPlayed=line(i).played!=null?line(i).played:-line(i+1)[0].cp;
   const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
    isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
-   wBefore:wBefore(i),wAfter:wAfter(i)});
+   wBefore:wBefore(i),wAfter:wAfter(i),cpBest,cpPlayed});
   // A known opening line is not an excuse for a bad move: book only masks moves that
   // are also sound. Anything the engine scores as a real loss is judged on its merits.
   const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD;
