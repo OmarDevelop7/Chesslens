@@ -37,7 +37,8 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "artifactName": "ChessLens.Setup.${version}.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -48,12 +49,14 @@
     "mac": {
       "target": "dmg",
       "icon": "build/icon.icns",
-      "x64ArchFiles": "Contents/Resources/engine/**"
+      "x64ArchFiles": "Contents/Resources/engine/**",
+      "artifactName": "ChessLens-${version}-universal.dmg"
     },
     "linux": {
       "target": "AppImage",
       "category": "Game",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "ChessLens-${version}.AppImage"
     }
   },
   "homepage": "https://github.com/OmarDevelop7/Chesslens#readme"
