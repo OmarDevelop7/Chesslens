@@ -69,6 +69,19 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 3.1.0
+
+The release after the 3.0.3 review: the seven things that came back from it, plus the findings from a full read of the code.
+
+- **Arrows and square marks on the board.** Right-drag from one square to another to draw an arrow, and the same drag on an existing arrow takes it away. Right-click marks a square, right-click again clears the marks. Arrows and marks belong to the position they were drawn on, so stepping through the game brings each one back with its move, and they are drawn in orange over the pieces.
+- **The board reads as a board, not a card.** Pieces carry a soft contact shadow and sit slightly inset in their squares, so they read as objects resting on the board instead of flat vectors printed on it. The board's frame is a hairline and its corners are square-ish, and the lifted cream plate that used to sit behind it is gone. The colours are untouched: #EBECD0 and #739552.
+- **A new mark.** The lens is gone. The app now carries a solid knight silhouette on transparency, rebuilt at every size it is used: 44px in the header, 96px in the hero, the 512 master, the favicon, and the window, taskbar and installer icons. The wordmark stays.
+- **No native controls left in the interface.** Engine speed is a custom listbox that names each level and shows its time budget and depth, with a tick on the current one. The import source switcher is a segmented control sized to its labels. The volume slider has a filled track, a proper knob and its value on screen while you drag it.
+- **Checkmate has a sound.** The ending sound was only wired for draws, and the mate tone sat at 90 Hz, which laptop speakers do not reproduce. Checkmate, stalemate and draws each fire their own ending now, in the audible range.
+- **Data safety.** Backup now carries every game's PGN and analysis, including games you never opened in that session; it used to export the stripped library index and still report success. Restore accepts the app's own backups, refuses entries the app cannot render, and says how many it skipped. A key file that cannot be read is no longer mistaken for a missing one and overwritten: the library is left alone, the app says it is running read-only, and it recovers from the backup copy. Delete and wipe no longer report success when the write failed.
+- **From the code read.** The engine cache key includes the time limit, a dead worker is rejected instead of spinning forever, a second Analyze says one is already running, PGNs written with 0-0 and games from a [FEN] header are accepted, an invalid [FEN] says so instead of throwing, the board editor keeps the en passant target through a FEN round trip, a multi-game file is split into every game rather than only the first, statistics say when there is no connection instead of spinning, the promotion picker no longer swallows the Escape key, accuracy volatility weights are aligned, and the signature line survives a settings change.
+- **Everything from 3.0.3, 3.0.2, 3.0.1 and 3.0.0**, which this release supersedes.
+
 ## What's new in 3.0.3
 
 Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Nothing else changed.
@@ -105,19 +118,19 @@ Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Noth
 
 ## Download and install
 
-The current version is **3.0.3**, published as [v3.0.3](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.0.3). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **3.1.0**, published as [v3.1.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.1.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.3.0.3.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens.Setup.3.0.3.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-3.0.3-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens-3.0.3-universal.dmg) |
-| Linux (x64) | [`ChessLens-3.0.3.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.0.3/ChessLens-3.0.3.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.3.1.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens.Setup.3.1.0.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-3.1.0-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens-3.1.0-universal.dmg) |
+| Linux (x64) | [`ChessLens-3.1.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens-3.1.0.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-3.0.3.AppImage
-./ChessLens-3.0.3.AppImage
+chmod +x ChessLens-3.1.0.AppImage
+./ChessLens-3.1.0.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
