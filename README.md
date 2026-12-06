@@ -99,7 +99,13 @@ chmod +x ChessLens-2.2.2.AppImage
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
 
-The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch. That is expected: choose *More info* then *Run anyway* on Windows, and open the app from the Finder's context menu on macOS if Gatekeeper blocks the first double-click.
+The installers are not code-signed, so Windows SmartScreen and macOS Gatekeeper will ask you to confirm the first launch. Every release also publishes a `SHA256SUMS.txt`, so you can check that the file you downloaded is the file that was built:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+ That is expected: choose *More info* then *Run anyway* on Windows, and open the app from the Finder's context menu on macOS if Gatekeeper blocks the first double-click.
 
 Builds are produced by the **Build desktop app** workflow, which runs on every `v*` tag and can also be started by hand from the [Actions](https://github.com/OmarDevelop7/Chesslens/actions/workflows/build.yml) tab. A manual run leaves the same installers in that run's *Artifacts* section.
 

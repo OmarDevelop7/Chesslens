@@ -98,3 +98,15 @@ jobs:
                  --title "ChessLens $GITHUB_REF_NAME" --generate-notes
           find installers -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) \
             -exec gh release upload "$GITHUB_REF_NAME" {} --repo "$GITHUB_REPOSITORY" --clobber \;
+
+      # The builds are not code-signed, so a published checksum is the only thing a
+      # cautious user can verify for themselves. Attach it next to the installers.
+      - name: Publish SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cd installers
+          find . -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -printf '%P\n' | sort | while read -r f; do sha256sum "$f"; done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
