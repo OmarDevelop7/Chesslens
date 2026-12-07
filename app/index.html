@@ -1436,14 +1436,15 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 #v-stats .st4.k3>div strong{font-size:60px}
 
 /* stats: the column with no analysed games yet shows the three figures it will fill */
-#v-stats .ghostrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:100%;margin-bottom:4px}
+#v-stats .ghostrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%;margin-bottom:14px}
+#v-stats .ghostrow>div:not(:first-child){border-inline-start:1px solid var(--edge-soft);padding-inline-start:18px}
 #v-stats .ghostrow>div{
   display:flex;flex-direction:column;justify-content:flex-start;
-  background:var(--chip);border:1px dashed var(--edge-strong);border-radius:var(--r-xl);
+  background:transparent;border:0;border-radius:0;
   padding:20px 22px;min-height:146px;
 }
-#v-stats .ghostrow strong{font-size:60px;font-weight:700;letter-spacing:-.03em;line-height:1.05;color:var(--mute);opacity:.45}
-#v-stats .ghostrow span{font-size:var(--fs-100);color:var(--mute);opacity:.85;margin-top:3px}
+#v-stats .ghostrow strong{display:block;width:52px;height:8px;border-radius:99px;background:var(--edge-strong);font-size:0;line-height:0;margin:0 0 12px}
+#v-stats .ghostrow span{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 
 @media (max-width:520px){
   #v-stats .st4.k3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -1451,9 +1452,10 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   #v-stats .st4.k3>div strong{font-size:30px}
   #v-stats .st4.k3>div .mu{font-size:10.5px;line-height:1.3}
   #v-stats .ghostrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  #v-stats .ghostrow>div{padding:14px 12px;min-height:104px}
-  #v-stats .ghostrow strong{font-size:30px}
-  #v-stats .ghostrow span{font-size:10.5px}
+  #v-stats .ghostrow>div{padding:0;min-height:0}
+  #v-stats .ghostrow>div:not(:first-child){padding-inline-start:12px}
+  #v-stats .ghostrow strong{width:38px;height:6px;margin-bottom:9px}
+  #v-stats .ghostrow span{font-size:11.5px}
 }
 
 /* settings: a page of groups, not one panel of rows */
