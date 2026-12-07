@@ -1423,6 +1423,11 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 }
 #v-lib #lib{margin-bottom:0}
 #v-lib>.card>p.mu,#v-lib .card>p.mu{margin-top:var(--sp-4)}
+
+/* stats: the figures are one row of equal tiles, number at the top, label under it */
+#v-stats .st4.k3{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;align-items:stretch}
+#v-stats .st4.k3>div{padding:20px 22px;min-height:146px;justify-content:flex-start;align-content:start}
+#v-stats .st4.k3>div strong{font-size:60px}
 </style>
 </head>
 <body>
@@ -4335,11 +4340,12 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
  if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="sp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
- const figs=`<div class="st4 k2"><div><strong>${T.games}</strong><span class="mu">${L('إجمالي الألعاب','Total games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
+ const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}${m.w!=null?` · ${m.w}/${m.d}/${m.l}`:m.games?` · ${m.games}`:''}</span></div>`).join('');
+ const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('إجمالي الألعاب','Total games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
  const wdl=tot?`<div class="wdls"><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
  rec=`<div class="blk"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
- const rate=modes.length?`<h4>${L('التصنيف حسب نظام الوقت','Ratings by time control')}</h4><div class="st4 tight">${modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}${m.w!=null?` · ${m.w}/${m.d}/${m.l}`:m.games?` · ${m.games}`:''}</span></div>`).join('')}</div>`:'';
+ const rate='';
  return {head,left:figs+wdl+rec,right:rate}}
 function renderStats(quiet){
  const names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),el=$('#stc'),head=`<h3>${ic('chart-column')} ${L('إحصائياتي','My statistics')}</h3>`;
