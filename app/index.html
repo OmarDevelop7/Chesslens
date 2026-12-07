@@ -4654,12 +4654,16 @@ async function refreshAcct(site,force){const u=SET.me[site];if(!u||!CAN_IMPORT)r
   SET.acct[site]={u,t:Date.now(),profile:rest,stats:j.stats};
   if(AV&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...rest,avatar:AV};
   store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
+// The API keys the time controls by their English names. They are names a player reads, so they
+// are said in the language the rest of the screen is in, not printed raw.
+const MODEN={bullet:['بوليت','Bullet'],blitz:['بليتز','Blitz'],rapid:['رابيد','Rapid'],classical:['كلاسيك','Classical'],daily:['يومي','Daily']};
+const modeL=k=>{const m=MODEN[k];return m?L(m[0],m[1]):k};
 function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
  const head=`<div class="row" style="margin-bottom:14px;gap:14px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
  if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
  if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="sp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
- const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}</span></div>`).join('');
+ const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${modeL(k)}</span></div>`).join('');
  const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('ألعاب مصنّفة','Rated games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
  const wdl=tot?`<div class="wdls"><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
