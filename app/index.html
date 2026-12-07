@@ -1404,7 +1404,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
   .seg.lseg button{padding:0 12px;font-size:12px}
 
   .wrap{padding:10px 14px 96px}
-  body.game-open .wrap{padding:8px 14px 96px}
+  body.game-open .wrap{padding:8px 14px 0}
 
   /* home: the band is an identity line, not a poster */
   #v-home .hero{padding:8px 14px;gap:12px;margin:0}
@@ -1463,6 +1463,49 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
   #v-game .grw{margin-top:18px}
   /* the numbers are read across the row, so they hold one line; the captions hang under them */
   #v-stats .st4>div,#v-stats .st4.k2>div,#v-stats .st4.tight>div{justify-content:flex-start;align-self:stretch}
+}
+
+/* ---- the narrow game screen: the board is the screen, the analysis is a sheet over it ----
+   Nothing scrolls the page here. The board and the dock hold still; the summary bar is always
+   there under them; the panel is pulled up over the board when you want to read it and scrolls
+   inside itself when it is open. */
+#v-game #sbar{display:none}
+@media (max-width:760px){
+  #v-game .gm{height:calc(100dvh - 152px);overflow:hidden}
+  #v-game .gm>div:first-child{height:100%}
+  #v-game .gm>.card{
+    position:fixed;left:0;right:0;bottom:calc(48px + 58px);z-index:45;
+    height:0;max-height:none;overflow:hidden;padding:0;border:0;
+    border-radius:18px 18px 0 0;box-shadow:0 -14px 34px #0000002e;
+    transition:height .22s var(--ease);
+  }
+  body.sheet-open #v-game .gm>.card{
+    height:min(78dvh,660px);overflow-y:auto;overflow-x:hidden;
+    padding:14px 16px 22px;border:1px solid var(--edge);border-bottom:0;
+  }
+  /* one scroll container: the sheet scrolls, its panels do not */
+  #v-game .gm>.card>[id^="p-"]{overflow:visible;flex:none;padding:0;min-height:0}
+  #v-game .gm>.card{scrollbar-width:thin;scrollbar-color:var(--edge-strong) transparent}
+  #v-game .gm>.card::-webkit-scrollbar{width:12px}
+  #v-game .gm>.card::-webkit-scrollbar-track{background:transparent}
+  #v-game .gm>.card::-webkit-scrollbar-thumb{background:var(--edge-strong);border:3px solid transparent;background-clip:padding-box;border-radius:99px;min-height:40px}
+  #v-game .gm>.card>.tabs{display:none}
+  body.sheet-open #v-game .gm>.card>.tabs{display:flex}
+  #v-game #sbar{
+    position:fixed;left:0;right:0;bottom:48px;z-index:46;height:58px;
+    display:flex;align-items:center;gap:10px;padding:0 16px;
+    background:linear-gradient(180deg,var(--p1a),var(--p1b));
+    border-top:1px solid var(--edge);box-shadow:0 -8px 22px #0000001f;
+    cursor:pointer;user-select:none;
+  }
+  #v-game #sbar .grab{
+    position:absolute;top:5px;left:50%;transform:translateX(-50%);
+    width:38px;height:4px;border-radius:99px;background:var(--edge);
+  }
+  #v-game #sbar .sba{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-200);color:var(--mute)}
+  #v-game #sbar .sba b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;font-size:var(--fs-300)}
+  #v-game #sbar .sba .av{width:20px;height:20px;font-size:9px;border-radius:6px}
+  #v-game #sbar .sbv{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:var(--fs-200);color:var(--ink);font-weight:600;white-space:nowrap}
 }
 
 /* ---- the library is a page of cards, not a card of cards ---- */
@@ -1628,6 +1671,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
 
 </div>
 <div class="card">
+<div id="sbar" role="button" tabindex="0" aria-expanded="false"></div>
 <div class="tabs" id="tabs">
 <button data-tab="sum" class="on"><svg class="i"><use href="#i-gauge"/></svg><span data-l="tab_sum"></span></button>
 <button data-tab="mv"><svg class="i"><use href="#i-list-checks"/></svg><span data-l="tab_mv"></span></button>
@@ -4206,12 +4250,24 @@ function board(anim){
      else{gm.style.removeProperty('grid-template-columns');if(gh)gh.style.removeProperty('width')}}}};
   // The panel card and the dock share one bottom edge, whatever the window height.
   {const cardEl=$('#v-game .gm>.card'),ctl=$('#ctl');
-   if(cardEl&&ctl){const ct=cardEl.getBoundingClientRect(),cb=ctl.getBoundingClientRect();
-    cardEl.style.maxHeight=Math.max(240,Math.round(cb.bottom-ct.top))+'px'}};
+   if(cardEl&&ctl){
+    if(innerWidth<=760){cardEl.style.removeProperty('max-height')}
+    else{const ct=cardEl.getBoundingClientRect(),cb=ctl.getBoundingClientRect();
+     cardEl.style.maxHeight=Math.max(240,Math.round(cb.bottom-ct.top))+'px'}}};
   window.__fit=fit;
   if(!window.__fitOn){window.__fitOn=1;addEventListener('resize',()=>{try{window.__fit&&window.__fit()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
- nameRows();graph();chips();hl()}
+ nameRows();graph();chips();hl();renderSbar()}
+function renderSbar(){
+ // The one line of analysis that belongs on the board screen at a narrow width: who is playing
+ // how well, and the verdict on the move you are on. Same sources as the panel, so they cannot
+ // disagree with it.
+ const e=$('#sbar');if(!e||!P||!R)return;
+ const av=(P.meta||{}).av||{},r=cur?R[cur-1]:null;
+ e.innerHTML=`<span class="grab"></span>`+
+  ['w','b'].map(c=>`<span class="sba">${avatar(nm(c),av[c],0,c)}<b>${OLDAN?'\u2014':accOf(c)+'%'}</b></span>`).join('')+
+  (r?`<span class="sbv">${bdg(r.k)}<span>${cln(r.k)}</span></span>`:`<span class="sbv">${L('الوضع الابتدائي','Starting position')}</span>`);
+ e.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
@@ -4359,6 +4415,10 @@ function renderTools(){$('#p-tl').innerHTML=`<div class="tg">
  <div class="grp"><h4>${L('استكشاف','Explore')}</h4><div class="row"><button class="btn" data-act="explore">${ic('brain')} ${L('ماذا لو لعبت هكذا؟ (جرّب حركاتك)','What if? (try your own moves)')}</button><button class="btn" data-act="tobd">${ic('grid-2x2')} ${L('افتح في محرر الرقعة','Open in board editor')}</button></div></div>
  <div class="grp"><h4>${L('تمرين','Practice')}</h4><div class="row"><button class="btn" data-act="trainw">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('w'))}</button><button class="btn" data-act="trainb">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('b'))}</button></div></div>
  <div class="grp"><h4>${L('مشاركة','Share')}</h4><div class="row"><button class="btn" data-act="cpgn">${ic('clipboard-copy')} PGN ${L('بالتعليقات','annotated')}</button><button class="btn" data-act="cfen">${ic('copy')} FEN</button></div></div></div>`}
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
+ document.body.classList.toggle('sheet-open');
+ b.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')});
 function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));['sum','mv','mis','tl'].forEach(k=>$('#p-'+k).hidden=k!==n);if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
