@@ -948,6 +948,40 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 #v-home .gc:hover,#v-home #recent .rc:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
 #v-home .mu{font-size:var(--fs-100);line-height:1.45}
+
+/* ---- Library: a shelf of records, not a grid of boxes ---- */
+#v-lib .card{
+  min-height:0;
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);border-radius:var(--r-3);
+  box-shadow:var(--z1),var(--bevel);padding:var(--sp-5);
+}
+#v-lib h3{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--mute);
+  display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+#v-lib h3 .i{width:14px;height:14px;stroke-width:1.9;opacity:.9}
+#v-lib h3 .mu{font-size:10.5px;letter-spacing:.02em;opacity:.8;text-transform:none}
+#v-lib #lsrch{
+  background:linear-gradient(180deg,var(--p2b),var(--p2a));border:1px solid var(--edge);border-radius:var(--r-2);
+  padding:10px 12px;font-size:var(--fs-300);color:var(--ink);box-shadow:inset 0 1px 2px #00000033;
+}
+#v-lib #lsrch:focus{border-color:var(--acc-600);box-shadow:inset 0 1px 2px #00000033,0 0 0 3px #7fb13c33;outline:none}
+#v-lib #lib{gap:var(--sp-3)}
+#v-lib .rcw .rc{
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);border-radius:var(--r-2);
+  box-shadow:var(--z1),var(--bevel);padding:12px 13px;
+  display:flex;flex-direction:column;gap:3px;
+  transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),border-color var(--dur-1) var(--ease-1);
+}
+#v-lib .rcw .rc:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
+#v-lib .rc .t{font-size:var(--fs-300);font-weight:600;line-height:1.3;letter-spacing:-.008em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+#v-lib .rc .m{font-size:var(--fs-100);color:var(--mute);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-lib .rc .a{margin-top:auto;padding-top:9px;display:flex;gap:12px;align-items:center}
+#v-lib .rc .a b{background:none;border:0;padding:0;border-radius:0;font-size:var(--fs-100);font-weight:600;
+  color:var(--ink);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;box-shadow:none}
+#v-lib .rc .a .sw{width:7px;height:7px;border-radius:2px;opacity:.9}
+#v-lib .card>.mu{margin-top:var(--sp-4);font-size:var(--fs-100)}
 </style>
 </head>
 <body>
