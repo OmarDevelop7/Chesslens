@@ -833,6 +833,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .vd .vdk{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--mute);opacity:.8}
 #v-game .vd b{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
 #v-game .vd .vdl{color:var(--mute);font-size:var(--fs-200);white-space:nowrap;margin-top:1px}
+#v-game #p-sum .mi.tp{border-color:var(--acc-600);background:linear-gradient(180deg,#7fb13c1f,#7fb13c0a);box-shadow:inset 3px 0 0 var(--acc-500),var(--z1)}
 #v-game .reftab{margin-top:var(--sp-3)}
 #v-game .reftab table{font-size:var(--fs-200)}
 #v-game .reftab table .cn{font-weight:500;color:var(--mute)}
@@ -3545,18 +3546,20 @@ function graph(){
 // ---- the signature: the turning point is an object, not a row in a list ----
 // Every swing is marked on the spine; the biggest one is named at rest with the alternative it
 // cost, and the same strip carries the control that takes you to that move.
+// The one move the screen calls the turning point: the move played was not the best move, the
+// position was still alive, and it is ranked by the evaluation it gave away. The card under the
+// board and the key-moments list both read from here, so the screen can only ever name one.
+function tpCost(i){const r=R[i];if(!r||!r.best||r.best===r.m.uci)return -1;
+ const sg=r.m.color==='w'?1:-1,c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
+ if(wpf(c0)<12)return -1;
+ if(c0>=8000||c1<=-8000)return 99;
+ return Math.max(0,(c0-c1)/100)}
+function tpIndex(min){if(!R||!R.length)return -1;
+ const b=R.map((r,i)=>[tpCost(i),i]).sort((a,b)=>b[0]-a[0])[0];
+ return b&&b[0]>=(min||1.2)?b[1]:-1}
 function swings(pts){
- // A turning point is a position where the move played was NOT the best move. What it cost is
- // the evaluation it gave away, in pawns, and the biggest one is named at rest in this card.
  const at=i=>pts[Math.max(0,Math.min(pts.length-1,i+1))]||[0,64];
- const cost=i=>{const r=R[i];if(!r||!r.best||r.best===r.m.uci)return -1;
-  const sg=r.m.color==='w'?1:-1,c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
-  // A game that is already lost has no turning point left in it: the move that finally allows
-  // mate from -9 is not the moment it turned, it is the end of a game decided much earlier.
-  if(wpf(c0)<12)return -1;
-  if(c0>=8000||c1<=-8000)return 99;
-  return Math.max(0,(c0-c1)/100)};
- const list=R.map((r,i)=>[cost(i),r,i]).filter(x=>x[0]>=0.7).sort((a,b)=>b[0]-a[0]);
+ const list=R.map((r,i)=>[tpCost(i),r,i]).filter(x=>x[0]>=0.7).sort((a,b)=>b[0]-a[0]);
  const big=list[0],on=!!big&&big[0]>=1.2,box=document.getElementById('swing'),find=document.getElementById('swfind');
  let marks='';
  for(const [,r,i] of list.slice(0,12)){
@@ -3574,8 +3577,9 @@ function swings(pts){
  const k=document.getElementById('swk'),c=document.getElementById('swc');
  if(k)k.textContent=L('اللحظة الفارقة','Turning point');
  if(c)c.textContent=on?L('خسر','cost')+' '+(big[0]>=99?L('كش مات','mate'):big[0].toFixed(1)):'';
+ // The alternative prints its piece letter: at 11px a knight and a queen are the same blob.
  if(find)find.innerHTML=on?`<b class="swmv">${esc(pnum(big[2]))} ${fig(big[1].m.san,big[1].m.color,'')}</b>`+
-   `<span class="swb">${L('الأفضل','best')} ${fig(sanOf(big[2],big[1].best),big[1].m.color,'')}</span>`:'';
+   `<span class="swb">${L('الأفضل','best')} ${esc(sanOf(big[2],big[1].best))}</span>`:'';
  if(box)box.innerHTML=on?`<button class="btn" data-i="${big[2]+1}">${L('خدني هناك','Take me there')}</button>`
    :`<span class="swn">${L('مفيش لحظة واحدة قلبت الجيم','No single moment turned this game')}</span>`;
  return marks}
@@ -3604,6 +3608,10 @@ function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('
 function renderSum(){
  const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length,av=(P.meta||{}).av||{};
  const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
+ // One list, one highlight: the turning point is a row in key moments, not a second claim beside it.
+ const tpi=tpIndex(),km=top.map(x=>x[1]);
+ if(tpi>=0&&km.indexOf(tpi)<0)km.push(tpi);
+ km.sort((a,b)=>a===tpi?-1:b===tpi?1:R[b].loss-R[a].loss);
  // A stale analysis is not a verdict: its numbers are withheld, not shown small or greyed,
  // because the big figure is what the eye takes and "0 blunders" from an old pass reads as one.
  const stale=OLDAN,dash='—';
@@ -3613,7 +3621,7 @@ function renderSum(){
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لسه متقيّمش','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
  ${verdict}<div class="reftab"><table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('الأرقام هتظهر بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('دوس على أي تصنيف أو رقم للاعب، وهتشوف كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
- <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لسه متقيّمش.','Not rated yet.')}</p>`:(top.length?top.map(([r,i])=>`<button class="mi btn" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</span></span></button>`).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`)}`;
+ <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لسه متقيّمش.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):L('الأفضل','Best')+': '+esc(sanOf(i,r.best))}</span></span></button>`}).join(''):`<p class="mu">${L('مفيش أخطاء كبيرة، أداء نضيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
