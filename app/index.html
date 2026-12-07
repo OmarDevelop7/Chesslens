@@ -722,17 +722,17 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 /* ---- the eval bar, read as a gauge ---- */
 #v-game .eb{
-  position:absolute;left:-51px;top:0;bottom:0;width:24px;
-  border-radius:8px;margin:0;
-  background:linear-gradient(180deg,#4a525c,#333a43);
-  border:1px solid #00000073;
+  position:absolute;left:-60px;top:0;bottom:0;width:33px;
+  border-radius:11px;margin:0;
+  background:linear-gradient(180deg,#5c6570,#3b434d);
+  border:1px solid var(--edge-strong);
   box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc;
 }
-#v-game .ebw{background:linear-gradient(180deg,#ffffff,#eceae3);box-shadow:inset 0 1px 0 #ffffff,0 -2px 0 var(--acc-500)}
+#v-game .ebw{background:linear-gradient(180deg,#fbfaf6,#e9e6dc);box-shadow:inset 0 1px 0 #ffffff,0 -2px 0 var(--acc-500)}
 #v-game .ebt{writing-mode:horizontal-tb;text-orientation:initial;left:50%;transform:translateX(-50%);
-  width:auto;min-width:26px;padding:2px 4px;border-radius:4px;background:#fff;color:#0b0d10;
-  font-size:9.5px;font-weight:800;letter-spacing:0;text-align:center;
-  box-shadow:0 1px 2px #00000059,0 0 0 1px #0000001f}
+  width:31px;min-width:0;padding:2px 0;border-radius:99px;background:var(--card);color:var(--ink);border:1px solid var(--edge);
+  border:0;font-size:9.5px;font-weight:800;letter-spacing:0;text-align:center;font-variant-numeric:tabular-nums;
+  box-shadow:0 1px 2px #00000059}
 
 /* ---- plane 2: the transport dock ---- */
 #v-game .ctl{
@@ -1292,7 +1292,7 @@ body.x-on #v-game .grw{display:none}
 #pbw .anfoot .mu{font-variant-numeric:tabular-nums}
 #pbw #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink);font-weight:600;font-size:13.5px;background:var(--chip);border-radius:8px;padding:3px 9px}
 #pbw #ptime{font-variant-numeric:tabular-nums}
-body.analysing #impc,body.analysing #pgnc{display:none}
+body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:none}
 /* ---- Home: the mark carries the right half of the band ---- */
 #v-home .hero{display:flex;align-items:center;justify-content:space-between;gap:26px;overflow:hidden}
 #v-home .hero>img{order:2;width:134px;height:134px;flex:none;margin-inline-end:2px}
@@ -1317,7 +1317,7 @@ body.analysing #impc,body.analysing #pgnc{display:none}
 <main class="wrap">
 <!-- ANALYSING: one object, on every screen, for as long as the engine is working -->
 <section class="card anl" id="pbw" hidden aria-live="polite">
-  <div class="anhead"><b id="ptitle">جارٍ التحليل</b><button class="btn" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div>
+  <div class="anhead"><b id="ptitle">يتم التحليل</b><button class="btn" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div>
   <div class="anbar"><i id="pbi"></i></div>
   <div class="anfoot"><span class="mu" id="pmeta"></span><span id="pmove"></span><span id="ptime"></span></div>
 </section>
@@ -4056,7 +4056,7 @@ function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${CL[r.k].n}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
- if(!ok){EX.note=`<span class="sp"></span> ${L('جارٍ تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
+ if(!ok){EX.note=`<span class="sp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
  if(!RT||RT.k!==tk)return;
  if(ok){sfx('ok');RT.verdict='yes';EX.lock=true;EX.note=`<b class="ok">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة جيدة','is a good move')}</b>`;EX.lines=null;EX.render()}
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
@@ -4082,13 +4082,13 @@ async function analyzeText(txt,meta){
   const el=Math.round((Date.now()-t0)/1000),per=n?el/n:0,left=n&&tot>n?Math.round(per*(tot-n)):0;
   const cur=p.moves[Math.min(n,tot-1)];
   const t=$('#ptitle'),m=$('#pmeta'),mv=$('#pmove'),tm=$('#ptime');
-  if(t)t.textContent=L('جارٍ التحليل','Analyzing');
+  if(t)t.textContent=L('يتم التحليل','Analyzing');
   if(m)m.textContent=L('نقلة '+(n||1)+' من '+tot,'move '+(n||1)+' of '+tot);
   if(mv)mv.innerHTML=cur?fig(cur.san,cur.color,(Math.floor(Math.min(n,tot-1)/2)+1)+'.'):'';   // pnum() needs a loaded game; this card runs before there is one
-  if(tm)tm.textContent=L(el+' ث · متبقٍ '+left+' ث',el+'s elapsed · '+left+'s left');
+  if(tm)tm.textContent=L('مضى '+el+' ث · بقي '+left+' ث',el+'s elapsed · '+left+'s left');
   if(msg.textContent)msg.textContent='';   // the card replaces the "starting engine" line
   pi.style.width=(tot?n/tot*100:0)+'%'};
- try{msg.innerHTML=`<span class="sp"></span> ${L('جارٍ تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
+ try{msg.innerHTML=`<span class="sp"></span> ${L('يتم تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;JUDGE_D=0;
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
@@ -4107,7 +4107,7 @@ async function analyzeText(txt,meta){
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
    const t2=$('#ptitle'),m2=$('#pmeta');
-   if(t2)t2.textContent=L('جارٍ المراجعة','Double-checking');
+   if(t2)t2.textContent=L('يتم التدقيق','Double-checking');
    JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
@@ -4119,7 +4119,7 @@ async function analyzeText(txt,meta){
   else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
  finally{busy=false;$('#go').disabled=false;impLock(false);pb.hidden=true;pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
- const msg=$('#msg');msg.className='mu';msg.textContent=L('جارٍ إيقاف التحليل…','Stopping…');
+ const msg=$('#msg');msg.className='mu';msg.textContent=L('يتم إيقاف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
  if(KIND!=='native'){WPEND.forEach(no=>{try{no(CANC())}catch(_){}});WPEND.clear();POOL.forEach(w=>{try{w.terminate&&w.terminate()}catch(_){}});POOL=[];KIND=''}}
 $('#pstop').addEventListener('click',cancelAnalysis);
@@ -4325,8 +4325,8 @@ document.addEventListener('click',e=>{
  if(tr){const td=e.target.closest('td.n'),k=tr.dataset.k,s=td?td.dataset.s:null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#tb tr').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.k===CF.k));flt();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.nav){route(d.nav);return}
- if(d.act==='retryeng'){setEngineNote(L('جارٍ تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
- if(d.sync){refreshAcct(d.sync,true);toast(L('جارٍ التحديث…','Refreshing…'));return}
+ if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
+ if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
  const ep=e.target.closest('[data-empty-pgn]');
