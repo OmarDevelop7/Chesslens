@@ -1212,6 +1212,31 @@ body.x-on #v-game .grw{display:none}
 #v-stats .grp2:last-child{margin-bottom:0}
 /* the engine note carries Arabic next to a monospace control: give it a font that has it */
 #engnote{font-family:Cairo,system-ui,sans-serif;font-size:var(--fs-100);color:var(--mute)}
+
+/* ---- surfaces: one flat colour, no sheen. Hierarchy is the number and the label, not light. ---- */
+.card,.grp2,.pcard,.rc,.gc,.st4>div,.k2>div{
+  background:var(--card)!important;box-shadow:var(--e1)!important;
+}
+#v-home .hero{background:var(--card)!important;box-shadow:var(--e1)!important}
+/* the accuracy chip: equal padding, one hairline, no inner shadow */
+.rc .a b{
+  background:var(--chip)!important;border:1px solid var(--edge)!important;
+  box-shadow:none!important;padding:4px 9px!important;border-radius:8px;
+}
+/* Stats: the figures carry the width of the window */
+#v-stats .st4.k2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;gap:16px}
+#v-stats .st4.k2>div{padding:20px 22px;min-height:146px;justify-content:flex-end}
+#v-stats .st4.k2>div strong{font-size:60px}
+#v-stats .st4:not(.k2){grid-template-columns:repeat(auto-fit,minmax(220px,1fr));max-width:none}
+#v-stats .st4:not(.k2)>div{padding:16px 20px}
+#v-stats .wdl{max-width:none}
+/* Home: the paste action is a normal primary button, not a hero */
+#v-home #go{flex:0 0 auto!important;padding:9px 16px!important}
+#v-home .hero{padding:14px 20px}
+/* the green radial that sat on the top right of every figure card: there is no light source for it */
+.st4>div::after{content:none!important}
+#v-home .hero::before{content:none!important}
+#v-home .hero .sub{max-width:62ch}
 </style>
 </head>
 <body>
