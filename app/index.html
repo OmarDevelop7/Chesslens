@@ -1499,6 +1499,12 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 #v-set .kb span{font-size:13.5px;color:var(--ink)}
 #v-set .kbn{margin:10px 0 0;font-size:12px}
 @media(max-width:760px){#v-set .kb{grid-template-columns:104px minmax(0,1fr);gap:12px;padding:8px 0}#v-set .kb kbd{font-size:11px;padding:3px 6px}}
+
+/* the panel's cut is soft: a 24px fade into the card, only while there is more below */
+.pcard{position:relative}
+.pcard::after{content:"";position:absolute;inset-inline:1px;bottom:1px;height:24px;border-radius:0 0 13px 13px;
+  background:linear-gradient(to top,var(--card) 12%,transparent);pointer-events:none;opacity:0;transition:opacity .15s;z-index:3}
+.pcard.more::after{opacity:1}
 </style>
 </head>
 <body>
@@ -4702,6 +4708,18 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
 
 
 
+
+/* toggle the panel's bottom fade: shown only while the visible panel can scroll further */
+(function(){var ps0=document.getElementById('p-sum');if(!ps0)return;var card=ps0.closest('.card');if(!card)return;card.classList.add('pcard');
+  var vis=function(){return [].slice.call(card.querySelectorAll('[id^="p-"]')).filter(function(e){return e.offsetParent!==null})[0]};
+  var upd=function(){var el=vis();if(!el)return;card.classList.toggle('more',el.scrollHeight-el.clientHeight-el.scrollTop>2)};
+  var soon=function(){[0,120,400,900].forEach(function(t){setTimeout(upd,t)})};
+  card.addEventListener('scroll',upd,true);
+  new MutationObserver(soon).observe(card,{childList:true,subtree:true});
+  var sec=document.getElementById('v-game')||document.getElementById('v-board');
+  if(sec)new MutationObserver(soon).observe(sec,{attributes:true,attributeFilter:['hidden','class']});
+  window.addEventListener('resize',upd);
+  soon();})();
 </script>
 </body>
 </html>
