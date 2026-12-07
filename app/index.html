@@ -1197,6 +1197,21 @@ body.x-on #v-game .grw{display:none}
 #v-game #p-tl .grp .row .btn:hover{background:var(--hov)}
 #v-game #p-tl .grp .row .btn>svg:first-child{margin-inline-end:9px;color:var(--mute);flex:none}
 #v-game #p-tl .grp .row .btn>svg:last-child{opacity:.4;justify-self:end}
+
+/* ---- a section is a section: cards are objects on the page, never inside a panel ---- */
+#v-home>.card,#v-lib>.card,#v-stats>.card{
+  background:none;border:0;box-shadow:none;padding:0;border-radius:0;
+}
+#v-home>.card>h3,#v-lib>.card>h3,#v-stats>.card>h3{
+  margin:0 0 10px;padding:0;display:flex;align-items:center;gap:7px;
+  font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);font-weight:700;
+}
+#v-home>.card>h3 .i,#v-lib>.card>h3 .i,#v-stats>.card>h3 .i{width:13px;height:13px;opacity:.85}
+#v-home>.card>h3 .mu,#v-lib>.card>h3 .mu,#v-stats>.card>h3 .mu{letter-spacing:0;text-transform:none;font-weight:600;opacity:.75}
+#v-stats .grp2{background:none;border:0;box-shadow:none;padding:0;border-radius:0;margin:0 0 22px}
+#v-stats .grp2:last-child{margin-bottom:0}
+/* the engine note carries Arabic next to a monospace control: give it a font that has it */
+#engnote{font-family:Cairo,system-ui,sans-serif;font-size:var(--fs-100);color:var(--mute)}
 </style>
 </head>
 <body>
@@ -3409,7 +3424,7 @@ async function initPool(){
   const th=n=>n+(n===1?' thread':' threads');
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
-  setEngineNote(L('المحرك: ','Engine: ')+ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
+  setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
    setEngineNote(L('محرك الديسكتوب مش قادر يشتغل ('+desc(e)+')، فهنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start ('+desc(e)+'), so the slower in-page engine is being used.'),true)}}
  await initInline()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
