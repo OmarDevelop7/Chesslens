@@ -161,7 +161,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .crd-f{left:15px;right:0;bottom:0;height:15px;grid-template-columns:repeat(8,1fr);place-items:center}
 .mv .ev{font-size:11px;color:var(--mute);margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .mv .on .ev{color:#fff;opacity:.85}
-.eb{width:12px;border-radius:6px 0 0 6px;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid var(--line);border-right:0;box-shadow:inset 0 0 0 1px #00000018}
+.eb{width:12px;border-radius:0;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid var(--line);border-right:0;box-shadow:inset 0 0 0 1px #00000018}
 .ebw{position:absolute;bottom:0;left:0;right:0;background:#f2f2f2;transition:height .35s cubic-bezier(.3,.7,.3,1)}.eb.fl .ebw{top:0;bottom:auto}
 .ebt{position:absolute;left:0;right:0;font-size:8px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:-.1px;writing-mode:vertical-rl;text-orientation:mixed;line-height:1}
 /* Dead level is half the bar, so it gets a hairline: light above, dark below, which reads against
@@ -405,7 +405,7 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
   background:var(--srf3);border:1px solid var(--edge);box-shadow:var(--e3),var(--hl)}
 #v-game .bd{z-index:1}
 .bwrap>.bd{position:relative;z-index:1}
-#v-game .eb{border-radius:8px;margin-inline-end:4px;box-shadow:inset 0 0 0 1px #00000059,0 1px 0 #ffffff14;border-color:#00000059;align-self:stretch}
+#v-game .eb{border-radius:0;margin-inline-end:0;box-shadow:inset 0 0 0 1px #00000059,0 1px 0 #ffffff14;border-color:#00000059;align-self:stretch}
 #v-game .nm2{background:var(--srf2);border:1px solid var(--edge);border-radius:12px;padding:8px 12px;box-shadow:var(--e1),var(--hl);font-size:14px;gap:9px;margin:0 0 8px}
 #v-game .nm2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-game .nm2 .mu{font-weight:500;font-size:12.5px;flex:none}
@@ -430,7 +430,9 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
 .tabs button:hover{color:var(--ink);background:var(--hl2,#ffffff08)}
 .tabs button.on::after{inset-inline:10px;height:2.5px;border-radius:3px 3px 0 0}
 #v-game .gm>.card>[id^="p-"]{padding:16px;overflow:auto;min-height:0;flex:1 1 auto}
-#v-game .gm>.card>[id^="p-"]::-webkit-scrollbar{width:10px}
+#v-game .gm>.card>[id^="p-"]::-webkit-scrollbar,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar{width:12px}
+#v-game .gm>.card>[id^="p-"]::-webkit-scrollbar-track,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar-track{background:var(--edge-soft);border-radius:99px;margin-block:4px}
+#v-game .gm>.card>[id^="p-"]::-webkit-scrollbar-thumb,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar-thumb{background:var(--edge-strong);border:3px solid transparent;background-clip:padding-box;border-radius:99px;min-height:40px}
 /* summary scores */
 .acc{gap:12px}
 .acc>div{background:var(--srf2);border:1px solid var(--edge);box-shadow:var(--e1),var(--hl);border-radius:14px;padding:14px 8px}
