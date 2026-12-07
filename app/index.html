@@ -1367,7 +1367,7 @@ body.x-on #v-game .grw{display:none}
 #pbw.anl{margin:0 0 14px;padding:20px 22px}
 #pbw .anhead{display:flex;align-items:center;justify-content:space-between;gap:18px}
 #pbw .anhead b{font-size:16px;font-weight:700;letter-spacing:-.01em}
-#pbw .anbar{height:10px;border-radius:99px;background:var(--edge);overflow:hidden;margin:16px 0 12px}
+#pbw .anbar{height:10px;border-radius:99px;background:var(--edge);overflow:hidden;margin:10px 0 12px}
 #pbw .anbar i{display:block;height:100%;width:0;background:var(--acc2);border-radius:99px;transition:width .25s}
 #pbw .anfoot{display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:13px;color:var(--mute);min-height:26px}
 #pbw .anfoot .mu{font-variant-numeric:tabular-nums}
@@ -1376,7 +1376,7 @@ body.x-on #v-game .grw{display:none}
    screen that is actually changing. It is the card's own element with its own paint: the pill above
    belongs to the old footer and is left alone rather than overridden. */
 #pbw #anmv{
-  flex:1;display:flex;align-items:center;justify-content:center;gap:.16em;min-height:0;
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:.16em;min-height:0;
   font-size:clamp(26px,3.2vw,42px);font-weight:700;letter-spacing:-.02em;line-height:1;
   color:var(--ink);margin:0;padding:0;background:none;border:0;box-shadow:none;
 }
@@ -1391,7 +1391,7 @@ body.analysing #pbw .anfoot{font-size:var(--fs-100)}
 body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:none}
 /* The card takes the shape of the block it replaced, so its content sits in the middle of it
    rather than in the top third of a tall empty box. */
-body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
+body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-start}
 /* ---- Home: the mark carries the right half of the band ---- */
 #v-home .hero{display:flex;align-items:center;justify-content:space-between;gap:26px;overflow:hidden}
 #v-home .hero>img{order:2;width:134px;height:134px;flex:none;margin-inline-end:2px}
@@ -1675,7 +1675,6 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
 <button class="btn" data-a="n" data-lt="t_next"><svg class="i"><use href="#i-chevron-right"/></svg></button>
 <button class="btn" data-a="e" data-lt="t_last"><svg class="i"><use href="#i-chevrons-right"/></svg></button>
 <button class="btn" data-a="f" data-lt="t_flip"><svg class="i"><use href="#i-arrow-up-down"/></svg></button>
-<button class="btn" data-a="m" data-lt="t_snd"><svg class="i" id="sndi"><use href="#i-volume-2"/></svg></button>
 </div>
 
 </div>
@@ -3984,6 +3983,9 @@ function evaluate(){
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
 function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const tn=g.turn(),num=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push({san:m.san,color:tn,num:tn==='w'?num+'.':(o.length?'':num+'…')})}return o}
 const PN={p:['بيدق','pawn'],n:['حصان','knight'],b:['فيل','bishop'],r:['رخ','rook'],q:['وزير','queen'],k:['ملك','king']},pn=x=>PN[x][SET.lang==='ar'?0:1];
+/* A signed number in Arabic prose: the bidi algorithm otherwise puts the minus on the right of
+   the digits, which disagrees with the eval column on the same screen. The isolate pins it. */
+const numIso=t=>'\u2066'+t+'\u2069';
 function why(i){
  const r=R[i],m=r.m,sg=m.color==='w'?1:-1,o=[],bc=EV[i][0].cp*sg,ac=EV[i+1][0].cp*sg;
  if(bc>=9000&&ac<9000)o.push(L('أهدر كش مات إجباري.','Missed a forced checkmate.'));else if(ac<=-9000)o.push(L('هذه الحركة سمحت للخصم بكش مات.','This move allows checkmate.'));
@@ -3993,7 +3995,7 @@ function why(i){
  if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
   if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${x.san}.`,`Missed ${x.san}, winning a ${pn(x.captured)}.`));
   else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${x.san}.`,`There was a strong check: ${x.san}.`))}
- if(!o.length)o.push(L(`انخفض التقييم من ${evTxt(bc)} إلى ${evTxt(ac)}.`,`Evaluation dropped from ${evTxt(bc)} to ${evTxt(ac)}.`));
+ if(!o.length)o.push(L(`انخفض التقييم من ${numIso(evTxt(bc))} إلى ${numIso(evTxt(ac))}.`,`Evaluation dropped from ${evTxt(bc)} to ${evTxt(ac)}.`));
  return o}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
@@ -4792,7 +4794,7 @@ document.addEventListener('click',e=>{
   else if(a==='tobd'){const f=curFen();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.ep=f.split(' ')[3]||'-';BV.mode='play';EB.on=true;EB.note='';EB.start(f);route('board')}
   return}
  if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){flip=!flip;board()}
-  else if(a==='m'){SET.snd=!SET.snd;$('#sndi').innerHTML=`<use href="#i-${SET.snd?'volume-2':'volume-x'}"/>`;store.set();if(SET.snd)sfx('move')}return}
+  return}
  if(d.b){const a=d.b;
   if(a==='undo'){if(BV.mode==='play')EB.undo();else bdUndo(true)}
   else if(a==='redo'){if(BV.mode==='play')EB.redo();else bdUndo(false)}
