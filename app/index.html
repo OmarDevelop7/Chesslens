@@ -218,6 +218,7 @@ tr.th td{color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px soli
 .mv button{border:0;background:none;border-radius:8px;padding:5px 8px;text-align:left;display:flex;align-items:center;gap:7px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;min-height:30px}.mv button:hover{background:var(--hov)}.mv button.on{background:var(--acc);color:#fff;font-weight:700}.mv button.on:hover{background:var(--acc)}
 .mv .bdg{width:17px;height:17px;font-size:8px;margin-inline-start:auto}
 .ml{display:flex;flex-direction:column;gap:8px}
+.mi .alt{display:block;font-size:11.5px;color:var(--mute);text-align:start;margin-top:1px}
 .mi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);display:grid;gap:4px;direction:ltr;text-align:left}
 .mi .h{display:flex;align-items:center;gap:8px;font-weight:700}.mi .h .ls{margin-inline-start:auto;color:var(--danger);font-weight:700;font-size:13px}
 .mi .why{color:var(--mute);font-size:13px;direction:rtl}[dir=ltr] .mi .why{direction:ltr}
@@ -429,7 +430,7 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
 .tabs button{padding:10px 6px;font-size:12.5px;font-weight:600;border-radius:9px 9px 0 0}
 .tabs button:hover{color:var(--ink);background:var(--hl2,#ffffff08)}
 .tabs button.on::after{inset-inline:10px;height:2.5px;border-radius:3px 3px 0 0}
-#v-game .gm>.card>[id^="p-"]{padding:16px;overflow:auto;min-height:0;flex:1 1 auto}
+#v-game .gm>.card>[id^="p-"],#v-board .gm>.card>[id^="p-"]{padding:16px 16px 32px;overflow:auto;min-height:0;flex:1 1 auto}
 #v-game .gm>.card>[id^="p-"]::-webkit-scrollbar,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar{width:12px}
 #v-game .gm>.card>[id^="p-"]::-webkit-scrollbar-track,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar-track{background:var(--edge-soft);border-radius:99px;margin-block:4px}
 #v-game .gm>.card>[id^="p-"]::-webkit-scrollbar-thumb,#v-board .gm>.card>[id^="p-"]::-webkit-scrollbar-thumb{background:var(--edge-strong);border:3px solid transparent;background-clip:padding-box;border-radius:99px;min-height:40px}
@@ -1392,7 +1393,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
      chrome, so the gauge lies down: 4px, the frame's full width, directly above the board.
      It carries magnitude; the top bar carries the number. */
   #v-game .bw{margin-top:12px}
-  #v-game .eb{position:absolute;left:0;right:0;top:-9px;bottom:auto;width:auto;height:4px;border-radius:2px;margin:0;border:0;box-shadow:none}
+  #v-game .eb{position:absolute;left:0;right:0;top:-12px;bottom:auto;width:auto;height:10px;border-radius:0;margin:0;border:0;box-shadow:none}
   #v-game .ebw{top:0;bottom:0;left:0;right:auto;height:100%!important;width:var(--h,50%)}
   #v-game .eb.fl .ebw{left:auto;right:0}
   #v-game .ebt{display:none}
@@ -4226,7 +4227,7 @@ function renderSum(){
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
  ${verdict}<div class="reftab"><table id="tb"><tr class="hd"><td></td><td class="n"><span class="clh">${avatar(nm('w'),av.w,0,'w')}<i>${L('أبيض','White')}</i></span></td><td class="n"><span class="clh">${avatar(nm('b'),av.b,0,'b')}<i>${L('أسود','Black')}</i></span></td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('ستظهر الأرقام بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('اضغط على أي تصنيف أو رقم للاعب لترى كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
- <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):L('الأفضل','Best')+': '+esc(sanOf(i,r.best))}</span></span></button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
+ <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):''}</span></span>${isT?'':`<span class="alt" dir="rtl">${L('الأفضل','Best')}: ${esc(sanOf(i,r.best))}</span>`}</button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
@@ -4701,24 +4702,6 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
 
 
 
-function clampPanel(){var ps=document.getElementById('p-sum');if(!ps)return;
-  var card=ps.closest('.card');if(!card)return;
-  ps.style.height='';ps.style.maxHeight='';ps.style.flex='';ps.style.paddingBottom='';card.style.height='';card.style.maxHeight='';
-  if(window.innerWidth<961)return;
-  var pt=ps.getBoundingClientRect().top,ct=card.getBoundingClientRect().top;
-  var avail=window.innerHeight-8-pt,cut=0,next=null;
-  for(var i=0;i<ps.children.length;i++){var r=ps.children[i].getBoundingClientRect();
-    if(r.bottom-pt<=avail+1)cut=Math.round(r.bottom-pt);else{next=ps.children[i];break}}
-  if(!cut)return;
-  var gap=next?Math.max(0,Math.round(next.getBoundingClientRect().top-pt-cut)):0;
-  var h=cut+gap;
-  ps.style.height=h+'px';ps.style.flex='none';
-  card.style.height=Math.round(h+(pt-ct))+'px';card.style.maxHeight='none';
-}
-(function(){var ps=document.getElementById('p-sum');if(!ps)return;
-  new MutationObserver(function(){requestAnimationFrame(function(){requestAnimationFrame(clampPanel)})}).observe(ps,{childList:true});
-  window.addEventListener('resize',function(){requestAnimationFrame(clampPanel)});
-  requestAnimationFrame(clampPanel);})();
 </script>
 </body>
 </html>
