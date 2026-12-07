@@ -250,7 +250,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 #sign span{background:linear-gradient(90deg,#7fb13c,#e6d26a,#3fbf9a,#7fb13c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
 #sign em{display:inline-block;width:5px;height:9px;background:#7fb13c;animation:blink 1s steps(2) infinite}
 #sign svg{width:22px;height:22px;animation:hop 1.6s steps(1) infinite;shape-rendering:crispEdges}
-#toast{position:fixed;bottom:84px;left:50%;transform:translate(-50%,10px);background:#222;color:#fff;padding:9px 18px;border-radius:99px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;font-size:14px}#toast.on{opacity:.96;transform:translate(-50%,0)}
+#toast{position:fixed;bottom:92px;left:auto;inset-inline-end:24px;transform:translateY(10px);background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--e2);padding:12px 16px;border-radius:14px;max-width:min(380px,calc(100vw - 32px));font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:60}#toast.on{opacity:1;transform:translateY(0)}
 .pcard{margin-top:12px;padding:12px 14px;border:1px solid var(--line);background:var(--card);border-radius:12px;box-shadow:var(--sh)}
 .pcrow{display:flex;align-items:center;gap:10px;font-size:13px}
 .pcrow b{font-weight:700}
@@ -1262,7 +1262,7 @@ body.x-on #v-game .grw{display:none}
 #v-home .hero .sub{max-width:62ch}
 
 /* ---- Stats: two columns of real content, and a totals bar that is a rule, not an alarm ---- */
-#v-stats .st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 36px;align-items:stretch;flex:1;min-height:0}
+#v-stats .st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 36px;align-items:start;flex:0 0 auto;min-height:0}
 #v-stats .st2 .col{min-width:0;display:flex;flex-direction:column;gap:16px}
 /* the page is a page even when the data is thin: the card runs to the bottom of the window
    and the last object in each column takes the rest of the height */
@@ -1273,7 +1273,7 @@ body.x-on #v-game .grw{display:none}
 }
 #v-stats .st2 .blk h4{margin-top:0}
 .br{text-transform:none;letter-spacing:0}
-#v-stats .st2 .blk.anb{flex:1 1 auto;margin-top:0;min-height:0}
+#v-stats .st2 .blk.anb{flex:0 0 auto;margin-top:0;min-height:0}
 /* the last import is three rows, so the panel carries data instead of one bar in a slab */
 #v-stats .st2 .imr{display:grid;grid-template-columns:auto auto minmax(60px,1fr);align-content:space-around;align-items:center;gap:16px 12px;flex:1;margin-top:4px;font-size:13px}
 #v-stats .st2 .imr .k{display:flex;align-items:center;gap:7px;color:var(--mute);font-weight:600}
@@ -1283,7 +1283,7 @@ body.x-on #v-game .grw{display:none}
 #v-stats .st2 .imr .bar i{display:block;height:100%;border-radius:99px}
 /* the caption sits at the foot of the panel instead of trailing the bar into empty space */
 #v-stats .st2 .blk>p:last-child{margin-top:auto!important;padding-top:12px}
-#v-stats .st2 .anempty{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;padding:6px 10px}
+#v-stats .st2 .anempty{flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:16px;text-align:center;padding:6px 10px}
 /* ---- empty states: one object, centred in the surface that holds it ---- */
 #v-lib>.card{min-height:calc(100dvh - 110px);display:flex;flex-direction:column}
 #v-lib #lib.isempty{flex:1;align-content:center}
@@ -1312,7 +1312,12 @@ body.x-on #v-game .grw{display:none}
 #v-stats .st2 .grid2{grid-template-columns:1fr}
 #v-stats .wdls .wdl{height:4px;margin-top:9px}
 #v-stats .wdls .wdl i{border-radius:2px}
-@media(max-width:900px){#v-stats .st2{grid-template-columns:1fr;gap:18px}}
+@media(max-width:900px){
+  #v-stats .st2{display:flex;flex-direction:column;gap:16px}
+  #v-stats .st2 .col{display:contents}
+  #v-stats .st2 .blk.anb{order:2}
+  #v-stats .st2 .blk.recb{order:3}
+}
 /* ---- the analysing state: one object with its own hierarchy, not a card inside a card ---- */
 #pbw.anl{margin:0 0 14px;padding:20px 22px}
 #pbw .anhead{display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -1450,6 +1455,36 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   #v-stats .ghostrow strong{font-size:30px}
   #v-stats .ghostrow span{font-size:10.5px}
 }
+
+/* settings: a page of groups, not one panel of rows */
+#v-set .set{display:block;gap:0;max-width:780px;margin:0 auto}
+#v-set .phead{margin:0 0 14px}
+#v-set .phead h2{margin:0;font-size:29px;font-weight:700;letter-spacing:-.02em}
+#v-set .phead p{margin:6px 0 0;font-size:13px;line-height:1.55}
+#v-set .sgrp{background:var(--card);border:1px solid var(--edge-soft);border-radius:16px;padding:4px 20px 6px;margin-top:14px;box-shadow:var(--e1)}
+#v-set .sgrp>h4{margin:0;padding:15px 0 6px;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#v-set .it{display:grid;grid-template-columns:minmax(170px,236px) minmax(0,1fr);align-items:center;gap:10px 30px;padding:13px 0;border-bottom:1px solid var(--edge-soft)}
+#v-set .it .lb{min-width:0;text-align:start}
+#v-set .it .lb b{display:block;font-size:14.5px;font-weight:650;letter-spacing:-.1px}
+#v-set .it .lb small{display:block;font-size:12.2px;color:var(--mute);margin-top:3px;line-height:1.5;max-width:52ch;font-weight:400;text-align:start}
+#v-set .it .ct{display:flex;justify-content:flex-start;min-width:0;flex-wrap:wrap;align-items:flex-end}
+#v-set .fin{display:flex;flex-direction:column;gap:5px}
+#v-set .fin span{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#v-set .it.solo{grid-template-columns:minmax(0,1fr);padding:6px 0 10px;border-bottom:1px solid var(--edge-soft)}
+#v-set .it.solo .lb small{max-width:96ch;line-height:1.65;text-align:start}
+#v-set .it.about{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0 10px;border-bottom:0}
+#v-set .sgrp .it:last-child{border-bottom:0}
+#v-set #aboutgrp{padding-bottom:10px}
+#v-set .it.about label{font-size:14.5px;font-weight:650}
+#v-set .it.about small{display:block;font-size:12.2px;color:var(--mute);margin-top:3px}
+#v-set .sgrp.dz{border-color:#ca343140}
+#v-set .sgrp.dz>h4{color:var(--danger)}
+@media(max-width:760px){
+  #v-set .phead h2{font-size:24px}
+  #v-set .it{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 0}
+  #v-set .it .lb small{max-width:none}
+  #v-set .sgrp{padding:2px 14px 4px;margin-top:12px;border-radius:14px}
+}
 </style>
 </head>
 <body>
@@ -1545,7 +1580,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 
 <section id="v-lib" class="view" hidden><div class="card"><h3><svg class="i"><use href="#i-library"/></svg><span data-l="nav_lib"></span> <span class="mu" id="libn"></span></h3><div class="row" style="margin-bottom:12px"><input id="lsrch" style="flex:1" data-lp="lib_srch"></div><div id="lib" class="rg"></div><p class="mu libhint" id="libhint"></p></div></section>
 <section id="v-stats" class="view" hidden><div class="card" id="stc"></div></section>
-<section id="v-set" class="view" hidden><div class="card set" id="setc"></div></section>
+<section id="v-set" class="view" hidden><div class="set" id="setc"></div></section>
 </main>
 
 <div id="sign" hidden><svg viewBox="0 0 10 10" id="pk"></svg><span>BY OMAR &amp; CLAUDE</span><em></em></div>
@@ -4362,11 +4397,11 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
  if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="sp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
- const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}${m.w!=null?` · ${m.w}/${m.d}/${m.l}`:m.games?` · ${m.games}`:''}</span></div>`).join('');
+ const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}</span></div>`).join('');
  const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('ألعاب مصنّفة','Rated games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
  const wdl=tot?`<div class="wdls"><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
- rec=`<div class="blk"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
+ rec=`<div class="blk recb"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
  const rate='';
  return {head,left:figs+wdl+rec,right:rate}}
 function renderStats(quiet){
@@ -4389,15 +4424,41 @@ function renderStats(quiet){
  el.innerHTML=head+`<div class="st2"><div class="col">${L2}</div><div class="col">${R3}${an}</div></div>`}
 /* ---------- settings ---------- */
 function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>`<button data-set="${k}:${v}" class="${String(SET[k])===v?'on':''}">${t}</button>`).join('')}</div>`;
- $('#setc').innerHTML=`<h3>${ic('settings')} ${L('الإعدادات','Settings')}</h3>
- <div class="it"><label>${L('اللغة','Language')}<small>${L('العربية: الواجهة بالعربية والشطرنج (القطع والحركات والتصنيفات) بالإنجليزية.','Arabic: UI in Arabic, chess terms (pieces, moves, ratings) stay English.')}</small></label>${sg('lang',[['ar','العربية'],['en','English']])}</div>
- <div class="it"><label>${L('المظهر','Theme')}</label>${sg('theme',[['auto',L('تلقائي','Auto')],['dark',L('داكن','Dark')],['light',L('فاتح','Light')]])}</div>
- <div class="it"><label>${L('لون الرقعة','Board colors')}</label>${sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]])}</div>
- <div class="it"><label>${L('الصوت','Sound')}<small>${L('مستوى صوت الحركات والتنبيهات.','Level for move sounds and alerts.')}</small></label><div class="row"><button class="swx" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('الصوت','Sound')}" data-set="snd:${SET.snd?0:1}"><span class="kn"></span></button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol" style="--v:${Math.round(SET.vol*100)}%" aria-label="${L('مستوى الصوت','Volume')}"><span class="vpct" id="volpct">${Math.round(SET.vol*100)}%</span></div></div>
- <div class="it"><label>${L('حساباتي','My accounts')}<small>${L('يستخدمها التطبيق لمعرفة ألعابك وإحصائياتك.','Used to find your side in games and build your statistics.')}</small></label><div class="row"><input id="sme-c" placeholder="Chess.com" value="${esc(SET.me.c)}" maxlength="40"><input id="sme-l" placeholder="Lichess" value="${esc(SET.me.l)}" maxlength="40"><button class="btn pri" data-set="acc:1">${ic('check')} ${L('حفظ','Save')}</button></div></div>
- <div class="it"><label>${L('بيانات التطبيق','Your data')}<small>${DB.games.length} ${L('لعبة محفوظة','saved games')} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز دون تشفير (لا توجد خزنة مفاتيح في هذا النظام)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}</small></label><div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الألعاب','Delete all')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div></div>
- <div class="it"><label>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}<small>${L('يمين/يسار: الحركة التالية/السابقة · Home/End: أول/آخر حركة · F: اقلب الرقعة','Right/Left: next/previous move · Home/End: first/last move · F: flip board')}<br>${L('Ctrl+O: افتح ملف PGN · Ctrl+V: الصق PGN · Ctrl+F: بحث المكتبة · Esc: إلغاء التحليل','Ctrl+O: open a PGN file · Ctrl+V: paste a PGN · Ctrl+F: search the library · Esc: cancel the analysis')}<br>${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</small></label></div>
- <div class="it"><label>${L('الاعتمادات','Credits')}<small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></label></div>`;
+ const row=(t,sm,ctl)=>`<div class="it"><div class="lb"><b>${t}</b>${sm?`<small>${sm}</small>`:''}</div><div class="ct">${ctl||''}</div></div>`;
+ $('#setc').innerHTML=`
+ <div class="phead"><h2>${L('الإعدادات','Settings')}</h2><p class="mu">${L('كل ما يخص التطبيق في مكان واحد، والتغييرات تُحفظ فورًا.','Everything about the app in one place. Changes save as you make them.')}</p></div>
+
+ <div class="sgrp"><h4>${L('اللغة والمظهر','Language and look')}</h4>
+  ${row(L('اللغة','Language'),L('العربية: الواجهة بالعربية والشطرنج (القطع والحركات والتصنيفات) بالإنجليزية.','Arabic: UI in Arabic, chess terms (pieces, moves, ratings) stay English.'),sg('lang',[['ar','العربية'],['en','English']]))}
+  ${row(L('المظهر','Theme'),'',sg('theme',[['auto',L('تلقائي','Auto')],['dark',L('داكن','Dark')],['light',L('فاتح','Light')]]))}
+  ${row(L('لون الرقعة','Board colors'),'',sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]]))}
+ </div>
+
+ <div class="sgrp"><h4>${L('الصوت','Sound')}</h4>
+  ${row(L('الصوت','Sound'),L('مستوى صوت الحركات والتنبيهات.','Level for move sounds and alerts.'),`<div class="row"><button class="swx" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('الصوت','Sound')}" data-set="snd:${SET.snd?0:1}"><span class="kn"></span></button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol" style="--v:${Math.round(SET.vol*100)}%" aria-label="${L('مستوى الصوت','Volume')}"><span class="vpct" id="volpct">${Math.round(SET.vol*100)}%</span></div>`)}
+ </div>
+
+ <div class="sgrp"><h4>${L('حساباتي','My accounts')}</h4>
+  ${row(L('اسمك على المواقع','Your usernames'),L('يستخدمها التطبيق لمعرفة ألعابك وإحصائياتك.','Used to find your side in games and build your statistics.'),`<div class="row"><div class="fin"><span>Chess.com</span><input id="sme-c" placeholder="username" value="${esc(SET.me.c)}" maxlength="40"></div><div class="fin"><span>Lichess</span><input id="sme-l" placeholder="username" value="${esc(SET.me.l)}" maxlength="40"></div><button class="btn pri" data-set="acc:1">${ic('check')} ${L('حفظ','Save')}</button></div>`)}
+ </div>
+
+ <div class="sgrp"><h4>${L('بياناتك','Your data')}</h4>
+  ${row(L('نسخة احتياطية','Backup and restore'),`${DB.games.length} ${L('لعبة محفوظة','saved games')} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز دون تشفير (لا توجد خزنة مفاتيح في هذا النظام)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}`,`<div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>`)}
+ </div>
+
+ <div class="sgrp dz"><h4>${L('حذف البيانات','Delete data')}</h4>
+  ${row(L('مسح كل الألعاب','Delete all games'),L('يحذف كل لعبة وكل تحليل محفوظ على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis stored on this device. This cannot be undone.'),`<div class="row"><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الألعاب','Delete all')}</button></div>`)}
+ </div>
+
+ <div class="sgrp"><h4>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h4>
+  <div class="it solo"><div class="lb"><small>${L('يمين/يسار: الحركة التالية/السابقة · Home/End: أول/آخر حركة · F: اقلب الرقعة','Right/Left: next/previous move · Home/End: first/last move · F: flip board')}<br>${L('Ctrl+O: افتح ملف PGN · Ctrl+V: الصق PGN · Ctrl+F: بحث المكتبة · Esc: إلغاء التحليل','Ctrl+O: open a PGN file · Ctrl+V: paste a PGN · Ctrl+F: search the library · Esc: cancel the analysis')}<br>${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</small></div></div>
+ </div>
+
+ <div class="sgrp"><h4>${L('الاعتمادات','Credits')}</h4>
+  <div class="it solo"><div class="lb"><small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></div></div>
+ </div>
+
+ <div class="sgrp" id="aboutgrp"><h4>${L('عن التطبيق','About')}</h4></div>`;
  const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup);
  // renderSet rewrites the whole card, so the About block (and the signature inside it) has to
  // be put back every time or it disappears after any settings change.
@@ -4439,7 +4500,7 @@ const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,se
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
- const host=$('#setc');if(!host)return;
+ const host=$('#aboutgrp')||$('#setc');if(!host)return;
  const sign=$('#sign')||SIGN_EL;if(!sign)return;
  if(!$('#about')){const d=document.createElement('div');d.className='it about';d.id='about';
   d.innerHTML=`<label>${L('الإصدار','Version')}<small>ChessLens ${VERSION}</small></label><div id="aboutsign"></div>`;
