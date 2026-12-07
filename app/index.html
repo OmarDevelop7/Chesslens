@@ -1106,6 +1106,35 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-board input{background:linear-gradient(180deg,var(--p2b),var(--p2a));border:1px solid var(--edge);border-radius:var(--r-2);
   padding:9px 12px;font-size:var(--fs-200);color:var(--ink);box-shadow:inset 0 1px 2px #00000033;font-family:ui-monospace,Menlo,Consolas,monospace}
 #v-board .card .mu{font-size:var(--fs-100);line-height:1.45}
+
+/* ---- the panel tabs: the move list as a table with rhythm, not nine equal rows ---- */
+#v-game #p-mv .mh{
+  position:sticky;top:0;z-index:2;padding:0 8px 8px;margin-bottom:2px;
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border-bottom:1px solid var(--edge);
+  font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);font-weight:700;
+}
+#v-game #p-mv .mhs{font-size:10.5px;color:var(--mute);opacity:.8;padding:0 8px 6px;margin:0}
+#v-game #p-mv .r{padding:3px 8px;border-radius:var(--r-1);transition:background var(--dur-1) var(--ease-1)}
+#v-game #p-mv .r:hover{background:var(--hov)}
+#v-game #p-mv .r.on{background:#7fb13c1f;box-shadow:inset 2px 0 0 var(--acc-500)}
+/* the legacy current-move pill painted white text on the light panel: the row now carries the state */
+#v-game #p-mv button.on{background:none;color:inherit;font-weight:700}
+#v-game #p-mv .on .ev{color:var(--ink);opacity:.85}
+#v-game #p-mv button.on:hover{background:var(--hov)}
+#v-game #p-mv .r>span:first-child{font-size:var(--fs-100);color:var(--mute);font-variant-numeric:tabular-nums}
+#v-game #p-mv button{border-radius:var(--r-1);padding:3px 5px;font-size:var(--fs-200);border:0;background:none;box-shadow:none}
+#v-game #p-mv button:hover{background:var(--hov)}
+#v-game #p-mv .ev{font-size:var(--fs-100);font-variant-numeric:tabular-nums;opacity:.85}
+#v-game .seg{
+  background:linear-gradient(180deg,var(--p2b),var(--p2a));
+  border:1px solid var(--edge);border-radius:var(--r-2);padding:3px;gap:2px;
+  box-shadow:inset 0 1px 2px #00000026;
+}
+#v-game .seg button{border:0;background:none;box-shadow:none;border-radius:var(--r-1);
+  padding:6px 12px;font-size:var(--fs-200);font-weight:600;color:var(--mute)}
+#v-game .seg button.on{background:linear-gradient(180deg,var(--p1a),var(--p1b));color:var(--ink);
+  box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft)}
 </style>
 </head>
 <body>
