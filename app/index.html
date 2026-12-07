@@ -1127,11 +1127,18 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-board .bd{border-radius:0;box-shadow:none}
 #v-board .gm{align-items:start;gap:var(--sp-5)}
 #v-board .ctl{
-  gap:var(--sp-1);margin:var(--sp-3) auto 0;padding:3px;width:fit-content;
+  gap:var(--sp-1);margin:var(--sp-3) auto 0;padding:3px;width:min(100%,calc(100dvh - 200px));
+  box-sizing:border-box;justify-content:flex-start;
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
-  border:1px solid var(--edge);border-radius:var(--r-2);box-shadow:var(--z1),var(--bevel);
+  border:1px solid var(--edge);border-radius:var(--r-3);box-shadow:var(--z2),var(--bevel);
 }
-#v-board .ctl .btn{border:0;background:transparent;box-shadow:none;border-radius:var(--r-1);min-width:44px;height:30px}
+#v-board .ctl .btn{border:0;background:transparent;box-shadow:none;border-radius:var(--r-2);min-width:44px;height:32px;flex:0 0 auto}
+#v-board .ctl .btn.far{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-weight:600;font-size:var(--fs-200)}
+#v-board .ctl .btn.far.pri{background:linear-gradient(180deg,var(--acc-500),var(--acc-600));color:#fff;border:1px solid var(--acc-700)}
+#v-board .ctl .btn:disabled{opacity:.32;cursor:default;background:none!important;box-shadow:none!important}
+#v-board .ctl .btn .rdx{transform:scaleX(-1)}
+/* in play mode the engine's lines sit under the dock, so the board gives them their room */
+#v-board .gm.play .bw,#v-board .gm.play .ctl{width:min(100%,calc(100dvh - 320px))}
 #v-board .ctl .btn:hover{background:var(--hov);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge-soft)}
 #v-board .card{
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
@@ -1415,13 +1422,15 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:center}
   /* board editor: the board takes the width, the dock stays above the nav */
   #v-board .gm{gap:12px;margin-top:8px}
   #v-board .bw{width:min(100%,calc(100dvh - 290px));margin:0 auto 12px}
+  #v-board .ctl{width:min(100%,calc(100dvh - 290px));margin:10px auto 0}
+  body.bd-open .wrap{padding:8px 14px 60px}
   /* the palette is the point of an editor: it comes first in the card, under the title */
   #v-board #bpanel{display:flex;flex-direction:column}
   #v-board #bpanel>h3{order:-2}
   #v-board #bpanel>.pal{order:-1;margin-top:0;margin-bottom:34px}
   #v-board .pal{grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
   #v-board .pal button{border-radius:6px;padding:2px;min-width:0;width:100%}
-  #v-board .ctl{margin:12px auto 0}
+
 
   /* game: the match bar is one row */
   #v-game #gh{flex-wrap:nowrap;min-height:34px;padding:2px 10px;gap:8px}
@@ -4150,7 +4159,7 @@ function attachDrag(el,h){
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
  constructor(c){this.c=c;this.on=false;this.note='';this.reset(START)}
- reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.tok=0;this.status=''}
+ reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.fut=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.tok=0;this.status=''}
  start(fen){this.reset(fen);this.on=true;this.render();this.analyze()}
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
  movesFor(sq){const g=this.gameFor(sq);return g?g.moves({square:sq,verbose:true}):[]}
@@ -4173,10 +4182,11 @@ class Explorer{
   const g=new Chess(this.fen),m=g.move({from:p.from,to:p.to,promotion:k});
   if(m)this.push(m,g);else this.render()}
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
- push(m,g){this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
+ push(m,g){this.fut=[];this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   if(g.in_checkmate())setTimeout(()=>play('checkmate'),300);else if(g.in_stalemate())setTimeout(()=>play('stalemate'),300);else if(g.in_draw())setTimeout(()=>play('draw'),300);
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze()}
- undo(){if(this.lock||!this.hist.length)return;this.hist.pop();const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
+ undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
+ redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze()}
  async analyze(){const tk=++this.tok;this.status='load';this.render();
   try{await ensureEngine();if(tk!==this.tok)return;const Ls=await an(POOL[0],this.fen,Math.min(DEPTH,18),1200);if(tk!==this.tok)return;
    this.cp=Ls[0].cp;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
@@ -4189,7 +4199,7 @@ class Explorer{
   const el=$(c.lines);if(!el)return;
   const mvs=this.hist.map((h,i)=>`<span class="btn sm" style="pointer-events:none">${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}</span>`).join('');
   const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div><div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Hint')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
@@ -4701,8 +4711,8 @@ async function exportBackup(){
   toast(L(`النسخة فيها ${games.length} لعبة بكل تحليلها`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
  catch(x){copyTxt(t)}}
 /* ---------- board editor ---------- */
-const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:''};
-const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
+const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:'',hist:[],fut:[]};
+const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
  const host=$('#aboutgrp')||$('#setc');if(!host)return;
@@ -4712,20 +4722,30 @@ function renderSetAbout(){
   host.appendChild(d)}
  const slot=$('#aboutsign');if(slot&&!slot.contains(sign)){sign.hidden=false;slot.appendChild(sign)}
 }
+/* An edit is a step like a move is: the dock can walk it back and forward. */
+function bdSnap(){BV.fut=[];BV.hist.push({g:Object.assign({},BV.grid),t:BV.turn,e:BV.ep});if(BV.hist.length>200)BV.hist.shift()}
+function bdUndo(isUndo){
+ const st=isUndo?BV.hist.pop():BV.fut.pop();if(!st)return;
+ (isUndo?BV.fut:BV.hist).push({g:Object.assign({},BV.grid),t:BV.turn,e:BV.ep});
+ BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit';
- $('#ctl2').innerHTML=`<button class="btn" data-b="flip" title="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button><button class="btn" data-b="snd" title="${L('الصوت','Sound')}">${ic(SET.snd?'volume-2':'volume-x')}</button>`;
+ $('#v-board .gm').classList.toggle('play',!ed);
+ const canU=ed?BV.hist.length>0:EB.hist.length>0,canR=ed?BV.fut.length>0:EB.fut.length>0;
+ $('#ctl2').innerHTML=`<button class="btn" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button class="btn" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button><button class="btn" data-b="flip" title="${L('اقلب','Flip')}" aria-label="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button>`
+ +`<button class="btn far${ed?' pri':''}" data-b="${ed?'go':'edit'}">${ed?`${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}`:`${ic('eraser')} ${L('تعديل الوضع','Edit position')}`}</button>`;
  el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Start position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فاضية','Empty board')}</button></div>`+
  (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')}</p>
  <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')}<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}</div>
  <div class="row" style="margin-top:10px;justify-content:space-between;gap:10px"><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><div class="row" style="gap:8px;align-items:center;margin:0"><span class="mu">${L('الدور على','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div></div>
  <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
  ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
- <div class="row" style="margin-top:12px"><button class="btn pri" style="flex:1;padding:11px" data-b="go">${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}</button></div>`
+`
  :`<p class="mu" style="margin:12px 0 4px">${L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل. يمكنك التراجع أو العودة لتعديل الوضع.','Click a piece, then a square. The engine evaluates every position and shows the best lines. You can undo or go back to editing.')}</p><div class="row"><input id="fen" style="flex:1;direction:ltr" value="${esc(EB.fen)}" readonly><button class="btn" data-b="cfen">${ic('copy')} FEN</button></div>`);
  if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
+ bdSnap();
  if(BV.pal){if(BV.pal==='x')delete BV.grid[sq];else BV.grid[sq]=BV.pal;BV.ep='-';BV.err='';BV.sel=null}
  else if(BV.sel&&BV.sel!==sq){BV.grid[sq]=BV.grid[BV.sel];delete BV.grid[BV.sel];BV.ep='-';BV.sel=null}else BV.sel=BV.grid[sq]?sq:null;
  renderBoard()}
@@ -4737,7 +4757,7 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.tu
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){VIEW=v;document.body.classList.toggle('game-open',v==='game');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
+function route(v){VIEW=v;document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
  const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
 function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board')renderBoard()}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
@@ -4774,12 +4794,14 @@ document.addEventListener('click',e=>{
  if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){flip=!flip;board()}
   else if(a==='m'){SET.snd=!SET.snd;$('#sndi').innerHTML=`<use href="#i-${SET.snd?'volume-2':'volume-x'}"/>`;store.set();if(SET.snd)sfx('move')}return}
  if(d.b){const a=d.b;
-  if(a==='flip'){BV.flip=!BV.flip;renderBoard()}else if(a==='snd'){SET.snd=!SET.snd;store.set();renderBoard()}
-  else if(a==='start'){BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
-  else if(a==='empty'){BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
-  else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.on=false;renderBoard()}
+  if(a==='undo'){if(BV.mode==='play')EB.undo();else bdUndo(true)}
+  else if(a==='redo'){if(BV.mode==='play')EB.redo();else bdUndo(false)}
+  else if(a==='flip'){BV.flip=!BV.flip;renderBoard()}else if(a==='snd'){SET.snd=!SET.snd;store.set();renderBoard()}
+  else if(a==='start'){bdSnap();BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
+  else if(a==='empty'){bdSnap();BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
+  else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.sel=null;EB.on=false;BV.fut=[];renderBoard()}
   else if(a==='go')bdGo();else if(a==='cfen')copyTxt(EB.fen);
-  else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
+  else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
   return}
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
@@ -4858,12 +4880,12 @@ attachDrag($('#bd2'),{flip:()=>BV.flip,pieceAt:sq=>BV.mode==='play'?(fenGrid(EB.
  pick:sq=>{if(BV.mode==='play')EB.select(sq);else{BV.sel=sq;drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel})}},
  click:sq=>bdSq(sq),
  drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)return EB.tryMove(f,t);EB.sel=null;EB.render();return false}
-  if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.ep='-';BV.err='';renderBoard();return true}});
+  bdSnap();if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.ep='-';BV.err='';renderBoard();return true}});
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal||b.dataset.pal==='x')return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
  const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mvf);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(g)g.remove();hover(bd,null);
-  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
+  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
