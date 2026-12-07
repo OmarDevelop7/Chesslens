@@ -401,7 +401,7 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
 #v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 320px));display:flex;flex-direction:column;align-items:center}
 #v-game .bw{width:var(--bw);justify-content:flex-start;margin-inline:0}
 #v-game .bwrap{width:calc(100% - 12px);margin-inline:0;padding:0 0 18px 18px}
-#v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bw);box-sizing:border-box;margin-inline:0}
+#v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:var(--bw);box-sizing:border-box;margin-inline:0}
 .bwrap::before{content:"";position:absolute;inset:-12px -12px -6px -12px;border-radius:20px;z-index:0;
   background:var(--srf3);border:1px solid var(--edge);box-shadow:var(--e3),var(--hl)}
 #v-game .bd{z-index:1}
@@ -453,7 +453,7 @@ nav#nav button{border-radius:10px}
 #v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 404px));align-items:stretch}
 #v-game .bw{width:var(--bw);margin-inline:auto}
 #v-game .bwrap{width:calc(100% - 12px);padding:0 0 17px 17px}
-#v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bw);margin-inline:auto}
+#v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:var(--bw);margin-inline:auto}
 #gh{padding:9px 16px;gap:12px}
 #gh .res2 .rs{font-size:23px}
 #v-game .nm2{padding:5px 11px;min-height:36px;margin-bottom:6px;font-size:13.5px}
@@ -462,7 +462,7 @@ nav#nav button{border-radius:10px}
 #v-game .gr{height:60px}
 #v-game .grw{margin-top:9px}
 #p-sum .grw{margin:14px 0 6px;padding-top:2px}
-#v-game #info,#v-game #ln{font-size:12.5px}
+#v-game #ln{font-size:12.5px}
 
 /* --- page fill + library cards --- */
 #v-lib .card,#v-stats .card,#v-set .card{min-height:calc(100dvh - 152px)}
@@ -775,10 +775,11 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (min-width:961px){
   /* the board column is exactly as wide as the board can be at this height */
-  /* The graph moved into the panel, so the board column's height budget is only the chrome:
-     header bar, the two plates, the dock and the info line. Measured at 314px. */
+  /* The graph moved into the panel and the info row is gone, so the board column's height
+     budget is only the chrome: header bar, the two plates, the dock. It is an upper bound;
+     fit() trims the board to what the column actually has left. */
   /* The grid fills the window exactly; only the panel scrolls. */
-  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 316px)) 404px;grid-template-rows:minmax(0,1fr);gap:28px;justify-content:center;align-items:stretch;height:calc(100dvh - 152px);min-height:0}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 276px)) 404px;grid-template-rows:minmax(0,1fr);gap:28px;justify-content:center;align-items:stretch;height:calc(100dvh - 152px);min-height:0}
   #v-game .gm>div:first-child{min-height:0;overflow:visible}
   #v-game .eb{left:-20px;width:10px;border-radius:5px}
   #v-game .ebt{display:none}
@@ -786,23 +787,27 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   #v-game .gm>.card>.tabs{flex:none}
   #v-game #p-sum,#v-game #p-mv,#v-game #p-mis,#v-game #p-tl{flex:1;min-height:0}
   #v-game .bw{width:var(--bw);align-self:center;margin:0 0 18px}
-  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bw);margin-inline:0}
-  #v-game>.gh{width:calc(404px + 28px + (100dvh - 314px));max-width:100%;margin-inline:auto}
-  #v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 316px));align-items:center}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:var(--bw);margin-inline:0}
+  #v-game>.gh{width:calc(404px + 28px + (100dvh - 274px));max-width:100%;margin-inline:auto}
+  #v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 276px));align-items:center}
 }
 
 /* ---- the info line and the eval graph ---- */
-#v-game #info{
-  min-height:0;font-size:var(--fs-200);font-weight:600;letter-spacing:-.006em;
-  padding:5px 10px;margin:0 0 8px;min-height:30px;line-height:1.35;box-sizing:border-box;
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  background:linear-gradient(180deg,var(--p1a),var(--p1b));
-  border:1px solid var(--edge);border-radius:var(--r-2);
-  box-shadow:var(--z1),var(--bevel);
+/* The one thing the row under the board said that nothing else says at the same moment is the
+   engine's best move, so it rides at the far end of the plate of the side to move. The plate row
+   is already there and already wide; nothing gets a second card for one line of text. */
+#v-game .nm2>span{flex:0 1 auto;min-width:0}
+#v-game .nm2 .bt{
+  display:flex;align-items:center;gap:5px;flex:none;
+  margin-left:auto;              /* the plate row is LTR: the tail takes its far end */
+  direction:rtl;                 /* the label reads before the move, the way Arabic reads */
+  white-space:nowrap;overflow:visible;
+  font-size:var(--fs-200);font-weight:500;color:var(--mute);
 }
-#v-game #info small{display:inline;margin:0;font-size:var(--fs-100)}
-#v-game #info small{font-size:var(--fs-100);font-weight:400;letter-spacing:.006em;margin-top:2px}
+#v-game .nm2 .bt b{display:inline-flex;align-items:center;color:var(--ink);font-weight:700}
+#v-game .nm2 .bt .san{font-size:var(--fs-300);font-weight:700;color:var(--ink)}
+/* No expected line means no box: an empty element still took a row of the panel. */
+#v-game #ln:empty{display:none}
 #v-game .grw{
   position:relative;
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
@@ -912,7 +917,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   #v-game .gm>div:first-child{--bw:min(100%,calc(100vw - 56px))}
   #v-game .eb{width:12px;margin:0 12px 0 0;border-radius:6px}
   #v-game .ebt{display:none}
-  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:calc(100% - 24px);margin-inline:24px 0}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:calc(100% - 24px);margin-inline:24px 0}
   #v-game .nm2{min-height:38px;font-size:var(--fs-300)}
 }
 
@@ -1190,9 +1195,11 @@ body.x-on #v-game .grw{display:none}
 #v-game #ln .exn .of{opacity:.6;font-weight:600}
 #v-game #ln .ln[hidden]{display:none}
 #v-game #ln .lb{
-  text-align:start;margin:0 0 7px;padding:0 2px;
+  display:flex;align-items:center;gap:8px;justify-content:space-between;
+  text-align:start;margin:0 0 6px;padding:0 2px;
   font-size:var(--fs-200);line-height:1.5;color:var(--mute);
 }
+#v-game #ln .lb>span{min-width:0}
 #v-game #ln .lb b{color:var(--ink);font-weight:650}
 #v-game #ln .lb .err{color:var(--err)}
 #v-game #ln .lb b.ok{color:var(--acc-600)}
@@ -1203,9 +1210,10 @@ body.x-on #v-game .grw{display:none}
 #v-game #ln .row.act .btn{padding:5px 10px;font-size:var(--fs-100);white-space:nowrap}
 #v-game #ln .row.act .btn.ico{padding:5px 7px}
 #v-game #ln .row.act .btn:first-child{margin-inline-end:auto}
-#v-game #ln .ch{justify-content:flex-start;gap:2px;margin:0 0 8px}
+#v-game #ln .ch{justify-content:flex-start;gap:1px;margin:0 0 6px;flex-wrap:wrap}
 #v-game #ln .ch .btn{
-  background:none;border:0;box-shadow:none;padding:2px 4px;color:var(--mute);font-weight:600;
+  background:none;border:0;box-shadow:none;padding:2px 3px;color:var(--mute);font-weight:600;
+  min-height:26px;font-size:12px;
 }
 #v-game #ln .ln{
   display:block;margin:0;border-top:1px solid var(--edge-soft);
@@ -1402,7 +1410,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   /* the board column: the frame is the object, the eval bar and the rank
      labels hang off its left edge, and every bar beside it is the frame's
      own width, the way the desktop column is built. */
-  #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 316px))}
+  #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 276px))}
   #v-game .gm>div:first-child{--bw:inherit;align-items:center;gap:0}
   #v-game .gm{gap:6px;margin-top:6px}
   #v-game .bw{display:block;width:calc(var(--bw) + 14px);margin:0 0 22px}
@@ -1583,7 +1591,6 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 <div class="nm2" id="ntop"></div>
 <div class="bw" id="bw1"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bwrap"><div class="bd" id="bd1"></div></div></div>
 <div class="nm2" id="nbot" style="margin-top:6px"></div>
-<div id="info"></div>
 <div class="ctl" id="ctl"><button class="btn" id="anclr" aria-label="Clear arrows"><svg class="i"><use href="#i-eraser"/></svg></button>
 <button class="btn" data-a="s" data-lt="t_first"><svg class="i"><use href="#i-chevrons-left"/></svg></button>
 <button class="btn" data-a="p" data-lt="t_prev"><svg class="i"><use href="#i-chevron-left"/></svg></button>
@@ -4117,7 +4124,14 @@ const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('ال
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1,c)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
  $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small class="ev" id="ghev"></small><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="order:-1"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
-function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
+function bestTail(c){
+ // The engine's first choice for the position on the board, in the plate of the side to move.
+ // One source for it: the same pv the expected-line chips read, so the two cannot disagree.
+ if(EX.on||vr||!P||!EV||!EV[cur]||!EV[cur][0])return '';
+ const pv=EV[cur][0].pv;if(!pv.length)return '';
+ const san=sanOf(cur,pv[0]);if(!san)return '';
+ return `<span class="bt">${L('الأفضل','Best')} <b>${fig(san,c)}</b></span>`}
+function nameRows(){const av=(P.meta||{}).av||{},tm=flip?'b':'w',row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>${c===tm?bestTail(c):''}`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
  // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
  const cp=EV&&EV[cur]&&EV[cur][0]?EV[cur][0].cp:0,wh=cp>=0?'w':'b';
@@ -4128,18 +4142,16 @@ function board(anim){
  const lm=V?V.ms[V.k-1]:cur?P.moves[cur-1]:null,r=!V&&cur?R[cur-1]:null,K=end&&end.w?kingsOf(gr):null;
  drawBoard($('#bd1'),{grid:gr,flip,lm,check:boardStatus(fen).check,an:AN,badge:r&&lm?{sq:lm.to,k:r.k}:null,end:K?{ws:K.w,bs:K.b,w:end.w,k:end.k}:null,arrow:V||!EV[cur][0].pv[0]||cur>=P.moves.length?null:EV[cur][0].pv[0]});
  setEval($('#bw1'),EV[V?V.bi:cur][0].cp,flip);
- let h='';
- if(V)h=`${V.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')}: ${fig(V.sans[V.k-1],V.cols[V.k-1],V.nums[V.k-1])}<small>${V.k} / ${V.sans.length}</small>`;
- else if(cur&&r){h=`${bdg(r.k)} ${fig(lm.san,lm.color,pnum(cur-1))} — ${CL[r.k].n}`;
-  if(r.best&&r.best!==lm.uci&&r.loss>=2)h+=`<small>${L('الأفضل','Best')}: ${fig(sanOf(cur-1,r.best),lm.color)}</small>`;
-  if(r.loss>=5)h+=why(cur-1).map(s=>`<small>${esc(s)}</small>`).join('')}
- else h=L('الوضع الابتدائي','Starting position');
- if(end)h+=`<small>${esc(resultText())}</small>`;
- $('#info').innerHTML=h;
  if(anim&&lm)animMove($('#bd1'),lm.from,lm.to,flip);
  // The plates, the dock and the spine line up with the board frame exactly, whatever the gauge costs.
  {const fit=()=>{const col=$('#v-game .gm>div'),sl=$('#v-game .bw');
-  if(col&&sl){const a=col.getBoundingClientRect(),b=sl.getBoundingClientRect();
+  if(col&&sl){
+   // Measure at the stylesheet width first. The plates and the dock are as wide as the board, so
+   // their heights follow --bw; reading the leftover with last render's --bw still in place fed that
+   // back in, and the board settled 6px short after a resize round trip. Clearing it makes every
+   // pass measure the same layout, so the result depends on the window and nothing else.
+   col.style.removeProperty('--bw');
+   const a=col.getBoundingClientRect(),b=sl.getBoundingClientRect();
    col.style.setProperty('--bwl',(b.left-a.left)+'px');col.style.setProperty('--bww',b.width+'px');
    // The board is the slack absorber: it takes what the column can give after the plates, the dock
    // and the info line, so nothing else on this screen can push the page past the window.
@@ -4150,8 +4162,17 @@ function board(anim){
     for(const e of col.children){if(e===sl||e.classList.contains('bw'))continue;
      const r=e.getBoundingClientRect();if(!r.height)continue;
      const s2=getComputedStyle(e);used+=r.height+parseFloat(s2.marginTop||0)+parseFloat(s2.marginBottom||0)}
-    const max=Math.max(220,Math.min(a.width,room-used-2));
-    if(Math.abs(max-b.width)>1)col.style.setProperty('--bw',Math.floor(max)+'px')}};
+    const gm=$('#v-game .gm'),wide=innerWidth>=961;
+    // What the grid can give the board: the window less the panel and the gap. Read from the grid,
+    // not from the column this pass resizes, so the answer does not depend on the last answer.
+    const avail=gm?Math.round(gm.getBoundingClientRect().width)-432:Math.round(a.width);
+    const max=Math.max(220,Math.min(wide?avail:Math.round(a.width),room-used-2)),bw=Math.floor(max);
+    if(Math.abs(bw-b.width)>1)col.style.setProperty('--bw',bw+'px');
+    // The board column is exactly as wide as the board, so the header, the plates, the dock and the
+    // panel end on the same lines instead of the board floating inside a wider track.
+    if(gm){const gh=$('#gh');
+     if(wide){gm.style.gridTemplateColumns=bw+'px 404px';if(gh)gh.style.width=(bw+432)+'px'}
+     else{gm.style.removeProperty('grid-template-columns');if(gh)gh.style.removeProperty('width')}}}};
   // The panel card and the dock share one bottom edge, whatever the window height.
   {const cardEl=$('#v-game .gm>.card'),ctl=$('#ctl');
    if(cardEl&&ctl){const ct=cardEl.getBoundingClientRect(),cb=ctl.getBoundingClientRect();
@@ -4163,7 +4184,7 @@ function board(anim){
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
- e.innerHTML=`<div class="lb">${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('اضغط على أي حركة لتراها على الرقعة','tap any move to preview it')}</div><div class="ch"><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('اللعبة','Game')}</button>${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
+ e.innerHTML=`<div class="lb"><span>${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('اضغط على أي حركة','tap any move')}</span><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('اللعبة','Game')}</button></div><div class="ch">${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
 function setTheme(v){
  document.documentElement.dataset.theme=v;
 }
