@@ -1,0 +1,46 @@
+# Changelog
+
+## 3.2.0
+
+The design release: every screen rebuilt on one system, and the app now works at
+the smallest window it allows.
+
+**The board screen**
+- One board object everywhere: coordinates in a gutter outside the frame, the
+  best move in the plate instead of a row of its own, the board as the slack
+  absorber so the screen fits any window height.
+- A layout of its own at the window's minimum, 420x560: the summary bar slims to
+  a handle with the two accuracies and the verdict on the move you are on, and
+  the board keeps 274px. Nothing is covered and nothing scrolls.
+- The narrow game screen is a sheet: the board holds still, the analysis pulls
+  up over it and scrolls inside itself.
+- Transport controls disable what has nowhere to go, and a disabled control now
+  reads as present and inert (4.9:1) instead of absent (2.2:1).
+- The editor gets one dock at the board's bottom edge.
+
+**Library**
+- Records on a shelf: one edge, aligned rows, accuracies as data.
+- Newest save first, with the game's own date as the tiebreak.
+- Dates read 12 أكتوبر 2026, not 2026.10.12.
+- In a narrow window the delete moves into a per-card menu; wide windows keep
+  the hover delete.
+
+**Stats and settings**
+- Both are pages, not a card holding cards. Figures are one row of equal tiles.
+- Empty states say nothing to show rather than showing a skeleton that never
+  loads.
+- Settings is one list with the same controls as the rest of the app.
+
+**Language**
+- Modern Standard Arabic across the app, including the nine verdicts.
+- Time controls say رابيد، بليتز، بوليت، كلاسيك، يومي instead of the API's
+  English keys.
+- Eight places where the Arabic and the English said different things now say
+  the same thing.
+- Signed numbers stay intact inside Arabic prose.
+
+**Reliability**
+- No window height removes content.
+- The analysing card is as tall as what it has to say and expands as a
+  transition; the page below rides up once.
+- A numbered move pair is numbered once.
