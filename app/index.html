@@ -278,7 +278,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .sq.ho{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.85)}
 .sq.ck{background-image:radial-gradient(circle at 50% 50%,rgba(255,42,42,.78) 14%,rgba(214,20,20,.55) 44%,rgba(214,20,20,0) 72%)}
 .bd{width:100%;margin-inline:auto}
-@media(max-height:900px){#info,#ln{display:none}.gr{height:56px}}
+@media(max-height:900px){.gr{height:56px}}
 /* try-a-move and practice put their controls in #ln; at short window heights that box was hidden,
    so the mode was on with nothing on screen to say so, and no way back except Escape. */
 @media(max-height:900px){body.x-on #ln{display:block}}
@@ -793,12 +793,15 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 /* ---- the info line and the eval graph ---- */
 #v-game #info{
-  min-height:0;font-size:var(--fs-300);font-weight:600;letter-spacing:-.006em;
-  padding:var(--sp-3);margin-bottom:var(--sp-2);
+  min-height:0;font-size:var(--fs-200);font-weight:600;letter-spacing:-.006em;
+  padding:5px 10px;margin:0 0 8px;min-height:30px;line-height:1.35;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
   border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);
 }
+#v-game #info small{display:inline;margin:0;font-size:var(--fs-100)}
 #v-game #info small{font-size:var(--fs-100);font-weight:400;letter-spacing:.006em;margin-top:2px}
 #v-game .grw{
   position:relative;
@@ -1580,6 +1583,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 <div class="nm2" id="ntop"></div>
 <div class="bw" id="bw1"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bwrap"><div class="bd" id="bd1"></div></div></div>
 <div class="nm2" id="nbot" style="margin-top:6px"></div>
+<div id="info"></div>
 <div class="ctl" id="ctl"><button class="btn" id="anclr" aria-label="Clear arrows"><svg class="i"><use href="#i-eraser"/></svg></button>
 <button class="btn" data-a="s" data-lt="t_first"><svg class="i"><use href="#i-chevrons-left"/></svg></button>
 <button class="btn" data-a="p" data-lt="t_prev"><svg class="i"><use href="#i-chevron-left"/></svg></button>
@@ -1588,7 +1592,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 <button class="btn" data-a="f" data-lt="t_flip"><svg class="i"><use href="#i-arrow-up-down"/></svg></button>
 <button class="btn" data-a="m" data-lt="t_snd"><svg class="i" id="sndi"><use href="#i-volume-2"/></svg></button>
 </div>
-<div id="info"></div><div id="ln"></div>
+
 </div>
 <div class="card">
 <div class="tabs" id="tabs">
@@ -1598,7 +1602,7 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 <button data-tab="tl"><svg class="i"><use href="#i-sliders-horizontal"/></svg><span data-l="tab_tl"></span></button>
 </div>
 <div class="grw" id="grw" hidden><div class="grh"><span class="grk" id="swk"></span><span class="grc" id="swc"></span></div><div class="swfind" id="swfind"></div><div class="grbox"><svg class="gr" id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div class="swing" id="swing"></div></div>
-<div id="p-sum"></div><div id="p-mv" hidden></div><div id="p-mis" hidden></div><div id="p-tl" hidden></div>
+<div id="ln" hidden></div><div id="p-sum"></div><div id="p-mv" hidden></div><div id="p-mis" hidden></div><div id="p-tl" hidden></div>
 </div>
 </div>
 </section>
@@ -4148,6 +4152,10 @@ function board(anim){
      const s2=getComputedStyle(e);used+=r.height+parseFloat(s2.marginTop||0)+parseFloat(s2.marginBottom||0)}
     const max=Math.max(220,Math.min(a.width,room-used-2));
     if(Math.abs(max-b.width)>1)col.style.setProperty('--bw',Math.floor(max)+'px')}};
+  // The panel card and the dock share one bottom edge, whatever the window height.
+  {const cardEl=$('#v-game .gm>.card'),ctl=$('#ctl');
+   if(cardEl&&ctl){const ct=cardEl.getBoundingClientRect(),cb=ctl.getBoundingClientRect();
+    cardEl.style.maxHeight=Math.max(240,Math.round(cb.bottom-ct.top))+'px'}};
   window.__fit=fit;
   if(!window.__fitOn){window.__fitOn=1;addEventListener('resize',()=>{try{window.__fit&&window.__fit()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
@@ -4266,12 +4274,13 @@ function renderSum(){
  // The verdict is the headline: one sentence about what decided the game. The table is reference.
  const turn=R.map((r,i)=>[r,i]).sort((a,b)=>b[0].loss-a[0].loss)[0];
  const verdict='';
- const gEl=$('#grw');if(gEl)gEl.remove();
+ const gEl=$('#grw');if(gEl)gEl.remove();const lnEl=$('#ln');if(lnEl)lnEl.remove();
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
- ${verdict}<div id="grhost"></div><div class="reftab"><table id="tb"><tr class="hd"><td></td><td class="n"><span class="clh">${avatar(nm('w'),av.w,0,'w')}<i>${L('أبيض','White')}</i></span></td><td class="n"><span class="clh">${avatar(nm('b'),av.b,0,'b')}<i>${L('أسود','Black')}</i></span></td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
+ ${verdict}<div id="grhost"></div><div id="lnhost"></div><div class="reftab"><table id="tb"><tr class="hd"><td></td><td class="n"><span class="clh">${avatar(nm('w'),av.w,0,'w')}<i>${L('أبيض','White')}</i></span></td><td class="n"><span class="clh">${avatar(nm('b'),av.b,0,'b')}<i>${L('أسود','Black')}</i></span></td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('ستظهر الأرقام بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('اضغط على أي تصنيف أو رقم للاعب لترى كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):''}</span></span>${isT?'':`<span class="alt" dir="rtl">${L('الأفضل','Best')}: ${esc(sanOf(i,r.best))}</span>`}</button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(gEl){gEl.hidden=false;const h=$('#grhost');if(h)h.appendChild(gEl)}
+ if(lnEl){lnEl.hidden=false;const h2=$('#lnhost');if(h2)h2.appendChild(lnEl)}
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
