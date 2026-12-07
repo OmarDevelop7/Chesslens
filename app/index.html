@@ -1007,6 +1007,11 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-lib .rc .m{text-align:start;font-size:var(--fs-100);color:var(--mute);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-lib .rc .a{margin-top:auto;padding-top:9px;display:flex;gap:12px;align-items:center;justify-content:flex-start;direction:rtl}
 #v-lib .rcw .x2{top:auto;bottom:6px;inset-inline-end:8px}
+/* Narrow windows have no hover: the delete has to be visible to exist. */
+@media (max-width:760px){
+  #v-lib .rcw .x2{opacity:.5;min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center}
+  #v-lib .rcw:hover .x2,#v-lib .rcw:focus-within .x2{opacity:1}
+}
 #v-lib .rc .a b{background:none;border:0;padding:0;border-radius:0;font-size:var(--fs-100);font-weight:600;
   color:var(--ink);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;box-shadow:none}
 #v-lib .rc .a .sw{width:7px;height:7px;border-radius:2px;opacity:.9;box-shadow:inset 0 0 0 1px var(--edge-strong)}
