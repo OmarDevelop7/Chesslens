@@ -1002,10 +1002,11 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),border-color var(--dur-1) var(--ease-1);
 }
 #v-lib .rcw .rc:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
-#v-lib .rc .t{font-size:var(--fs-300);font-weight:600;line-height:1.3;letter-spacing:-.008em;
+#v-lib .rc .t{padding-inline-end:0;text-align:start;font-size:var(--fs-300);font-weight:600;line-height:1.3;letter-spacing:-.008em;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
-#v-lib .rc .m{font-size:var(--fs-100);color:var(--mute);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#v-lib .rc .a{margin-top:auto;padding-top:9px;display:flex;gap:12px;align-items:center}
+#v-lib .rc .m{text-align:start;font-size:var(--fs-100);color:var(--mute);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-lib .rc .a{margin-top:auto;padding-top:9px;display:flex;gap:12px;align-items:center;justify-content:flex-start;direction:rtl}
+#v-lib .rcw .x2{top:auto;bottom:6px;inset-inline-end:8px}
 #v-lib .rc .a b{background:none;border:0;padding:0;border-radius:0;font-size:var(--fs-100);font-weight:600;
   color:var(--ink);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;box-shadow:none}
 #v-lib .rc .a .sw{width:7px;height:7px;border-radius:2px;opacity:.9;box-shadow:inset 0 0 0 1px var(--edge-strong)}
@@ -4349,7 +4350,7 @@ async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  if(!e.pgn&&MODE==='app'){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
  try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b><i class="sw w"></i>${Math.round(e.S.aw)}%</b><b><i class="sw b"></i>${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
+const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
