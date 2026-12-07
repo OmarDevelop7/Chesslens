@@ -1135,6 +1135,68 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   padding:6px 12px;font-size:var(--fs-200);font-weight:600;color:var(--mute)}
 #v-game .seg button.on{background:linear-gradient(180deg,var(--p1a),var(--p1b));color:var(--ink);
   box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft)}
+
+/* ---- try-a-move and practice: one coaching block under the board, inside the window ---- */
+/* the turning-point card belongs to the review, not to the exploration */
+body.x-on #v-game .grw{display:none}
+#v-game #ln{font-size:var(--fs-200)}
+#v-game #ln .exn{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);font-weight:700;padding:0 2px;margin:0 0 5px}
+#v-game #ln .exn .of{opacity:.6;font-weight:600}
+#v-game #ln .ln[hidden]{display:none}
+#v-game #ln .lb{
+  text-align:start;margin:0 0 7px;padding:0 2px;
+  font-size:var(--fs-200);line-height:1.5;color:var(--mute);
+}
+#v-game #ln .lb b{color:var(--ink);font-weight:650}
+#v-game #ln .lb .err{color:var(--err)}
+#v-game #ln .lb b.ok{color:var(--acc-600)}
+#v-game #ln .lb .sp{vertical-align:-2px}
+#v-game #ln .row.act{
+  justify-content:flex-start;flex-wrap:nowrap;gap:6px;margin:0 0 8px;
+}
+#v-game #ln .row.act .btn{padding:5px 10px;font-size:var(--fs-100);white-space:nowrap}
+#v-game #ln .row.act .btn.ico{padding:5px 7px}
+#v-game #ln .row.act .btn:first-child{margin-inline-end:auto}
+#v-game #ln .ch{justify-content:flex-start;gap:2px;margin:0 0 8px}
+#v-game #ln .ch .btn{
+  background:none;border:0;box-shadow:none;padding:2px 4px;color:var(--mute);font-weight:600;
+}
+#v-game #ln .ln{
+  display:block;margin:0;border-top:1px solid var(--edge-soft);
+}
+#v-game #ln .ln>div{
+  display:flex;gap:10px;align-items:baseline;
+  background:none;border:0;border-bottom:1px solid var(--edge-soft);border-radius:0;
+  padding:6px 2px;font-size:var(--fs-200);min-width:0;
+}
+#v-game #ln .ln>div>b{
+  min-width:38px;font-size:var(--fs-100);font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700;
+}
+#v-game #ln .ln>div>span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;
+}
+#v-game #ln .ln>div.err{color:var(--err)}
+
+/* ---- the Tools tab: three plain sections, not cards inside the panel ---- */
+#v-game #p-tl .tg{display:block;gap:0}
+#v-game #p-tl .grp{
+  border:0;border-radius:0;background:none;padding:0;margin:0 0 20px;
+}
+#v-game #p-tl .grp:last-child{margin-bottom:0}
+#v-game #p-tl .grp h4{
+  margin:0 0 4px;padding:0 4px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--mute);font-weight:700;
+}
+#v-game #p-tl .grp .row{display:block}
+#v-game #p-tl .grp .row .btn{
+  display:grid;grid-template-columns:16px 1fr 14px;align-items:center;column-gap:10px;
+  width:100%;background:none;border:0;border-bottom:1px solid var(--edge-soft);border-radius:0;
+  padding:10px 4px;box-shadow:none;font-weight:600;font-size:var(--fs-300);text-align:start;
+}
+#v-game #p-tl .grp .row .btn:last-child{border-bottom:0}
+#v-game #p-tl .grp .row .btn:hover{background:var(--hov)}
+#v-game #p-tl .grp .row .btn>svg:first-child{margin-inline-end:9px;color:var(--mute);flex:none}
+#v-game #p-tl .grp .row .btn>svg:last-child{opacity:.4;justify-self:end}
 </style>
 </head>
 <body>
@@ -3674,12 +3736,12 @@ function attachDrag(el,h){
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
  constructor(c){this.c=c;this.on=false;this.note='';this.reset(START)}
- reset(fen){this.fen0=fen;this.fen=fen;this.hist=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.tok=0;this.status=''}
+ reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.tok=0;this.status=''}
  start(fen){this.reset(fen);this.on=true;this.render();this.analyze()}
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
  movesFor(sq){const g=this.gameFor(sq);return g?g.moves({square:sq,verbose:true}):[]}
  select(sq){this.sel=new Chess(this.fen).get(sq)?sq:null;this.render()}
- tryMove(from,to){const g=this.gameFor(from);this.sel=null;
+ tryMove(from,to){if(this.lock){this.sel=null;this.render();return false}const g=this.gameFor(from);this.sel=null;
  if(!g){this.promo=null;this.render();return false}
  if(g.get(to)&&g.get(to).type==='k'){this.promo=null;this.render();return false}   // a king is never captured: that is check or mate
  // A pawn reaching the last rank is a choice, not a default. Nothing is committed
@@ -3700,7 +3762,7 @@ class Explorer{
  push(m,g){this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   if(g.in_checkmate())setTimeout(()=>play('checkmate'),300);else if(g.in_stalemate())setTimeout(()=>play('stalemate'),300);else if(g.in_draw())setTimeout(()=>play('draw'),300);
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze()}
- undo(){if(!this.hist.length)return;this.hist.pop();const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
+ undo(){if(this.lock||!this.hist.length)return;this.hist.pop();const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
  async analyze(){const tk=++this.tok;this.status='load';this.render();
   try{await ensureEngine();if(tk!==this.tok)return;const Ls=await an(POOL[0],this.fen,Math.min(DEPTH,18),1200);if(tk!==this.tok)return;
    this.cp=Ls[0].cp;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
@@ -3712,10 +3774,10 @@ class Explorer{
   if(anim&&this.lm)animMove($(c.bd),this.lm.from,this.lm.to,fl);
   const el=$(c.lines);if(!el)return;
   const mvs=this.hist.map((h,i)=>`<span class="btn sm" style="pointer-events:none">${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}</span>`).join('');
-  const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:this.lines?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`<div class="lb">${this.note||''}</div><div class="row" style="justify-content:center;margin:6px 0">${c.btns?c.btns(this):''}<button class="btn sm" data-x="undo">${ic('undo-2')} ${L('تراجع','Undo')}</button><button class="btn sm" data-x="reset">${ic('rotate-ccw')} ${L('من الأول','Reset')}</button></div>${mvs?`<div class="ch" style="margin:6px 0">${mvs}</div>`:''}<div class="ln">${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('بيحلّل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك مش متاح','Engine unavailable')}</div>`:ls}</div>`}
+  const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div><div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من الأول','Reset')}" aria-label="${L('من الأول','Reset')}">${ic('rotate-ccw')}</button>`}</div>${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('بيحلّل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك مش متاح','Engine unavailable')}</div>`:ls}</div>`}
 }
-const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('رجوع للجيم','Back to game')}</button>${RT?`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Hint')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:''}`});
+const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('رجوع للجيم','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('جرّب تاني','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('خلاص','Done'):L('اللي بعده','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Hint')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
 /* ---------- game view ---------- */
 const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
@@ -3886,16 +3948,18 @@ function renderTools(){$('#p-tl').innerHTML=`<div class="tg">
 function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));['sum','mv','mis','tl'].forEach(k=>$('#p-'+k).hidden=k!==n);if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
-function startRetry(list){if(!list.length){toast(L('مفيش أخطاء تتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1};nextRetry()}
-function nextRetry(){RT.k++;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('خلّصت كل التمارين','All exercises done'));sfx('ok');return}
+function startRetry(list){if(!list.length){toast(L('مفيش أخطاء تتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
+function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('خلّصت كل التمارين','All exercises done'));sfx('ok');return}
  const i=RT.L[RT.k],r=R[i];cur=i;vr=null;flip=r.m.color==='b';EX.start(P.fens[i]);
- EX.note=`<b>${L('تمرين','Exercise')} ${RT.k+1}/${RT.L.length}</b> — ${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)} (${CL[r.k].n}). ${L('لاقي الحركة الأحسن!','Find the better move!')}`;EX.render()}
+ EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${CL[r.k].n}). ${L('لاقي الحركة الأحسن!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
  if(!ok){EX.note=`<span class="sp"></span> ${L('بيقيّم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
  if(!RT||RT.k!==tk)return;
- if(ok){sfx('ok');EX.note=`<b style="color:#5d8a2e">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة كويسة','is a good move')}</b>`;EX.lines=null;EX.render();setTimeout(()=>{if(RT&&RT.k===tk)nextRetry()},1100)}
- else{sfx('bad');EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('مش كفاية','is not enough')} (−${loss.toFixed(0)}%). ${L('جرّب تاني.','Try again.')}</b>`;EX.render();setTimeout(()=>{if(RT&&RT.k===tk){EX.hist=[];EX.fen=EX.fen0;EX.lm=null;EX.sel=null;EX.note=`<b>${L('تمرين','Exercise')} ${RT.k+1}/${RT.L.length}</b>`;EX.render()}},1300)}}
+ if(ok){sfx('ok');RT.verdict='yes';EX.lock=true;EX.note=`<b class="ok">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة كويسة','is a good move')}</b>`;EX.lines=null;EX.render()}
+ else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('مش كفاية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('جرّب تاني من أول الوضع.','Try again from the position.')}</span>`;EX.render()}}
+function retryAgain(){if(!RT)return;const i=RT.L[RT.k],r=R[i];RT.verdict=null;EX.lock=false;EX.hist=[];EX.fen=EX.fen0;EX.lm=null;EX.sel=null;EX.lines=null;EX.cp=null;EX.status='';
+ EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${CL[r.k].n}). ${L('لاقي الحركة الأحسن!','Find the better move!')}`;EX.render();EX.analyze()}
 function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${esc(why(i)[0])}</span>`;EX.render()}
 /* export */
 function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(h[k]).replace(/"/g,"'")}"]\n`;s+='\n';const SY={brilliant:'!!',great:'!',inacc:'?!',mistake:'?',blunder:'??'};
@@ -4169,7 +4233,7 @@ document.addEventListener('click',e=>{
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;vr=k&&LN?{...LN,k}:null;board();return}
  if(d.ms){MS=d.ms;renderMis();return}
- if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;RT=null;EX.note='';board()}else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
+ if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;RT=null;EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
   if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('مفيش PGN محفوظ','No saved PGN'));return}
   if(a==='new'){route('home')}else if(a==='train')startRetry(misList());else if(a==='retry1')startRetry([+d.i]);
