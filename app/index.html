@@ -4037,7 +4037,13 @@ function why(i){
  if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
   if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${x.san}.`,`Missed ${x.san}, winning a ${pn(x.captured)}.`));
   else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${x.san}.`,`There was a strong check: ${x.san}.`))}
- if(!o.length)o.push(L(`انخفض التقييم من ${numIso(evTxt(bc))} إلى ${numIso(evTxt(ac))}.`,`Evaluation dropped from ${evTxt(bc)} to ${evTxt(ac)}.`));
+ // The sentence is the mover's story, and the eval column beside it is White's: two sign frames
+ // side by side, with nothing on screen to say which is which. So the sentence carries no sign at
+ // all. It says what the move cost the side that played it, in the same idiom as the eval card.
+ if(!o.length){const pts=(Math.abs(bc-ac)/100).toFixed(1),up=ac>bc;
+  const side=m.color==='w'?L('الأبيض','White'):L('الأسود','Black');
+  o.push(up?L(`كسب ${side} ${pts} نقطة على هذه الحركة.`,`${side} gained ${pts} points on that move.`)
+          :L(`خسر ${side} ${pts} نقطة على هذه الحركة.`,`${side} lost ${pts} points on that move.`))}
  return o}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
@@ -4673,7 +4679,7 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
  if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="sp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
- const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${modeL(k)}</span></div>`).join('');
+ const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${L('تصنيف '+modeL(k),modeL(k)+' rating')}</span></div>`).join('');
  const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('ألعاب مصنّفة','Rated games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
  const wdl=tot?`<div class="wdls"><p class="mu" style="font-size:12px;margin:0 0 6px">${L('حصيلة ألعابك المصنّفة على '+SITEN[site]+'.','Your rated '+SITEN[site]+' results.')}</p><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
