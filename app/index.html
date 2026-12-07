@@ -1306,6 +1306,62 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 #v-home .hero{display:flex;align-items:center;justify-content:space-between;gap:26px;overflow:hidden}
 #v-home .hero>img{order:2;width:134px;height:134px;flex:none;margin-inline-end:2px}
 #v-home .hero>div{order:1;min-width:0}
+
+/* =====================================================================
+   3.2 · the minimum window. 420x560 is the smallest the app allows
+   (MIN_W/MIN_H in main.js), so every screen has to hold together there:
+   one column, a board sized by the height it has left, bars that hug it,
+   and nothing left sitting under the fixed bottom nav.
+   ===================================================================== */
+@media (max-width:760px){
+  /* the header: brand at the start, the language switch at the far end */
+  html.desktop #hd .in,#hd .in{justify-content:space-between}
+  #hd .in{padding-top:6px;padding-bottom:6px}
+  .seg.lseg{height:34px;padding:2px}
+  .seg.lseg button{padding:0 12px;font-size:12px}
+
+  .wrap{padding:10px 14px 96px}
+  body.game-open .wrap{padding:8px 14px 96px}
+
+  /* home: the band is an identity line, not a poster */
+  #v-home .hero{padding:12px 14px;gap:14px;margin:0 0 12px}
+  #v-home .hero>img{width:64px;height:64px}
+  #v-home .hero h2{font-size:var(--fs-500);line-height:1.2;margin:0 0 4px}
+  #v-home .hero .sub{font-size:var(--fs-200);line-height:1.45}
+
+  /* board editor: the board takes the width, the dock stays above the nav */
+  #v-board .gm{gap:12px;margin-top:8px}
+  #v-board .bw{width:min(100%,calc(100dvh - 200px));margin:0 auto 12px}
+  #v-board .ctl{margin:12px auto 0}
+
+  /* game: the match bar is one row */
+  #v-game #gh{flex-wrap:nowrap;min-height:34px;padding:2px 10px;gap:8px}
+  #gh .res2{order:0;flex:1 1 auto;width:auto;min-width:0;margin:0;padding:0;gap:8px;background:none;border:0;box-shadow:none}
+  #gh>div:last-child{order:0;flex:none;width:auto;margin:0}
+  #gh>div:last-child .btn{width:auto;min-height:28px;padding:0 10px;font-size:12.5px}
+  #gh .res2 .rs{font-size:var(--fs-400);padding-inline-end:8px}
+  #gh .res2 .op{font-size:10.5px;padding:1px 7px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #gh .res2 small{font-size:10px}
+
+  /* the board column: the frame is the object, the eval bar and the rank
+     labels hang off its left edge, and every bar beside it is the frame's
+     own width, the way the desktop column is built. */
+  #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 302px))}
+  #v-game .gm>div:first-child{--bw:inherit;align-items:center;gap:0}
+  #v-game .gm{gap:6px;margin-top:6px}
+  #v-game .bw{display:block;width:calc(var(--bw) + 14px);margin:0 0 22px}
+  #v-game .bwrap{width:auto;min-width:0;margin:0;padding:0}
+  #v-game .crd-r{left:-24px;width:14px;font-size:9px}
+  #v-game .crd-f{left:0;right:0;bottom:-19px;height:14px;font-size:9px}
+  #v-game .eb{position:absolute;left:-42px;top:7px;bottom:7px;width:12px;margin:0;border-radius:6px}
+  #v-game .ebt{display:none}
+  #v-game .nm2,#v-game .ctl,#v-game .grw{width:calc(var(--bw) + 14px);margin-inline-start:0;margin-left:0}
+  #v-game .nm2{min-height:28px;padding:1px 8px;font-size:var(--fs-300);margin:0 0 4px}
+  #v-game .nm2 .av{width:22px;height:22px;font-size:10px;border-radius:6px}
+  #v-game .ctl{margin:0;box-sizing:border-box;height:38px;min-height:0;padding:3px}
+  #v-game .ctl .btn{flex:1 1 0;width:auto;min-width:0;height:30px;padding:0}
+  #v-game .grw{margin-top:18px}
+}
 </style>
 </head>
 <body>
@@ -4159,7 +4215,7 @@ function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.fi
  $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(`${a.length} لعبة محفوظة · اضغط على أي منها لفتحها`,`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
  const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
- lg.innerHTML=a.length?a.map(e=>entryCard(e,1)).join(''):emptyBox('library',L('المكتبة فارغة','The library is empty'),L('كل تحليل يُحفظ هنا. حلّل لعبة وابدأ.','Every analysis you run is kept here. Analyze a game to start.'),`<button class="btn pri" data-nav="home">${ic('zap')} ${L('حلّل لعبة','Analyze a game')}</button>`)}
+ lg.innerHTML=a.length?a.map(e=>entryCard(e,1)).join(''):emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وستجد كل تحليل محفوظًا هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('zap')} ${L('حلّل لعبة','Analyze a game')}</button>`)}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
@@ -4225,7 +4281,7 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  return {head,left:figs+wdl+rec,right:rate}}
 function renderStats(quiet){
  const names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),el=$('#stc'),head=`<h3>${ic('chart-column')} ${L('إحصائياتي','My statistics')}</h3>`;
- if(!names.length){el.innerHTML=head+emptyBox('user',L('لا توجد إحصائيات بعد','No statistics yet'),L('اكتب اسمك في Chess.com أو Lichess من الإعدادات، أو استورد ألعابك، وسأحسب إحصائياتك من هنا.','Set your Chess.com or Lichess username in Settings, or import your games, and your statistics appear here.'),`<button class="btn pri" data-nav="set">${ic('settings')} ${L('الإعدادات','Settings')}</button>`);return}
+ if(!names.length){el.innerHTML=head+emptyBox('user',L('لا توجد إحصائيات بعد','No statistics yet'),L('اكتب اسمك في Chess.com أو Lichess من الإعدادات، أو استورد ألعابك، لتظهر إحصائياتك هنا.','Set your Chess.com or Lichess username in Settings, or import your games, and your statistics appear here.'),`<button class="btn pri" data-nav="set">${ic('settings')} ${L('الإعدادات','Settings')}</button>`);return}
  let L2='',R3='';for(const s of ['c','l'])if(SET.me[s]){const p=acctCard(s);L2+=p.head+p.left;R3+=p.right;if(!quiet)refreshAcct(s)}
  const G=DB.games.filter(e=>names.includes(String(e.w).toLowerCase())||names.includes(String(e.b).toLowerCase()));
  let an=`<h4>${L('الألعاب التي حللتها في <span class="br">ChessLens</span>','Games you analyzed in <span class="br">ChessLens</span>')} <span class="mu">(${G.length})</span></h4>`;
