@@ -4575,13 +4575,14 @@ function clampPanel(){var ps=document.getElementById('p-sum');if(!ps)return;
   ps.style.height='';ps.style.maxHeight='';ps.style.flex='';ps.style.paddingBottom='';card.style.height='';card.style.maxHeight='';
   if(window.innerWidth<961)return;
   var pt=ps.getBoundingClientRect().top,ct=card.getBoundingClientRect().top;
-  var avail=window.innerHeight-8-pt,cut=0;
+  var avail=window.innerHeight-8-pt,cut=0,next=null;
   for(var i=0;i<ps.children.length;i++){var r=ps.children[i].getBoundingClientRect();
-    if(r.bottom-pt<=avail+1)cut=Math.round(r.bottom-pt);else break}
+    if(r.bottom-pt<=avail+1)cut=Math.round(r.bottom-pt);else{next=ps.children[i];break}}
   if(!cut)return;
-  ps.style.height=avail+'px';ps.style.flex='none';
-  ps.style.paddingBottom=(avail-cut)+'px';
-  card.style.height=Math.round(avail+(pt-ct))+'px';card.style.maxHeight='none';
+  var gap=next?Math.max(0,Math.round(next.getBoundingClientRect().top-pt-cut)):0;
+  var h=cut+gap;
+  ps.style.height=h+'px';ps.style.flex='none';
+  card.style.height=Math.round(h+(pt-ct))+'px';card.style.maxHeight='none';
 }
 (function(){var ps=document.getElementById('p-sum');if(!ps)return;
   new MutationObserver(function(){requestAnimationFrame(function(){requestAnimationFrame(clampPanel)})}).observe(ps,{childList:true});
