@@ -671,8 +671,10 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 #gh .res2 .rs{font-size:var(--fs-400);padding-inline-end:var(--sp-3);border-inline-end:1px solid var(--edge)}
 #gh .res2 small{font-size:var(--fs-100)}
+.ev,#ghev{direction:ltr;unicode-bidi:isolate;display:inline-block}
 #gh .res2 .op{margin-inline-start:var(--sp-2);padding:2px var(--sp-2);border-radius:999px;background:var(--p2b);border:1px solid var(--edge)}
 /* the match state reads as a header row anchored at the start, not a pill floating in dead space */
+#v-game #gh{justify-content:space-between}
 #v-game #gh .res2{margin-inline:0;background:none;border:0;box-shadow:none;padding:0}
 #gh .av.lg{width:32px;height:32px;font-size:12.5px}
 #gh .res2 small{font-size:10.5px;line-height:1.3}
@@ -1074,7 +1076,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 /* ---- Board editor: the same board object, without the analysis furniture ---- */
 #v-board .bw{
-  position:relative;display:block;width:min(100%,calc(100dvh - 286px));
+  position:relative;display:block;width:min(100%,calc(100dvh - 200px));
   padding:6px;margin:0 auto 20px;
   border-radius:var(--r-3);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
@@ -1103,6 +1105,8 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3)}
 #v-board .card h3 .i{width:14px;height:14px;stroke-width:1.9;opacity:.9}
 #v-board .pal{gap:6px;margin-top:var(--sp-3)}
+#v-board .pal button:not(.on):not(.pal-empty){background:linear-gradient(180deg,var(--p2a),var(--p2b))}
+#v-board .pal button[data-pal^="w"] svg{filter:drop-shadow(0 0 .6px rgba(30,26,18,.75)) drop-shadow(0 1px 0 rgba(30,26,18,.18))}
 #v-board .pal button{
   border:1px solid var(--edge);border-radius:var(--r-2);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
@@ -3986,7 +3990,7 @@ const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1,c)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
- $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small class="ev" id="ghev"></small><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
+ $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small class="ev" id="ghev"></small><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="order:-1"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
 function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
  // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
@@ -4561,6 +4565,7 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
 })();
 (async()=>{drawSign();await store.load();document.documentElement.dataset.theme=SET.theme||'auto';ISITE='c';
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(MODE==='app'&&VIEW==='set')renderSet()}).catch(()=>{})})();
+
 </script>
 </body>
 </html>
