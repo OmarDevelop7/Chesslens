@@ -769,7 +769,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 #v-game .ctl .btn:hover{background:var(--hov);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge-soft);transform:none}
 #v-game .ctl .btn:active{transform:translateY(1px);box-shadow:inset 0 2px 3px #00000040}
-#v-game .ctl .btn:disabled{opacity:.35;cursor:default;background:none!important;box-shadow:none!important}
+#v-game .ctl .btn:disabled{opacity:1;color:var(--mute);cursor:default;background:none!important;box-shadow:none!important}
 #v-game .ctl .btn:first-child{margin-inline-end:var(--sp-1)}
 #v-game .ctl .btn[data-a="n"]:not([disabled]):not(.off){background:linear-gradient(180deg,var(--p1a),var(--p1b));box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft)}
 
@@ -1151,7 +1151,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-board .ctl .btn{border:0;background:transparent;box-shadow:none;border-radius:var(--r-2);min-width:44px;height:32px;flex:0 0 auto}
 #v-board .ctl .btn.far{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-weight:600;font-size:var(--fs-200)}
 #v-board .ctl .btn.far.pri{background:linear-gradient(180deg,var(--acc-500),var(--acc-600));color:#fff;border:1px solid var(--acc-700)}
-#v-board .ctl .btn:disabled{opacity:.32;cursor:default;background:none!important;box-shadow:none!important}
+#v-board .ctl .btn:disabled{opacity:1;color:var(--mute);cursor:default;background:none!important;box-shadow:none!important}
 #v-board .ctl .btn .rdx{transform:scaleX(-1)}
 /* in play mode the engine's lines sit under the dock, so the board gives them their room */
 #v-board .gm.play .bw,#v-board .gm.play .ctl{width:min(100%,calc(100dvh - 320px))}
@@ -4581,7 +4581,16 @@ async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  if(!e.pgn&&MODE==='app'){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
  try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([e.date,e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
+// Newest first, by the time it was saved, then by the game's own date. The store appends, so
+// without this the card you just analysed lands at the bottom of the library.
+const byNewest=(a,b)=>(b.t||0)-(a.t||0)||String(b.date||'').localeCompare(String(a.date||''));
+const MONTHS=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['أبريل','Apr'],['مايو','May'],['يونيو','Jun'],
+ ['يوليو','Jul'],['أغسطس','Aug'],['سبتمبر','Sep'],['أكتوبر','Oct'],['نوفمبر','Nov'],['ديسمبر','Dec']];
+// PGN writes its date as 2026.10.12, which is a database value, not a date. Say the month.
+function fmtDate(v){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
+ const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
+ return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
+const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
@@ -4591,8 +4600,8 @@ function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
  const c=L('Stockfish يحلّل كل حركة','Stockfish rates every move'),cd=L('لترى أفضل حركة، والأخطاء، ودقة كل لاعب.','Best move, the mistakes, and an accuracy score for each player.');
  g.innerHTML='<div class="steps">'+st(1,a,ad)+st(2,b,bd)+st(3,c,cd)+'</div>'}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
-function renderRecent(){const a=DB.games.slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('لا توجد تحليلات بعد','No analyses yet'),L('أي لعبة تحللها تُحفظ هنا تلقائيًا وتبقى بعد إغلاق البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
-function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q));
+function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('لا توجد تحليلات بعد','No analyses yet'),L('أي لعبة تحللها تُحفظ هنا تلقائيًا وتبقى بعد إغلاق البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
+function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
  $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(`${a.length} لعبة محفوظة · اضغط على أي منها لفتحها`,`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
  const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';
