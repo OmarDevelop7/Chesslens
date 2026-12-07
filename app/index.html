@@ -1402,6 +1402,27 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   /* the numbers are read across the row, so they hold one line; the captions hang under them */
   #v-stats .st4>div,#v-stats .st4.k2>div,#v-stats .st4.tight>div{justify-content:flex-start;align-self:stretch}
 }
+
+/* ---- the library is a page of cards, not a card of cards ---- */
+#v-lib>.card{
+  background:transparent!important;border:0;box-shadow:none!important;border-radius:0;padding:0;
+  min-height:0;display:block;
+}
+#v-lib .row{margin-bottom:var(--sp-4)}
+#v-lib #lsrch{flex:0 1 420px;max-width:420px}
+#v-lib>.card>h3{
+  margin:0 0 var(--sp-4);font-size:16px;font-weight:650;letter-spacing:-.01em;
+  text-transform:none;color:var(--ink);gap:8px;
+}
+#v-lib>.card>h3 .mu{font-size:12px;font-weight:500;opacity:.55;letter-spacing:0}
+/* stats is a page too, not one card holding cards */
+#v-stats>.card{background:transparent!important;box-shadow:none!important;border:0;border-radius:0;padding:0;min-height:0}
+#v-stats>.card>h3{
+  margin:0 0 var(--sp-4);font-size:16px;font-weight:650;letter-spacing:-.01em;
+  text-transform:none;color:var(--ink);gap:8px;
+}
+#v-lib #lib{margin-bottom:0}
+#v-lib>.card>p.mu,#v-lib .card>p.mu{margin-top:var(--sp-4)}
 </style>
 </head>
 <body>
