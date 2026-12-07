@@ -973,6 +973,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-home .mu{font-size:var(--fs-100);line-height:1.45}
 
 /* ---- Library: a shelf of records, not a grid of boxes ---- */
+#v-lib .card:has(#lib.isempty){min-height:calc(100dvh - 152px);display:flex;flex-direction:column}
 #v-lib .card{
   min-height:0;
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
@@ -4359,7 +4360,11 @@ function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.fi
  $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(`${a.length} لعبة محفوظة · اضغط على أي منها لفتحها`,`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
  const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
- lg.innerHTML=a.length?a.map(e=>entryCard(e,1)).join(''):emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وستجد كل تحليل محفوظًا هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('zap')} ${L('حلّل لعبة','Analyze a game')}</button>`)}
+ const qv=($('#lsrch').value||'').trim();
+ lg.innerHTML=a.length?a.map(e=>entryCard(e,1)).join('')
+  :qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
+  :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وستجد كل تحليل محفوظًا هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('zap')} ${L('حلّل لعبة','Analyze a game')}</button>`);
+ const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()})}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
