@@ -1200,6 +1200,7 @@ body.x-on #v-game .grw{display:none}
   font-size:var(--fs-200);line-height:1.5;color:var(--mute);
 }
 #v-game #ln .lb>span{min-width:0}
+#v-game #ln .lb .btn{min-height:24px;padding:0 8px;font-size:var(--fs-100)}
 #v-game #ln .lb b{color:var(--ink);font-weight:650}
 #v-game #ln .lb .err{color:var(--err)}
 #v-game #ln .lb b.ok{color:var(--acc-600)}
@@ -3681,7 +3682,10 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
  if(m)s=pcs(col+m[1])+esc(m[2]);else if(/^O-O/.test(san))s=pcs(col+'K')+esc(san);else s=pcs(col+'P')+esc(san);
  return `<span class="san">${num?esc(num)+' ':''}${s.replace(/=([QRBN])/g,(_,p)=>'='+pcs(col+p))}</span>`}
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
-const CL={brilliant:{n:'Brilliant',c:'#1baca6',t:'!!'},great:{n:'Great',c:'#5c8bb0',t:'!'},book:{n:'Book',c:'#a88865',i:'book-open'},best:{n:'Best',c:'#81b64c',i:'star'},excellent:{n:'Excellent',c:'#81b64c',i:'thumbs-up'},good:{n:'Good',c:'#95b776',i:'check'},inacc:{n:'Inaccuracy',c:'#e2b714',t:'?!'},mistake:{n:'Mistake',c:'#e58f2a',t:'?'},blunder:{n:'Blunder',c:'#ca3431',t:'??'}};
+// The nine verdicts, in both languages. Feminine because the noun the reader supplies is
+// نقلة; the wording follows what Arabic chess review products already use.
+const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'}};
+const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
 const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
 const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
@@ -4297,7 +4301,7 @@ function renderSum(){
  const verdict='';
  const gEl=$('#grw');if(gEl)gEl.remove();const lnEl=$('#ln');if(lnEl)lnEl.remove();
  $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
- ${verdict}<div id="grhost"></div><div id="lnhost"></div><div class="reftab"><table id="tb"><tr class="hd"><td></td><td class="n"><span class="clh">${avatar(nm('w'),av.w,0,'w')}<i>${L('أبيض','White')}</i></span></td><td class="n"><span class="clh">${avatar(nm('b'),av.b,0,'b')}<i>${L('أسود','Black')}</i></span></td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
+ ${verdict}<div id="grhost"></div><div id="lnhost"></div><div class="reftab"><table id="tb"><tr class="hd"><td></td><td class="n"><span class="clh">${avatar(nm('w'),av.w,0,'w')}<i>${L('أبيض','White')}</i></span></td><td class="n"><span class="clh">${avatar(nm('b'),av.b,0,'b')}<i>${L('أسود','Black')}</i></span></td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${cln(k)}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('ستظهر الأرقام بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('اضغط على أي تصنيف أو رقم للاعب لترى كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):''}</span></span>${isT?'':`<span class="alt" dir="rtl">${L('الأفضل','Best')}: ${esc(sanOf(i,r.best))}</span>`}</button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(gEl){gEl.hidden=false;const h=$('#grhost');if(h)h.appendChild(gEl)}
@@ -4305,7 +4309,7 @@ function renderSum(){
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
- e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${CL[CF.k].n} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
+ e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
 // EV[].cp is already White-relative (the server reports every score from White's side), so the
 // move list shows it as it is. Flipping it by the side to move made every Black move look like
 // the opposite of the White move before it.
@@ -4330,7 +4334,7 @@ function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();rend
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
  const i=RT.L[RT.k],r=R[i];cur=i;vr=null;flip=r.m.color==='b';EX.start(P.fens[i]);
- EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${CL[r.k].n}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
+ EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
  if(!ok){EX.note=`<span class="sp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
@@ -4338,11 +4342,11 @@ async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotio
  if(ok){sfx('ok');RT.verdict='yes';EX.lock=true;EX.note=`<b class="ok">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة جيدة','is a good move')}</b>`;EX.lines=null;EX.render()}
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
 function retryAgain(){if(!RT)return;const i=RT.L[RT.k],r=R[i];RT.verdict=null;EX.lock=false;EX.hist=[];EX.fen=EX.fen0;EX.lm=null;EX.sel=null;EX.lines=null;EX.cp=null;EX.status='';
- EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${CL[r.k].n}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render();EX.analyze()}
+ EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render();EX.analyze()}
 function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${esc(why(i)[0])}</span>`;EX.render()}
 /* export */
 function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(h[k]).replace(/"/g,"'")}"]\n`;s+='\n';const SY={brilliant:'!!',great:'!',inacc:'?!',mistake:'?',blunder:'??'};
- R.forEach((r,i)=>{if(i%2===0)s+=`${i/2+1}. `;s+=r.m.san+(SY[r.k]||'')+` {[%eval ${(EV[i+1][0].cp/100).toFixed(2)}] ${CL[r.k].n}${r.loss>=5?'. Best: '+sanOf(i,r.best):''}} `});return s+(h.Result||'*')}
+ R.forEach((r,i)=>{if(i%2===0)s+=`${i/2+1}. `;s+=r.m.san+(SY[r.k]||'')+` {[%eval ${(EV[i+1][0].cp/100).toFixed(2)}] ${cln(r.k)}${r.loss>=5?'. Best: '+sanOf(i,r.best):''}} `});return s+(h.Result||'*')}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast(L('تم النسخ','Copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?L('تم النسخ','Copied'):L('الصق يدويًا من التحديد','Copy failed'))}}
 
 /* ---------- analyze flow ---------- */
