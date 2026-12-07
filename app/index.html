@@ -4040,10 +4040,16 @@ function why(i){
  // The sentence is the mover's story, and the eval column beside it is White's: two sign frames
  // side by side, with nothing on screen to say which is which. So the sentence carries no sign at
  // all. It says what the move cost the side that played it, in the same idiom as the eval card.
- if(!o.length){const pts=(Math.abs(bc-ac)/100).toFixed(1),up=ac>bc;
+ // The chips above the sentence print the eval rounded to a tenth, and a player subtracts what he
+ // sees. Rounding each chip on its own makes 2.9 and 5.3 sit over a sentence saying 2.5, so the
+ // sentence is built from those same printed numbers, never from the raw centipawns.
+ if(!o.length){const shown=c=>(c<0?-1:1)*Number((Math.abs(c)/100).toFixed(1)),b1=shown(bc),a1=shown(ac);
   const side=m.color==='w'?L('الأبيض','White'):L('الأسود','Black');
-  o.push(up?L(`كسب ${side} ${pts} نقطة على هذه الحركة.`,`${side} gained ${pts} points on that move.`)
-          :L(`خسر ${side} ${pts} نقطة على هذه الحركة.`,`${side} lost ${pts} points on that move.`))}
+  if(Math.abs(bc)>=9000||Math.abs(ac)>=9000)o.push(L('تغيّر التقييم جوهريًا على هذه الحركة.','The evaluation swung sharply on that move.'));
+  else{const pts=Math.abs(b1-a1).toFixed(1),up=a1>b1;
+   if(pts==='0.0')o.push(L('لم تغيّر الحركة التقييم.','That move did not change the evaluation.'));
+   else o.push(up?L(`كسب ${side} ${pts} نقطة على هذه الحركة.`,`${side} gained ${pts} points on that move.`)
+                  :L(`خسر ${side} ${pts} نقطة على هذه الحركة.`,`${side} lost ${pts} points on that move.`))}}
  return o}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
