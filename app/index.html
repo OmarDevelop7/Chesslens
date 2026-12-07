@@ -103,7 +103,8 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 #nav button.on::after{content:"";position:absolute;inset-inline:12px;bottom:2px;height:3px;border-radius:3px;background:var(--acc2);animation:grow .25s}
 #me{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 4px;border-radius:99px;background:var(--chip);font-size:14px;max-width:180px}
 #me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;background:#7a8a6a}
+.av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
 .av.lg{width:44px;height:44px;font-size:16px;border-radius:12px}
 @media(max-width:900px){
  #hd .in{padding:6px 12px}.brand span{display:none}
@@ -1340,13 +1341,13 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
 
   /* board editor: the board takes the width, the dock stays above the nav */
   #v-board .gm{gap:12px;margin-top:8px}
-  #v-board .bw{width:min(100%,calc(100dvh - 266px));margin:0 auto 12px}
+  #v-board .bw{width:min(100%,calc(100dvh - 290px));margin:0 auto 12px}
   /* the palette is the point of an editor: it comes first in the card, under the title */
   #v-board #bpanel{display:flex;flex-direction:column}
   #v-board #bpanel>h3{order:-2}
-  #v-board #bpanel>.pal{order:-1;margin-top:0}
-  #v-board .pal{grid-template-columns:repeat(12,1fr);gap:4px}
-  #v-board .pal button{border-radius:6px;padding:2px}
+  #v-board #bpanel>.pal{order:-1;margin-top:0;margin-bottom:20px}
+  #v-board .pal{grid-template-columns:repeat(12,1fr);gap:3px}
+  #v-board .pal button{border-radius:6px;padding:2px;min-width:0;width:100%}
   #v-board .ctl{margin:12px auto 0}
 
   /* game: the match bar is one row */
@@ -1361,19 +1362,26 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   /* the board column: the frame is the object, the eval bar and the rank
      labels hang off its left edge, and every bar beside it is the frame's
      own width, the way the desktop column is built. */
-  #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 302px))}
+  #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 314px))}
   #v-game .gm>div:first-child{--bw:inherit;align-items:center;gap:0}
   #v-game .gm{gap:6px;margin-top:6px}
   #v-game .bw{display:block;width:calc(var(--bw) + 14px);margin:0 0 22px}
   #v-game .bwrap{width:auto;min-width:0;margin:0;padding:0}
   #v-game .crd-r{left:auto;right:-24px;width:14px;font-size:9px}
   #v-game .crd-f{left:0;right:0;bottom:-19px;height:14px;font-size:9px}
-  #v-game .eb{position:absolute;left:-18px;top:7px;bottom:7px;width:12px;margin:0;border-radius:6px}
-  /* the number cannot sit horizontally in a 12px bar, so at this size it rides the
-     bar vertically, still at the level it describes */
-  #v-game .ebt{display:block;writing-mode:vertical-rl;text-orientation:mixed;left:0;right:0;transform:none;
-    width:auto;min-width:0;padding:4px 0;font-size:8px;line-height:1;border-radius:5px;margin-top:-2px}
+  /* At this width a vertical capsule beside a vertical page scrollbar will always read as
+     chrome, so the gauge lies down: 4px, the frame's full width, directly above the board.
+     It carries magnitude; the top bar carries the number. */
+  #v-game .bw{margin-top:12px}
+  #v-game .eb{position:absolute;left:0;right:0;top:-9px;bottom:auto;width:auto;height:4px;border-radius:2px;margin:0;border:0;box-shadow:none}
+  #v-game .ebw{top:0;bottom:0;left:0;right:auto;height:100%!important;width:var(--h,50%)}
+  #v-game .eb.fl .ebw{left:auto;right:0}
+  #v-game .ebt{display:none}
   #v-game #anclr{display:none}
+  /* the evaluation is one of the game-level facts, so it sits with them */
+  #gh .res2 .ev{display:inline;font-size:var(--fs-200);font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+  #gh .res2 .ev::before{content:"· ";opacity:.6}
+  #gh .res2 .rs{border-inline-end:0;padding-inline-end:2px}
   #v-game .nm2,#v-game .ctl,#v-game .grw{width:calc(var(--bw) + 14px);margin-inline-start:0;margin-left:0}
   #v-game .nm2{min-height:28px;padding:1px 8px;font-size:var(--fs-300);margin:0 0 4px}
   #v-game .nm2 .av{width:22px;height:22px;font-size:10px;border-radius:6px}
@@ -3537,7 +3545,7 @@ function toast(s){const e=$('#toast');e.textContent=s;e.className='on';clearTime
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
 function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
  if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(MODE!=='web'&&/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
- return `<span class="av${c}"${side?'':' style="background:'+hue(n)+'"'}>${i}</span>`}
+ return `<span class="av${c}">${i}</span>`}
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
 async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'application/json','x-cl-token':TOKEN,...(o.headers||{})}});if(!r.ok){
@@ -3863,7 +3871,8 @@ function promoLayer(el,promo,fl,ex){
   ex.choosePromotion(b.dataset.promo)});
 }
 function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt'),h=wpf(cp);
- b.style.height=h+'%';eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
+ b.style.height=h+'%';b.style.setProperty('--h',h+'%');eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
+ const gv=document.getElementById('ghev');if(gv&&w&&w.id==='bw1')gv.textContent=evTxt(cp);
  // The number rides at the level it describes rather than at the end of the bar, which is what
  // turns a strip of two colours into a gauge you can read at a glance.
  t.style.top='calc('+(fl?h:100-h)+'% - 9px)';t.style.bottom='auto'}
@@ -3970,7 +3979,7 @@ const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
  const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1,c)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
- $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
+ $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small class="ev" id="ghev"></small><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
 function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
  // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
@@ -4105,8 +4114,8 @@ function renderSum(){
  // The verdict is the headline: one sentence about what decided the game. The table is reference.
  const turn=R.map((r,i)=>[r,i]).sort((a,b)=>b[0].loss-a[0].loss)[0];
  const verdict='';
- $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
- ${verdict}<div class="reftab"><table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w)}</td><td class="n">${avatar(nm('b'),av.b)}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
+ $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
+ ${verdict}<div class="reftab"><table id="tb"><tr><td></td><td class="n">${avatar(nm('w'),av.w,0,'w')}</td><td class="n">${avatar(nm('b'),av.b,0,'b')}</td></tr>${ORDER.map(k=>`<tr class="cl${CF&&CF.k===k?' on':''}" data-k="${k}"><td><span class="cn">${bdg(k)}${CL[k].n}</span></td><td class="n" data-s="w">${stale?dash:cnt('w',k)}</td><td class="n" data-s="b">${stale?dash:cnt('b',k)}</td></tr>`).join('')}</table></div>
  <p class="mu" style="margin:8px 0 0">${stale?L('ستظهر الأرقام بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('اضغط على أي تصنيف أو رقم للاعب لترى كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
  <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):L('الأفضل','Best')+': '+esc(sanOf(i,r.best))}</span></span></button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
  if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
@@ -4251,7 +4260,7 @@ const fetchImport=(site,user,page,before)=>MODE==='app'?api(`/api/import?site=${
 const fetchAccount=(site,user)=>MODE==='app'?api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`):(site==='c'?siteImporter().accountChesscom(user):siteImporter().accountLichess(user));
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${p.rating?esc(p.rating)+' · ':''}${esc(p.country||'')}${p.title?' · '+esc(p.title):''}</div></div></div>`:'';
-function gameCard(g,i){const me=g.me,done=analyzedFor(g),pl=(c,p)=>`<div class="pl">${avatar(p.n,p.a)}<span class="nm"${me===c?' style="color:var(--acc2)"':''}>${esc(p.n)}</span><span class="rt">${esc(p.r||'')}</span>${me===c?`<span class="rt">(${L('أنت','you')})</span>`:''}<span class="pcol" style="background:${c==='w'?'#fff':'#222'}"></span></div>`;
+function gameCard(g,i){const me=g.me,done=analyzedFor(g),pl=(c,p)=>`<div class="pl">${avatar(p.n,p.a,0,c)}<span class="nm"${me===c?' style="color:var(--acc2)"':''}>${esc(p.n)}</span><span class="rt">${esc(p.r||'')}</span>${me===c?`<span class="rt">(${L('أنت','you')})</span>`:''}<span class="pcol" style="background:${c==='w'?'#fff':'#222'}"></span></div>`;
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
  return `<div class="gc"><div>${pl('w',g.w)}${pl('b',g.b)}</div><div><span class="res ${rc}">${esc(g.res)}</span></div><div class="meta"><span>${g.tc?ic('clock')+' '+esc(g.tc)+' '+esc(g.cls||''):''}</span><span>${esc(g.date||'')}</span><span>${esc(g.open||'')}</span>${done?`<button class="btn sm" style="margin-inline-start:auto" data-open="${esc(done.id)}">${ic('check')} ${L('افتح التحليل','Open analysis')}</button>`:`<button class="btn pri sm" style="margin-inline-start:auto" data-ig="${i}">${ic('zap')} ${L('حلّل','Analyze')}</button>`}</div></div>`}
 function renderGames(head){$('#gl').innerHTML=(head?`<p class="mu" style="margin:0">${head}</p>`:'')+IG.map(gameCard).join('')+(IMPST.more?`<button class="btn" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')}
