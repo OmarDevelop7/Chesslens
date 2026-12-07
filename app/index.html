@@ -778,7 +778,8 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   /* The graph moved into the panel, so the board column's height budget is only the chrome:
      header bar, the two plates, the dock and the info line. Measured at 314px. */
   /* The grid fills the window exactly; only the panel scrolls. */
-  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 316px)) 404px;gap:28px;justify-content:center;align-items:stretch;height:calc(100dvh - 152px);min-height:0}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 316px)) 404px;grid-template-rows:minmax(0,1fr);gap:28px;justify-content:center;align-items:stretch;height:calc(100dvh - 152px);min-height:0}
+  #v-game .gm>div:first-child{min-height:0;overflow:visible}
   #v-game .eb{left:-20px;width:10px;border-radius:5px}
   #v-game .ebt{display:none}
   #v-game .gm>.card{display:flex;flex-direction:column;min-height:0}
@@ -4135,7 +4136,20 @@ function board(anim){
  // The plates, the dock and the spine line up with the board frame exactly, whatever the gauge costs.
  {const fit=()=>{const col=$('#v-game .gm>div'),sl=$('#v-game .bw');
   if(col&&sl){const a=col.getBoundingClientRect(),b=sl.getBoundingClientRect();
-   col.style.setProperty('--bwl',(b.left-a.left)+'px');col.style.setProperty('--bww',b.width+'px')}};
+   col.style.setProperty('--bwl',(b.left-a.left)+'px');col.style.setProperty('--bww',b.width+'px');
+   // The board is the slack absorber: it takes what the column can give after the plates, the dock
+   // and the info line, so nothing else on this screen can push the page past the window.
+   if(getComputedStyle(col).display==='flex'){
+    const cs=getComputedStyle(col);
+    const room=a.height-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0);
+    let used=0;
+    for(const e of col.children){if(e===sl||e.classList.contains('bw'))continue;
+     const r=e.getBoundingClientRect();if(!r.height)continue;
+     const s2=getComputedStyle(e);used+=r.height+parseFloat(s2.marginTop||0)+parseFloat(s2.marginBottom||0)}
+    const max=Math.max(220,Math.min(a.width,room-used-2));
+    if(Math.abs(max-b.width)>1)col.style.setProperty('--bw',Math.floor(max)+'px')}};
+  window.__fit=fit;
+  if(!window.__fitOn){window.__fitOn=1;addEventListener('resize',()=>{try{window.__fit&&window.__fit()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
  nameRows();graph();chips();hl()}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
