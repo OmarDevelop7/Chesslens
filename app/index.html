@@ -686,6 +686,13 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #gh .res2 small{font-size:var(--fs-100);letter-spacing:.006em}
 #gh .res2 .op{display:inline-flex;align-items:center;gap:4px;color:var(--acc-500);font-weight:600}
 
+/* A player's badge says which side they are, in the board's own materials: paper with
+   an ink letter for white, ink with a paper letter for black. No hashed hues. */
+.av-w{background:linear-gradient(180deg,#fdfcf7,#eeeade)!important;color:#23211a!important;
+  box-shadow:inset 0 0 0 1px #b9b3a0,0 1px 2px #00000026!important}
+.av-b{background:linear-gradient(180deg,#2c313a,#14171c)!important;color:#f6f4ec!important;
+  box-shadow:inset 0 0 0 1px #00000059,0 1px 2px #00000040!important}
+
 /* ---- plane 2: the player plates that hug the board ---- */
 #v-game .nm2{
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
@@ -840,22 +847,24 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .reftab table .cn{font-weight:500;color:var(--mute)}
 #v-game .reftab table .n{font-variant-numeric:tabular-nums;color:var(--ink);opacity:.9}
 
-/* the empty part of the gauge is the page's own paper, one step darker; only the fill carries colour */
+/* The gauge is an instrument bolted to the board, and the board does not invert:
+   the squares are the same paper and green in both themes. So the gauge does not
+   invert either. White's share is paper, the remainder is ink, in both themes, and
+   a 1px edge keeps the paper half from melting into a light card. */
 :root[data-theme="light"] #v-game .eb,
 :root[data-theme="auto"] #v-game .eb{
-  background:#ded9c8;border:0;box-shadow:none;
+  background:linear-gradient(180deg,#5c6570,#3b434d);
+  border:1px solid var(--edge-strong);
+  box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc;
 }
-@media (prefers-color-scheme:dark){
-  :root[data-theme="auto"] #v-game .eb{background:linear-gradient(180deg,#4a525c,#333a43);border:1px solid #00000073;
-    box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc}
-}
-:root[data-theme="light"] #v-game .ebw,:root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#ffffff,#f2efe4)}
-/* In light the paper-white fill would be the same value as the page, so the fill is ink and the
-   track is paper one step down: the fill is the only thing on the gauge that carries colour. */
-:root[data-theme="light"] #v-game .ebw,:root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#43402f,#23211a)}
-@media (prefers-color-scheme:dark){
-  :root[data-theme="auto"] #v-game .ebw{background:linear-gradient(180deg,#ffffff,#eceae3)}
-}
+
+/* The transport is a navigation control, so it follows the page's direction: in Arabic
+   "next" is to the left, and the chevrons mirror with it. */
+[dir="rtl"] #v-game .ctl{direction:rtl}
+[dir="rtl"] #v-game .ctl [data-a="s"] .i,
+[dir="rtl"] #v-game .ctl [data-a="p"] .i,
+[dir="rtl"] #v-game .ctl [data-a="n"] .i,
+[dir="rtl"] #v-game .ctl [data-a="e"] .i{transform:scaleX(-1)}
 
 /* ---- controls: one micro-3D button language inside the game screen ---- */
 #v-game .i{width:16px;height:16px;stroke-width:1.75}
@@ -1324,14 +1333,20 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   body.game-open .wrap{padding:8px 14px 96px}
 
   /* home: the band is an identity line, not a poster */
-  #v-home .hero{padding:12px 14px;gap:14px;margin:0 0 12px}
-  #v-home .hero>img{width:64px;height:64px}
-  #v-home .hero h2{font-size:var(--fs-500);line-height:1.2;margin:0 0 4px}
-  #v-home .hero .sub{font-size:var(--fs-200);line-height:1.45}
+  #v-home .hero{padding:8px 14px;gap:12px;margin:0}
+  #v-home .hero>img{width:40px;height:40px}
+  #v-home .hero h2{font-size:19px;line-height:1.2;margin:0 0 3px}
+  #v-home .hero .sub{font-size:var(--fs-200);line-height:1.4}
 
   /* board editor: the board takes the width, the dock stays above the nav */
   #v-board .gm{gap:12px;margin-top:8px}
-  #v-board .bw{width:min(100%,calc(100dvh - 200px));margin:0 auto 12px}
+  #v-board .bw{width:min(100%,calc(100dvh - 266px));margin:0 auto 12px}
+  /* the palette is the point of an editor: it comes first in the card, under the title */
+  #v-board #bpanel{display:flex;flex-direction:column}
+  #v-board #bpanel>h3{order:-2}
+  #v-board #bpanel>.pal{order:-1;margin-top:0}
+  #v-board .pal{grid-template-columns:repeat(12,1fr);gap:4px}
+  #v-board .pal button{border-radius:6px;padding:2px}
   #v-board .ctl{margin:12px auto 0}
 
   /* game: the match bar is one row */
@@ -1351,10 +1366,14 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   #v-game .gm{gap:6px;margin-top:6px}
   #v-game .bw{display:block;width:calc(var(--bw) + 14px);margin:0 0 22px}
   #v-game .bwrap{width:auto;min-width:0;margin:0;padding:0}
-  #v-game .crd-r{left:-24px;width:14px;font-size:9px}
+  #v-game .crd-r{left:auto;right:-24px;width:14px;font-size:9px}
   #v-game .crd-f{left:0;right:0;bottom:-19px;height:14px;font-size:9px}
-  #v-game .eb{position:absolute;left:-42px;top:7px;bottom:7px;width:12px;margin:0;border-radius:6px}
-  #v-game .ebt{display:none}
+  #v-game .eb{position:absolute;left:-18px;top:7px;bottom:7px;width:12px;margin:0;border-radius:6px}
+  /* the number cannot sit horizontally in a 12px bar, so at this size it rides the
+     bar vertically, still at the level it describes */
+  #v-game .ebt{display:block;writing-mode:vertical-rl;text-orientation:mixed;left:0;right:0;transform:none;
+    width:auto;min-width:0;padding:4px 0;font-size:8px;line-height:1;border-radius:5px;margin-top:-2px}
+  #v-game #anclr{display:none}
   #v-game .nm2,#v-game .ctl,#v-game .grw{width:calc(var(--bw) + 14px);margin-inline-start:0;margin-left:0}
   #v-game .nm2{min-height:28px;padding:1px 8px;font-size:var(--fs-300);margin:0 0 4px}
   #v-game .nm2 .av{width:22px;height:22px;font-size:10px;border-radius:6px}
@@ -3516,9 +3535,9 @@ const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="backgr
 const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
 function toast(s){const e=$('#toast');e.textContent=s;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2000)}
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
-function avatar(name,url,lg){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=lg?' lg':'';
+function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
  if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(MODE!=='web'&&/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
- return `<span class="av${c}" style="background:${hue(n)}">${i}</span>`}
+ return `<span class="av${c}"${side?'':' style="background:'+hue(n)+'"'}>${i}</span>`}
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
 async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'application/json','x-cl-token':TOKEN,...(o.headers||{})}});if(!r.ok){
@@ -3950,9 +3969,9 @@ Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v
 const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
- const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
+ const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1,c)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
  $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="margin-inline-start:auto"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
-function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c])}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
+function nameRows(){const av=(P.meta||{}).av||{},row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>`;
  $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
  // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
  const cp=EV&&EV[cur]&&EV[cur][0]?EV[cur][0].cp:0,wh=cp>=0?'w':'b';
@@ -4205,9 +4224,9 @@ const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
  const st=(n,t,d)=>`<div class="st"><i>${n}</i><div><b>${t}</b><br>${d}</div></div>`;
- const a=L('اكتب اسمك','Type your username'),ad=L('الاسم نفسه المستخدم على Chess.com أو Lichess. نحفظه للمرة القادمة.','The one you use on Chess.com or Lichess. We remember it next time.');
+ const a=L('اكتب اسمك','Type your username'),ad=L('نفس الاسم المستخدم على Chess.com أو Lichess، ونحفظه للمرة القادمة.','The one you use on Chess.com or Lichess, kept for next time.');
  const b=L('اختر من آخر ألعابك','Pick from your latest games'),bd=L('نجلب آخر ألعابك العامة دون رفع أي ملف.','We list your recent public games. Nothing to upload.');
- const c=L('Stockfish يحلل كل حركة','Stockfish rates every move'),cd=L('لترى أفضل حركة، وأخطاءك، ودقتك لكل لاعب.','Best move, your mistakes, and an accuracy score for both sides.');
+ const c=L('Stockfish يحلّل كل حركة','Stockfish rates every move'),cd=L('لترى أفضل حركة، والأخطاء، ودقة كل لاعب.','Best move, the mistakes, and an accuracy score for each player.');
  g.innerHTML='<div class="steps">'+st(1,a,ad)+st(2,b,bd)+st(3,c,cd)+'</div>'}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('لا توجد تحليلات بعد','No analyses yet'),L('أي لعبة تحللها تُحفظ هنا تلقائيًا وتبقى بعد إغلاق البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
