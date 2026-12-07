@@ -1249,6 +1249,7 @@ body.x-on #v-game .grw{display:none}
   display:flex;flex-direction:column;
 }
 #v-stats .st2 .blk h4{margin-top:0}
+.br{text-transform:none;letter-spacing:0}
 #v-stats .st2 .blk.anb{flex:0 0 auto;margin-top:0;min-height:0}
 /* the last import is three rows, so the panel carries data instead of one bar in a slab */
 #v-stats .st2 .imr{display:grid;grid-template-columns:auto auto minmax(60px,1fr);align-content:space-around;align-items:center;gap:16px 12px;flex:1;margin-top:4px;font-size:13px}
@@ -1281,6 +1282,17 @@ body.x-on #v-game .grw{display:none}
 #v-stats .wdls .wdl{height:4px;margin-top:9px}
 #v-stats .wdls .wdl i{border-radius:2px}
 @media(max-width:900px){#v-stats .st2{grid-template-columns:1fr;gap:18px}}
+/* ---- the analysing state: one object with its own hierarchy, not a card inside a card ---- */
+#pbw.anl{margin:0 0 14px;padding:20px 22px}
+#pbw .anhead{display:flex;align-items:center;justify-content:space-between;gap:18px}
+#pbw .anhead b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+#pbw .anbar{height:10px;border-radius:99px;background:var(--edge);overflow:hidden;margin:16px 0 12px}
+#pbw .anbar i{display:block;height:100%;width:0;background:var(--acc2);border-radius:99px;transition:width .25s}
+#pbw .anfoot{display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:13px;color:var(--mute);min-height:26px}
+#pbw .anfoot .mu{font-variant-numeric:tabular-nums}
+#pbw #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink);font-weight:600;font-size:13.5px;background:var(--chip);border-radius:8px;padding:3px 9px}
+#pbw #ptime{font-variant-numeric:tabular-nums}
+body.analysing #impc,body.analysing #pgnc{display:none}
 /* ---- Home: the mark carries the right half of the band ---- */
 #v-home .hero{display:flex;align-items:center;justify-content:space-between;gap:26px;overflow:hidden}
 #v-home .hero>img{order:2;width:134px;height:134px;flex:none;margin-inline-end:2px}
@@ -1303,6 +1315,12 @@ body.x-on #v-game .grw{display:none}
 </div><div class="wc" id="wc"><button id="wmin" data-lt="w_min" title="Minimize"><svg class="i"><use href="#i-win-min"/></svg></button><button id="wmax" data-lt="w_max" title="Maximize"><svg class="i"><use href="#i-win-max"/></svg></button><button id="wclose" class="wcl" data-lt="w_close" title="Close"><svg class="i"><use href="#i-x"/></svg></button></div></header>
 
 <main class="wrap">
+<!-- ANALYSING: one object, on every screen, for as long as the engine is working -->
+<section class="card anl" id="pbw" hidden aria-live="polite">
+  <div class="anhead"><b id="ptitle">جارٍ التحليل</b><button class="btn" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div>
+  <div class="anbar"><i id="pbi"></i></div>
+  <div class="anfoot"><span class="mu" id="pmeta"></span><span id="pmove"></span><span id="ptime"></span></div>
+</section>
 <!-- HOME -->
 <section id="v-home" class="view">
 <div class="hero"><img src="assets/logo-96.png" srcset="assets/logo-96.png 1x,assets/logo-192.png 2x,assets/logo-288.png 3x" width="96" height="96" alt=""><div><h2 data-l="h_title"></h2><p class="sub" style="margin:0" data-l="h_sub"></p></div></div>
@@ -1323,11 +1341,7 @@ body.x-on #v-game .grw{display:none}
 <div class="dd" id="ddp" data-ddopen="0"><button type="button" class="ddb" id="ddb" aria-haspopup="listbox" aria-expanded="false"><span id="ddlab"></span><svg class="i ddc" style="transform:rotate(-90deg)"><use href="#i-chevron-left"/></svg></button><div class="ddm" id="ddm" role="listbox" hidden></div><select id="dp" hidden></select></div>
 </div>
 <div class="row" style="margin-top:10px"><button class="btn pri" id="go" style="flex:1;padding:11px"><svg class="i"><use href="#i-zap"/></svg><span data-l="go"></span></button></div>
-<div class="pcard" id="pbw" hidden>
-  <div class="pcrow"><b id="ptitle">Analyzing</b><span class="mu" id="pmeta"></span><button class="btn sm" id="pstop"><svg class="i"><use href="#i-x"/></svg><span data-l="stop"></span></button></div>
-  <div class="pb"><i id="pbi"></i></div>
-  <div class="pcrow mu"><span id="pmove"></span><span id="ptime"></span></div>
-</div><div id="msg" class="mu" style="margin-top:8px"></div>
+<div id="msg" class="mu" style="margin-top:8px"></div>
 </div>
 </div>
 <div class="card" style="margin-top:14px"><h3><svg class="i"><use href="#i-history"/></svg><span data-l="recent"></span></h3><div id="recent" class="rg"></div></div>
@@ -4060,7 +4074,7 @@ function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCa
 async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
- p.meta=meta||{};busy=true;ERRS=[];$('#go').disabled=true;impLock(true);pb.hidden=false;
+ p.meta=meta||{};busy=true;ERRS=[];$('#go').disabled=true;impLock(true);pb.hidden=false;document.body.classList.add('analysing');
  const tk=ABORT={stop:false},t0=Date.now();
  // The progress card answers the three questions a long wait raises: how far along,
  // what is being worked on right now, and how long is left.
@@ -4069,9 +4083,9 @@ async function analyzeText(txt,meta){
   const cur=p.moves[Math.min(n,tot-1)];
   const t=$('#ptitle'),m=$('#pmeta'),mv=$('#pmove'),tm=$('#ptime');
   if(t)t.textContent=L('جارٍ التحليل','Analyzing');
-  if(m)m.textContent=L('نقلة ','move ')+(n||1)+L(' من ',' of ')+tot;
+  if(m)m.textContent=L('نقلة '+(n||1)+' من '+tot,'move '+(n||1)+' of '+tot);
   if(mv)mv.innerHTML=cur?fig(cur.san,cur.color,(Math.floor(Math.min(n,tot-1)/2)+1)+'.'):'';   // pnum() needs a loaded game; this card runs before there is one
-  if(tm)tm.textContent=L(el+'ث مستمر · باقي '+left+'ث',el+'s elapsed · '+left+'s left');
+  if(tm)tm.textContent=L(el+' ث · متبقٍ '+left+' ث',el+'s elapsed · '+left+'s left');
   if(msg.textContent)msg.textContent='';   // the card replaces the "starting engine" line
   pi.style.width=(tot?n/tot*100:0)+'%'};
  try{msg.innerHTML=`<span class="sp"></span> ${L('جارٍ تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
@@ -4096,14 +4110,14 @@ async function analyzeText(txt,meta){
    if(t2)t2.textContent=L('جارٍ المراجعة','Double-checking');
    JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
-    if(m2)m2.textContent=L('نقلة ','move ')+n+L(' من ',' of ')+tot;
+    if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
     pi.style.width=(n/tot*100)+'%'},vBudget(),vCap());
    if(tk.stop)throw CANC()}
   P=p;P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
- finally{busy=false;$('#go').disabled=false;impLock(false);pb.hidden=true;pi.style.width='0';if(ABORT===tk)ABORT=null}}
+ finally{busy=false;$('#go').disabled=false;impLock(false);pb.hidden=true;pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('جارٍ إيقاف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
@@ -4202,7 +4216,7 @@ function renderStats(quiet){
  if(!names.length){el.innerHTML=head+emptyBox('user',L('اكتب اسمك في Chess.com أو Lichess من الإعدادات (أو استورد ألعابك) لحساب إحصائياتك.','Set your Chess.com or Lichess username in Settings (or import your games) to see your statistics.'))+`<div class="row" style="justify-content:center"><button class="btn pri" data-nav="set">${ic('settings')} ${L('الإعدادات','Settings')}</button></div>`;return}
  let L2='',R3='';for(const s of ['c','l'])if(SET.me[s]){const p=acctCard(s);L2+=p.head+p.left;R3+=p.right;if(!quiet)refreshAcct(s)}
  const G=DB.games.filter(e=>names.includes(String(e.w).toLowerCase())||names.includes(String(e.b).toLowerCase()));
- let an=`<h4>${L('الألعاب التي حللتها في ChessLens','Games you analyzed in ChessLens')} <span class="mu">(${G.length})</span></h4>`;
+ let an=`<h4>${L('الألعاب التي حللتها في <span class="br">ChessLens</span>','Games you analyzed in <span class="br">ChessLens</span>')} <span class="mu">(${G.length})</span></h4>`;
  if(!G.length)an+=`<div class="anempty"><p class="mu">${L('هذه الإحصائيات تشمل فقط الألعاب التي حللتها هنا. حلّل ألعابك لتظهر دقتك وأخطاؤك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p><button class="btn pri" data-nav="lib">${ic('library')} ${L('اختر لعبة من المكتبة','Pick a game from your library')}</button></div>`;
  else{let W=0,Dr=0,Lo=0,acc=0,bm=0;const ph=[0,0,0],op={},tr=[];
   G.slice().reverse().forEach(e=>{const w=names.includes(String(e.w).toLowerCase()),a=w?e.S.aw:e.S.ab,cn=w?e.S.cw:e.S.cb,p=w?e.S.pw:e.S.pb,dec=e.res==='1-0'||e.res==='0-1',sc=e.res==='1/2-1/2'?.5:dec&&((e.res==='1-0')===w)?1:0;
