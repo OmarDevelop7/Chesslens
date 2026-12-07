@@ -1239,13 +1239,40 @@ body.x-on #v-game .grw{display:none}
 #v-home .hero .sub{max-width:62ch}
 
 /* ---- Stats: two columns of real content, and a totals bar that is a rule, not an alarm ---- */
-#v-stats .st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 36px;align-items:start}
-#v-stats .st2 .col{min-width:0}
+#v-stats .st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 36px;align-items:stretch;flex:1;min-height:0}
+#v-stats .st2 .col{min-width:0;display:flex;flex-direction:column;gap:16px}
+/* the page is a page even when the data is thin: the card runs to the bottom of the window
+   and the last object in each column takes the rest of the height */
+#v-stats .st2 .blk{
+  margin-top:auto;flex:1 1 auto;min-height:120px;padding:16px 18px;
+  background:var(--card);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--e1);
+  display:flex;flex-direction:column;
+}
+#v-stats .st2 .blk h4{margin-top:0}
+/* the last import is three rows, so the panel carries data instead of one bar in a slab */
+#v-stats .st2 .imr{display:flex;flex-direction:column;justify-content:space-around;gap:14px;flex:1;margin-top:4px}
+#v-stats .st2 .imr>div{display:grid;grid-template-columns:auto auto minmax(60px,1fr);align-items:center;gap:12px;font-size:13px}
+#v-stats .st2 .imr .k{display:flex;align-items:center;gap:7px;color:var(--mute);font-weight:600}
+#v-stats .st2 .imr .k i{width:8px;height:8px;border-radius:2px;flex:none}
+#v-stats .st2 .imr b{font-variant-numeric:tabular-nums;font-size:14px}
+#v-stats .st2 .imr .bar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;display:block}
+#v-stats .st2 .imr .bar i{display:block;height:100%;border-radius:99px}
+/* the caption sits at the foot of the panel instead of trailing the bar into empty space */
+#v-stats .st2 .blk>p:last-child{margin-top:auto!important;padding-top:12px}
+#v-stats .st2 .anempty{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center;padding:6px 10px}
+#v-stats .st2 .anempty p{margin:0;max-width:44ch;line-height:1.6}
 #v-stats .st2 h4:first-child{margin-top:0}
+#v-stats{display:flex;flex-direction:column;min-height:calc(100dvh - 110px)}
+#v-stats .card{min-height:0;flex:1;display:flex;flex-direction:column}
+#v-stats .card>.st2{margin-top:2px}
 #v-stats .st2 .st4.k2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
-#v-stats .st2 .st4.k2>div{min-height:0;padding:16px 18px}
-#v-stats .st2 .st4.k2>div strong{font-size:44px}
-#v-stats .st2 .st4.tight{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#v-stats .st2 .st4.k2>div{min-height:132px;padding:18px 20px}
+#v-stats .st2 .st4.k2>div strong{font-size:60px}
+#v-stats .st2 .st4.k2>div .mu{font-size:13px;margin-top:6px}
+#v-stats .st2 .wdlrow{font-size:13px;gap:16px}
+#v-stats .st2 .wdlrow b{font-size:15px}
+#v-stats .st2 h4{font-size:14px}
+#v-stats .st2 .st4.tight{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));justify-content:start}
 #v-stats .st2 .st4>div{padding:14px 16px}
 #v-stats .st2 .grid2{grid-template-columns:1fr}
 #v-stats .wdls .wdl{height:4px;margin-top:9px}
@@ -4163,7 +4190,8 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
  const figs=`<div class="st4 k2"><div><strong>${T.games}</strong><span class="mu">${L('إجمالي الجيمات','Total games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
  const wdl=tot?`<div class="wdls"><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
- let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});rec=`<h4>${L('آخر جيمات استوردتها','Your last import')} (${w+d+l})</h4><div class="mu" style="direction:ltr">${w}W · ${d}D · ${l}L</div>${WDLB(w,d,l)}<p class="mu" style="font-size:12px;margin:6px 0 0">${L('دي الجيمات اللي سحبتها في آخر مرة، مش إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p>`}
+ let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<div><span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span></div>`;
+ rec=`<div class="blk"><h4>${L('آخر جيمات استوردتها','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('دي الجيمات اللي سحبتها في آخر مرة، مش إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
  const rate=modes.length?`<h4>${L('التصنيف حسب نوع اللعب','Ratings by time control')}</h4><div class="st4 tight">${modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${k}${m.w!=null?` · ${m.w}/${m.d}/${m.l}`:m.games?` · ${m.games}`:''}</span></div>`).join('')}</div>`:'';
  return {head,left:figs+wdl+rec,right:rate}}
 function renderStats(quiet){
@@ -4172,7 +4200,7 @@ function renderStats(quiet){
  let L2='',R3='';for(const s of ['c','l'])if(SET.me[s]){const p=acctCard(s);L2+=p.head+p.left;R3+=p.right;if(!quiet)refreshAcct(s)}
  const G=DB.games.filter(e=>names.includes(String(e.w).toLowerCase())||names.includes(String(e.b).toLowerCase()));
  let an=`<h4>${L('الجيمات اللي حلّلتها في ChessLens','Games you analyzed in ChessLens')} <span class="mu">(${G.length})</span></h4>`;
- if(!G.length)an+=`<p class="mu">${L('الإحصائيات دي بتحسب بس الجيمات اللي حلّلتها هنا. حلّل جيماتك عشان تظهر دقتك وأخطاءك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p>`;
+ if(!G.length)an+=`<div class="anempty"><p class="mu">${L('الإحصائيات دي بتحسب بس الجيمات اللي حلّلتها هنا. حلّل جيماتك عشان تظهر دقتك وأخطاءك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p><button class="btn pri" data-nav="lib">${ic('library')} ${L('اختار جيم من المكتبة','Pick a game from your library')}</button></div>`;
  else{let W=0,Dr=0,Lo=0,acc=0,bm=0;const ph=[0,0,0],op={},tr=[];
   G.slice().reverse().forEach(e=>{const w=names.includes(String(e.w).toLowerCase()),a=w?e.S.aw:e.S.ab,cn=w?e.S.cw:e.S.cb,p=w?e.S.pw:e.S.pb,dec=e.res==='1-0'||e.res==='0-1',sc=e.res==='1/2-1/2'?.5:dec&&((e.res==='1-0')===w)?1:0;
    if(e.res==='1/2-1/2')Dr++;else if(sc)W++;else Lo++;acc+=a;bm+=(cn.mistake||0)+(cn.blunder||0);p.forEach((v,i)=>ph[i]+=v);tr.push(a);
@@ -4182,6 +4210,7 @@ function renderStats(quiet){
   <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل جيم واحد كمان عشان تشوف اتجاهك.','Analyse one more game to see your trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
   <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطائك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل جيم','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
   <div><h4>${L('افتتاحياتك','Your openings')}</h4><table><tr class="th"><td>${L('الافتتاحية','Opening')}</td><td class="n">${L('جيمات','Games')}</td><td class="n">${L('النتيجة','Score')}</td></tr>${Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${Math.round(o.s/o.n*100)}%</td></tr>`).join('')}</table></div></div>`}
+ an=`<div class="blk">${an}</div>`
  el.innerHTML=head+`<div class="st2"><div class="col">${L2}</div><div class="col">${R3}${an}</div></div>`}
 /* ---------- settings ---------- */
 function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>`<button data-set="${k}:${v}" class="${String(SET[k])===v?'on':''}">${t}</button>`).join('')}</div>`;
