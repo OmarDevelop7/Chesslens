@@ -4455,19 +4455,25 @@ async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast(L('ت
 /* ---------- analyze flow ---------- */
 const hs=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return(h>>>0).toString(36)};
 function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(P.hd.White||'').toLowerCase(),b=String(P.hd.Black||'').toLowerCase();return n.includes(w)?'w':n.includes(b)?'b':null}
+/* The card is as tall as what it has to say, and the page below rides up once when it appears:
+   a transition, not a jump, and never a card keeping the height of the block it replaced. */
+function pbShow(){const pb=$('#pbw');if(!pb)return;pb.hidden=false;pb.style.overflow='hidden';
+ const h=pb.getBoundingClientRect().height;
+ if(!pb.animate){pb.style.overflow='';return}
+ const a=pb.animate([{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3},{height:h+'px',opacity:1}],
+  {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+ a.onfinish=()=>{pb.style.overflow=''}}
+function pbHide(){const pb=$('#pbw');if(!pb)return;pb.style.overflow='hidden';
+ if(!pb.animate){pb.hidden=true;pb.style.overflow='';return}
+ const h=pb.getBoundingClientRect().height;
+ const a=pb.animate([{height:h+'px',opacity:1},{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3}],
+  {duration:180,easing:'ease'});
+ a.onfinish=()=>{pb.hidden=true;pb.style.overflow=''}}
 async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
  p.meta=meta||{};
- // The card that says what is happening takes the height of the block it replaces - the hero and
- // the two import cards - so the page keeps its shape while the engine runs instead of collapsing
- // to a short page with a hole where the work used to be. Measured before anything is hidden.
- {const hb=$('#v-home'),hero=hb&&hb.querySelector('.hero'),g2=hb&&hb.querySelector('.grid2.home2');
-  if(hero&&g2){const t=hero.getBoundingClientRect().top,b2=g2.getBoundingClientRect().bottom,cs=getComputedStyle(pb);
-   const pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
-   const extra=parseFloat(cs.marginTop)+parseFloat(cs.marginBottom)+(cs.boxSizing==='border-box'?0:pad);
-   pb.style.minHeight=Math.max(0,Math.round(b2-t-extra))+'px'}}
- busy=true;ERRS=[];$('#go').disabled=true;impLock(true);pb.hidden=false;document.body.classList.add('analysing');
+ busy=true;ERRS=[];$('#go').disabled=true;impLock(true);pbShow();document.body.classList.add('analysing');
  const tk=ABORT={stop:false},t0=Date.now();
  // The progress card answers the three questions a long wait raises: how far along,
  // what is being worked on right now, and how long is left.
@@ -4510,7 +4516,7 @@ async function analyzeText(txt,meta){
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
- finally{busy=false;$('#go').disabled=false;impLock(false);pb.hidden=true;pb.style.minHeight='';pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
+ finally{busy=false;$('#go').disabled=false;impLock(false);pbHide();pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('يتم إيقاف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
