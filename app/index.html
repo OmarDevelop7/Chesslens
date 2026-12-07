@@ -770,14 +770,16 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 @media (min-width:961px){
   /* the board column is exactly as wide as the board can be at this height */
-  #v-game .gm{grid-template-columns:minmax(0,1fr) 404px;gap:var(--sp-5);justify-content:stretch;align-items:stretch}
+  #v-game .gm{grid-template-columns:minmax(0,calc(100dvh - 300px)) 404px;gap:28px;justify-content:center;align-items:stretch}
   #v-game .eb{left:-20px;width:10px;border-radius:5px}
   #v-game .ebt{display:none}
   #v-game .gm>.card{display:flex;flex-direction:column;min-height:0}
   #v-game .gm>.card>.tabs{flex:none}
   #v-game #p-sum,#v-game #p-mv,#v-game #p-mis,#v-game #p-tl{flex:1;min-height:0}
-  #v-game .bw{width:min(100%,calc(100dvh - 300px));align-self:center;margin:0 0 18px 22px}
-  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bww,100%);margin-inline-start:var(--bwl,0);margin-inline-end:0}
+  #v-game .bw{width:var(--bw);align-self:center;margin:0 0 18px}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #info,#v-game #ln{width:var(--bw);margin-inline:0}
+  #v-game>.gh{width:calc(404px + 28px + (100dvh - 300px));max-width:100%;margin-inline:auto}
+  #v-game .gm>div:first-child{--bw:min(100%,calc(100dvh - 300px));align-items:center}
 }
 
 /* ---- the info line and the eval graph ---- */
@@ -4566,6 +4568,25 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
 (async()=>{drawSign();await store.load();document.documentElement.dataset.theme=SET.theme||'auto';ISITE='c';
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(MODE==='app'&&VIEW==='set')renderSet()}).catch(()=>{})})();
 
+
+
+function clampPanel(){var ps=document.getElementById('p-sum');if(!ps)return;
+  var card=ps.closest('.card');if(!card)return;
+  ps.style.height='';ps.style.maxHeight='';ps.style.flex='';ps.style.paddingBottom='';card.style.height='';card.style.maxHeight='';
+  if(window.innerWidth<961)return;
+  var pt=ps.getBoundingClientRect().top,ct=card.getBoundingClientRect().top;
+  var avail=window.innerHeight-8-pt,cut=0;
+  for(var i=0;i<ps.children.length;i++){var r=ps.children[i].getBoundingClientRect();
+    if(r.bottom-pt<=avail+1)cut=Math.round(r.bottom-pt);else break}
+  if(!cut)return;
+  ps.style.height=avail+'px';ps.style.flex='none';
+  ps.style.paddingBottom=(avail-cut)+'px';
+  card.style.height=Math.round(avail+(pt-ct))+'px';card.style.maxHeight='none';
+}
+(function(){var ps=document.getElementById('p-sum');if(!ps)return;
+  new MutationObserver(function(){requestAnimationFrame(function(){requestAnimationFrame(clampPanel)})}).observe(ps,{childList:true});
+  window.addEventListener('resize',function(){requestAnimationFrame(clampPanel)});
+  requestAnimationFrame(clampPanel);})();
 </script>
 </body>
 </html>
