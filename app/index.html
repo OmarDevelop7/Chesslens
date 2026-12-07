@@ -982,6 +982,39 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   color:var(--ink);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;box-shadow:none}
 #v-lib .rc .a .sw{width:7px;height:7px;border-radius:2px;opacity:.9}
 #v-lib .card>.mu{margin-top:var(--sp-4);font-size:var(--fs-100)}
+
+/* ---- Stats: the numbers on tiles, the bars as instruments ---- */
+#v-stats .card{
+  min-height:0;
+  background:linear-gradient(180deg,var(--p1a),var(--p1b));
+  border:1px solid var(--edge);border-radius:var(--r-3);
+  box-shadow:var(--z1),var(--bevel);padding:var(--sp-5);
+}
+#v-stats h3{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--mute);
+  display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+#v-stats h3 .i{width:14px;height:14px;stroke-width:1.9;opacity:.9}
+#v-stats h4{font-size:var(--fs-200);font-weight:700;letter-spacing:-.006em;color:var(--ink);margin:var(--sp-5) 0 var(--sp-3)}
+#v-stats h4 .mu{font-weight:500;opacity:.8}
+#v-stats .st4{gap:var(--sp-3)}
+#v-stats .st4>div{
+  background:linear-gradient(180deg,var(--p2a),var(--p2b));
+  border:1px solid var(--edge);border-radius:var(--r-2);
+  box-shadow:var(--z1),var(--bevel);padding:14px 16px;text-align:start;
+}
+#v-stats .st4 strong{font-size:var(--fs-700);font-weight:700;letter-spacing:-.03em;line-height:1.05;
+  font-variant-numeric:tabular-nums;display:block}
+#v-stats .st4 .mu{font-size:var(--fs-100);display:block;margin-top:3px}
+#v-stats .wdlrow{margin:var(--sp-4) 0 0;font-size:var(--fs-100);gap:var(--sp-4)}
+#v-stats .wdlrow i{border-radius:2px}
+#v-stats .st4.k2{grid-template-columns:repeat(auto-fit,minmax(220px,300px));justify-content:start}
+#v-stats .wdl{max-width:560px;height:8px;border-radius:99px;overflow:hidden;display:flex;gap:2px;
+  box-shadow:inset 0 0 0 1px var(--edge)}
+#v-stats .wdl i{border-radius:99px}
+#v-stats .wdlbar,.wdlrow+.wdlbar{border-radius:99px}
+#v-stats svg[viewBox]{background:none!important;border-radius:0}
+#v-stats table{width:100%;font-size:var(--fs-200)}
+#v-stats table .th td{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+#v-stats .grp2+.grp2{margin-top:var(--sp-5)}
 </style>
 </head>
 <body>
