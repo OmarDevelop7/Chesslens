@@ -232,9 +232,10 @@ tr.th td{color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px soli
 .tg .row .btn:hover::after{opacity:.75}
 .ln{display:grid;gap:4px;margin-top:8px;direction:ltr;text-align:left;font-size:14px}
 .ln div{display:flex;gap:8px;align-items:baseline;background:var(--chip);border-radius:8px;padding:5px 9px;overflow:hidden;white-space:nowrap}.ln b{min-width:48px}
-.pal{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+.pal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
 .pal button{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;transition:background .12s,transform .12s}.pal button:hover{background:var(--hov)}.pal button.on{background:var(--acc);border-color:var(--acc)}
 .pal svg{width:100%;height:100%}
+.pal button.pal-empty{width:100%;min-width:0;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--hov) 4px 5px);box-shadow:inset 0 0 0 1px var(--edge)}
 /* settings, stats */
 .set{display:grid;gap:14px}.set .it{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.set .it:last-child{border:0}
 .set label{font-weight:600}.set small{display:block;color:var(--mute);font-weight:400}
@@ -848,16 +849,13 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .reftab table .cn{font-weight:500;color:var(--mute)}
 #v-game .reftab table .n{font-variant-numeric:tabular-nums;color:var(--ink);opacity:.9}
 
-/* The gauge is an instrument bolted to the board, and the board does not invert:
-   the squares are the same paper and green in both themes. So the gauge does not
-   invert either. White's share is paper, the remainder is ink, in both themes, and
-   a 1px edge keeps the paper half from melting into a light card. */
-:root[data-theme="light"] #v-game .eb,
-:root[data-theme="auto"] #v-game .eb{
-  background:linear-gradient(180deg,#5c6570,#3b434d);
-  border:1px solid var(--edge-strong);
-  box-shadow:inset 0 1px 2px #000000a6,0 1px 0 var(--rim),0 3px 8px -3px #000000cc;
-}
+/* The gauge carries magnitude and nothing else. Paper and ink could not work at 4px:
+   one of the two halves is always the colour of the card it sits on, so in each theme
+   the bar read as a line that stopped part way. The track is the same hairline neutral
+   the cards use and the fill is the accent, in both themes, with no outline. Who is
+   ahead is the number's job, and the number sits in the match bar. */
+#v-game .eb{background:var(--chip);border:0;box-shadow:none}
+#v-game .ebw{background:linear-gradient(180deg,var(--acc-500),var(--acc-600));box-shadow:none}
 
 /* The transport is a navigation control, so it follows the page's direction: in Arabic
    "next" is to the left, and the chevrons mirror with it. */
@@ -1345,8 +1343,8 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   /* the palette is the point of an editor: it comes first in the card, under the title */
   #v-board #bpanel{display:flex;flex-direction:column}
   #v-board #bpanel>h3{order:-2}
-  #v-board #bpanel>.pal{order:-1;margin-top:0;margin-bottom:20px}
-  #v-board .pal{grid-template-columns:repeat(12,1fr);gap:3px}
+  #v-board #bpanel>.pal{order:-1;margin-top:0;margin-bottom:34px}
+  #v-board .pal{grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
   #v-board .pal button{border-radius:6px;padding:2px;min-width:0;width:100%}
   #v-board .ctl{margin:12px auto 0}
 
@@ -1388,6 +1386,8 @@ body.analysing #impc,body.analysing #pgnc,body.analysing #v-home .hero{display:n
   #v-game .ctl{margin:0;box-sizing:border-box;height:38px;min-height:0;padding:3px}
   #v-game .ctl .btn{flex:1 1 0;width:auto;min-width:0;height:30px;padding:0}
   #v-game .grw{margin-top:18px}
+  /* the numbers are read across the row, so they hold one line; the captions hang under them */
+  #v-stats .st4>div,#v-stats .st4.k2>div,#v-stats .st4.tight>div{justify-content:flex-start;align-self:stretch}
 }
 </style>
 </head>
@@ -4389,8 +4389,8 @@ function renderBoard(){
  $('#ctl2').innerHTML=`<button class="btn" data-b="flip" title="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button><button class="btn" data-b="snd" title="${L('الصوت','Sound')}">${ic(SET.snd?'volume-2':'volume-x')}</button>`;
  el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Start position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فاضية','Empty board')}</button></div>`+
  (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب القطع من الأسفل وضعها على الرقعة، أو اسحب قطعة موجودة إلى مكان آخر. اسحب القطعة خارج الرقعة لمسحها. يمكنك أيضًا الضغط على قطعة ثم على المربع.','Drag pieces from below onto the board, or drag a piece to move it. Drag a piece off the board to delete it. You can also click a piece, then a square.')}</p>
- <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}">${pcs('w'+p)}</button>`).join('')}${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}">${pcs('b'+p)}</button>`).join('')}</div>
- <div class="row" style="margin-top:10px"><button class="btn sm${BV.pal==='x'?' pri':''}" data-pal="x">${ic('eraser')} ${L('ممحاة','Eraser')}</button><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><span class="mu">${L('الدور على','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div>
+ <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')}<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><button class="btn sm${BV.pal==='x'?' pri':''}" data-pal="x">${ic('eraser')} ${L('ممحاة','Eraser')}</button><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button></div><div class="row" style="margin-top:8px"><span class="mu">${L('الدور على','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div>
  <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
  ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
  <div class="row" style="margin-top:12px"><button class="btn pri" style="flex:1;padding:11px" data-b="go">${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}</button></div>`
