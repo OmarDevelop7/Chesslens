@@ -1517,6 +1517,31 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game #sbar .sbv{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:var(--fs-200);color:var(--ink);font-weight:600;white-space:nowrap}
 }
 
+/* ---- at the window's minimum height the board stays a board ----
+   The summary bar slims to a handle: grabber, the two accuracies, the verdict. The rows above
+   and below the board tighten. The board gives up height if two things cannot fit - it never
+   gives up being visible, and the bar never sits over a rank. */
+@media (max-width:760px) and (max-height:700px){
+  /* !important beats the inline width fit() writes: at this height the stylesheet knows the
+     stack (board, plate, dock, bar) and fit() can only see the column. */
+  #v-game .gm>div:first-child{--bw:min(calc(100vw - 44px),calc(100dvh - 300px)) !important}
+  #v-game .gm{margin-top:2px;height:calc(100dvh - 178px)}
+  #v-game .bw{margin:0 0 6px}
+  #v-game #gh{min-height:30px;padding:1px 8px}
+  #v-game .nm2{min-height:22px;margin-bottom:2px}
+  #v-game .ctl{height:34px;margin:4px 0 0}
+  #v-game .ctl .btn{height:26px}
+  #v-game #sbar{height:40px;bottom:50px;gap:8px;padding:0 12px}
+  #v-game #sbar .grab{top:4px;width:32px;height:3px}
+  #v-game #sbar .sba{font-size:11px;gap:4px}
+  #v-game #sbar .sba b{font-size:12px}
+  #v-game #sbar .sba .av{width:17px;height:17px;font-size:8px;border-radius:5px}
+  #v-game #sbar .sbv{font-size:11.5px}
+  #v-game .gm>.card{bottom:calc(50px + 40px)}
+  /* the sheet opens over the board, never over the app's own header */
+  body.sheet-open #v-game .gm>.card{height:min(80dvh,660px,calc(100dvh - 140px))}
+}
+
 /* ---- the library is a page of cards, not a card of cards ---- */
 #v-lib>.card{
   background:transparent!important;border:0;box-shadow:none!important;border-radius:0;padding:0;
@@ -4244,11 +4269,17 @@ function board(anim){
    // and the info line, so nothing else on this screen can push the page past the window.
    if(getComputedStyle(col).display==='flex'){
     const cs=getComputedStyle(col);
-    const room=a.height-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0);
+    // The summary bar is fixed, so the column does not know it is there. It is part of the room
+    // the board cannot have: subtract it, or the board grows into the bar and the dock goes under
+    // the nav at the window's minimum height.
+    const sbe=$('#sbar'),sbr=sbe&&getComputedStyle(sbe).display!=='none'?sbe.getBoundingClientRect().height:0;
+    const room=a.height-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-sbr;
     let used=0;
     for(const e of col.children){if(e===sl||e.classList.contains('bw'))continue;
      const r=e.getBoundingClientRect();if(!r.height)continue;
      const s2=getComputedStyle(e);used+=r.height+parseFloat(s2.marginTop||0)+parseFloat(s2.marginBottom||0)}
+    // The board's own margins take room too; leaving them out made the stack overflow the column.
+    {const sb2=getComputedStyle(sl);used+=parseFloat(sb2.marginTop||0)+parseFloat(sb2.marginBottom||0)}
     const gm=$('#v-game .gm'),wide=innerWidth>=961;
     // What the grid can give the board: the window less the panel and the gap. Read from the grid,
     // not from the column this pass resizes, so the answer does not depend on the last answer.
