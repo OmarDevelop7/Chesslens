@@ -807,10 +807,11 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-game .nm2 .bt b{display:inline-flex;align-items:center;color:var(--ink);font-weight:700}
 #v-game .nm2 .bt .san{font-size:var(--fs-300);font-weight:700;color:var(--ink)}
 #v-game #p-mv .wy{
-  display:flex;gap:8px;align-items:baseline;grid-column:1/-1;
+  display:flex;gap:8px;align-items:baseline;grid-column:1/-1;direction:rtl;
   margin:0 0 6px;padding:0 2px;font-size:var(--fs-100);line-height:1.5;color:var(--mute);
 }
 #v-game #p-mv .wy .wm{flex:none;color:var(--ink);font-weight:600}
+[dir=ltr] #v-game #p-mv .wy{direction:ltr}
 #v-game #p-mv .wy:last-child{margin-bottom:0}
 /* No expected line means no box: an empty element still took a row of the panel. */
 #v-game #ln:empty{display:none}
