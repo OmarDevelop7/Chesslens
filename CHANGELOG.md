@@ -20,6 +20,12 @@ the smallest window it allows.
 - Transport controls disable what has nowhere to go, and a disabled control now
   reads as present and inert (4.9:1) instead of absent (2.2:1).
 - The editor gets one dock at the board's bottom edge.
+- The dock holds its own controls at every width: the button boxes fit inside
+  it, so nothing is clipped and the current-move card is no longer sliced.
+- The rank gutter is part of the board's width at every size, so the digits
+  are never pushed out of the column; at 420x700 and 420x860 they were gone.
+- The horizontal gauge drops the dead-level hairline built for the vertical
+  capsule, so it reads as one solid bar with a clear fill boundary.
 
 **Library**
 - Records on a shelf: one edge, aligned rows, accuracies as data.

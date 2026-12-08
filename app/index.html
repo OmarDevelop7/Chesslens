@@ -1462,7 +1462,9 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
      labels hang off its left edge, and every bar beside it is the frame's
      own width, the way the desktop column is built. */
   #v-game{--bw:min(calc(100% - 44px),calc(100dvh - 276px))}
-  #v-game .gm>div:first-child{--bw:inherit;align-items:center;gap:0}
+  /* the rank gutter hangs off the frame's right edge, and the frame is centred in this column, so
+     the column has to hand the gutter its 17px back or the digits are drawn outside the clip. */
+  #v-game .gm>div:first-child{--bw:inherit;align-items:center;gap:0;padding-right:17px}
   #v-game .gm{gap:6px;margin-top:6px}
   #v-game .bw{display:block;width:calc(var(--bw) + 14px);margin:0 0 22px}
   #v-game .bwrap{width:auto;min-width:0;margin:0;padding:0}
@@ -1473,6 +1475,10 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
      It carries magnitude; the top bar carries the number. */
   #v-game .bw{margin-top:12px}
   #v-game .eb{position:absolute;left:0;right:0;top:-12px;bottom:auto;width:auto;height:10px;border-radius:0;margin:0;border:0;box-shadow:none}
+  /* the dead-level hairline is drawn for the vertical capsule, where it reads as the centre it
+     is measured against. Lying down it is a groove cut across the gauge, and it hides the fill
+     boundary instead of showing it, so the horizontal variant drops it. */
+  #v-game .eb::after{display:none}
   #v-game .ebw{top:0;bottom:0;left:0;right:auto;height:100%!important;width:var(--h,50%)}
   #v-game .eb.fl .ebw{left:auto;right:0}
   #v-game .ebt{display:none}
@@ -1486,7 +1492,10 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game .nm2{min-height:28px;padding:1px 8px;font-size:var(--fs-300);margin:0 0 4px}
   #v-game .nm2 .av{width:22px;height:22px;font-size:10px;border-radius:6px}
   #v-game .ctl{margin:0;box-sizing:border-box;height:38px;min-height:0;padding:3px}
-  #v-game .ctl .btn{flex:1 1 0;width:auto;min-width:0;height:30px;padding:0}
+  /* .btn carries min-height:38px, and a min-height beats a height whatever the specificity, so
+     the dock's own height has to be restated here or every button stands taller than the dock
+     that holds it. */
+  #v-game .ctl .btn{flex:1 1 0;width:auto;min-width:0;height:30px;min-height:0;padding:0}
   #v-game .grw{margin-top:18px}
   /* the numbers are read across the row, so they hold one line; the captions hang under them */
   #v-stats .st4>div,#v-stats .st4.k2>div,#v-stats .st4.tight>div{justify-content:flex-start;align-self:stretch}
@@ -1547,7 +1556,9 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
 @media (max-width:760px) and (max-height:700px){
   /* !important beats the inline width fit() writes: at this height the stylesheet knows the
      stack (board, plate, dock, bar) and fit() can only see the column. */
-  #v-game .gm>div:first-child{--bw:min(calc(100vw - 44px),calc(100dvh - 300px)) !important}
+  /* 14px of page padding, 14px of frame, 17px of rank gutter: the width term pays for all three,
+     or the gutter falls outside the column and the digits are clipped. */
+  #v-game .gm>div:first-child{--bw:min(calc(100vw - 61px),calc(100dvh - 300px)) !important}
   #v-game .gm{margin-top:2px;height:calc(100dvh - 178px)}
   #v-game .bw{margin:0 0 6px}
   /* At this height there is no margin left above the frame for the gauge to hang in, and the
@@ -1558,7 +1569,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game #gh{min-height:30px;padding:1px 8px}
   #v-game .nm2{min-height:22px;margin-bottom:2px}
   #v-game .ctl{height:34px;margin:4px 0 0}
-  #v-game .ctl .btn{height:26px}
+  #v-game .ctl .btn{height:26px;min-height:0}
   #v-game #sbar{height:40px;bottom:50px;gap:8px;padding:0 12px}
   #v-game #sbar .grab{top:4px;width:32px;height:3px}
   #v-game #sbar .sba{font-size:11px;gap:4px}
@@ -4329,7 +4340,10 @@ function board(anim){
     // What the grid can give the board: the window less the panel and the gap. Read from the grid,
     // not from the column this pass resizes, so the answer does not depend on the last answer.
     const avail=gm?Math.round(gm.getBoundingClientRect().width)-432:Math.round(a.width);
-    const max=Math.max(220,Math.min(wide?avail:Math.round(a.width),room-used-2)),bw=Math.floor(max);
+    // Narrow: the frame is the board plus 14px, and the rank gutter hangs 17px past it, so the
+    // column can only give the board what is left after both. Without that the board fills the
+    // column and the digits are drawn outside the clip.
+    const max=Math.max(220,Math.min(wide?avail:Math.round(a.width)-33,room-used-2)),bw=Math.floor(max);
     if(Math.abs(bw-b.width)>1)col.style.setProperty('--bw',bw+'px');
     // The board column is exactly as wide as the board, so the header, the plates, the dock and the
     // panel end on the same lines instead of the board floating inside a wider track.
@@ -4599,7 +4613,7 @@ async function analyzeText(txt,meta){
   P=p;P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
-  else{msg.className='err';msg.textContent=L('حصل خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
+  else{msg.className='err';msg.textContent=L('حدث خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
  finally{busy=false;$('#go').disabled=false;impLock(false);pbHide();pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('يتم إيقاف التحليل…','Stopping…');
@@ -4687,7 +4701,7 @@ async function doImport(more){
 const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
 function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
  return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
-function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} games — pick the one to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
+function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} game${IG.length===1?'':'s'} — pick ${IG.length===1?'it':'the one'} to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
@@ -4812,7 +4826,7 @@ async function exportBackup(){
  try{games=await store.exportAll()}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
  const t=JSON.stringify(games);
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='chesslens-backup.json';a.click();
-  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(games.length,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
+  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(games.length,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with '+(games.length===1?'its':'their')+' analysis'))}
  catch(x){copyTxt(t)}}
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:'',hist:[],fut:[]};
