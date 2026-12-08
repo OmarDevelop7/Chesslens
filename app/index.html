@@ -1549,6 +1549,11 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game .gm>div:first-child{--bw:min(calc(100vw - 44px),calc(100dvh - 300px)) !important}
   #v-game .gm{margin-top:2px;height:calc(100dvh - 178px)}
   #v-game .bw{margin:0 0 6px}
+  /* At this height there is no margin left above the frame for the gauge to hang in, and the
+     plate above it has no height to spare. The frame itself does: 6px of plate between its
+     border and the board's first rank, which is exactly a rail's worth of room. So the gauge
+     moves inside the frame's own top edge instead of striking across the plate. */
+  #v-game .eb{top:0;height:5px}
   #v-game #gh{min-height:30px;padding:1px 8px}
   #v-game .nm2{min-height:22px;margin-bottom:2px}
   #v-game .ctl{height:34px;margin:4px 0 0}
@@ -3789,6 +3794,11 @@ function gameAccuracy(winW,rows){
  return out;
 }
 const L=(a,e)=>SET.lang==='ar'?a:e;
+// Arabic counts a noun four ways and agrees the adjective with it: one, two, three to ten, then
+// eleven and up. One template with the number dropped in reads as broken Arabic at three of the
+// four, so every counted string names all four forms.
+const CNTn=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10)?few.replace('#',n):many.replace('#',n);
+const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة'),n+' game'+(n===1?'':'s'));
 /* ---------- i18n (static texts) ---------- */
 const D={nav_an:['تحليل','Analyze'],nav_bd:['الرقعة','Board'],nav_lib:['المكتبة','Library'],nav_st:['إحصائيات','Stats'],nav_set:['الإعدادات','Settings'],
 h_title:['حلّل ألعابك بمحرك Stockfish','Analyze your games with Stockfish'],h_sub:['استورد ألعابك أو الصق PGN لترى أخطاءك وأفضل حركة في كل موقف.','Import your games or paste a PGN to see your mistakes and the best move in every position.'],
@@ -4616,7 +4626,7 @@ const MONTHS=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['�
 function fmtDate(v){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
  const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
  return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} vs ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
+const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} ${L('ضد','vs')} ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
@@ -4628,7 +4638,7 @@ function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('لا توجد تحليلات بعد','No analyses yet'),L('أي لعبة تحللها تُحفظ هنا تلقائيًا وتبقى بعد إغلاق البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
 function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
- $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(`${a.length} لعبة محفوظة · اضغط على أي منها لفتحها`,`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
+ $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
  const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';
  const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
@@ -4676,7 +4686,7 @@ async function doImport(more){
 const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
 function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
  return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
-function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(`وجدت ${IG.length} لعبة — اختر اللعبة التي تريد تحليلها`,`Found ${IG.length} games — pick the one to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
+function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} games — pick the one to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
@@ -4703,8 +4713,7 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  const wdl=tot?`<div class="wdls"><p class="mu" style="font-size:12px;margin:0 0 6px">${L('حصيلة ألعابك المصنّفة على '+SITEN[site]+'.','Your rated '+SITEN[site]+' results.')}</p><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
  rec=`<div class="blk recb"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
- const rate='';
- return {head,left:figs+wdl+rec,right:rate}}
+ return {head,left:figs+wdl+rec,right:''}}
 function renderStats(quiet){
  const names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),el=$('#stc'),head=`<h3>${ic('chart-column')} ${L('إحصائياتي','My statistics')}</h3>`;
  if(!names.length){el.innerHTML=head+emptyBox('user',L('لا توجد إحصائيات بعد','No statistics yet'),L('اكتب اسمك في Chess.com أو Lichess من الإعدادات، أو استورد ألعابك، لتظهر إحصائياتك هنا.','Set your Chess.com or Lichess username in Settings, or import your games, and your statistics appear here.'),`<button class="btn pri" data-nav="set">${ic('settings')} ${L('الإعدادات','Settings')}</button>`);return}
@@ -4717,9 +4726,9 @@ function renderStats(quiet){
    if(e.res==='1/2-1/2')Dr++;else if(sc)W++;else Lo++;acc+=a;bm+=(cn.mistake||0)+(cn.blunder||0);p.forEach((v,i)=>ph[i]+=v);tr.push(a);
    const k=(e.open||L('بدون افتتاحية','No opening')).replace(/:.*/,''),o=op[k]=op[k]||{n:0,a:0,s:0};o.n++;o.a+=a;o.s+=sc});
   const n=G.length,pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' '),tp=ph.reduce((a,b)=>a+b,0)||1;
-  h+=`<div class="st4 k2"><div><strong>${(acc/n).toFixed(0)}%</strong><span class="mu">${L('متوسط الدقة','Avg accuracy')}</span></div><div><strong>${(bm/n).toFixed(1)}</strong><span class="mu">${L('أخطاء كبيرة/لعبة','Big mistakes/game')}</span></div></div><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${W}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${Dr}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${Lo}</b> ${L('خسارة','lost')}</span></div>${WDLB(W,Dr,Lo)}
+  an+=`<div class="st4 k2"><div><strong>${(acc/n).toFixed(0)}%</strong><span class="mu">${L('متوسط الدقة','Avg accuracy')}</span></div><div><strong>${(bm/n).toFixed(1)}</strong><span class="mu">${L('أخطاء كبيرة/لعبة','Big mistakes/game')}</span></div></div><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${W}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${Dr}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${Lo}</b> ${L('خسارة','lost')}</span></div>${WDLB(W,Dr,Lo)}
   <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل لعبة أخرى لترى اتجاهك.','Analyse one more game to see your trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
-  <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطائك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل لعبة','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
+  <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطاؤك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل لعبة','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
   <div><h4>${L('افتتاحياتك','Your openings')}</h4><table><tr class="th"><td>${L('الافتتاحية','Opening')}</td><td class="n">${L('ألعاب','Games')}</td><td class="n">${L('النتيجة','Score')}</td></tr>${Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${Math.round(o.s/o.n*100)}%</td></tr>`).join('')}</table></div></div>`}
  an=`<div class="blk anb">${an}</div>`
  el.innerHTML=head+`<div class="st2"><div class="col">${L2}</div><div class="col">${R3}${an}</div></div>`}
@@ -4744,7 +4753,7 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  </div>
 
  <div class="sgrp"><h4>${L('بياناتك','Your data')}</h4>
-  ${row(L('نسخة احتياطية واسترجاع','Backup and restore'),`${DB.games.length} ${L('لعبة محفوظة','saved games')} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز دون تشفير (لا توجد خزنة مفاتيح في هذا النظام)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}`,`<div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>`)}
+  ${row(L('نسخة احتياطية واسترجاع','Backup and restore'),`${L(CNTn(DB.games.length,'لعبة واحدة محفوظة','لعبتان محفوظتان','# ألعاب محفوظة','# لعبة محفوظة'),DB.games.length+' saved game'+(DB.games.length===1?'':'s'))} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز دون تشفير (لا توجد خزنة مفاتيح في هذا النظام)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}`,`<div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>`)}
  </div>
 
  <div class="sgrp dz"><h4>${L('حذف البيانات','Delete data')}</h4>
@@ -4784,8 +4793,8 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
  const bad=skipped+failed;
  if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
- else if(bad)toast(L(`تم استرجاع ${n} لعبة، و${bad} لم يتم استرجاعها`,'Restored '+n+', skipped '+bad));
- else toast(L(`تم استرجاع ${n} لعبة`,'Restored '+n+' game'+(n===1?'':'s')))}
+ else if(bad)toast(L(`تم استرجاع ${GAMES(n)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+n+', skipped '+bad));
+ else toast(L(`تم استرجاع ${GAMES(n)}.`,'Restored '+n+' game'+(n===1?'':'s')))}
 /* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
    and one evaluation per position (a short ev array makes the board throw when you open it). */
 function backupGameOk(g){
@@ -4802,7 +4811,7 @@ async function exportBackup(){
  try{games=await store.exportAll()}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
  const t=JSON.stringify(games);
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='chesslens-backup.json';a.click();
-  toast(L(`النسخة فيها ${games.length} لعبة بكل تحليلها`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
+  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(games.length,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`,'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with their analysis'))}
  catch(x){copyTxt(t)}}
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:'',hist:[],fut:[]};
@@ -4828,10 +4837,10 @@ function renderBoard(){
  const canU=ed?BV.hist.length>0:EB.hist.length>0,canR=ed?BV.fut.length>0:EB.fut.length>0;
  $('#ctl2').innerHTML=`<button class="btn" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button class="btn" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button><button class="btn" data-b="flip" title="${L('اقلب','Flip')}" aria-label="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button>`
  +`<button class="btn far${ed?' pri':''}" data-b="${ed?'go':'edit'}">${ed?`${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}`:`${ic('eraser')} ${L('تعديل الوضع','Edit position')}`}</button>`;
- el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فاضية','Empty board')}</button></div>`+
+ el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فارغة','Empty board')}</button></div>`+
  (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')}</p>
  <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')}<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}</div>
- <div class="row" style="margin-top:10px;justify-content:space-between;gap:10px"><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><div class="row" style="gap:8px;align-items:center;margin:0"><span class="mu">${L('الدور على','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div></div>
+ <div class="row" style="margin-top:10px;justify-content:space-between;gap:10px"><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><div class="row" style="gap:8px;align-items:center;margin:0"><span class="mu">${L('صاحب الدور','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div></div>
  <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
  ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
 `

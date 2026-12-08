@@ -12,7 +12,9 @@ the smallest window it allows.
 - A layout of its own at the window's minimum, 420x560: the summary bar slims to
   a handle with the two accuracies and the verdict on the move you are on, and
   the board keeps 274px. Nothing is covered, and the page itself does not
-  scroll in the narrow game view; the open sheet scrolls inside itself.
+  scroll in the narrow game view; the open sheet scrolls inside itself. At this
+  height the evaluation gauge sits in the board frame's own top edge, the one
+  place with room for it, rather than across the player plate above.
 - The narrow game screen is a sheet: the board holds still, the analysis pulls
   up over it and scrolls inside itself.
 - Transport controls disable what has nowhere to go, and a disabled control now
