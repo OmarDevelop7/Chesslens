@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.2
+
+- On the game screen at window widths of 761 to 960, the board is now held to the window height as well as the width. In 3.2.0 and 3.2.1 it was sized from the width alone, so on a wide, short window the bottom ranks ran under the dock and the navigation, or past the window. The plates and the dock now end where the board ends, and the stack is centred.
+- The linked-account tiles on the statistics screen use one shared value size, taken from the widest value, so the six tiles read as one set. A value that is still too wide for its tile shrinks instead of being cropped.
+
 ## 3.2.1
 
 - The linked-account tiles on the statistics screen no longer crop large numbers. A rating or game count that is wider than its tile now shrinks to fit inside it; values that already fit keep the full size.
