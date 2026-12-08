@@ -928,6 +928,13 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   #v-game .nm2{min-height:38px;font-size:var(--fs-300)}
 }
 
+/* 761-960: the board is held to the window height, so it can be narrower than the column. The plates
+   and the dock end where the board ends and the stack sits in the middle, as it does above 960. */
+@media (min-width:761px) and (max-width:960px){
+  #v-game .gm>div:first-child{align-items:center}
+  #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:calc(var(--bw) + 33px);max-width:100%;margin-inline:0}
+}
+
 /* ---- 420: the same system, fewer columns, never smaller type ---- */
 @media (max-width:960px){
   #v-game .gm{gap:var(--sp-4)}
@@ -4352,7 +4359,12 @@ function board(anim){
     // Narrow: the frame is the board plus 14px, and the rank gutter hangs 17px past it, so the
     // column can only give the board what is left after both. Without that the board fills the
     // column and the digits are drawn outside the clip.
-    const max=Math.max(220,Math.min(wide?avail:Math.round(a.width)-33,room-used-2)),bw=Math.floor(max);
+    // 761-960: one column that scrolls, so the column's own height says nothing about the window.
+    // Hold the board to the window height as well, or it is sized from the width alone and runs past the nav.
+    let hcap=1e9;
+    if(!wide&&innerWidth>760){const nv=$('#nav'),sc=document.querySelector('.view.on'),top=a.top+(window.scrollY||0)+(sc?sc.scrollTop:0);
+     hcap=innerHeight-(nv&&nv.getBoundingClientRect().top>innerHeight/2?nv.getBoundingClientRect().height:0)-top-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-used-2}
+    const max=Math.max(220,Math.min(wide?avail:Math.round(a.width)-33,room-used-2,hcap)),bw=Math.floor(max);
     if(Math.abs(bw-b.width)>1)col.style.setProperty('--bw',bw+'px');
     // The board column is exactly as wide as the board, so the header, the plates, the dock and the
     // panel end on the same lines instead of the board floating inside a wider track.
