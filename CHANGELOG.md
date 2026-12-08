@@ -11,7 +11,8 @@ the smallest window it allows.
   absorber so the screen fits any window height.
 - A layout of its own at the window's minimum, 420x560: the summary bar slims to
   a handle with the two accuracies and the verdict on the move you are on, and
-  the board keeps 274px. Nothing is covered and nothing scrolls.
+  the board keeps 274px. Nothing is covered, and the page itself does not
+  scroll in the narrow game view; the open sheet scrolls inside itself.
 - The narrow game screen is a sheet: the board holds still, the analysis pulls
   up over it and scrolls inside itself.
 - Transport controls disable what has nowhere to go, and a disabled control now

@@ -1511,6 +1511,9 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   }
   /* one scroll container: the sheet scrolls, its panels do not */
   #v-game .gm>.card>[id^="p-"]{overflow:visible;flex:none;padding:0;min-height:0}
+  /* closed means closed: height 0 hides the sheet, visibility keeps Tab out of it too */
+  #v-game .gm>.card>[id^="p-"]{visibility:hidden}
+  body.sheet-open #v-game .gm>.card>[id^="p-"]{visibility:visible}
   #v-game .gm>.card{scrollbar-width:thin;scrollbar-color:var(--edge-strong) transparent}
   #v-game .gm>.card::-webkit-scrollbar{width:12px}
   #v-game .gm>.card::-webkit-scrollbar-track{background:transparent}
@@ -1521,8 +1524,10 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
     position:fixed;left:0;right:0;bottom:48px;z-index:46;height:58px;
     display:flex;align-items:center;gap:10px;padding:0 16px;
     background:linear-gradient(180deg,var(--p1a),var(--p1b));
-    border-top:1px solid var(--edge);box-shadow:0 -8px 22px #0000001f;
+    border:0;border-top:1px solid var(--edge);box-shadow:0 -8px 22px #0000001f;
     cursor:pointer;user-select:none;
+    /* a real button, drawn as the bar it has always been: no UA chrome, no UA type */
+    appearance:none;-webkit-appearance:none;font:inherit;color:inherit;text-align:start;
   }
   #v-game #sbar .grab{
     position:absolute;top:5px;left:50%;transform:translateX(-50%);
@@ -1721,7 +1726,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
 
 </div>
 <div class="card">
-<div id="sbar" role="button" tabindex="0" aria-expanded="false"></div>
+<button type="button" id="sbar" aria-expanded="false"></button>
 <div class="tabs" id="tabs">
 <button data-tab="sum" class="on"><svg class="i"><use href="#i-gauge"/></svg><span data-l="tab_sum"></span></button>
 <button data-tab="mv"><svg class="i"><use href="#i-list-checks"/></svg><span data-l="tab_mv"></span></button>
@@ -4339,7 +4344,8 @@ function renderSbar(){
  e.innerHTML=`<span class="grab"></span>`+
   ['w','b'].map(c=>`<span class="sba">${avatar(nm(c),av[c],0,c)}<b>${OLDAN?'\u2014':accOf(c)+'%'}</b></span>`).join('')+
   (r?`<span class="sbv">${bdg(r.k)}<span>${cln(r.k)}</span></span>`:`<span class="sbv">${L('الوضع الابتدائي','Starting position')}</span>`);
- e.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')}
+ e.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false');
+ e.setAttribute('aria-label',L('لوحة التحليل','Analysis panel'))}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
@@ -4491,6 +4497,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
  document.body.classList.toggle('sheet-open');
  b.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')});
+// The handle is a real button, so the browser gives it Enter and Space. Enter is left to the
+// browser; Space is claimed here and turned into the same click, so the one control has one
+// behaviour however it is operated.
+document.addEventListener('keydown',e=>{
+ const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
+ if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
+ e.preventDefault();b.click()});
 function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));['sum','mv','mis','tl'].forEach(k=>$('#p-'+k).hidden=k!==n);if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
