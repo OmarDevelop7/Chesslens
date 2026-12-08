@@ -1476,7 +1476,8 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game .ebw{top:0;bottom:0;left:0;right:auto;height:100%!important;width:var(--h,50%)}
   #v-game .eb.fl .ebw{left:auto;right:0}
   #v-game .ebt{display:none}
-  #v-game #anclr{display:none}
+  /* The eraser stays at every width: a breakpoint reflows a control, it never deletes one. The
+     dock has the room - the buttons are icons and flex to fit a seventh. */
   /* the evaluation is one of the game-level facts, so it sits with them */
   #gh .res2 .ev{display:inline;font-size:var(--fs-200);font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   #gh .res2 .ev::before{content:"· ";opacity:.6}
