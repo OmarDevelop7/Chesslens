@@ -386,7 +386,11 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
         const depth = Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30));
         const movetime = Math.max(0, Math.min(parseInt(j.movetime, 10) || 0, 15000));
-        const sm = Array.isArray(j.searchmoves) ? j.searchmoves.filter(m => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)).slice(0, 64) : [];
+        // The renderer sends searchmoves as a UCI string ("e2e4"), so accepting only an array
+        // dropped it silently: every played-move score came back as the position's best score,
+        // and a move that walks into mate then reads as no loss at all.
+        const raw = Array.isArray(j.searchmoves) ? j.searchmoves : (typeof j.searchmoves === 'string' && j.searchmoves.trim() ? j.searchmoves.trim().split(/\s+/) : []);
+        const sm = raw.filter(m => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)).slice(0, 64);
         try { return json(res, 200, await eng.analyze(j.fen, depth, movetime, sm.length ? sm : undefined)); }
         catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }

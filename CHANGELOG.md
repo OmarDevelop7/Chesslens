@@ -46,6 +46,24 @@ the smallest window it allows.
   English keys.
 - Eight places where the Arabic and the English said different things now say
   the same thing.
+
+**Accuracy**
+- Played moves are scored individually now. The desktop analysis endpoint took
+  `searchmoves` as an array while the renderer sends a UCI string, so the
+  filter was dropped without a word and every played move was scored from the
+  position it was played from rather than from the move that was played. The
+  accuracy figure, the mistake counts and the phase breakdown all read from
+  that score, so all three now come from the move that was actually played.
+- An analysis stored before this release will read differently if it is re-run.
+  Its numbers were computed from the position, and a re-analysis usually scores
+  the same game lower. Nothing stored is rewritten: open the game and re-run
+  the analysis to refresh it.
+- A move whose score is missing is unknown, not zero: the zero fallback made a
+  move that walks into mate read as free. It is filled from the board when the
+  move ends in checkmate, and left unknown otherwise.
+- A book move that hands over mate is no longer called book, and the opening
+  list no longer carries the Fool's Mate line ("f3 e5 g4 Qh4"). The list is
+  3864 lines now instead of 3865.
 - Signed numbers stay intact inside Arabic prose.
 
 **Reliability**
