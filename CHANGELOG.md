@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.1
+
+- The linked-account tiles on the statistics screen no longer crop large numbers. A rating or game count that is wider than its tile now shrinks to fit inside it; values that already fit keep the full size.
+
 ## 3.2.0
 
 The design release: every screen rebuilt on one system, and the app now works at
