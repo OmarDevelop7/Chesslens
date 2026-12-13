@@ -2338,6 +2338,12 @@ html[data-theme="light"] body.fgB{--acc-700:#0059B2;--acc-600:#0071E3;--acc-500:
 html[data-theme="dark"] body.fgB{--acc-700:#0059B2;--acc-600:#0A84FF;--acc-500:#409CFF;--acc-300:#8CC5FF}
 body.fgB .swx[aria-checked="true"]{background:var(--fgb)!important;border-color:var(--fgb)!important}
 body.fgB input[type=range]{accent-color:var(--fgb)}
+/* the canvas never shows its own scrollbar: the strip sat on the board's left edge */
+body.fgB .fgCanvas{scrollbar-width:none!important}
+body.fgB .fgCanvas::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+/* the board box owns its own overflow; no scrollbar may sit on its edge */
+body.fgB #v-game .bwrap,body.fgB #v-game .bw,body.fgB #v-game .bd{scrollbar-width:none!important;overflow:hidden!important}
+body.fgB #v-game .bwrap::-webkit-scrollbar,body.fgB #v-game .bw::-webkit-scrollbar,body.fgB #v-game .bd::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
 </style>
 </head>
 <body>
