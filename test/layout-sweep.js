@@ -48,12 +48,33 @@ const PROBE=`(async()=>{
  const w=await call('Browser.getWindowForTarget',{});if(w.result&&w.result.windowId)await call('Browser.setWindowBounds',{windowId:w.result.windowId,bounds:{width:1200,height:900,windowState:'normal'}});
  await sleep(1000);
  await call('Emulation.setDeviceMetricsOverride',{width:1200,height:900,deviceScaleFactor:1,mobile:false});await sleep(400);
- await ev("document.querySelector('[data-nav=\"lib\"]').click()");await sleep(1200);
- await ev("document.querySelector('#v-lib [data-open]').click()");await sleep(2200);
+ // the app boots asynchronously: let it settle, then navigate once and wait for the first
+ // card, failing loudly instead of sweeping a game view that never opened.
+ await sleep(2500);
+ await ev("(()=>{const e=document.querySelector('[data-nav=\"lib\"]');if(e)e.click()})()");
+ let opened=false,lastErr='';
+ for(let i=0;i<40;i++){
+  const r=await ev("(()=>{try{const e=document.querySelector('#v-lib [data-open]');if(!e)return 'noc';e.click();return 'ok'}catch(err){return 'err:'+(err&&err.message)}})()");
+  if(r==='ok'){opened=true;break}
+  lastErr=String(r);await sleep(250);
+ }
+ if(!opened){console.log('COULD NOT OPEN A GAME CARD '+lastErr);p.kill('SIGKILL');process.exit(2)}
+ let sized=false;
+ for(let i=0;i<40;i++){const r=await ev("(()=>{const e=document.querySelector('#bw1');if(!e)return 0;return e.getBoundingClientRect().width>0?1:0})()");if(r){sized=true;break}await sleep(250)}
+ if(!sized){console.log('GAME VIEW DID NOT SIZE');p.kill('SIGKILL');process.exit(3)}
+ await sleep(600);
  const rows=[],t0=Date.now();
  for(let H=560;H<=900;H+=10){
   for(let W=W0;W<=W1;W+=10){
    await call('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:1,mobile:false});
+   // sizeBoard runs from a ResizeObserver, so the board still holds the previous viewport's
+   // size for a frame or two. Measure the settled layout, not the resize in flight.
+   let prev=-1,stable=0;
+   for(let k=0;k<40;k++){
+    const st=await ev("(()=>{const e=document.querySelector('#bw1');const c=document.querySelector('.fgCanvas');return JSON.stringify([innerWidth,innerHeight,e?Math.round(e.getBoundingClientRect().width):-1,c?Math.round(c.getBoundingClientRect().width):-1])})()");
+    if(st===prev&&st)stable++;else stable=0;
+    prev=st; if(stable>=3)break; await sleep(60);
+   }
    const v=await ev(PROBE);
    rows.push({w:W,h:H,v});
   }
