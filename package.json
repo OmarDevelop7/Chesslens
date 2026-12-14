@@ -52,7 +52,7 @@
       "target": "dmg",
       "icon": "build/icon.icns",
       "x64ArchFiles": "Contents/Resources/engine/**",
-      "artifactName": "ChessLens-${version}-universal.dmg"
+      "artifactName": "ChessLens-${version}.dmg"
     },
     "linux": {
       "target": "AppImage",
