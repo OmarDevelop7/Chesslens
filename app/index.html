@@ -1847,7 +1847,7 @@ body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;paddin
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
-body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
+body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;height:auto;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
 html[dir="ltr"] body.fgA #v-game .eb,html[dir="ltr"] body.fgB #v-game .eb{left:-15px;right:auto}
 body.fgA #v-game .ebw,body.fgB #v-game .ebw{background:#F2F3F4;box-shadow:none}
 body.fgA #v-game .ebt,body.fgB #v-game .ebt{display:none}
@@ -2369,7 +2369,10 @@ body.fgB input[type=range]{accent-color:var(--fgb)}
 body.fgB .fgCanvas{scrollbar-width:none!important}
 body.fgB .fgCanvas::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
 /* the board box owns its own overflow; no scrollbar may sit on its edge */
-body.fgB #v-game .bwrap,body.fgB #v-game .bw,body.fgB #v-game .bd{scrollbar-width:none!important;overflow:hidden!important}
+/* .bw is not a scroller: the board inside it is. Clipping it also clipped the gauge that hangs
+   15px outside its box, which is why the gauge painted nothing at all in either theme. */
+body.fgB #v-game .bwrap,body.fgB #v-game .bd{scrollbar-width:none!important;overflow:hidden!important}
+body.fgB #v-game .bw{scrollbar-width:none!important}
 body.fgB #v-game .bwrap::-webkit-scrollbar,body.fgB #v-game .bw::-webkit-scrollbar,body.fgB #v-game .bd::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
 /* free board: the toolbar belongs under the board, not on top of it, and the board uses the
    width it has instead of reserving a side panel that no longer exists */
@@ -5878,7 +5881,7 @@ body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;paddin
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
-body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
+body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;height:auto;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
 html[dir="ltr"] body.fgA #v-game .eb,html[dir="ltr"] body.fgB #v-game .eb{left:-15px;right:auto}
 body.fgA #v-game .ebw,body.fgB #v-game .ebw{background:#F2F3F4;box-shadow:none}
 body.fgA #v-game .ebt,body.fgB #v-game .ebt{display:none}
@@ -6420,7 +6423,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
     left.appendChild(head()); body.appendChild(pmv); left.appendChild(body);
     canvas.appendChild(gh); canvas.appendChild(gm); canvas.appendChild(ctl);
     right.appendChild(tabs); right.appendChild(psum);
-    var pmis=$('#p-mis'), ptl=$('#p-tl'); if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
+    if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
     groups();
   }else{
     vg.appendChild(canvas); vg.appendChild(right);
@@ -6428,7 +6431,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
     canvas.appendChild(gm); canvas.appendChild(ctl);
     if(narrow) vg.appendChild(pop); else canvas.appendChild(pop);
     right.appendChild(tabs); right.appendChild(psum);
-    var pmis=$('#p-mis'), ptl=$('#p-tl'); if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
+    if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
     var nv=el('div','fgNav'); hdin.insertBefore(nv,brand.nextSibling);
     nv.appendChild(nav);
     var mb=el('button','fgmb',nv); mb.id='fgmb'; mb.setAttribute('aria-label','Moves');
