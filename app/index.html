@@ -1703,14 +1703,17 @@ body.fgB #v-game .crd-r.fl span:nth-child(odd){color:rgba(255,255,255,.86)}
 body.fgB #v-game .crd-r.fl span:nth-child(even){color:rgba(0,0,0,.62)}
 body.fgB #v-game .crd-f.fl span:nth-child(odd){color:rgba(0,0,0,.62)}
 body.fgB #v-game .crd-f.fl span:nth-child(even){color:rgba(255,255,255,.86)}
-/* Board geometry, one owner: the column spans the canvas, the moves card (always physically left)
-   keeps its 280px, and the board centres in what is left. Same rule in both directions. */
+/* Board geometry, one owner: the column spans the canvas, the panel is its own grid column, and
+   the board sits at the column's start edge. Same rule in both directions. */
 @media (min-width:861px){
   body.fgB #v-game .gm{display:flex!important;grid-template-columns:none!important;margin:0!important;
     width:100%!important;max-width:100%!important;justify-content:stretch!important}
   body.fgB #v-game .gm>div:first-child{flex:1 1 auto!important;min-width:0!important;display:flex!important;
     justify-content:flex-start!important;align-items:flex-start!important;margin:0!important;
     box-sizing:border-box!important;padding-left:0!important;padding-right:0!important}
+  /* an auto inline margin on the board overrides the column's align-items and re-centres it,
+     which is why the board drifted right above 900 and not below */
+  body.fgB #v-game .bw{margin-inline:0!important;align-self:flex-start!important}
 }
 </style>
 <style id="apple4">
