@@ -11,6 +11,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    # a branch push builds without anyone dispatching by hand; only a tag publishes
+    branches: ['v3.0.0-design']
 
 permissions:
   contents: write
@@ -29,7 +31,8 @@ jobs:
             asset: stockfish-linux-x86-64-universal.tar.gz
             exe: stockfish
             flag: --linux
-          - os: macos-latest
+          # Intel hosted runner: the arm64 pool was cancelled twice for capacity
+          - os: macos-15-intel
             asset: stockfish-macos-universal.tar.gz
             exe: stockfish
             flag: --mac --universal
