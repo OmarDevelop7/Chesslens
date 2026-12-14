@@ -2147,10 +2147,13 @@ body.fgB .fgsz{white-space:nowrap;inset-inline-end:14px;inset-inline-start:auto;
      and the game view scrolls to them, instead of the column being removed. Scoped to the game
      view being open so the board editor's own narrow layout is untouched. */
   body.fgB.game-open #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
-  body.fgB.game-open #v-game .fgCanvas{height:calc(100dvh - 56px)!important;min-height:0!important}
+  /* The board screen ends where its content ends, not at a fixed window height: a fixed box left
+     a hole between the graph and the dock, and pushed the panels a whole screen further down. */
+  body.fgB.game-open #v-game .fgCanvas{height:auto!important;min-height:0!important}
   body.fgB.game-open .fgRight{display:flex!important;width:100%!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important;min-height:360px!important}
   body.fgA .fgCanvas #gh{height:32px}
-  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0 0 96px}
+  /* the dock is in the flow at this width, so the column no longer reserves space for it */
+  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0}
   body.fgA #v-game #nbot,body.fgB #v-game #nbot{margin:20px 0 0!important}
   body.fgB .grid2.home2{grid-template-columns:minmax(0,1fr)}
   body.fgB .fgHead{flex-wrap:wrap;row-gap:2px;padding:0 2px 8px}
@@ -6211,10 +6214,13 @@ body.fgB .fgsz{white-space:nowrap;inset-inline-end:14px;inset-inline-start:auto;
      and the game view scrolls to them, instead of the column being removed. Scoped to the game
      view being open so the board editor's own narrow layout is untouched. */
   body.fgB.game-open #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
-  body.fgB.game-open #v-game .fgCanvas{height:calc(100dvh - 56px)!important;min-height:0!important}
+  /* The board screen ends where its content ends, not at a fixed window height: a fixed box left
+     a hole between the graph and the dock, and pushed the panels a whole screen further down. */
+  body.fgB.game-open #v-game .fgCanvas{height:auto!important;min-height:0!important}
   body.fgB.game-open .fgRight{display:flex!important;width:100%!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important;min-height:360px!important}
   body.fgA .fgCanvas #gh{height:32px}
-  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0 0 96px}
+  /* the dock is in the flow at this width, so the column no longer reserves space for it */
+  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0}
   body.fgA #v-game #nbot,body.fgB #v-game #nbot{margin:20px 0 0!important}
   body.fgB .grid2.home2{grid-template-columns:minmax(0,1fr)}
   body.fgB .fgHead{flex-wrap:wrap;row-gap:2px;padding:0 2px 8px}
