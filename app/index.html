@@ -2029,7 +2029,7 @@ body.fgB #v-board{display:block;padding:0;background:var(--fgc)}
 body.fgB #v-board .gm{display:block;margin:0 16px;height:calc(100vh - 40px)}
 body.fgB #v-board .gm>div:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 0 52px}
 body.fgB #v-board .gm>.card{display:none}
-body.fgB #v-board .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;width:calc(100vh - 150px)!important;max-width:calc(100% - 300px)}
+body.fgB #v-board .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;width:min(calc(100dvh - 240px),100%)!important;max-width:100%}
 body.fgB #v-board .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none}
 body.fgB #v-board .bwrap::before{content:none}
 body.fgB #v-board .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
@@ -2364,7 +2364,7 @@ body.fgB #v-game .bwrap::-webkit-scrollbar,body.fgB #v-game .bw::-webkit-scrollb
 /* free board: the toolbar belongs under the board, not on top of it, and the board uses the
    width it has instead of reserving a side panel that no longer exists */
 body.fgB #v-board .gm>div{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;width:100%!important}
-body.fgB #v-board .ctl{position:static!important;margin:16px 0 0!important;width:min(100%,calc(100dvh - 240px))!important;
+body.fgB #v-board .ctl{position:static!important;transform:none!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:16px 0 0!important;width:min(100%,calc(100dvh - 240px))!important;
   display:flex!important;align-items:center!important;gap:6px!important;justify-content:center!important;
   padding:4px!important;box-sizing:border-box!important;flex-wrap:nowrap!important}
 body.fgB #v-board .ctl .btn{flex:0 0 auto!important;width:auto!important;min-width:44px!important}
@@ -2375,6 +2375,36 @@ body.fgB #v-board .gm{width:100%!important;max-width:100%!important;margin:0!imp
 body.fgB #v-board .bwrap{width:auto!important;margin:0 auto!important}
 /* the editor's palette card flows under the toolbar instead of floating over the board */
 body.fgB #v-board .card{position:static!important;width:min(100%,calc(100dvh - 240px))!important;margin:14px auto 0!important;order:2!important}
+/* The palette is the only way to put a piece on the board, and the layer hid the card that
+   holds it above 760px, so the editor had no pieces at all at the default window size. The
+   card is a column of its own now, at the inline start, and the board takes what is left. */
+@media (min-width:761px){
+  body.fgB #v-board .gm{display:flex!important;flex-direction:row!important;align-items:flex-start!important;
+    gap:16px!important;width:100%!important;max-width:100%!important;margin:0!important;padding:16px!important;
+    box-sizing:border-box!important;height:auto!important;max-height:calc(100dvh - 40px)!important}
+  body.fgB #v-board .gm>div:first-child{flex:1 1 auto!important;min-width:0!important;width:auto!important;
+    height:auto!important;padding:0!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important}
+  body.fgB #v-board .gm>.card{display:flex!important;order:-1!important;flex:0 0 264px!important;width:264px!important;
+    height:auto!important;max-height:calc(100dvh - 157px)!important;margin:0!important;position:static!important;inset:auto!important;
+    overflow:auto!important;border-radius:6px!important}
+}
+/* below 761 the card sits under the board, so the view itself has to scroll to reach it */
+@media (max-width:760px){
+  body.fgB #v-board{overflow-y:auto!important;overflow-x:hidden!important}
+  body.fgB #v-board .gm{height:auto!important;min-height:0!important;padding-bottom:20px!important}
+  body.fgB #v-board .gm>div:first-child{height:auto!important}
+}
+/* the header keeps one row at every width: its second row used to sit outside the 56px box
+   and paint over the top of the board */
+@media (max-width:760px){
+  body.fgA #hd .in,body.fgB #hd .in{flex-wrap:nowrap!important;gap:6px!important;overflow:hidden!important}
+  body.fgA .brand,body.fgB .brand{flex:0 0 auto!important}
+  body.fgA .fgNav,body.fgB .fgNav{flex:0 0 auto!important;min-width:0!important;margin-inline-start:0!important;padding-inline-start:4px!important}
+  body.fgA .fgNav #nav button,body.fgB .fgNav #nav button{width:24px!important;height:24px!important}
+  body.fgA #lang,body.fgB #lang{margin-inline-start:auto!important;flex:0 0 auto!important}
+  body.fgA #lang button,body.fgB #lang button{min-width:22px!important;padding:0 4px!important;font-size:10px!important}
+}
 </style>
 </head>
 <body>
@@ -5987,7 +6017,7 @@ body.fgB #v-board{display:block;padding:0;background:var(--fgc)}
 body.fgB #v-board .gm{display:block;margin:0 16px;height:calc(100vh - 40px)}
 body.fgB #v-board .gm>div:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 0 52px}
 body.fgB #v-board .gm>.card{display:none}
-body.fgB #v-board .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;width:calc(100vh - 150px)!important;max-width:calc(100% - 300px)}
+body.fgB #v-board .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;width:min(calc(100dvh - 240px),100%)!important;max-width:100%}
 body.fgB #v-board .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none}
 body.fgB #v-board .bwrap::before{content:none}
 body.fgB #v-board .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
@@ -6270,6 +6300,31 @@ body.fgB #v-game .bd{aspect-ratio:1}
   body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%!important;height:100%!important}
 }
 
+/* --- palette column, scrolling editor at narrow, one-row header (kept in step with the static copy) --- */
+@media (min-width:761px){
+  body.fgB #v-board .gm{display:flex!important;flex-direction:row!important;align-items:flex-start!important;
+    gap:16px!important;width:100%!important;max-width:100%!important;margin:0!important;padding:16px!important;
+    box-sizing:border-box!important;height:auto!important;max-height:calc(100dvh - 40px)!important}
+  body.fgB #v-board .gm>div:first-child{flex:1 1 auto!important;min-width:0!important;width:auto!important;
+    height:auto!important;padding:0!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important}
+  body.fgB #v-board .gm>.card{display:flex!important;order:-1!important;flex:0 0 264px!important;width:264px!important;
+    height:auto!important;max-height:calc(100dvh - 157px)!important;margin:0!important;position:static!important;inset:auto!important;
+    overflow:auto!important;border-radius:6px!important}
+}
+@media (max-width:760px){
+  body.fgB #v-board{overflow-y:auto!important;overflow-x:hidden!important}
+  body.fgB #v-board .gm{height:auto!important;min-height:0!important;padding-bottom:20px!important}
+  body.fgB #v-board .gm>div:first-child{height:auto!important}
+}
+@media (max-width:760px){
+  body.fgA #hd .in,body.fgB #hd .in{flex-wrap:nowrap!important;gap:6px!important;overflow:hidden!important}
+  body.fgA .brand,body.fgB .brand{flex:0 0 auto!important}
+  body.fgA .fgNav,body.fgB .fgNav{flex:0 0 auto!important;min-width:0!important;margin-inline-start:0!important;padding-inline-start:4px!important}
+  body.fgA .fgNav #nav button,body.fgB .fgNav #nav button{width:24px!important;height:24px!important}
+  body.fgA #lang,body.fgB #lang{margin-inline-start:auto!important;flex:0 0 auto!important}
+  body.fgA #lang button,body.fgB #lang button{min-width:22px!important;padding:0 4px!important;font-size:10px!important}
+}
 `;
   document.body.classList.remove('fgA','fgB'); document.body.classList.add('fg'+V);
   var old=document.getElementById('fgcss'); if(old)old.remove();
@@ -6319,7 +6374,10 @@ body.fgB #v-game .bd{aspect-ratio:1}
     var mb=el('button','fgmb',nv); mb.id='fgmb'; mb.setAttribute('aria-label','Moves');
     mb.innerHTML='<svg class="i"><use href="#i-list-checks"/></svg>';
     mb.addEventListener('click',function(){pop.hidden=!pop.hidden});
-    hdin.insertBefore(gh,nv.nextSibling);
+    // At the minimum width the header has one row and no room left for the player plates and
+    // the result, so the game header stays in the game column above the board instead of being
+    // squeezed to nothing inside the header.
+    if(narrow) canvas.insertBefore(gh,canvas.firstChild); else hdin.insertBefore(gh,nv.nextSibling);
     groups();
   }
 
