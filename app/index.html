@@ -1452,6 +1452,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-board #bpanel{display:flex;flex-direction:column}
   #v-board #bpanel>h3{order:-2}
   #v-board #bpanel>.pal{order:-1;margin-top:0;margin-bottom:34px}
+  #v-board .bpal{width:min(100%,calc(100dvh - 240px));margin:10px auto 0}
   #v-board .pal{grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
   #v-board .pal button{border-radius:6px;padding:2px;min-width:0;width:100%}
 
@@ -2511,6 +2512,7 @@ html[data-theme="dark"] body.fgB #v-board .pal button.on{background:#E9E9E7!impo
 <div class="gm">
 <div>
 <div class="bw" id="bw2"><div class="eb"><div class="ebw"></div><div class="ebt"></div></div><div class="bwrap"><div class="bd" id="bd2"></div></div></div>
+<div class="pal bpal" id="bpal" hidden></div>
 <div class="ctl" id="ctl2"></div>
 <div id="ln2"></div>
 </div>
@@ -5524,21 +5526,28 @@ function bdUndo(isUndo){
  const st=isUndo?BV.hist.pop():BV.fut.pop();if(!st)return;
  (isUndo?BV.fut:BV.hist).push({g:Object.assign({},BV.grid),t:BV.turn,e:BV.ep});
  BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
+// The 13 palette chips are the only way to put a piece on the board or empty a square, so they
+// are rendered next to the board at narrow widths (where the panel below it is off screen) and
+// inside the panel at wide ones, from this one string.
+function palHTML(){return ['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')
+ +`<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>`
+ +['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}
 function renderBoard(){
- const el=$('#bpanel'),ed=BV.mode==='edit';
+ const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=760;
  $('#v-board .gm').classList.toggle('play',!ed);
  const canU=ed?BV.hist.length>0:EB.hist.length>0,canR=ed?BV.fut.length>0:EB.fut.length>0;
  $('#ctl2').innerHTML=`<button class="btn" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button class="btn" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button><button class="btn" data-b="flip" title="${L('اقلب','Flip')}" aria-label="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button>`
  +`<button class="btn far${ed?' pri':''}" data-b="${ed?'go':'edit'}">${ed?`${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}`:`${ic('eraser')} ${L('تعديل الوضع','Edit position')}`}</button>`;
  el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فارغة','Empty board')}</button></div>`+
  (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')}</p>
- <div class="pal">${['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')}<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>${['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}</div>
+ ${narrow?'':`<div class="pal">${palHTML()}</div>`}
  <div class="row" style="margin-top:10px;justify-content:space-between;gap:10px"><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><div class="row" style="gap:8px;align-items:center;margin:0"><span class="mu">${L('صاحب الدور','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div></div>
  <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
  ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
 `
  :`<p class="mu" style="margin:12px 0 4px">${L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل. يمكنك التراجع أو العودة لتعديل الوضع.','Click a piece, then a square. The engine evaluates every position and shows the best lines. You can undo or go back to editing.')}</p><div class="row"><input id="fen" style="flex:1;direction:ltr" value="${esc(EB.fen)}" readonly><button class="btn" data-b="cfen">${ic('copy')} FEN</button></div>`);
- if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
+ const bp=$('#bpal');if(bp){bp.hidden=!(ed&&narrow);bp.innerHTML=(ed&&narrow)?palHTML():''}
+  if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
  bdSnap();
@@ -5684,11 +5693,11 @@ attachDrag($('#bd2'),{flip:()=>BV.flip,pieceAt:sq=>BV.mode==='play'?(fenGrid(EB.
  click:sq=>bdSq(sq),
  drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)return EB.tryMove(f,t);EB.sel=null;EB.render();return false}
   bdSnap();if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.ep='-';BV.err='';renderBoard();return true}});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal||b.dataset.pal==='x')return;if(e.pointerType==='mouse'&&e.button!==0)return;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal)return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
  const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mvf);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(g)g.remove();hover(bd,null);
-  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
+  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
