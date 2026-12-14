@@ -135,12 +135,10 @@ The current version is **4.0.0**, published as [v4.0.0](https://github.com/OmarD
 | Platform | File |
 | --- | --- |
 | Windows 10/11 (x64) | [`ChessLens.Setup.4.0.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens.Setup.4.0.0.exe) |
-| macOS (Apple Silicon and Intel) | not attached yet - see the note below |
+| macOS (Apple Silicon and Intel) | [`ChessLens-4.0.0.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0.dmg) |
 | Linux (x64) | [`ChessLens-4.0.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0.AppImage) |
 
-The macOS disk image is not attached to this release yet: GitHub's hosted macOS runners were unavailable when 4.0.0 was built, so only the Windows and Linux installers are here. The macOS build is queued and will be added to this same release, and this table will point at it then. Nothing else about the release changes.
-
-Windows: run the installer and choose where to install. Linux: make the AppImage executable and run it. On macOS, once the disk image is attached: open it and drag ChessLens into Applications.
+Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
 chmod +x ChessLens-4.0.0.AppImage
