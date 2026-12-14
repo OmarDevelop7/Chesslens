@@ -69,6 +69,18 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 4.0.0
+
+The design release. Every screen was rebuilt in the language of a desktop app rather than a web page, and drawn from one set of tokens.
+
+- **One window, drawn by the app.** A slim header carrying the mark, the five destinations, the language switch and the window buttons; the board, the moves, the evaluation and the settings arranged as regions of one canvas instead of a stack of cards. Light theme by default, dark theme from the same tokens.
+- **Arabic is a real layout, not a mirror.** Right-to-left across every screen, with the board keeping its own orientation and the window buttons staying on the physical right in both languages.
+- **420x560 is supported.** The board, the transport controls and the result strip all survive at the window minimum in both languages; the analysis panel becomes a sheet that scrolls inside itself.
+- **Board coordinates back on the board**, above the squares and readable on both square colours, in both themes and both orientations.
+- **Import survives a dead month.** chess.com answers 404 for single months of large accounts; that month is skipped and the rest of the account imports instead of the whole import failing as "not found".
+- **The native engine gets a real budget.** A cold Stockfish 19 can take more than seven seconds to answer; the engine now boots in the background and the window never waits for it, so a slow first launch no longer falls back to the slower in-page engine.
+- **The library header counts the library**, and a build without the engine now fails instead of shipping an installer that cannot run it.
+
 ## What's new in 3.1.0
 
 The release after the 3.0.3 review: the seven things that came back from it, plus the findings from a full read of the code.
@@ -118,19 +130,19 @@ Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Noth
 
 ## Download and install
 
-The current version is **3.1.0**, published as [v3.1.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v3.1.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **4.0.0**, published as [v4.0.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v4.0.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.3.1.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens.Setup.3.1.0.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-3.1.0-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens-3.1.0-universal.dmg) |
-| Linux (x64) | [`ChessLens-3.1.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v3.1.0/ChessLens-3.1.0.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.4.0.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens.Setup.4.0.0.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-4.0.0-universal.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0-universal.dmg) |
+| Linux (x64) | [`ChessLens-4.0.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-3.1.0.AppImage
-./ChessLens-3.1.0.AppImage
+chmod +x ChessLens-4.0.0.AppImage
+./ChessLens-4.0.0.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.

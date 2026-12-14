@@ -8,6 +8,8 @@
   "scripts": {
     "start": "electron .",
     "serve": "node server.js",
+    "check-engine": "node scripts/check-engine.js",
+    "predist": "node scripts/check-engine.js",
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {

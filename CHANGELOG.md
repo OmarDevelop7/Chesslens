@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.0.0
+
+The design release: the interface is rebuilt in the language of a desktop app
+rather than a web page, and every screen is drawn from the same tokens.
+
+- **One window, drawn by the app.** A 40px header with the mark, the five
+  destinations, the language switch and the window buttons; the board, the
+  moves, the evaluation and the settings panel laid out as regions of one
+  canvas instead of stacked cards. Light theme by default, dark theme from the
+  same tokens.
+- **Both languages from one layout.** Arabic is a real right-to-left build of
+  the same screens, not a mirrored afterthought: the board keeps its own
+  orientation, the panels swap sides, and the window buttons stay on the
+  physical right in both.
+- **420x560 is a supported size.** The board, the transport dock and the
+  result strip all survive at the window minimum in both languages; the
+  analysis panel becomes a sheet that scrolls inside itself.
+- **Board coordinates back on the board.** Rank and file labels sit inside the
+  board's edge, above the squares, in the square's opposite tone, so they read
+  in both themes and in both orientations.
+- **Chess.com import survives a dead month.** chess.com answers 404 with an
+  internal-error body for single months of large accounts; the import skips
+  that month and keeps the rest instead of failing as "not found".
+- **The native engine gets a real budget.** A cold Stockfish 19 can take more
+  than seven seconds to answer `uci`; the five-second budget made the app fall
+  back to the slower in-page engine on some launches. The engine now boots in
+  the background and the window never waits for it.
+- **The library header counts the library.** It said "0 games" above six rows
+  and never moved after an import.
+- **A build without the engine fails instead of shipping.** `npm run dist` on a
+  fresh clone used to produce an installer with no engine and no error.
+- **One copy of the import logic.** `implib.js` was duplicated inside
+  `app/index.html`; the page now loads the one file the server also uses.
+- **No debug hooks in the shipped page**, and `PUT /api/settings` with the
+  wrong shape answers 400 instead of 500.
+
 ## 3.2.2
 
 - On the game screen at window widths of 761 to 960, the board is now held to the window height as well as the width. In 3.2.0 and 3.2.1 it was sized from the width alone, so on a wide, short window the bottom ranks ran under the dock and the navigation, or past the window. The plates and the dock now end where the board ends, and the stack is centred.

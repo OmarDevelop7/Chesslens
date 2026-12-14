@@ -10,7 +10,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 /* ---------------- native engine ---------------- */
 const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
-const INIT_TIMEOUT_MS = 5000;
+// Stockfish 19 is a 100MB binary: a cold start (first launch, cold page cache, an antivirus
+// reading the file) can take 7s or more before it answers uci. A 5s budget here is what made
+// some launches report "engine did not answer uci" and analyse at depth 12 instead of 20. The
+// budget is generous now, and nothing waits on it except the engine itself.
+const INIT_TIMEOUT_MS = Number(process.env.CL_INIT_TIMEOUT_MS) || 30000;
 const withTimeout = (p, ms, msg) => new Promise((ok, no) => {
   const t = setTimeout(() => no(Object.assign(new Error(msg), { code: 'timeout' })), ms);
   p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); });
@@ -231,7 +235,10 @@ function makeStore(dir, protect) {
     putGame(g) { if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' }); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
     delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
     setSettings(s) {
-      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300000) throw new Error('bad settings');
+      // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
+      // Error fell through to the catch-all and came back as a 500, which reads like the app
+      // broke rather than like the caller sent the wrong shape.
+      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300000) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
       // No prototype keys: settings get spread into objects all over the page, and a
       // "__proto__" key would land on Object.prototype instead of on the settings object.
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
@@ -325,24 +332,33 @@ function buildIndex(file, token) {
   // hash stops matching and the whole UI silently stays dead.
   const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('%%TOKEN%%').join(token);
   const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
-  const csp = ["default-src 'none'", `script-src ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
+  const csp = ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
     'font-src data:', "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
   return { html, csp };
 }
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
-  let eng = null, engError = '';
-  try {
-    if (!engine) engError = 'no engine binary is bundled with this build';
-    else if (!fs.existsSync(engine)) engError = 'the engine binary is missing from the install';
-    else { eng = new EnginePool(engine); await eng.start(); }
-  } catch (e) {
-    console.error('Engine failed:', e.message);
-    engError = e.message || String(e);
-    if (eng) eng.close();
-    eng = null;
-  }
+  // The engine boots in the background. The window must never wait for it: a slow engine used
+  // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
+  // ready, and the page falls back to its in-page engine only if the native one really failed.
+  let eng = null, engError = '', booting = null, closed = false;
+  const bootEngine = () => booting || (booting = (async () => {
+    try {
+      if (!engine) throw new Error('no engine binary is bundled with this build');
+      if (!fs.existsSync(engine)) throw new Error('the engine binary is missing from the install');
+      const pool = new EnginePool(engine);
+      await pool.start();
+      if (closed) { pool.close(); return null; }
+      eng = pool; engError = '';
+    } catch (e) {
+      console.error('Engine failed:', e.message);
+      engError = e.message || String(e);
+      eng = null;
+    }
+    return eng;
+  })());
+  bootEngine();
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
@@ -372,16 +388,21 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       if (u.pathname === '/' || u.pathname === '/index.html') {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': index.csp }); return res.end(index.html);
       }
+      if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(path.join(__dirname, 'implib.js')));
+      }
       if (serveAsset(root, u.pathname, res, secHeaders)) return;
       if (!u.pathname.startsWith('/api/')) { secHeaders(res); res.writeHead(404); return res.end('Not found'); }
       const sfs = req.headers['sec-fetch-site'];
       if ((sfs && sfs !== 'same-origin' && sfs !== 'none') || (req.headers.origin && req.headers.origin !== `http://${host}`)) return json(res, 403, { error: 'forbidden' });
       if (!safeEq(req.headers['x-cl-token'] || '', token)) return json(res, 401, { error: 'unauthorized' });
       const P = u.pathname, M = req.method;
-      if (P === '/api/info' && M === 'GET') return eng
+      if (P === '/api/info' && M === 'GET') { await bootEngine(); return eng
         ? json(res, 200, { name: eng.name, threads: eng.threads, hash: eng.hash, pool: eng.size, cores: eng.cores, secure: !!protect })
-        : json(res, 503, { error: 'engine_failed', message: engError || 'the engine is not running' });
+        : json(res, 503, { error: 'engine_failed', message: engError || 'the engine is not running' }); }
       if (P === '/api/analyze' && M === 'POST') {
+        await bootEngine();
         if (!eng) return json(res, 503, { error: 'no engine' });
         const j = JSON.parse(await readBody(req, 2000)); if (!FEN_RE.test(String(j.fen))) return json(res, 400, { error: 'bad fen' });
         const depth = Math.max(1, Math.min(parseInt(j.depth, 10) || 18, 30));
@@ -427,12 +448,12 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   actualPort = server.address().port;
-  return { port: actualPort, token, engine: eng, store, close() { server.close(); if (eng) eng.close(); } };
+  return { port: actualPort, token, get engine() { return eng; }, engineReady: booting, store, close() { closed = true; server.close(); if (eng) eng.close(); } };
 }
 module.exports = { start, makeStore };
 
 if (require.main === module) {   // standalone: node server.js [engine-path]
   const exe = process.argv[2] || process.env.ENGINE_PATH;
   start({ root: path.join(__dirname, 'app'), engine: exe, port: +process.env.PORT || 8765, dataDir: process.env.CL_DATA })
-    .then(s => console.log(`ChessLens: http://127.0.0.1:${s.port}/index.html  engine=${s.engine ? s.engine.name : 'none'}`));
+    .then(async s => console.log(`ChessLens: http://127.0.0.1:${s.port}/index.html  engine=${(await s.engineReady) ? s.engine.name : 'none'}`));
 }

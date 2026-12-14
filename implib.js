@@ -38,11 +38,16 @@
       const u = user.toLowerCase(), pg = Math.max(0, parseInt(page, 10) || 0);
       const arch = await getJSON(`${UP.chesscom}/pub/player/${u}/games/archives`);
       const all = arch.archives || [], end = all.length - pg * 3, start = Math.max(0, end - 3);
-      let games = [];
-      for (const url of all.slice(start, Math.max(0, end)).reverse()) {
-        if (!url.startsWith(`${UP.chesscom}/pub/player/${u}/games/`)) continue;
-        const j = await getJSON(url); games.push(...(j.games || []).reverse());
+      // chess.com answers 404 with an internal-error body for single months of large accounts
+      // (one month of Hikaru's archive does). One dead month must not fail the whole import:
+      // skip it, keep the rest, and say "not found" only when every month we asked for failed.
+      const months = all.slice(start, Math.max(0, end)).reverse().filter(url => url.startsWith(`${UP.chesscom}/pub/player/${u}/games/`));
+      let games = [], skipped = 0, firstErr = null;
+      for (const url of months) {
+        try { const j = await getJSON(url); games.push(...(j.games || []).reverse()); }
+        catch (e) { skipped++; if (!firstErr) firstErr = e; }
       }
+      if (months.length && skipped === months.length) throw firstErr;
       games = games.filter(g => g && g.pgn && g.rules === 'chess');
       const names = new Set([u]); games.forEach(g => { names.add(String(g.white.username).toLowerCase()); names.add(String(g.black.username).toLowerCase()); });
       const av = await avatars([...names].filter(n => USER_RE.test(n)).slice(0, 60));
