@@ -1735,7 +1735,7 @@ body.fgA,body.fgB{
   overflow:hidden;
 }
 html[data-theme="light"] body.fgA,html[data-theme="light"] body.fgB{
-  --fgc:#F5F5F5; --fgp:#FFFFFF; --fgk:#F0F0F0; --fgl:#E3E3E3; --fgt:#1E1E1E; --fgm:#6E6E6E;
+  --fgc:#e3e0d1; --fgp:#FFFFFF; --fgk:#F0F0F0; --fgl:#D5CFBD; --fgt:#1E1E1E; --fgm:#6E6E6E;
   --fgh:#ECECEC; --gr-mid:#00000026; --gr-ring:#FFFFFF; --gr-line:#8A8A8A; --gr-dot:#1E1E1E; --gr-fill:#0000000d; --hl2:#00000008; --edge-strong:#C9C9C9;
 }
 html[dir="rtl"] body.fgA,html[dir="rtl"] body.fgB{font-family:Cairo,system-ui,sans-serif}
@@ -1762,7 +1762,7 @@ html.desktop:not(.mac) body.fgA #hd .in,html.desktop:not(.mac) body.fgB #hd .in{
 
 /* ---------- frame ---------- */
 body.fgA #v-game{display:grid;grid-template-columns:44px 232px minmax(0,1fr) 280px;height:100%}
-body.fgB #v-game{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100%}
+body.fgB #v-game{display:grid;grid-template-columns:minmax(0,1fr) 401px;height:100%}
 body.fgA #v-game,body.fgB #v-game{animation:none}
 
 /* ---------- A: icon rail ---------- */
@@ -1886,9 +1886,9 @@ body.fgB #v-game .ctl #nav button:hover{background:#ffffff14;color:var(--fgt)}
 body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
-body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0}
+body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0;width:401px;flex:none}
 body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
-body.fgA #v-game #tabs button[data-tab="mv"],body.fgB #v-game #tabs button[data-tab="mv"]{display:none}
+
 body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
 body.fgA #v-game #tabs button,body.fgB #v-game #tabs button{display:flex;align-items:center;gap:0;height:34px;padding:0 6px;white-space:nowrap;border:0;background:none;border-radius:0;color:var(--fgm);font-size:11px;font-weight:500;position:relative}
 body.fgA #v-game #tabs button .i,body.fgB #v-game #tabs button .i{display:none}
@@ -2204,7 +2204,7 @@ body.fgA .i,body.fgB .i{stroke-width:1.6}
 
 /* the canvas: no dot grid, no panel tint */
 body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-board{background-image:none;background:var(--fgc);padding:24px 24px 28px}
-body.fgA .fgCanvas,body.fgB .fgCanvas{background:var(--fgc);background-image:none}
+body.fgA .fgCanvas,body.fgB .fgCanvas{background:var(--fgc);background-image:none;flex:1;min-width:0}
 body.fgA .fgLeft,body.fgB .fgLeft{background:var(--fgp);border-inline-end:.5px solid var(--fgl)}
 body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:.5px solid var(--fgl)}
 
@@ -5217,8 +5217,7 @@ const panelEl=k=>{
 function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
  // In the 4.0 frame the move list is its own always-open card, so it is never hidden; the tab
  // strip in the right column switches the other three panels only.
- const fg=document.body.classList.contains('fgA')||document.body.classList.contains('fgB');
- ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(p)p.hidden=(fg&&k==='mv')?false:(k!==n)});if(n==='mv')hl()}
+ ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(p)p.hidden=(k!==n)});if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
@@ -5778,7 +5777,7 @@ body.fgA,body.fgB{
   overflow:hidden;
 }
 html[data-theme="light"] body.fgA,html[data-theme="light"] body.fgB{
-  --fgc:#F5F5F5; --fgp:#FFFFFF; --fgk:#F0F0F0; --fgl:#E3E3E3; --fgt:#1E1E1E; --fgm:#6E6E6E;
+  --fgc:#e3e0d1; --fgp:#FFFFFF; --fgk:#F0F0F0; --fgl:#D5CFBD; --fgt:#1E1E1E; --fgm:#6E6E6E;
   --fgh:#ECECEC; --gr-mid:#00000026; --gr-ring:#FFFFFF; --gr-line:#8A8A8A; --gr-dot:#1E1E1E; --gr-fill:#0000000d; --hl2:#00000008; --edge-strong:#C9C9C9;
 }
 html[dir="rtl"] body.fgA,html[dir="rtl"] body.fgB{font-family:Cairo,system-ui,sans-serif}
@@ -5805,7 +5804,7 @@ html.desktop:not(.mac) body.fgA #hd .in,html.desktop:not(.mac) body.fgB #hd .in{
 
 /* ---------- frame ---------- */
 body.fgA #v-game{display:grid;grid-template-columns:44px 232px minmax(0,1fr) 280px;height:100%}
-body.fgB #v-game{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:100%}
+body.fgB #v-game{display:grid;grid-template-columns:minmax(0,1fr) 401px;height:100%}
 body.fgA #v-game,body.fgB #v-game{animation:none}
 
 /* ---------- A: icon rail ---------- */
@@ -5929,9 +5928,9 @@ body.fgB #v-game .ctl #nav button:hover{background:#ffffff14;color:var(--fgt)}
 body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
-body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0}
+body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0;width:401px;flex:none}
 body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
-body.fgA #v-game #tabs button[data-tab="mv"],body.fgB #v-game #tabs button[data-tab="mv"]{display:none}
+
 body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
 body.fgA #v-game #tabs button,body.fgB #v-game #tabs button{display:flex;align-items:center;gap:0;height:34px;padding:0 6px;white-space:nowrap;border:0;background:none;border-radius:0;color:var(--fgm);font-size:11px;font-weight:500;position:relative}
 body.fgA #v-game #tabs button .i,body.fgB #v-game #tabs button .i{display:none}
@@ -6247,7 +6246,7 @@ body.fgA .i,body.fgB .i{stroke-width:1.6}
 
 /* the canvas: no dot grid, no panel tint */
 body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-board{background-image:none;background:var(--fgc);padding:24px 24px 28px}
-body.fgA .fgCanvas,body.fgB .fgCanvas{background:var(--fgc);background-image:none}
+body.fgA .fgCanvas,body.fgB .fgCanvas{background:var(--fgc);background-image:none;flex:1;min-width:0}
 body.fgA .fgLeft,body.fgB .fgLeft{background:var(--fgp);border-inline-end:.5px solid var(--fgl)}
 body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:.5px solid var(--fgl)}
 
@@ -6533,6 +6532,14 @@ body.fgB #v-game .bd{aspect-ratio:1}
 <script>
 (function(){
  var lastSig=null, busy=false;
+ function clMerge(){
+   try{
+     var right=document.querySelector('.fgRight'), mv=document.querySelector('#p-mv');
+     if(!right||!mv) return;
+     if(mv.parentElement!==right) right.appendChild(mv);
+     var pop=document.querySelector('.fgPop'); if(pop) pop.hidden=true;
+   }catch(e){}
+ }
  function sizeBoard(){
    try{
      var cv=document.querySelector('.fgCanvas'), col=document.querySelector('#v-game .gm>div:first-child');
@@ -6557,7 +6564,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
    }catch(e){}
  }
  window.CLUI.fit=sizeBoard;
- function run(){ if(busy)return; busy=true; try{ window.FG('B'); }catch(e){ console.warn('apple4',e); } busy=false; sizeBoard(); }
+ function run(){ if(busy)return; busy=true; try{ window.FG('B'); }catch(e){ console.warn('apple4',e); } clMerge(); busy=false; sizeBoard(); }
  function sig(){
    var view='', v=document.querySelector('#v-game');
    if(v&&!v.hasAttribute('hidden')) view='game';
