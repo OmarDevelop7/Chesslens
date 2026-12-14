@@ -1684,11 +1684,11 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
 .pcard.more::after{opacity:1}
 
 /* --- 4.0.0 geometry: the board fills its box, coordinates sit inside the board like the app drew them --- */
-body.fgB #v-game .bwrap{width:100%!important;padding:0!important;box-sizing:border-box!important;height:auto!important}
+body.fgB #v-game .bwrap{width:100%!important;padding:0 0 15px 15px!important;box-sizing:border-box!important;height:auto!important}
 body.fgB #v-game .bd{width:100%!important;height:auto!important;aspect-ratio:1}
 body.fgB #v-game .bw{display:block!important}
-body.fgB #v-game .crd-f{left:0!important;right:0!important;bottom:0!important;height:15px!important}
-body.fgB #v-game .crd-r{left:0!important;top:0!important;bottom:0!important;width:15px!important}
+body.fgB #v-game .crd-f{left:15px!important;right:0!important;bottom:0!important;height:15px!important}
+body.fgB #v-game .crd-r{left:0!important;top:0!important;bottom:15px!important;width:15px!important}
 /* The 4.0.0 layer moved the coordinates inside the board but left them underneath it:
    .bwrap>.bd is z-index 1, so the squares painted straight over the digits. They sit above
    the squares now, in the square's opposite tone, so 8 and a read on light and dark squares
@@ -6541,10 +6541,14 @@ body.fgB #v-game .bd{aspect-ratio:1}
      col.style.setProperty('--bw',bw+'px');
      var gm=document.querySelector('#v-game .gm');
      if(gm) gm.style.removeProperty('grid-template-columns');
-     ['bwrap','bw','bd'].forEach(function(c){
+     // .bd fills .bwrap instead of being given its own square: the wrapper reserves the
+     // coordinate gutter, so an inline square on the board would spill into it.
+     ['bwrap','bw'].forEach(function(c){
        var e=document.querySelector('#v-game .'+c); if(!e)return;
        e.style.setProperty('width',bw+'px','important'); e.style.setProperty('height',bw+'px','important');
      });
+     var bdEl=document.querySelector('#v-game .bd');
+     if(bdEl){bdEl.style.setProperty('width','100%','important'); bdEl.style.setProperty('height','100%','important');}
      col.style.justifyContent=narrow?'flex-start':'center'; col.style.alignItems='center';
    }catch(e){}
  }
