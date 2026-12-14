@@ -6447,6 +6447,14 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
   /* the board takes --bw plus its coordinate gutter at this width; the strip follows the board */
   #v-game .gstrip{width:calc(var(--bw) + 33px);max-width:100%}
 }
+/* In the stack the canvas is content-sized, so the column must be too: height:100% against an
+   auto-height parent left 58px of dead space above the dock. */
+@media (max-width:860px){
+  body.fgA #v-game .gm,body.fgB #v-game .gm{height:auto!important}
+  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{height:auto!important;min-height:0!important}
+  /* the dock stays reachable while the board screen scrolls, and never floats over the panel */
+  body.fgA #v-game #ctl,body.fgB #v-game #ctl{position:sticky!important;bottom:8px!important;z-index:23!important}
+}
 `;
   document.body.classList.remove('fgA','fgB'); document.body.classList.add('fg'+V);
   var old=document.getElementById('fgcss'); if(old)old.remove();
@@ -6594,7 +6602,9 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
      var cv=document.querySelector('.fgCanvas'), col=document.querySelector('#v-game .gm>div:first-child');
      if(!cv||!col) return;
      var narrow=innerWidth<=860, cr=cv.getBoundingClientRect();
-     var room=narrow?(cr.height-158):(cr.height-220);  // player rows + dock + graph strip under the board
+     // Narrow: the canvas is content-sized, so the window is the only honest height limit. The
+     // reserve covers the header, the graph strip and the dock, which sit under the board.
+     var room=narrow?(innerHeight-320):(cr.height-220);  // player rows + dock + graph strip under the board
      if(cr.width<200||room<200||!col.clientWidth) return;            // mid-transition: wait for a real measurement
      var card=0;                     // the panel is its own grid column, not space inside this one
      var bw=Math.round(Math.max(200,Math.min(col.clientWidth-card,room)));
