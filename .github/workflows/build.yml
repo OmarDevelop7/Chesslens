@@ -90,14 +90,23 @@ jobs:
             dist/*.AppImage
 
   release:
-    # Tagged builds become a public Release with the installers attached.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Tagged builds become a public Release with the installers attached. The gate is the two
+    # installers we can always build: a platform whose runner never appeared must not hold the
+    # other two back, and a later run adds the missing one to the same release.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled()
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: installers
+
+      - name: Require the Windows and Linux installers
+        run: |
+          set -e
+          find installers -type f -printf '%p %s\n' || true
+          test -n "$(find installers -type f -name '*.exe' | head -n 1)" || { echo 'no Windows installer in this run'; exit 1; }
+          test -n "$(find installers -type f -name '*.AppImage' | head -n 1)" || { echo 'no Linux installer in this run'; exit 1; }
 
       - name: Create or update the release
         env:
