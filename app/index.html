@@ -1710,7 +1710,7 @@ body.fgB #v-game .crd-f.fl span:nth-child(even){color:rgba(255,255,255,.86)}
     width:100%!important;max-width:100%!important;justify-content:stretch!important}
   body.fgB #v-game .gm>div:first-child{flex:1 1 auto!important;min-width:0!important;display:flex!important;
     justify-content:flex-start!important;align-items:flex-start!important;margin:0!important;
-    box-sizing:border-box!important;padding-left:0!important;padding-right:0!important}
+    box-sizing:border-box!important;padding-left:28px!important;padding-right:0!important}
   /* an auto inline margin on the board overrides the column's align-items and re-centres it,
      which is why the board drifted right above 900 and not below */
   body.fgB #v-game .bw{margin-inline:0!important;align-self:flex-start!important}
@@ -1889,7 +1889,7 @@ body.fgB #v-game .ctl #nav button:hover{background:#ffffff14;color:var(--fgt)}
 body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
-body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0;width:401px;flex:none}
+body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border:0;border-radius:16px;box-shadow:0 1px 2px #0000000d,0 8px 24px #0000000f;display:flex;flex-direction:column;min-height:0;width:401px;flex:none;margin:12px 12px 12px 0;overflow:hidden}
 body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
 
 body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
@@ -5931,7 +5931,7 @@ body.fgB #v-game .ctl #nav button:hover{background:#ffffff14;color:var(--fgt)}
 body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
-body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0;width:401px;flex:none}
+body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border:0;border-radius:16px;box-shadow:0 1px 2px #0000000d,0 8px 24px #0000000f;display:flex;flex-direction:column;min-height:0;width:401px;flex:none;margin:12px 12px 12px 0;overflow:hidden}
 body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
 
 body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
@@ -6548,7 +6548,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
      var cv=document.querySelector('.fgCanvas'), col=document.querySelector('#v-game .gm>div:first-child');
      if(!cv||!col) return;
      var narrow=innerWidth<=860, cr=cv.getBoundingClientRect();
-     var room=narrow?(cr.height-88):(cr.height-200);
+     var room=narrow?(cr.height-88):(cr.height-150);   // player rows + dock under the board
      if(cr.width<200||room<200||!col.clientWidth) return;            // mid-transition: wait for a real measurement
      var card=0;                     // the panel is its own grid column, not space inside this one
      var bw=Math.round(Math.max(200,Math.min(col.clientWidth-card,room)));
