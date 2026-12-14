@@ -1499,7 +1499,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game .nm2,#v-game .ctl,#v-game .grw{width:calc(var(--bw) + 14px);margin-inline-start:0;margin-left:0}
   #v-game .nm2{min-height:28px;padding:1px 8px;font-size:var(--fs-300);margin:0 0 4px}
   #v-game .nm2 .av{width:22px;height:22px;font-size:10px;border-radius:6px}
-  #v-game .ctl{margin:0;box-sizing:border-box;height:38px;min-height:0;padding:3px}
+  #v-game .ctl{margin:0;box-sizing:border-box;min-height:0;padding:3px}
   /* .btn carries min-height:38px, and a min-height beats a height whatever the specificity, so
      the dock's own height has to be restated here or every button stands taller than the dock
      that holds it. */
@@ -1576,7 +1576,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   #v-game .eb{top:0;height:5px}
   #v-game #gh{min-height:30px;padding:1px 8px}
   #v-game .nm2{min-height:22px;margin-bottom:2px}
-  #v-game .ctl{height:34px;margin:4px 0 0}
+  #v-game .ctl{margin:4px 0 0}
   #v-game .ctl .btn{height:26px;min-height:0}
   #v-game #sbar{height:40px;bottom:50px;gap:8px;padding:0 12px}
   #v-game #sbar .grab{top:4px;width:32px;height:3px}
@@ -6533,9 +6533,9 @@ body.fgB #v-game .bd{aspect-ratio:1}
      if(!cv||!col) return;
      var narrow=innerWidth<=760, cr=cv.getBoundingClientRect();
      var room=narrow?(cr.height-88):(cr.height-200);
-     if(cr.width<200||room<200) return;            // mid-transition: wait for a real measurement
+     if(cr.width<200||room<200||!col.clientWidth) return;            // mid-transition: wait for a real measurement
      var card=narrow?0:280;
-     var bw=Math.round(Math.max(200,Math.min(cr.width-card-24,room)));
+     var bw=Math.round(Math.max(200,Math.min(col.clientWidth-card,room)));
      col.style.setProperty('--bw',bw+'px');
      var gm=document.querySelector('#v-game .gm');
      if(gm) gm.style.removeProperty('grid-template-columns');
