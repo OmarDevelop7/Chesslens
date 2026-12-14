@@ -6601,6 +6601,10 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
        var e=document.querySelector('#v-game .'+c); if(!e)return;
        e.style.setProperty('width',bw+'px','important'); e.style.setProperty('height',bw+'px','important');
      });
+     // The strip is the board's width, measured off the board itself: --bw does not carry the
+     // coordinate gutter the board gets at narrow widths.
+     var gsEl=document.querySelector('#v-game .gstrip'),bwEl=document.querySelector('#v-game .bw');
+     if(gsEl&&bwEl&&bwEl.offsetWidth>0)gsEl.style.setProperty('width',bwEl.offsetWidth+'px','important');
      var bdEl=document.querySelector('#v-game .bd');
      if(bdEl){bdEl.style.setProperty('width','100%','important'); bdEl.style.setProperty('height','100%','important');}
      col.style.justifyContent='flex-start'; col.style.alignItems='flex-start';
