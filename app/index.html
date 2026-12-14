@@ -1843,6 +1843,7 @@ body.fgB #v-game .gm{display:block;margin:0 16px 0 284px;height:100%;min-height:
 body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:0;padding:0 0 52px;--bw:200px}
 body.fgA #v-game .gm>.card,body.fgB #v-game .gm>.card{display:none}
 body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;width:var(--bw)}
+
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
@@ -5174,9 +5175,9 @@ function markMove(){const box=$('#p-mv');if(!box)return;
  const on=box.querySelector('button.on');if(on&&box.offsetParent)on.scrollIntoView({block:'nearest'})}
 function misList(){return R.map((r,i)=>i).filter(i=>R[i].loss>=10&&(MS==='both'||R[i].m.color===MS[0]))}
 function renderMis(){const Ls=misList();
- $('#p-mis').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<button data-ms="${v}" class="${MS===v||(MS==='both'&&v==='both')?'on':''}">${esc(t)}</button>`).join('')}</div><button class="btn pri sm" data-act="train" ${Ls.length?'':'disabled'}>${ic('target')} ${L('تمرّن عليها','Train on these')}</button></div>
+ panelEl('mis').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<button data-ms="${v}" class="${MS===v||(MS==='both'&&v==='both')?'on':''}">${esc(t)}</button>`).join('')}</div><button class="btn pri sm" data-act="train" ${Ls.length?'':'disabled'}>${ic('target')} ${L('تمرّن عليها','Train on these')}</button></div>
  <div class="ml">${Ls.length?Ls.map(i=>{const r=R[i],m=r.m;return `<div class="mi"><div class="h">${bdg(r.k)}<span>${fig(m.san,m.color,pnum(i))}</span><span class="mu">${esc(nm(m.color))}</span><span class="ls">−${r.loss.toFixed(0)}%</span></div><div class="why">${esc(why(i)[0])}</div><div class="bt"><span class="mu">${L('الأفضل','Best')}:</span>${fig(sanOf(i,r.best),m.color)}<span style="margin-inline-start:auto" class="row"><button class="btn sm" data-i="${i+1}">${ic('search')} ${L('اعرض','Show')}</button><button class="btn sm" data-act="retry1" data-i="${i}">${ic('target')} ${L('جرّب','Try')}</button></span></div></div>`}).join(''):`<div class="empty">${ic('check')}<p>${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</p></div>`}</div>`}
-function renderTools(){$('#p-tl').innerHTML=`<div class="tg">
+function renderTools(){panelEl('tl').innerHTML=`<div class="tg">
  <div class="grp"><h4>${L('استكشاف','Explore')}</h4><div class="row"><button class="btn" data-act="explore">${ic('brain')} ${L('ماذا لو لعبت هكذا؟ (جرّب حركاتك)','What if? (try your own moves)')}</button><button class="btn" data-act="tobd">${ic('grid-2x2')} ${L('افتح في محرر الرقعة','Open in board editor')}</button></div></div>
  <div class="grp"><h4>${L('تدريب','Practice')}</h4><div class="row"><button class="btn" data-act="trainw">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('w'))}</button><button class="btn" data-act="trainb">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('b'))}</button></div></div>
  <div class="grp"><h4>${L('مشاركة','Share')}</h4><div class="row"><button class="btn" data-act="cpgn">${ic('clipboard-copy')} PGN ${L('بالتعليقات','annotated')}</button><button class="btn" data-act="cfen">${ic('copy')} FEN</button></div></div></div>`}
@@ -5191,11 +5192,21 @@ document.addEventListener('keydown',e=>{
  const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
  if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
  e.preventDefault();b.click()});
+// The frame rebuild throws its old right column away, so a panel node can be detached while a
+// render is in flight. Hold the node, and if it is ever lost, put a fresh one back in the column:
+// a render must never throw because of where the frame put it.
+const panelEl=k=>{
+ const held=window.CLUI&&CLUI.panels&&CLUI.panels[k];
+ if(held&&held.isConnected)return held;
+ let e=$('#p-'+k);
+ if(!e){e=document.createElement('div');e.id='p-'+k;e.hidden=true;(document.querySelector('.fgRight')||document.querySelector('#v-game .gm>.card')||document.body).appendChild(e)}
+ if(window.CLUI){CLUI.panels=CLUI.panels||{};CLUI.panels[k]=e}
+ return e};
 function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
  // In the 4.0 frame the move list is its own always-open card, so it is never hidden; the tab
  // strip in the right column switches the other three panels only.
  const fg=document.body.classList.contains('fgA')||document.body.classList.contains('fgB');
- ['sum','mv','mis','tl'].forEach(k=>{const p=$('#p-'+k);if(p)p.hidden=(fg&&k==='mv')?false:(k!==n)});if(n==='mv')hl()}
+ ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(p)p.hidden=(fg&&k==='mv')?false:(k!==n)});if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
@@ -5863,6 +5874,7 @@ body.fgB #v-game .gm{display:block;margin:0 16px 0 284px;height:100%;min-height:
 body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:0;padding:0 0 52px;--bw:200px}
 body.fgA #v-game .gm>.card,body.fgB #v-game .gm>.card{display:none}
 body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;width:var(--bw)}
+
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
@@ -6377,8 +6389,11 @@ body.fgB #v-game .bd{aspect-ratio:1}
   var ctl0=document.querySelector('#ctl');
   if(ctl0){if(!CLUI.ctl0)CLUI.ctl0=[].slice.call(ctl0.children);else ctl0.replaceChildren.apply(ctl0,CLUI.ctl0);}
   var tabs=$('#tabs'), psum=$('#p-sum'), pmv=$('#p-mv'), ctl=$('#ctl');
-  // captured before the old .fgRight is thrown away: after the first rebuild these two live inside it
-  var pmis=$('#p-mis'), ptl=$('#p-tl');
+  // Held once on CLUI: after the first rebuild these two live inside the column this function
+  // throws away, and a querySelector cannot find a node that is already detached.
+  if(!CLUI.panels)CLUI.panels={mis:$('#p-mis'),tl:$('#p-tl')};
+  var pmis=CLUI.panels.mis||$('#p-mis'), ptl=CLUI.panels.tl||$('#p-tl');
+  CLUI.panels.mis=pmis;CLUI.panels.tl=ptl;
   var brand=$('#hd .brand');
   // clear previous scaffolding
   ['.fgRail','.fgLeft','.fgCanvas','.fgRight','.fgPop','.fgfile','#fgmv','.fgs','#nav','.fgNav'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.remove()})});
