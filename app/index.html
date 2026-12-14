@@ -6434,6 +6434,13 @@ body.fgB #v-game .bd{aspect-ratio:1}
    its box and takes half the card, squeezing the Summary tab into the top of it. This sits at
    the end of the sheet, and repeats the attribute, to beat the display:block!important above. */
 body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-game #p-mis[hidden][hidden],body #v-game #p-tl[hidden][hidden],body #v-game #ln[hidden][hidden]{display:none!important}
+/* Narrow windows stack the column, so a dock pinned to the bottom of the window leaves a hole
+   between the graph strip and itself. In the stack it sits right under the board. */
+@media (max-width:860px){
+  body.fgA #v-game .ctl,body.fgB #v-game .ctl{position:static!important;transform:none!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:10px auto 0!important}
+  /* the board takes --bw plus its coordinate gutter at this width; the strip follows the board */
+  #v-game .gstrip{width:calc(var(--bw) + 33px);max-width:100%}
+}
 `;
   document.body.classList.remove('fgA','fgB'); document.body.classList.add('fg'+V);
   var old=document.getElementById('fgcss'); if(old)old.remove();
