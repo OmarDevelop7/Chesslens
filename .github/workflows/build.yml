@@ -47,7 +47,13 @@ jobs:
           set -e
           mkdir -p engine sfx
           curl -L --fail -o sf.pkg "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/${{ matrix.asset }}"
-          if [[ "${{ matrix.asset }}" == *.zip ]]; then unzip -q sf.pkg -d sfx; else tar xzf sf.pkg -C sfx; fi
+          if [[ "${{ matrix.asset }}" == *.zip ]]; then
+            # The Windows runner has no unzip in Git Bash (the 4.0.0 run failed with exit 127 here),
+            # so fall back to PowerShell, which is on PATH on every Windows runner.
+            if command -v unzip >/dev/null 2>&1; then unzip -q sf.pkg -d sfx
+            else powershell -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath 'sf.pkg' -DestinationPath 'sfx' -Force"
+            fi
+          else tar xzf sf.pkg -C sfx; fi
           f=$(find sfx -type f -name 'stockfish*' ! -name '*.md' ! -name '*.txt' ! -name '*.cff' ! -name 'AUTHORS' ! -name 'CITATION*' | head -n 1)
           echo "engine binary: $f"
           test -n "$f"
