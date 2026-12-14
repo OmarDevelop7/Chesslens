@@ -1880,13 +1880,20 @@ body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
 body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0}
-body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:none}
+body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
+body.fgA #v-game #tabs button[data-tab="mv"],body.fgB #v-game #tabs button[data-tab="mv"]{display:none}
+body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
 body.fgA #v-game #tabs button,body.fgB #v-game #tabs button{display:flex;align-items:center;gap:0;height:34px;padding:0 6px;white-space:nowrap;border:0;background:none;border-radius:0;color:var(--fgm);font-size:11px;font-weight:500;position:relative}
 body.fgA #v-game #tabs button .i,body.fgB #v-game #tabs button .i{display:none}
 body.fgA #v-game #tabs button:hover,body.fgB #v-game #tabs button:hover{color:var(--fgt);background:none}
 body.fgA #v-game #tabs button.on,body.fgB #v-game #tabs button.on{color:var(--fgt);font-weight:600}
 body.fgA #v-game #tabs button.on::after,body.fgB #v-game #tabs button.on::after{content:"";position:absolute;inset-inline:4px;bottom:0;height:2px;background:var(--fgb);border-radius:0}
-body.fgA #v-game #p-sum,body.fgB #v-game #p-sum{display:block!important;flex:1;min-height:0;overflow:auto;padding:0;font-size:11px}
+body.fgA #v-game #p-sum,body.fgB #v-game #p-sum,body.fgA #v-game #p-mis,body.fgB #v-game #p-mis,body.fgA #v-game #p-tl,body.fgB #v-game #p-tl{flex:1;min-height:0;overflow:auto;padding:0;font-size:11px}
+body.fgA #v-game #p-sum:not([hidden]),body.fgB #v-game #p-sum:not([hidden]),body.fgA #v-game #p-mis:not([hidden]),body.fgB #v-game #p-mis:not([hidden]),body.fgA #v-game #p-tl:not([hidden]),body.fgB #v-game #p-tl:not([hidden]){display:block}
+body.fgA #v-game #p-mis,body.fgB #v-game #p-mis,body.fgA #v-game #p-tl,body.fgB #v-game #p-tl{padding:10px 10px 16px}
+body.fgA #v-game #p-mis .mi,body.fgB #v-game #p-mis .mi{background:var(--fgk);border:1px solid var(--fgl);border-radius:6px;margin:0 0 6px!important;padding:8px}
+body.fgA #v-game #p-tl .grp,body.fgB #v-game #p-tl .grp{border:1px solid var(--fgl);border-radius:6px;margin-bottom:8px}
+body.fgA #v-game #p-tl .grp h4,body.fgB #v-game #p-tl .grp h4{padding:8px 10px;margin:0;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--fgm);border-bottom:1px solid var(--fgl)}
 body.fgA #v-game #p-sum::-webkit-scrollbar,body.fgB #v-game #p-sum::-webkit-scrollbar{width:8px}
 body.fgA #v-game #p-sum h3,body.fgB #v-game #p-sum h3{display:flex;align-items:center;gap:6px;margin:0!important;padding:12px 12px 6px;font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fgm)}
 body.fgA #v-game #p-sum h3 .i,body.fgB #v-game #p-sum h3 .i{width:11px;height:11px}
@@ -5181,7 +5188,11 @@ document.addEventListener('keydown',e=>{
  const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
  if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
  e.preventDefault();b.click()});
-function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));['sum','mv','mis','tl'].forEach(k=>$('#p-'+k).hidden=k!==n);if(n==='mv')hl()}
+function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
+ // In the 4.0 frame the move list is its own always-open card, so it is never hidden; the tab
+ // strip in the right column switches the other three panels only.
+ const fg=document.body.classList.contains('fgA')||document.body.classList.contains('fgB');
+ ['sum','mv','mis','tl'].forEach(k=>{const p=$('#p-'+k);if(p)p.hidden=(fg&&k==='mv')?false:(k!==n)});if(n==='mv')hl()}
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
@@ -5880,13 +5891,20 @@ body.fgB #v-game .ctl #nav button.on{color:var(--fgb);background:#0D99FF1A}
 
 /* ---------- properties panel ---------- */
 body.fgA .fgRight,body.fgB .fgRight{background:var(--fgp);border-inline-start:1px solid var(--fgl);display:flex;flex-direction:column;min-height:0}
-body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:none}
+body.fgA #v-game #tabs,body.fgB #v-game #tabs{display:flex;flex:none;margin:0;padding:0 6px;border-bottom:1px solid var(--fgl);background:var(--fgp)}
+body.fgA #v-game #tabs button[data-tab="mv"],body.fgB #v-game #tabs button[data-tab="mv"]{display:none}
+body.fgA #gh .res2 .rs,body.fgB #gh .res2 .rs{white-space:nowrap}
 body.fgA #v-game #tabs button,body.fgB #v-game #tabs button{display:flex;align-items:center;gap:0;height:34px;padding:0 6px;white-space:nowrap;border:0;background:none;border-radius:0;color:var(--fgm);font-size:11px;font-weight:500;position:relative}
 body.fgA #v-game #tabs button .i,body.fgB #v-game #tabs button .i{display:none}
 body.fgA #v-game #tabs button:hover,body.fgB #v-game #tabs button:hover{color:var(--fgt);background:none}
 body.fgA #v-game #tabs button.on,body.fgB #v-game #tabs button.on{color:var(--fgt);font-weight:600}
 body.fgA #v-game #tabs button.on::after,body.fgB #v-game #tabs button.on::after{content:"";position:absolute;inset-inline:4px;bottom:0;height:2px;background:var(--fgb);border-radius:0}
-body.fgA #v-game #p-sum,body.fgB #v-game #p-sum{display:block!important;flex:1;min-height:0;overflow:auto;padding:0;font-size:11px}
+body.fgA #v-game #p-sum,body.fgB #v-game #p-sum,body.fgA #v-game #p-mis,body.fgB #v-game #p-mis,body.fgA #v-game #p-tl,body.fgB #v-game #p-tl{flex:1;min-height:0;overflow:auto;padding:0;font-size:11px}
+body.fgA #v-game #p-sum:not([hidden]),body.fgB #v-game #p-sum:not([hidden]),body.fgA #v-game #p-mis:not([hidden]),body.fgB #v-game #p-mis:not([hidden]),body.fgA #v-game #p-tl:not([hidden]),body.fgB #v-game #p-tl:not([hidden]){display:block}
+body.fgA #v-game #p-mis,body.fgB #v-game #p-mis,body.fgA #v-game #p-tl,body.fgB #v-game #p-tl{padding:10px 10px 16px}
+body.fgA #v-game #p-mis .mi,body.fgB #v-game #p-mis .mi{background:var(--fgk);border:1px solid var(--fgl);border-radius:6px;margin:0 0 6px!important;padding:8px}
+body.fgA #v-game #p-tl .grp,body.fgB #v-game #p-tl .grp{border:1px solid var(--fgl);border-radius:6px;margin-bottom:8px}
+body.fgA #v-game #p-tl .grp h4,body.fgB #v-game #p-tl .grp h4{padding:8px 10px;margin:0;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--fgm);border-bottom:1px solid var(--fgl)}
 body.fgA #v-game #p-sum::-webkit-scrollbar,body.fgB #v-game #p-sum::-webkit-scrollbar{width:8px}
 body.fgA #v-game #p-sum h3,body.fgB #v-game #p-sum h3{display:flex;align-items:center;gap:6px;margin:0!important;padding:12px 12px 6px;font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--fgm)}
 body.fgA #v-game #p-sum h3 .i,body.fgB #v-game #p-sum h3 .i{width:11px;height:11px}
@@ -6348,6 +6366,8 @@ body.fgB #v-game .bd{aspect-ratio:1}
   var ctl0=document.querySelector('#ctl');
   if(ctl0){if(!CLUI.ctl0)CLUI.ctl0=[].slice.call(ctl0.children);else ctl0.replaceChildren.apply(ctl0,CLUI.ctl0);}
   var tabs=$('#tabs'), psum=$('#p-sum'), pmv=$('#p-mv'), ctl=$('#ctl');
+  // captured before the old .fgRight is thrown away: after the first rebuild these two live inside it
+  var pmis=$('#p-mis'), ptl=$('#p-tl');
   var brand=$('#hd .brand');
   // clear previous scaffolding
   ['.fgRail','.fgLeft','.fgCanvas','.fgRight','.fgPop','.fgfile','#fgmv','.fgs','#nav','.fgNav'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.remove()})});
@@ -6374,6 +6394,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
     left.appendChild(head()); body.appendChild(pmv); left.appendChild(body);
     canvas.appendChild(gh); canvas.appendChild(gm); canvas.appendChild(ctl);
     right.appendChild(tabs); right.appendChild(psum);
+    var pmis=$('#p-mis'), ptl=$('#p-tl'); if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
     groups();
   }else{
     vg.appendChild(canvas); vg.appendChild(right);
@@ -6381,6 +6402,7 @@ body.fgB #v-game .bd{aspect-ratio:1}
     canvas.appendChild(gm); canvas.appendChild(ctl);
     if(narrow) vg.appendChild(pop); else canvas.appendChild(pop);
     right.appendChild(tabs); right.appendChild(psum);
+    var pmis=$('#p-mis'), ptl=$('#p-tl'); if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
     var nv=el('div','fgNav'); hdin.insertBefore(nv,brand.nextSibling);
     nv.appendChild(nav);
     var mb=el('button','fgmb',nv); mb.id='fgmb'; mb.setAttribute('aria-label','Moves');
