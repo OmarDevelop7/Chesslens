@@ -1847,9 +1847,13 @@ body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;paddin
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
+/* The gauge hangs in the margin beside the board, which only exists from 761px up; below that the
+   base layout's own narrow treatment applies. */
+@media (min-width:761px){
 body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;height:auto;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
 html[dir="ltr"] body.fgA #v-game .eb,html[dir="ltr"] body.fgB #v-game .eb{left:-15px;right:auto}
 body.fgA #v-game .ebw,body.fgB #v-game .ebw{background:#F2F3F4;box-shadow:none}
+}
 body.fgA #v-game .ebt,body.fgB #v-game .ebt{display:none}
 body.fgA #v-game .crd-r,body.fgB #v-game .crd-r{left:-13px;top:0;bottom:0;width:10px;font-family:var(--fgmono);font-size:8.5px;color:var(--fgm);opacity:.9}
 body.fgA #v-game .crd-f,body.fgB #v-game .crd-f{left:0;right:0;bottom:-15px;height:12px;font-family:var(--fgmono);font-size:8.5px;color:var(--fgm);opacity:.9}
@@ -2129,7 +2133,12 @@ body.fgB .fgsz{white-space:nowrap;inset-inline-end:14px;inset-inline-start:auto;
   body.fgB #v-game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 40%}
   body.fgB .fgCanvas{grid-row:1;grid-column:1}
   body.fgB .fgPop{grid-row:2;grid-column:1;position:static;inset:auto;width:auto;max-height:none;border:0;border-top:1px solid var(--fgl);border-radius:0;box-shadow:none;background:var(--fgp);overflow:hidden}
-  body.fgB .fgRight{display:none}
+  /* The analysis panels are the point of the game screen. Below 761 they stack under the board
+     and the game view scrolls to them, instead of the column being removed. Scoped to the game
+     view being open so the board editor's own narrow layout is untouched. */
+  body.fgB.game-open #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
+  body.fgB.game-open #v-game .fgCanvas{height:calc(100dvh - 56px)!important;min-height:0!important}
+  body.fgB.game-open .fgRight{display:flex!important;width:100%!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important;min-height:360px!important}
   body.fgA .fgCanvas #gh{height:32px}
   body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0 0 96px}
   body.fgA #v-game #nbot,body.fgB #v-game #nbot{margin:20px 0 0!important}
@@ -5881,9 +5890,13 @@ body.fgA #v-game .bw,body.fgB #v-game .bw{position:relative;display:block;paddin
 body.fgA #v-game .bwrap,body.fgB #v-game .bwrap{width:100%;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
 body.fgA #v-game .bwrap::before,body.fgB #v-game .bwrap::before{content:none}
 body.fgA #v-game .bd,body.fgB #v-game .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
+/* The gauge hangs in the margin beside the board, which only exists from 761px up; below that the
+   base layout's own narrow treatment applies. */
+@media (min-width:761px){
 body.fgA #v-game .eb,body.fgB #v-game .eb{position:absolute;inset-inline-start:-15px;top:0;bottom:0;left:auto;width:10px;height:auto;border-radius:3px;background:#24272C;border:1px solid #4A5058;box-shadow:0 0 0 1px #00000024;margin:0;z-index:4}
 html[dir="ltr"] body.fgA #v-game .eb,html[dir="ltr"] body.fgB #v-game .eb{left:-15px;right:auto}
 body.fgA #v-game .ebw,body.fgB #v-game .ebw{background:#F2F3F4;box-shadow:none}
+}
 body.fgA #v-game .ebt,body.fgB #v-game .ebt{display:none}
 body.fgA #v-game .crd-r,body.fgB #v-game .crd-r{left:-13px;top:0;bottom:0;width:10px;font-family:var(--fgmono);font-size:8.5px;color:var(--fgm);opacity:.9}
 body.fgA #v-game .crd-f,body.fgB #v-game .crd-f{left:0;right:0;bottom:-15px;height:12px;font-family:var(--fgmono);font-size:8.5px;color:var(--fgm);opacity:.9}
@@ -6163,7 +6176,12 @@ body.fgB .fgsz{white-space:nowrap;inset-inline-end:14px;inset-inline-start:auto;
   body.fgB #v-game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 40%}
   body.fgB .fgCanvas{grid-row:1;grid-column:1}
   body.fgB .fgPop{grid-row:2;grid-column:1;position:static;inset:auto;width:auto;max-height:none;border:0;border-top:1px solid var(--fgl);border-radius:0;box-shadow:none;background:var(--fgp);overflow:hidden}
-  body.fgB .fgRight{display:none}
+  /* The analysis panels are the point of the game screen. Below 761 they stack under the board
+     and the game view scrolls to them, instead of the column being removed. Scoped to the game
+     view being open so the board editor's own narrow layout is untouched. */
+  body.fgB.game-open #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
+  body.fgB.game-open #v-game .fgCanvas{height:calc(100dvh - 56px)!important;min-height:0!important}
+  body.fgB.game-open .fgRight{display:flex!important;width:100%!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important;min-height:360px!important}
   body.fgA .fgCanvas #gh{height:32px}
   body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding:0 0 96px}
   body.fgA #v-game #nbot,body.fgB #v-game #nbot{margin:20px 0 0!important}
