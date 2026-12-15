@@ -6453,7 +6453,7 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
   body.fgA #v-game .gm,body.fgB #v-game .gm{height:auto!important}
   body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{height:auto!important;min-height:0!important}
   /* the dock stays reachable while the board screen scrolls, and never floats over the panel */
-  body.fgA #v-game #ctl,body.fgB #v-game #ctl{position:sticky!important;bottom:8px!important;z-index:23!important}
+  body.fgA #v-game #ctl,body.fgB #v-game #ctl{position:static!important;bottom:auto!important;margin:10px auto 0!important}
 }
 /* 861-960 is one column that scrolls, exactly like the stack below 861: the side rail has no
    room for a board and a panel side by side, and keeping it pushed the board past the canvas. */
@@ -6462,6 +6462,12 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
   body.fgB #v-game .fgCanvas{height:auto!important;min-height:0!important}
   body.fgB.game-open .fgRight{display:flex!important;position:static!important;inset:auto!important;width:100%!important;max-height:none!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important}
   body.fgA #v-game .gm,body.fgB #v-game .gm{margin:0 16px!important}
+  /* the board is height-bound at these widths, so the column is narrower than the window: centre
+     it, or the board sits against the left edge with the dock floating over the empty half. */
+  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{align-items:center!important}
+  body.fgA #v-game .bw,body.fgB #v-game .bw{margin-inline:auto!important}
+  /* the dock is placed at the foot of the canvas, so the column keeps room for it */
+  body.fgA #v-game .gm>div:first-child,body.fgB #v-game .gm>div:first-child{padding-bottom:70px!important}
 }
 `;
   document.body.classList.remove('fgA','fgB'); document.body.classList.add('fg'+V);
