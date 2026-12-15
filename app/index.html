@@ -6455,6 +6455,14 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
   /* the dock stays reachable while the board screen scrolls, and never floats over the panel */
   body.fgA #v-game #ctl,body.fgB #v-game #ctl{position:sticky!important;bottom:8px!important;z-index:23!important}
 }
+/* 861-960 is one column that scrolls, exactly like the stack below 861: the side rail has no
+   room for a board and a panel side by side, and keeping it pushed the board past the canvas. */
+@media (min-width:861px) and (max-width:960px){
+  body.fgB #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
+  body.fgB #v-game .fgCanvas{height:auto!important;min-height:0!important}
+  body.fgB.game-open .fgRight{display:flex!important;position:static!important;inset:auto!important;width:100%!important;max-height:none!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important}
+  body.fgA #v-game .gm,body.fgB #v-game .gm{margin:0 16px!important}
+}
 `;
   document.body.classList.remove('fgA','fgB'); document.body.classList.add('fg'+V);
   var old=document.getElementById('fgcss'); if(old)old.remove();
