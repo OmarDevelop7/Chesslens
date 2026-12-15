@@ -6609,7 +6609,7 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
    try{
      var cv=document.querySelector('.fgCanvas'), col=document.querySelector('#v-game .gm>div:first-child');
      if(!cv||!col) return;
-     var narrow=innerWidth<=860, cr=cv.getBoundingClientRect();
+     var narrow=innerWidth<=960, cr=cv.getBoundingClientRect();   // 861-960 stacks too
      // Narrow: the canvas is content-sized, so the window is the only honest height limit. The
      // reserve covers the header, the graph strip and the dock, which sit under the board.
      var room=narrow?(innerHeight-320):(cr.height-220);  // player rows + dock + graph strip under the board
