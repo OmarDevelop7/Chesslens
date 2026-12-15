@@ -930,7 +930,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 
 /* 761-960: the board is held to the window height, so it can be narrower than the column. The plates
    and the dock end where the board ends and the stack sits in the middle, as it does above 960. */
-@media (min-width:861px) and (max-width:960px){
+@media (min-width:861px) and (max-width:1070px){
   #v-game .gm>div:first-child{align-items:center}
   #v-game .nm2,#v-game .ctl,#v-game .grw,#v-game #ln{width:calc(var(--bw) + 33px);max-width:100%;margin-inline:0}
 }
@@ -6457,7 +6457,7 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
 }
 /* 861-960 is one column that scrolls, exactly like the stack below 861: the side rail has no
    room for a board and a panel side by side, and keeping it pushed the board past the canvas. */
-@media (min-width:861px) and (max-width:960px){
+@media (min-width:861px) and (max-width:1070px){
   body.fgB #v-game{display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
   body.fgB #v-game .fgCanvas{height:auto!important;min-height:0!important}
   body.fgB.game-open .fgRight{display:flex!important;position:static!important;inset:auto!important;width:100%!important;max-height:none!important;border-inline-start:0!important;border-top:1px solid var(--fgl)!important}
@@ -6609,7 +6609,7 @@ body #v-game #p-sum[hidden][hidden],body #v-game #p-mv[hidden][hidden],body #v-g
    try{
      var cv=document.querySelector('.fgCanvas'), col=document.querySelector('#v-game .gm>div:first-child');
      if(!cv||!col) return;
-     var narrow=innerWidth<=960, cr=cv.getBoundingClientRect();   // 861-960 stacks too
+     var narrow=innerWidth<=1070, cr=cv.getBoundingClientRect();   // 861-1070 stacks too
      // Narrow: the canvas is content-sized, so the window is the only honest height limit. The
      // reserve covers the header, the graph strip and the dock, which sit under the board.
      var room=narrow?(innerHeight-320):(cr.height-220);  // player rows + dock + graph strip under the board
