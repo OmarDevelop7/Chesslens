@@ -201,3 +201,17 @@ test('the settings in an old library survive the next start, not just the migrat
   assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark', vol: 0.4 }, 'first open');
   assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark', vol: 0.4 }, 'and the next one');
 });
+
+test('a save writes one game and the list, not the whole library', () => {
+  const d = dir();
+  const s = makeStore(d);
+  for (let i = 0; i < 400; i++) s.putGame(game('g' + i));
+  // count what one more save actually writes
+  const real = fs.writeFileSync, realCopy = fs.copyFileSync;
+  let bytes = 0;
+  fs.writeFileSync = (f, data, o) => { bytes += Buffer.byteLength(data); return real(f, data, o); };
+  fs.copyFileSync = (a, b) => { try { bytes += fs.statSync(a).size; } catch (e) {} return realCopy(a, b); };
+  try { s.putGame(game('last')); } finally { fs.writeFileSync = real; fs.copyFileSync = realCopy; }
+  assert.ok(bytes < 200000, 'one save wrote ' + bytes + ' bytes with 400 games in the library');
+  assert.equal(fs.readdirSync(path.join(d, 'games')).filter(f => f.endsWith('.enc')).length, 401, 'and every game has its own file');
+});
