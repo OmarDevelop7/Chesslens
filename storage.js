@@ -62,12 +62,12 @@ function makeStore(dir, protect) {
     const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', getKey(), Buffer.from(j.iv, 'base64')); d.setAAD(AAD); d.setAuthTag(Buffer.from(j.tag, 'base64'));
     return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
   };
-  const writeEnc = (file, obj) => {
+  const writeEnc = (file, obj, keepBackup = true) => {
     if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
     const tmp = file + '.tmp';
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(tmp, encrypt(obj), { mode: 0o600 });
-    try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {}
+    if (keepBackup) { try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {} }
     // Windows can hold a file open for a moment (indexer, antivirus, another handle), and rename
     // over a locked file fails with EPERM/EBUSY. Retry briefly, then fall back to a copy.
     for (let i = 0; i < 6; i++) {
@@ -84,7 +84,9 @@ function makeStore(dir, protect) {
     cache.delete(id); cache.set(id, g);
     while (cache.size > CACHE) cache.delete(cache.keys().next().value);
   };
-  const flushIndex = (list) => writeEnc(indexFile, { v: 2, games: list === undefined ? index : list });
+  // No .bak for the list: it is a list of what is in games/, so a damaged one is rebuilt from
+  // them (which loses nothing) and the extra copy only doubled what every save had to write.
+  const flushIndex = (list) => writeEnc(indexFile, { v: 2, games: list === undefined ? index : list }, false);
 
   // A library from an older version is split into the new layout once. The old file is renamed,
   // never deleted: if anything about the migration is wrong, the data is still there.

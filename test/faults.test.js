@@ -45,16 +45,16 @@ test('a damaged index is rebuilt from the games, which is what it was a list of'
   assert.ok(again.game('b1') && again.game('b2'), 'and both are readable');
 });
 
-test('with no readable game files the previous copy of the list is used', () => {
+test('when neither the list nor the games can be read it says so instead of guessing', () => {
   const d = dir();
   const s = makeStore(d);
   s.putGame(game('f1'));
-  s.putGame(game('f2'));
   fs.writeFileSync(path.join(d, 'index.enc'), 'rubbish');
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
   const again = makeStore(d);
-  assert.ok(again.index().games.length >= 1, 'the list survived from its backup copy');
-  assert.match(again.error() || '', /backup/);
+  assert.equal(again.index().games.length, 0, 'an empty list, not a made-up one');
+  assert.match(again.error() || '', /could not be read/);
+  assert.ok(fs.readdirSync(d).some(f => /^index\.enc\.corrupt-/.test(f)), 'and the damaged list is kept aside, not deleted');
 });
 
 test('a disk that fills up mid-save leaves the library as it was', () => {
@@ -67,9 +67,7 @@ test('a disk that fills up mid-save leaves the library as it was', () => {
     if (String(f).includes('games') && ++calls === 1) { const e = new Error('ENOSPC: no space left on device'); e.code = 'ENOSPC'; throw e; }
     return real(f, data, o);
   };
-  try {
-    assert.throws(() => s.putGame(game('c2')), /ENOSPC/);
-  } finally { fs.writeFileSync = real; }
+  try { assert.throws(() => s.putGame(game('c2')), /ENOSPC/); } finally { fs.writeFileSync = real; }
   assert.deepEqual(s.index().games.map(g => g.id), ['c1'], 'the list is unchanged');
   const again = makeStore(d);
   assert.deepEqual(again.index().games.map(g => g.id), ['c1'], 'and so is the library on disk');
