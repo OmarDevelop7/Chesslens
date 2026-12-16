@@ -20,6 +20,12 @@ function makeNet(fetchImpl) {
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
       try {
         const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA, Accept: accept || 'application/json' }, redirect: 'follow' });
+        // A redirect can land anywhere, and the allow-list only checked the URL we asked for:
+        // an upstream answering with a Location to another host would have had us read it.
+        // The final URL is checked too, before a byte of the body is trusted.
+        let finalHost = null;
+        try { finalHost = hostOf(r.url || url); } catch (e) { finalHost = null; }
+        if (!finalHost || !allowed.has(finalHost)) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
         if (r.ok) return r;
         const e = new Error('upstream ' + r.status); e.status = r.status;
         if (r.status === 404) { e.code = 'not_found'; throw e; }
@@ -27,7 +33,7 @@ function makeNet(fetchImpl) {
         last = e; if (r.status < 500 && r.status !== 429) throw e;
         if (r.status === 429) { const ra = Number(r.headers.get('retry-after')); if (ra > 0) e.retryAfter = Math.min(30, ra) * 1000; }
       } catch (e) {
-        if (e.code === 'not_found' || e.code === 'blocked') throw e;
+        if (e.code === 'not_found' || e.code === 'blocked' || e.code === 'blocked_host') throw e;
         if (!e.code) e.code = e.name === 'AbortError' ? 'timeout' : /ENOTFOUND|ECONNREFUSED|fetch failed|ERR_|network/i.test(String(e.message)) ? 'network' : 'upstream';
         last = e;
       } finally { clearTimeout(to); }
