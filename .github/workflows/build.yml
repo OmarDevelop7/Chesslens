@@ -96,6 +96,39 @@ jobs:
             dist/*.dmg
             dist/*.AppImage
 
+  # A packaged build is a different program from the one the tests run: an asar archive,
+  # extraResources, and only the files package.json lists. This job builds it and opens it.
+  # It is the check that catches a module missing from that list - which fails at launch on a
+  # user's machine and nowhere else - and a page that cannot reach its own files inside the asar.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Download Stockfish 19
+        run: |
+          set -e
+          mkdir -p engine sfx
+          curl -L --fail -o sf.tar.gz "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz"
+          tar xzf sf.tar.gz -C sfx
+          f=$(find sfx -type f -name 'stockfish*' ! -name '*.md' ! -name '*.txt' ! -name '*.cff' ! -name 'AUTHORS' ! -name 'CITATION*' | head -n 1)
+          cp "$f" engine/stockfish
+          chmod +x engine/stockfish
+
+      - run: npm install
+
+      - name: Package (unpacked)
+        run: npx electron-builder --linux dir --publish never
+
+      - name: Open the packaged app
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          node scripts/smoke-packaged.js
+
   release:
     # Tagged builds become a public Release with the installers attached. The gate is the two
     # installers we can always build: a platform whose runner never appeared must not hold the
