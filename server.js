@@ -368,11 +368,16 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
   // ready, and the page falls back to its in-page engine only if the native one really failed.
   let eng = null, engError = '', booting = null, closed = false;
+  // A failed boot used to be cached for the life of the process, so the "try again" button could
+  // never succeed: every press replayed the same rejection and the app stayed on the slow engine.
+  // The promise is cleared on failure, so the next call is a real attempt. CL_ENGINE_PATH lets a
+  // test point a boot at a different binary without restarting the server.
   const bootEngine = () => booting || (booting = (async () => {
     try {
-      if (!engine) throw new Error('no engine binary is bundled with this build');
-      if (!fs.existsSync(engine)) throw new Error('the engine binary is missing from the install');
-      const pool = new EnginePool(engine);
+      const exe = process.env.CL_ENGINE_PATH || engine;
+      if (!exe) throw new Error('no engine binary is bundled with this build');
+      if (!fs.existsSync(exe)) throw new Error('the engine binary is missing from the install');
+      const pool = new EnginePool(exe);
       await pool.start();
       if (closed) { pool.close(); return null; }
       eng = pool; engError = '';
@@ -382,7 +387,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       eng = null;
     }
     return eng;
-  })());
+  })().then(v => { if (!v) booting = null; return v; }));
   bootEngine();
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
