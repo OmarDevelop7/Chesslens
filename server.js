@@ -423,6 +423,10 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       if (u.pathname === '/' || u.pathname === '/index.html') {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': index.csp }); return res.end(index.html);
       }
+      if (u.pathname === '/analysis.js') {   // the judgement maths, in a file node's tests can require
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(path.join(root, 'analysis.js')));
+      }
       if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(__dirname, 'implib.js')));

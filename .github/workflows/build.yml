@@ -72,6 +72,11 @@ jobs:
 
       - run: npm install
 
+      # The judging maths, the store and the engine pool, on every platform. The engine tests
+      # skip themselves when the binary is not in the tree.
+      - name: Test
+        run: npm test
+
       # dmg-builder loads dmg-license as an optional dependency; npm does not
       # install macOS-only optional packages from a lockfile written on Linux,
       # so pull it in explicitly before packaging the .dmg.
