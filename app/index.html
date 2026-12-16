@@ -4457,6 +4457,8 @@ const store={
   else{DB.games=ls.g('cl_games',[]);Object.assign(SET,ls.g('cl_set',{}))}},
  async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
   if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}}else ls.s('cl_games',DB.games)},
+ async putMany(list){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
+  if(MODE==='app'){try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){throw x}}else ls.s('cl_games',DB.games);return list.length},
  async del(id){if(MODE==='app'){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}}DB.games=DB.games.filter(x=>x.id!==id);if(MODE!=='app')ls.s('cl_games',DB.games)},
  async set(){if(MODE==='app'){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}}else ls.s('cl_set',SET)},
  async wipe(){const before=DB.games;if(MODE==='app'){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}}DB.games=[];if(MODE!=='app')ls.s('cl_games',[])},
@@ -5455,10 +5457,11 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  let n=0,skipped=0,failed=0;const want=new Set();
- for(const g of arr){
-  if(!backupGameOk(g)){skipped++;continue}
-  try{await store.put(g);want.add(g.id);n++}catch(x){failed++}
- }
+ const good=arr.filter(g=>{if(!backupGameOk(g)){skipped++;return false}return true});
+ // One write for the whole file. Restoring game by game re-encrypted every game already
+ // restored on each step, so a big backup cost far more than it should have.
+ try{await store.putMany(good);good.forEach(g=>want.add(g.id));n=good.length}
+ catch(x){for(const g of good){try{await store.put(g);want.add(g.id);n++}catch(y){failed++}}}
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
  // Report what is actually in the library, not how many writes returned 200: the two were
  // different numbers, and the message said the bigger one.

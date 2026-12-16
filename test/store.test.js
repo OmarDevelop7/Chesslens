@@ -56,3 +56,57 @@ test('settings survive a reload', () => {
   a.setSettings({ lang: 'ar', theme: 'dark' });
   assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark' });
 });
+
+test('a settings change does not rewrite the games', () => {
+  const d = dir();
+  const s = makeStore(d);
+  for (let i = 0; i < 40; i++) s.putGame(game('g' + i));
+  const lib = path.join(d, 'library.enc');
+  const before = fs.readFileSync(lib), mtime = fs.statSync(lib).mtimeMs;
+  s.setSettings({ lang: 'ar', theme: 'dark', vol: 40 });
+  assert.deepEqual(fs.readFileSync(lib), before, 'library.enc was not touched');
+  assert.equal(fs.statSync(lib).mtimeMs, mtime, 'the games file kept its timestamp');
+  assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark', vol: 40 }, 'the settings did survive');
+});
+
+test('a restore writes the library once, not once per game', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('old'));
+  const lib = path.join(d, 'library.enc');
+  const real = fs.renameSync;
+  let writes = 0;
+  fs.renameSync = (a, b) => { if (b === lib) writes++; return real(a, b); };
+  try {
+    const many = Array.from({ length: 120 }, (_, i) => game('r' + i));
+    assert.equal(s.putGames(many), 120);
+  } finally { fs.renameSync = real; }
+  assert.equal(writes, 1, '120 games went in with one write');
+  const back = makeStore(d);
+  assert.equal(back.index().games.length, 121, 'the old game is still there and the 120 arrived');
+  assert.ok(back.game('r119'));
+});
+
+test('a backup of the same ids replaces them instead of duplicating', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('x', { pgn: '[White "old"]\n\n1. e4 *' }));
+  s.putGames([game('x', { pgn: '[White "new"]\n\n1. d4 *' })]);
+  assert.equal(s.index().games.length, 1);
+  assert.match(s.game('x').pgn, /d4/);
+});
+
+test('a library written before the split still gives up its settings', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  makeStore(d).putGame(game('g1'));          // creates key.bin
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1')], settings: { lang: 'ar', theme: 'light' } }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'library.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+  const s = makeStore(d);
+  assert.deepEqual(s.index().settings, { lang: 'ar', theme: 'light' }, 'settings came out of the old single file');
+  s.setSettings({ lang: 'en' });
+  assert.ok(fs.existsSync(path.join(d, 'settings.enc')), 'the first change writes the new file');
+});

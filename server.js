@@ -182,7 +182,7 @@ const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36
 /* ---------------- encrypted storage ---------------- */
 function makeStore(dir, protect) {
   fs.mkdirSync(dir, { recursive: true });
-  const keyFile = path.join(dir, 'key.bin'), dataFile = path.join(dir, 'library.enc');
+  const keyFile = path.join(dir, 'key.bin'), dataFile = path.join(dir, 'library.enc'), settingsFile = path.join(dir, 'settings.enc');
   let key = null, data = { games: [], settings: {} };
   // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY,
   // a locked handle) means the key is there and we simply cannot see it: minting a new key over
@@ -209,22 +209,28 @@ function makeStore(dir, protect) {
     const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', getKey(), Buffer.from(j.iv, 'base64')); d.setAAD(Buffer.from('chesslens-v1')); d.setAuthTag(Buffer.from(j.tag, 'base64'));
     return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
   };
-  const flush = () => {
+  const writeEnc = (file, obj) => {
     if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
-    const tmp = dataFile + '.tmp';
-    fs.writeFileSync(tmp, encrypt(data), { mode: 0o600 });
-    try { if (fs.existsSync(dataFile)) fs.copyFileSync(dataFile, dataFile + '.bak'); } catch (e) {}
+    const tmp = file + '.tmp';
+    fs.writeFileSync(tmp, encrypt(obj), { mode: 0o600 });
+    try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {}
     // Windows can hold the library open for a moment (indexer, antivirus, another handle), and
     // rename over a locked file fails with EPERM/EBUSY. Retry briefly, then fall back to a copy.
     for (let i = 0; i < 6; i++) {
-      try { fs.renameSync(tmp, dataFile); return; }
+      try { fs.renameSync(tmp, file); return; }
       catch (e) {
         if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
-        if (i === 5) { fs.copyFileSync(tmp, dataFile); try { fs.unlinkSync(tmp); } catch (_) {} return; }
+        if (i === 5) { fs.copyFileSync(tmp, file); try { fs.unlinkSync(tmp); } catch (_) {} return; }
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
       }
     }
   };
+  // Games and settings are two files. They used to be one, and every save - including every
+  // settings toggle, a theme switch or a volume slider - re-encrypted and rewrote the whole
+  // library, megabytes of PGNs and evaluations, plus a copy of the previous file as .bak. Two
+  // files mean a settings change writes a few hundred bytes and leaves the games untouched.
+  const flush = () => writeEnc(dataFile, { games: data.games });
+  const flushSettings = () => writeEnc(settingsFile, { settings: data.settings });
   try { if (fs.existsSync(dataFile)) data = decrypt(fs.readFileSync(dataFile, 'utf8')); }
   catch (e) {
     const unreadableKey = e && e.code === 'key_unreadable';
@@ -238,6 +244,12 @@ function makeStore(dir, protect) {
       else { try { fs.renameSync(dataFile, dataFile + '.corrupt-' + Date.now()); } catch (_) {} data = { games: [], settings: {} }; storeErr = 'the library could not be decrypted and was moved aside'; }
     }
   }
+  // Settings live in their own file now. A library written by an older version still carries
+  // them inside library.enc, so they are read from there when the separate file is not there
+  // yet; the first settings change writes the new file.
+  try {
+    if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) data.settings = s2.settings; }
+  } catch (e) { storeErr = storeErr || 'the settings could not be read, so the saved preferences were left at their defaults'; }
   const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
   const okGame = g => g && typeof g.id === 'string' && /^[a-z0-9]{1,16}$/.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
   return {
@@ -258,6 +270,20 @@ function makeStore(dir, protect) {
     // data the user never agreed to lose, and the count they see is the only hint. Growth is
     // the user's call, and they can delete what they do not want.
     putGame(g) { if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' }); data.games = [g, ...data.games.filter(x => x.id !== g.id)]; flush(); },
+    // A restore used to send one game at a time, and every one of those writes re-encrypted the
+    // games already restored: 200 games cost 200 rewrites of a growing file, which is the O(N^2)
+    // the restore was paying. The whole set goes in with one write. A bad entry rejects the
+    // request instead of being dropped silently.
+    putGames(list) {
+      if (!Array.isArray(list) || list.length > 20000) throw Object.assign(new Error('bad games'), { code: 'bad_game' });
+      if (!list.every(okGame)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
+      const seen = new Set();
+      list = list.filter(g => { if (seen.has(g.id)) return false; seen.add(g.id); return true; });
+      const ids = seen;
+      data.games = [...list, ...data.games.filter(x => !ids.has(x.id))];
+      flush();
+      return list.length;
+    },
     delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
     setSettings(s) {
       // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
@@ -267,7 +293,7 @@ function makeStore(dir, protect) {
       // No prototype keys: settings get spread into objects all over the page, and a
       // "__proto__" key would land on Object.prototype instead of on the settings object.
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
-      data.settings = s; flush();
+      data.settings = s; flushSettings();
     },
     wipe() { data.games = []; flush(); },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
@@ -465,6 +491,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
       }
       if (P === '/api/game' && M === 'PUT') { store.putGame(JSON.parse(await readBody(req, 600000))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/game' && M === 'DELETE') { const id = u.searchParams.get('id') || ''; if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' }); store.delGame(id); return json(res, 200, { ok: 1 }); }
+      if (P === '/api/games' && M === 'PUT') { const n = store.putGames(JSON.parse(await readBody(req, 24000000))); return json(res, 200, { ok: 1, n }); }
       if (P === '/api/settings' && M === 'PUT') { store.setSettings(JSON.parse(await readBody(req, 320000))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/wipe' && M === 'POST') { store.wipe(); return json(res, 200, { ok: 1 }); }
       if ((P === '/api/import' || P === '/api/account') && M === 'GET') {
