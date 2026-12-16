@@ -106,13 +106,33 @@ function makeStore(dir, protect) {
     }
     const games = Array.isArray(old.games) ? old.games : [];
     fs.mkdirSync(gamesDir, { recursive: true });
-    let failed = 0;
-    for (const g of games) { try { writeEnc(gameFile(g.id), g); } catch (e) { failed++; } }
-    index = games.filter(g => GAME_RE.test(String(g.id))).map(toIndex);
+    // Ids are how a game is found on disk, and an old library can hold one this version would
+    // never hand out (uppercase, punctuation, a duplicate). Those games used to be dropped from
+    // the list while their file was still written: present on disk, invisible in the app. The id
+    // is normalised here instead, because nothing outside the library ever refers to it.
+    const seen = new Set();
+    let failed = 0, renamed = 0;
+    const moved = [];
+    games.forEach((g, i) => {
+      if (!g || typeof g !== 'object') { failed++; return; }
+      const before = String(g.id || '');
+      let id = before.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || ('m' + i.toString(36));
+      if (seen.has(id)) { let n = 2; while (seen.has(id + n.toString(36))) n++; id = (id.slice(0, 14) + n.toString(36)).slice(0, 16); }
+      if (id !== before) renamed++;
+      seen.add(id);
+      g.id = id;
+      try { writeEnc(gameFile(id), g); moved.push(g); } catch (e) { failed++; }
+    });
+    index = moved.map(toIndex);
     flushIndex();
+    if (renamed) storeErr = renamed + ' game(s) had an id this version cannot use and were given a new one';
     if (failed) storeErr = failed + ' game(s) could not be moved to the new layout; the old library file is untouched';
     else try { fs.renameSync(legacyFile, legacyFile + '.migrated-' + Date.now()); } catch (_) {}
-    return old.settings && typeof old.settings === 'object' ? old.settings : {};
+    // The old file carried the settings too, and they have to be written out here: the next start
+    // has an index and no old file, so nothing else would ever put them back.
+    const st = old.settings && typeof old.settings === 'object' && !Array.isArray(old.settings) ? old.settings : null;
+    if (st && Object.keys(st).length) { try { writeEnc(settingsFile, { settings: st }); } catch (e) {} }
+    return st || {};
   };
 
   // If index.enc is unreadable, every game file still holds a whole game: the list is rebuilt

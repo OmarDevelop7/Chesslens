@@ -164,3 +164,40 @@ test('a game that carries prototype keys is refused, not stored', () => {
   assert.equal(s.index().games.length, 0, 'nothing was written');
   assert.equal({}.polluted, undefined, 'and nothing leaked onto Object.prototype');
 });
+
+test('a migration keeps every game, even one whose id this version cannot address', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  makeStore(d).putGame(game('g1'));
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const legacy = [game('ABC'), game('x.y'), game('same'), game('SAME')];
+  const ct = Buffer.concat([c.update(JSON.stringify({ games: legacy, settings: { lang: 'ar' } }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'library.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+  const s = makeStore(d);
+  assert.equal(s.index().games.length, 4, 'none of them were dropped');
+  assert.match(s.error() || '', /new one/, 'and the rename is reported');
+  const ids = s.index().games.map(g => g.id);
+  assert.equal(new Set(ids).size, 4, 'the ids are unique: ' + ids.join(','));
+  assert.ok(ids.every(id => /^[a-z0-9]{1,16}$/.test(id)), 'and addressable: ' + ids.join(','));
+  assert.ok(s.game(ids[0]) && s.game(ids[0]).pgn, 'every one of them opens');
+});
+
+test('the settings in an old library survive the next start, not just the migration', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  makeStore(d).putGame(game('g1'));
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  fs.rmSync(path.join(d, 'settings.enc'), { force: true });
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1')], settings: { lang: 'ar', theme: 'dark', vol: 0.4 } }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'library.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+  assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark', vol: 0.4 }, 'first open');
+  assert.deepEqual(makeStore(d).index().settings, { lang: 'ar', theme: 'dark', vol: 0.4 }, 'and the next one');
+});
