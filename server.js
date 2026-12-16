@@ -71,6 +71,12 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(root, 'analysis.js')));
       }
+      // The page's own two scripts. They were inline, which meant the browser compiled 415KB of
+      // JavaScript on every single start; as files they are compiled once and cached.
+      if (u.pathname === '/app.js' || u.pathname === '/clui.js') {
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(path.join(root, u.pathname.slice(1))));
+      }
       if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(__dirname, 'implib.js')));

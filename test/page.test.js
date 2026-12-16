@@ -15,7 +15,10 @@ test('every inline script in the page parses', () => {
 
 test('the judgement maths is a separate file the page loads', () => {
   assert.match(html, /<script src="\/analysis\.js"><\/script>/, 'the page loads analysis.js');
-  assert.ok(html.indexOf('<script src="/analysis.js">') < html.indexOf("const MODE='app'"), 'before the page script uses it');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  assert.ok(app.includes("const MODE='app'"), 'the page script is in app.js');
+  assert.ok(html.indexOf('<script src="/analysis.js">') < html.indexOf('<script src="/app.js">'), 'analysis.js loads before it');
+  assert.ok(app.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
   const a = require('../app/analysis.js');
   for (const k of ['winPct', 'accPct', 'lossPct', 'judgeOne', 'gameAccuracy', 'cpEq'])
     assert.equal(typeof a[k], 'function', k + ' is exported');
@@ -31,7 +34,7 @@ function pageContext() {
   vm.runInContext(chess, ctx);
   const Chess = ctx.Chess || ctx.module.exports.Chess;
   assert.equal(typeof Chess, 'function', 'chess.js loaded');
-  const page = blocks.find(b => b.includes('function parse(txt){'));
+  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   const at = page.indexOf('function parse(txt){');
   let depth = 0, end = at;
   for (let i = page.indexOf('{', at); i < page.length; i++) {
@@ -68,4 +71,13 @@ test('parse() says the PGN is bad instead of throwing something unreadable', () 
   const ctx = pageContext();
   assert.throws(() => ctx.parse('this is not a game'), /Invalid or empty PGN/);
   assert.throws(() => ctx.parse(''), /Invalid or empty PGN/);
+});
+
+test('the page scripts are files the browser can cache, not inline text', () => {
+  for (const f of ['app.js', 'clui.js']) {
+    const code = fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
+    assert.ok(code.length > 1000, f + ' has the page code');
+    assert.doesNotThrow(() => new vm.Script(code, { filename: f }), f + ' parses');
+    assert.ok(!code.includes('%%TOKEN%%'), 'no token placeholder left in ' + f);
+  }
 });
