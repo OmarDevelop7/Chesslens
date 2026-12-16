@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, session, safeStorage, net, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, shell, session, safeStorage, net, ipcMain, screen, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { start } = require('./server');
@@ -46,8 +46,18 @@ app.on('web-contents-created', (_, c) => {
   });
 });
 
-// Window commands from the page's own title bar.
-ipcMain.on('cl:win', (_, action) => {
+// Window commands from the page's own title bar. Only our page may send them: a message from any
+// other frame (a redirected window, a page that got its way in) is ignored.
+const fromOurPage = e => {
+  try {
+    const f = e && e.senderFrame;
+    if (!f || !srv) return false;
+    const u = new URL(f.url);
+    return u.hostname === '127.0.0.1' && u.port === String(srv.port);
+  } catch (_) { return false; }
+};
+ipcMain.on('cl:win', (e, action) => {
+  if (!fromOurPage(e)) return;
   if (!win || win.isDestroyed()) return;
   if (action === 'min') win.minimize();
   else if (action === 'max') { win.isMaximized() || win.isFullScreen() ? win.unmaximize() : win.maximize(); }
@@ -62,7 +72,15 @@ app.whenReady().then(async () => {
   const engine = app.isPackaged ? path.join(process.resourcesPath, 'engine', exe) : path.join(__dirname, 'engine', exe);
   const protect = safeStorage.isEncryptionAvailable()
     ? { enc: b => safeStorage.encryptString(b.toString('base64')), dec: b => Buffer.from(safeStorage.decryptString(b), 'base64') } : undefined;
-  srv = await start({ root: path.join(__dirname, 'app'), engine, dataDir: app.getPath('userData'), protect, fetch: (u, o) => net.fetch(u, o) });   // Chromium network stack: not blocked like plain Node fetch
+  try {
+    srv = await start({ root: path.join(__dirname, 'app'), engine, dataDir: app.getPath('userData'), protect, fetch: (u, o) => net.fetch(u, o) });   // Chromium network stack: not blocked like plain Node fetch
+  } catch (e) {
+    // Without this the window never opens and the app looks like it did nothing at all: a data
+    // folder it cannot write to, a port it cannot take. Say what happened and stop.
+    dialog.showErrorBox('ChessLens could not start', String((e && e.message) || e) + '\n\nNothing in your library was changed.');
+    app.quit();
+    return;
+  }
   const b0 = initialBounds();
   win = new BrowserWindow({
     x: b0.x, y: b0.y, width: b0.width, height: b0.height,
