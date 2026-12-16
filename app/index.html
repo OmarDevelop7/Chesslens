@@ -4391,7 +4391,11 @@ const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages
 let SET={lang:sysLang(),theme:'light',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 const DB={games:[]};
 let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false,VOLT=0;
-const CACHE=new Map(),VAL={p:1,n:3,b:3,r:5,q:9};
+// Analysis results are cached by position so re-opening a game is instant, but the cache is
+// keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
+// memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
+const CACHE=new Map(),CACHE_MAX=8000,VAL={p:1,n:3,b:3,r:5,q:9};
+const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().value;CACHE.delete(old)}CACHE.set(k,v);return v};
 /* ---------- move judgement and accuracy ----------
    Grounded in Lichess's published method rather than invented thresholds:
    win% from a Stockfish score is 50 + 50 * (2/(1+e^(-0.00368208*cp)) - 1)
@@ -4589,14 +4593,14 @@ function an(w,fen,d,mt,only){
  const key=fen+'|'+d+'|'+(mt||0)+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
  const g=new Chess(fen);
  if(g.game_over())return Promise.resolve([{cp:g.in_checkmate()?(g.turn()==='w'?-1e4:1e4):0,pv:[]}]);
- if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{CACHE.set(key,L);return L});
+ if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{cacheSet(key,L);return L});
  const sg=g.turn()==='w'?1:-1;
  return new Promise((ok,no)=>{const Ls=[];WPEND.add(no);
   const h=e=>{const t=e.data;if(typeof t!=='string')return;
    if(t.startsWith('info')&&t.includes(' pv ')&&!/bound/.test(t)){
     const k=+(/multipv (\d+)/.exec(t)||[0,1])[1],m=/score (cp|mate) (-?\d+)/.exec(t);if(!m)return;
     let v=+m[2];if(m[1]==='mate')v=v>0?1e4-v:-1e4-v;Ls[k-1]={cp:v*sg,pv:t.split(' pv ')[1].trim().split(' ')}}
-   else if(t.startsWith('bestmove')){clearTimeout(guard);w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];CACHE.set(key,r);ok(r)}};
+   else if(t.startsWith('bestmove')){clearTimeout(guard);w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];cacheSet(key,r);ok(r)}};
   const guard=setTimeout(()=>{try{w.removeEventListener('message',h)}catch(_){}WPEND.delete(no);no(Object.assign(new Error('engine stopped'),{code:'engine_dead'}))},30000+d*3000+(mt||0)*2);
   w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d+(only?' searchmoves '+only:'')+(mt?' movetime '+mt:''))})}
 // Which positions deserve the deeper second look: the ones whose verdict sits within
