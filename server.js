@@ -244,7 +244,15 @@ function makeStore(dir, protect) {
     // The library arrives as an index, not as the whole library: a game carries its PGN and
     // every position's evaluation, which is most of the file. The page fetches one game's body
     // when it opens it, so startup cost stays flat as the library grows.
-    index: () => ({ settings: data.settings, games: data.games.map(({ pgn, ev, pm, ...rest }) => rest) }),
+    // The index is read once at startup and kept in memory, so it carries only what the library
+    // list draws. Avatars are two base64 images per game (up to 90KB each): leaving them in here
+    // made startup slower and heavier with every imported game, for pictures the list does not
+    // show. The open game is fetched whole, avatars included.
+    index: () => ({ settings: data.settings, games: data.games.map(({ pgn, ev, pm, meta, ...rest }) => {
+      if (!meta) return rest;
+      const { av, ...head } = meta;
+      return { ...rest, meta: head };
+    }) }),
     game: id => data.games.find(g => g.id === id) || null,
     // No cap: a library that quietly drops the oldest game to make room for a new one loses
     // data the user never agreed to lose, and the count they see is the only hint. Growth is
