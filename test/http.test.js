@@ -136,3 +136,14 @@ test('wipe empties the library and the games on disk', async () => {
   const files = fs.readdirSync(path.join(srv.store.dir, 'games')).filter(f => f.endsWith('.enc'));
   assert.equal(files.length, 0, 'no game files left behind');
 });
+
+test('a backup says when a game file cannot be read instead of leaving it out quietly', async () => {
+  const many = Array.from({ length: 8 }, (_, i) => game('c' + i));
+  assert.equal((await call('/api/games', { method: 'PUT', body: JSON.stringify(many) })).status, 200);
+  // the store keeps the last few games decrypted, so push one out of that window before breaking it
+  fs.writeFileSync(path.join(srv.store.dir, 'games', 'c0.enc'), 'not a library file');
+  const exp = await (await call('/api/export')).json();
+  assert.equal(exp.skipped, 1, 'the unreadable game is counted');
+  assert.equal(exp.games.length, 7, 'and the rest are still in the backup');
+  assert.ok(!exp.games.some(g => g.id === 'c0'));
+});
