@@ -5302,7 +5302,12 @@ function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6);$('#r
 function syncLibCount(n){const c=document.querySelector('#v-lib .fgHead .c');if(!c)return;
  const en=n+' game'+(n===1?'':'s'), ar=CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة');
  c.setAttribute('data-en',en);c.setAttribute('data-ar',ar);c.setAttribute('data-cen',en);c.setAttribute('data-car',ar)}
+/* A library of a few thousand games used to draw a card for every one of them on every visit and
+ on every keystroke in the search box: 2000 cards, 38,000 elements, 184ms per render here and
+ several times that on a slow machine. The list now draws a page of cards and offers the rest. */
+let LIBWIN=60,LIBQ='';
 function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
+ if(q!==LIBQ){LIBQ=q;LIBWIN=60}
  syncLibCount(DB.games.length);
  $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
@@ -5310,11 +5315,14 @@ function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.fi
  const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
  const qv=($('#lsrch').value||'').trim();
  // One unreadable entry must not blank the list: draw the cards that work and keep the rest.
- const cards=[];for(const e of a){try{cards.push(entryCard(e,1))}catch(x){ERRS.push('card: '+desc(x))}}
- lg.innerHTML=cards.length?cards.join('')
+ const cards=[];for(const e of a.slice(0,LIBWIN)){try{cards.push(entryCard(e,1))}catch(x){ERRS.push('card: '+desc(x))}}
+ const left=a.length-cards.length;
+ const more=left>0?`<button class="btn sm" data-libmore="1" style="grid-column:1/-1;justify-self:center;margin:10px 0">${L('اعرض '+Math.min(60,left)+' كمان من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'';
+ lg.innerHTML=cards.length?cards.join('')+more
   :qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
   :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
- const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()})}
+ const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
+ const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()})}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
@@ -5616,10 +5624,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
  if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--v',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
- else if(t.id==='lsrch')renderLib()});
+ else if(t.id==='lsrch'){clearTimeout(SRCHT);SRCHT=setTimeout(renderLib,120)}});
 $('#dp').addEventListener('change',e=>{SET.di=e.target.selectedIndex;store.set();syncDD()});
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
-let TIP=null,TIPT=null;
+let TIP=null,TIPT=null,SRCHT=null;
 function tipEl(){if(!TIP){TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP)}return TIP}
 document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('[title]');clearTimeout(TIPT);if(!t)return;const txt=t.getAttribute('title');if(!txt)return;
  t.setAttribute('data-tip',txt);t.removeAttribute('title');
