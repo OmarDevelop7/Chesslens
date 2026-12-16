@@ -147,3 +147,11 @@ test('a backup says when a game file cannot be read instead of leaving it out qu
   assert.equal(exp.games.length, 7, 'and the rest are still in the backup');
   assert.ok(!exp.games.some(g => g.id === 'c0'));
 });
+
+test('the page is told the version the app actually is', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const html = await (await fetch(base + '/')).text();
+  const m = /<meta name="cl-version" content="([^"]*)">/.exec(html);
+  assert.ok(m, 'the version meta is in the page');
+  assert.equal(m[1], pkg.version, 'and it is the packaged version, not a constant in the script');
+});

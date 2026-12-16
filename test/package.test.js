@@ -19,7 +19,9 @@ const walk = f => {
 };
 ['main.js', 'preload.js', 'server.js'].forEach(walk);
 
-const listed = f => pkg.build.files.some(pat => pat.endsWith('/**')
+// electron-builder always ships the manifest itself, whatever the files list says.
+const ALWAYS = new Set(['package.json']);
+const listed = f => ALWAYS.has(f) || pkg.build.files.some(pat => pat.endsWith('/**')
   ? f === pat.slice(0, -3) || f.startsWith(pat.slice(0, -2))
   : f === pat);
 

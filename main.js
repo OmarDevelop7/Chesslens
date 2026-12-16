@@ -73,7 +73,7 @@ app.whenReady().then(async () => {
   const protect = safeStorage.isEncryptionAvailable()
     ? { enc: b => safeStorage.encryptString(b.toString('base64')), dec: b => Buffer.from(safeStorage.decryptString(b), 'base64') } : undefined;
   try {
-    srv = await start({ root: path.join(__dirname, 'app'), engine, dataDir: app.getPath('userData'), protect, fetch: (u, o) => net.fetch(u, o) });   // Chromium network stack: not blocked like plain Node fetch
+    srv = await start({ root: path.join(__dirname, 'app'), engine, dataDir: app.getPath('userData'), protect, version: app.getVersion(), fetch: (u, o) => net.fetch(u, o) });   // Chromium network stack: not blocked like plain Node fetch
   } catch (e) {
     // Without this the window never opens and the app looks like it did nothing at all: a data
     // folder it cannot write to, a port it cannot take. Say what happened and stop.

@@ -12,7 +12,7 @@ const { serveAsset, secHeaders, buildIndex, safeEq, MIME } = require('./web.js')
 const { makeStore } = require('./storage.js');
 const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 // The library on disk: storage.js, one encrypted file per game plus a small index.
-async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImpl }) {
+async function start({ root, engine, port = 0, dataDir, protect, version, fetch: fetchImpl }) {
   // The engine boots in the background. The window must never wait for it: a slow engine used
   // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
   // ready, and the page falls back to its in-page engine only if the native one really failed.
@@ -41,7 +41,12 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
-  const index = buildIndex(path.join(root, 'index.html'), token);
+  // The version the About screen shows comes from the build, not from a constant in the page that
+  // said 4.0.0 while the installer said 4.0.2. Electron hands us its own; a bare `node server.js`
+  // reads the package.
+  let ver = version;
+  if (!ver) { try { ver = require('./package.json').version; } catch (e) { ver = ''; } }
+  const index = buildIndex(path.join(root, 'index.html'), token, ver);
   const json = (res, code, o) => { secHeaders(res); res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   // Read a request body, but never drop the connection on the client: an oversize body is
   // answered with 413 and the rest of it is drained, so the page sees a real status instead

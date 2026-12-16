@@ -1,5 +1,5 @@
 'use strict';
-const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION='4.0.0';
+const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
 var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
 const CAN_IMPORT=MODE!=='web';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
