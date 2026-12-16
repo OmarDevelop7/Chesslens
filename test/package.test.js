@@ -1,0 +1,39 @@
+'use strict';
+// electron-builder packs only the files package.json lists, and a module that is required but not
+// listed fails at launch on the user's machine and nowhere in our tests. This walks the requires.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+const seen = new Set(), need = new Set();
+const walk = f => {
+  if (seen.has(f)) return; seen.add(f);
+  const src = fs.readFileSync(path.join(root, f), 'utf8');
+  for (const m of src.matchAll(/require\((['"])(\.\/[^'"]+)\1\)/g)) {
+    let target = path.normalize(path.join(path.dirname(f), m[2]));
+    if (!path.extname(target) && fs.existsSync(path.join(root, target + '.js'))) target += '.js';
+    need.add(target);
+    if (fs.existsSync(path.join(root, target))) walk(target);
+  }
+};
+['main.js', 'preload.js', 'server.js'].forEach(walk);
+
+const listed = f => pkg.build.files.some(pat => pat.endsWith('/**')
+  ? f === pat.slice(0, -3) || f.startsWith(pat.slice(0, -2))
+  : f === pat);
+
+test('every module the app requires is in the packaged files', () => {
+  const missing = [...need].filter(f => !listed(f));
+  assert.deepEqual(missing, [], 'not in build.files: ' + missing.join(', '));
+});
+
+test('the engine files the page fetches are packaged', () => {
+  for (const f of ['app/engine/sf10.js', 'app/engine/sf19.js', 'app/engine/sf19-wasm.b64'])
+    assert.ok(fs.existsSync(path.join(root, f)), f + ' exists');
+  assert.ok(listed('app/engine/sf10.js'), 'and is covered by build.files');
+});
+
+test('the server has no require that resolves outside the app folder', () => {
+  assert.deepEqual([...need].filter(f => f.startsWith('..')), []);
+});

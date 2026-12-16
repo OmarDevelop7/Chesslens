@@ -12,6 +12,16 @@ function serveAsset(root, pathname, res, secHeaders) {
     try { list = fs.readdirSync(path.join(root, 'sounds')).filter(f => /^(move|capture|castle|check|promote|checkmate|draw|stalemate|correct|wrong)\.(mp3|wav|ogg|m4a)$/.test(f)); } catch (e) { /* none */ }
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(list)); return true;
   }
+  // The two Stockfish builds the page falls back to. They are 4MB together, so they are files the
+  // page fetches only when it needs them, not text it parses on every start.
+  const e = /^\/engine\/(sf10\.js|sf19\.js|sf19-wasm\.b64)$/.exec(pathname);
+  if (e) {
+    const file = path.join(root, 'engine', e[1]);
+    secHeaders(res);
+    if (!fs.existsSync(file)) { res.writeHead(404); res.end(); return true; }
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(file)); return true;
+  }
   const m = /^\/(assets|sounds)\/([\w.-]+)$/.exec(pathname); if (!m) return false;
   const ext = m[2].split('.').pop().toLowerCase(), type = ASSET_EXT[ext], file = path.join(root, m[1], m[2]);
   secHeaders(res);
