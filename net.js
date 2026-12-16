@@ -9,6 +9,9 @@ const hostOf = u => new URL(u).host;
 function makeNet(fetchImpl) {
   const avOk = u => IMP.AV_RE.test(u) || (process.env.CL_TEST === '1' && u.startsWith(UP.chesscom));
   const allowed = new Set([hostOf(UP.chesscom), hostOf(UP.lichess)]);
+  // A redirect may move within the same site (api.chess.com -> chess.com, a www hop), which is
+  // normal, but not to anywhere else. Anything outside this set is refused.
+  const redirectOk = new Set([...allowed, 'chess.com', 'www.chess.com', 'lichess.org', 'www.lichess.org']);
   async function raw(url, accept) {
     if (!allowed.has(hostOf(url))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
     let last;
@@ -25,7 +28,7 @@ function makeNet(fetchImpl) {
         // The final URL is checked too, before a byte of the body is trusted.
         let finalHost = null;
         try { finalHost = hostOf(r.url || url); } catch (e) { finalHost = null; }
-        if (!finalHost || !allowed.has(finalHost)) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
+        if (!finalHost || !redirectOk.has(finalHost)) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
         if (r.ok) return r;
         const e = new Error('upstream ' + r.status); e.status = r.status;
         if (r.status === 404) { e.code = 'not_found'; throw e; }

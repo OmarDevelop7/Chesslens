@@ -17,3 +17,10 @@ test('the host we asked is still fine', async () => {
   try { await imp.accountChesscom('someone'); } catch (e) { assert.notEqual(e.code, 'blocked_host', 'a normal answer is not blocked: ' + e.message); }
   assert.ok(asked > 0, 'it did ask');
 });
+
+test('a redirect inside the same site is allowed', async () => {
+  // chess.com answers some paths with a hop to another of its own hosts; that is not an escape.
+  let n = 0;
+  const imp = makeNet(async url => { n++; return reply(n === 1 ? 'https://chess.com/pub/player/someone' : url, { username: 'someone', stats: {} }); });
+  try { await imp.accountChesscom('someone'); } catch (e) { assert.notEqual(e.code, 'blocked_host', 'a same-site hop is not blocked: ' + e.message); }
+});
