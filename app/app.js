@@ -908,8 +908,9 @@ function fmtDate(v){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\
  const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
  return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
 /* A restored game can carry its accuracy as one number (older backups) or as the pair the card
- draws; reading e.S.aw straight threw on the first kind and took the whole library list with it. */
-const cardAcc=e=>{const a=e&&e.S;if(typeof a==='number'&&isFinite(a))return[a,isFinite(e&&e.Sb)?e.Sb:100-a];if(a&&isFinite(a.aw)&&isFinite(a.ab))return[a.aw,a.ab];return null};
+ draws; reading e.S.aw straight threw on the first kind and took the whole library list with it.
+ The reader is in stats.js, next to the figures that use it too. */
+const cardAcc=CLStats.accuracyOf;
 const cardPct=v=>v==null?'—':Math.round(v)+'%';
 const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} ${L('ضد','vs')} ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${cardPct((cardAcc(e)||[])[0])}</b><b>${L('أسود','Black')} ${cardPct((cardAcc(e)||[])[1])}</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
@@ -1022,16 +1023,9 @@ function renderStats(quiet){
  const G=DB.games.filter(e=>names.includes(String(e.w).toLowerCase())||names.includes(String(e.b).toLowerCase()));
  let an=`<h4>${L('الألعاب التي حللتها في <span class="br">ChessLens</span>','Games you analyzed in <span class="br">ChessLens</span>')} <span class="mu">(${G.length})</span></h4>`;
  if(!G.length)an+=`<div class="anempty"><div class="ghostrow"><div><strong>—</strong><span>${L('الدقة','Accuracy')}</span></div><div><strong>—</strong><span>${L('الأخطاء','Mistakes')}</span></div><div><strong>—</strong><span>${L('أعمق توقع','Deepest line')}</span></div></div><p class="mu">${L('هذه الإحصائيات تشمل فقط الألعاب التي حللتها هنا. حلّل ألعابك لتظهر دقتك وأخطاؤك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p><button class="btn pri" data-nav="lib">${ic('library')} ${L('اختر لعبة من المكتبة','Pick a game from your library')}</button></div>`;
- else{let W=0,Dr=0,Lo=0,acc=0,bm=0;const ph=[0,0,0],op={},tr=[];
-  G.slice().reverse().forEach(e=>{const w=names.includes(String(e.w).toLowerCase());
-   // A game from an older backup carries one accuracy number instead of the per-side pair, and
-   // reading e.S.aw on that gave NaN in every figure on this screen. Same reader as the cards.
-   const PA=cardAcc(e)||[0,0],a=w?PA[0]:PA[1],S2=e.S||{};
-   const cn=(w?S2.cw:S2.cb)||{},p=Array.isArray(w?S2.pw:S2.pb)?(w?S2.pw:S2.pb):[0,0,0];
-   const dec=e.res==='1-0'||e.res==='0-1',sc=e.res==='1/2-1/2'?.5:dec&&((e.res==='1-0')===w)?1:0;
-   if(e.res==='1/2-1/2')Dr++;else if(sc)W++;else Lo++;acc+=a;bm+=(cn.mistake||0)+(cn.blunder||0);p.forEach((v,i)=>ph[i]+=v);tr.push(a);
-   const k=(e.open||L('بدون افتتاحية','No opening')).replace(/:.*/,''),o=op[k]=op[k]||{n:0,a:0,s:0};o.n++;o.a+=a;o.s+=sc});
-  const n=G.length,pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' '),tp=ph.reduce((a,b)=>a+b,0)||1;
+ else{const S=CLStats.statsFrom(G,names,L('بدون افتتاحية','No opening'));
+  const W=S.W,Dr=S.Dr,Lo=S.Lo,acc=S.avgAcc*S.n,bm=S.bigPerGame*S.n,ph=S.phase,op=S.openings,tr=S.trend,n=S.n||1,tp=S.phaseTotal;
+  const pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' ');
   an+=`<div class="st4 k2"><div><strong>${(acc/n).toFixed(0)}%</strong><span class="mu">${L('متوسط الدقة','Avg accuracy')}</span></div><div><strong>${(bm/n).toFixed(1)}</strong><span class="mu">${L('أخطاء كبيرة/لعبة','Big mistakes/game')}</span></div></div><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${W}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${Dr}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${Lo}</b> ${L('خسارة','lost')}</span></div>${WDLB(W,Dr,Lo)}
   <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل لعبة أخرى لترى اتجاهك.','Analyse one more game to see your trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
   <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطاؤك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل لعبة','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
