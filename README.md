@@ -224,21 +224,39 @@ In the game view:
 ```
 Chesslens/
 ├── app/
-│   ├── index.html          the entire UI: markup, styles, app logic, chess.js,
-│   │                       the WebAssembly engine and the openings book
+│   ├── index.html          the page: markup and styles, and nothing else
+│   ├── app.js              the app logic (analysis, library, settings)
+│   ├── clui.js             the UI layer (board, panels, layout)
+│   ├── analysis.js         the judgement maths, on its own so it can be tested
+│   ├── engine/             the two Stockfish builds the page falls back to, fetched
+│   │                       only when the bundled engine cannot start
 │   ├── assets/             logo and favicon
 │   └── sounds/             move, capture, castle, check, promote, checkmate,
 │                           draw, stalemate, correct, wrong (.mp3)
 ├── main.js                 Electron main process (window, permissions, engine path)
-├── server.js               local HTTP server: static files, UCI engine bridge,
-│                           AES-256-GCM encrypted library, import proxy
-├── implib.js               Chess.com / Lichess import logic
+├── server.js               the local HTTP server: routes, the token, the guards
+├── storage.js              the library on disk: one encrypted file per game, an index,
+│                           settings, the key, and the migration from the old single file
+├── engine.js               the Stockfish process, its protocol and the pool
+├── net.js                  the two allow-listed hosts, with the retry ladder
+├── web.js                  the page, its assets and the response headers
+├── implib.js               Chess.com / Lichess import logic, shared with the page
 ├── engine/                 native Stockfish binary goes here (downloaded at build time)
+├── test/                   node:test suite - npm test
+├── scripts/
+│   ├── bench.js            measures startup, save cost and memory on a library of any size
+│   ├── verify-library.js   checks a library folder without opening the app
+│   └── check-engine.js     confirms the bundled engine runs before packaging
 ├── build/                  installer icon
 ├── docs/screenshots/       images used in this README
 └── .github/workflows/
-    └── build.yml           builds Windows/macOS/Linux installers
+    └── build.yml           tests, then builds Windows/macOS/Linux installers
 ```
+
+The library lives in the app's user-data folder: `index.enc` (the list the app opens with),
+`games/<id>.enc` (one game each), `settings.enc` and `key.bin`. A save writes one game and the
+index, never the whole library, and a library from an older version is migrated on first start
+with the old file kept aside.
 
 ## Configuration
 
