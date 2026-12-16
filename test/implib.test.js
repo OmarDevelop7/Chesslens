@@ -1,0 +1,113 @@
+'use strict';
+// The import code talks to two hosts and has rules that cost real imports when they break: a
+// month that 404s must not sink the whole import, a variant game must not arrive as a chess game,
+// and the avatar lookups must stay inside their politeness budget.
+const test = require('node:test'), assert = require('node:assert');
+const IMP = require('../implib.js');
+
+const UP = { chesscom: 'https://api.chess.com', lichess: 'https://lichess.org' };
+const pgn = (w, b, result = '1-0', extra = '') =>
+  `[Event "Live Chess"]\n[White "${w}"]\n[Black "${b}"]\n[Result "${result}"]\n[Date "2025.11.02"]\n${extra}\n\n1. e4 e5 ${result}`;
+
+function ctx({ months = {}, fail = [], avatars = {} } = {}) {
+  const seen = [];
+  return {
+    seen,
+    ctx: {
+      UP,
+      async getJSON(url) {
+        seen.push(url);
+        if (fail.some(f => url.includes(f))) { const e = new Error('upstream 404'); e.status = 404; e.code = 'not_found'; throw e; }
+        if (url.endsWith('/games/archives')) return { archives: Object.keys(months).map(m => `${UP.chesscom}/pub/player/u/games/${m}`) };
+        for (const [m, games] of Object.entries(months)) if (url.endsWith('/games/' + m)) return { games };
+        const name = url.split('/pub/player/')[1];
+        if (name && avatars[name]) return { username: name, avatar: avatars[name] };
+        if (url.includes('/stats')) return { chess_blitz: { last: { rating: 1500 }, best: { rating: 1600 }, record: { win: 10, loss: 5, draw: 2 } }, chess_rapid: { last: { rating: 1400 }, record: { win: 3, loss: 1, draw: 0 } } };
+        return { username: 'U' };
+      },
+      async getText() { return ''; },
+      dataUri: async () => '',
+      avOk: IMP.AV_RE.test.bind(IMP.AV_RE)
+    }
+  };
+}
+
+test('time controls read the way the list shows them', () => {
+  assert.equal(IMP.fmtTC('180'), '3 min');
+  assert.equal(IMP.fmtTC('180+2'), '3+2');
+  assert.equal(IMP.fmtTC('30'), '30s');
+  assert.equal(IMP.fmtTC('1/86400'), 'Daily');
+  assert.equal(IMP.fmtTC(''), '');
+});
+
+test('a PGN header is read, not guessed', () => {
+  const p = pgn('Alice', 'Bob', '0-1', '[ECOUrl "https://www.chess.com/openings/Sicilian-Defense"]');
+  assert.equal(IMP.hdrOf(p, 'White'), 'Alice');
+  assert.equal(IMP.hdrOf(p, 'Result'), '0-1');
+  assert.equal(IMP.hdrOf(p, 'Missing'), '');
+});
+
+test('one dead month does not sink the import', async () => {
+  const { ctx: c } = ctx({
+    months: { '2025/11': [{ url: 'g1', pgn: pgn('U', 'B'), rules: 'chess', white: { username: 'U', rating: 1500, result: 'win' }, black: { username: 'B', rating: 1400 }, time_control: '180', time_class: 'blitz', end_time: 1 }],
+              '2025/10': [{ url: 'g2', pgn: pgn('C', 'U', '0-1'), rules: 'chess', white: { username: 'C', rating: 1400, result: 'win' }, black: { username: 'U', rating: 1500, result: 'win' }, time_control: '60', time_class: 'bullet', end_time: 2 }] },
+    fail: ['2025/10']
+  });
+  const out = await IMP.mk(c).importChesscom('u', 0);
+  assert.equal(out.games.length, 1, 'the month that answered is still imported');
+  assert.equal(out.games[0].url, 'g1');
+  assert.equal(out.profile.name, 'U');
+});
+
+test('when every month fails the import says not found', async () => {
+  const { ctx: c } = ctx({ months: { '2025/11': [] }, fail: ['2025/11'] });
+  await assert.rejects(() => IMP.mk(c).importChesscom('u', 0), e => e.code === 'not_found');
+});
+
+test('only real chess games come through', async () => {
+  const games = [
+    { url: 'a', pgn: pgn('U', 'B'), rules: 'chess', white: { username: 'U', result: 'win' }, black: { username: 'B' }, end_time: 1 },
+    { url: 'b', pgn: pgn('U', 'B'), rules: 'chess960', white: { username: 'U', result: 'win' }, black: { username: 'B' }, end_time: 2 },
+    { url: 'c', pgn: '', rules: 'chess', white: { username: 'U' }, black: { username: 'B' }, end_time: 3 }
+  ];
+  const { ctx: c } = ctx({ months: { '2025/11': games } });
+  const out = await IMP.mk(c).importChesscom('u', 0);
+  assert.deepEqual(out.games.map(g => g.url), ['a'], 'the variant and the empty one are left out');
+  assert.equal(out.games[0].me, 'w', 'the user is recognised on the white side');
+});
+
+test('lichess: aborted games and variants are skipped, and the side is right', async () => {
+  const nd = [
+    { id: 'x1', variant: 'standard', status: 'resign', pgn: '1. e4 *', createdAt: 1700000000000, winner: 'white', speed: 'blitz', players: { white: { user: { name: 'U' }, rating: 1500 }, black: { user: { name: 'B' }, rating: 1400 } }, opening: { name: 'Italian Game' } },
+    { id: 'x2', variant: 'standard', status: 'aborted', pgn: '1. e4 *', createdAt: 1700000000000, players: { white: { user: { name: 'U' } }, black: { user: { name: 'B' } } } },
+    { id: 'x3', variant: 'chess960', status: 'resign', pgn: '1. e4 *', createdAt: 1700000000000, players: { white: { user: { name: 'U' } }, black: { user: { name: 'B' } } } },
+    { id: 'x4', variant: 'standard', status: 'mate', pgn: '1. d4 *', createdAt: 1700000000001, winner: 'black', speed: 'rapid', players: { white: { user: { name: 'U' }, rating: 1500 }, black: { aiLevel: 3 } } }
+  ].map(o => JSON.stringify(o)).join('\n');
+  const { ctx: c } = ctx();
+  c.getText = async () => nd;
+  const out = await IMP.mk(c).importLichess('u', 0);
+  assert.deepEqual(out.games.map(g => g.id), ['x1', 'x4']);
+  assert.equal(out.games[0].me, 'w');
+  assert.equal(out.games[0].res, '1-0');
+  assert.equal(out.games[1].me, 'w');
+  assert.equal(out.games[1].res, '0-1');
+  assert.equal(out.games[1].b.n, 'Stockfish 3', 'an engine opponent still has a name');
+});
+
+test('avatar lookups stay inside the politeness budget', async () => {
+  const names = Array.from({ length: 40 }, (_, i) => 'p' + i);
+  const { ctx: c, seen } = ctx();
+  const out = await IMP.mk(c).avatars(names);
+  assert.ok(Object.keys(out).length <= IMP.AV_MAX_NAMES, 'at most ' + IMP.AV_MAX_NAMES + ' names looked up, did ' + Object.keys(out).length);
+  const playerCalls = seen.filter(u => u.includes('/pub/player/'));
+  assert.ok(playerCalls.length <= IMP.AV_MAX_NAMES, 'no more requests than names');
+});
+
+test('an account adds its records up', async () => {
+  const { ctx: c } = ctx();
+  const out = await IMP.mk(c).accountChesscom('u');
+  assert.equal(out.stats.total.w, 13);
+  assert.equal(out.stats.total.l, 6);
+  assert.equal(out.stats.total.games, 21);
+  assert.equal(out.stats.modes.blitz.rating, 1500);
+});
