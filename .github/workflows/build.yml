@@ -105,9 +105,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 22, not the 20 the other jobs use: the smoke script talks to the app over the devtools
+      # protocol, and Node 20 has no global WebSocket. It is a test tool, not the app.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Download Stockfish 19
         run: |

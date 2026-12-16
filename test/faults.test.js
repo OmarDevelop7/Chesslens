@@ -8,18 +8,22 @@ const { makeStore } = require('../storage.js');
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-fault-'));
 const game = id => ({ id, pgn: '1. e4 e5 *', ev: [[{ cp: 1, pv: ['e2e4'] }], [{ cp: 2, pv: [] }]], pm: [{}, {}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
 
-test('a folder it cannot write to is reported, and the library still opens', () => {
+test('a disk that refuses writes is reported, and the library still opens', () => {
   const d = dir();
   const s = makeStore(d);
   s.putGame(game('a1'));
-  fs.chmodSync(d, 0o500);                        // read and enter, no write
-  try {
-    const again = makeStore(d);
-    assert.equal(again.index().games.length, 1, 'the library still reads');
-    assert.throws(() => again.putGame(game('a2')), /denied|permission|readonly|EACCES/i);
-    assert.equal(again.index().games.length, 1, 'and the failed save did not land in the list');
-    assert.equal(makeStore(d).index().games.length, 1, 'nor on the next open');
-  } finally { fs.chmodSync(d, 0o700); }
+  // A read-only folder cannot be faked with chmod on Windows, so every write refuses instead.
+  const real = { w: fs.writeFileSync, c: fs.copyFileSync, r: fs.renameSync };
+  const deny = () => { const e = new Error('EACCES: permission denied'); e.code = 'EACCES'; throw e; };
+  fs.writeFileSync = deny; fs.copyFileSync = deny; fs.renameSync = deny;
+  let threw = null;
+  try { s.putGame(game('a2')); } catch (e) { threw = e; }
+  finally { fs.writeFileSync = real.w; fs.copyFileSync = real.c; fs.renameSync = real.r; }
+  assert.ok(threw, 'the save was refused');
+  assert.deepEqual(s.index().games.map(g => g.id), ['a1'], 'and the failed save did not land in the list');
+  const again = makeStore(d);
+  assert.equal(again.index().games.length, 1, 'the library still reads');
+  assert.equal(again.game('a1').pgn, game('a1').pgn, 'and the game is intact');
 });
 
 test('a key file that is not a key does not become a new key', () => {
