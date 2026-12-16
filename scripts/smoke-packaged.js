@@ -58,7 +58,27 @@ let proc;
   const engineFiles = await evaluate("(async()=>{const r=await fetch('/engine/sf10.js',{method:'HEAD'});return r.status})()");
   if (engineFiles !== 200) fail('the page cannot fetch its fallback engine files: ' + engineFiles);
 
-  console.log('SMOKE OK: page ' + info.version + ', token ' + info.token + ' chars, engine ' + eng + ', ' + info.games + ' games, no errors');
+  // The analysis itself, through the page: parse a PGN, run the engine, judge every move. This
+  // is the whole pipeline in one check, and it is the one that catches a page-side refactor that
+  // throws halfway through (a variable that went missing still compiles).
+  const analysed = await evaluate(`(async()=>{
+    const p='[White "Smoke"]\\n[Black "Test"]\\n\\n1. e4 e5 *';
+    document.querySelector('#pgn').value=p; document.querySelector('#go').click();
+    for(let i=0;i<240;i++){
+      await new Promise(r=>setTimeout(r,500));
+      const bad=(document.body.textContent.match(/Error:[^\\n]{0,90}/)||[''])[0];
+      if(typeof R!=='undefined'&&R&&R.length===2) return JSON.stringify({moves:P.moves.length,judged:R.length,open:P.open||'',bad});
+      if(bad) return JSON.stringify({error:bad});
+    }
+    return JSON.stringify({error:'analysis did not finish in 2 minutes'});
+  })()`);
+  let a;
+  try { a = JSON.parse(analysed); } catch (e) { a = { error: 'no answer from the page: ' + analysed }; }
+  if (a.error) fail('the analysis did not run: ' + a.error);
+  if (a.bad) fail('the analysis reported an error: ' + a.bad);
+  if (a.judged !== 2) fail('the game has 2 moves but ' + a.judged + ' were judged');
+
+  console.log('SMOKE OK: page ' + info.version + ', token ' + info.token + ' chars, engine ' + eng + ', ' + info.games + ' games, analysed 2 moves (' + (a.open || 'no opening') + '), no errors');
   ws.close(); proc.kill('SIGKILL');
   fs.rmSync(DATA, { recursive: true, force: true });
   await sleep(200);

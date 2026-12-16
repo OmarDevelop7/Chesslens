@@ -17,22 +17,25 @@
     return set;
   }
 
-  // sans: the game's moves in SAN, without + or #. Returns '' when the book has nothing.
-  function openingOf(sans, book, prefixes) {
+  // How far the game follows the book, and the name of the deepest line it follows. The depth is
+  // used for more than the name: a move is only left unjudged as "book" while the game is still
+  // in the book, so the number of book moves has to come back with the name.
+  function analyse(sans, book, prefixes) {
     const pre = prefixes || prefixSet(book);
     let depth = 0;
     for (let i = 1; i <= sans.length; i++) {
       if (!pre.has(sans.slice(0, i).join(' '))) break;
       depth = i;
     }
-    for (let i = depth; i >= 1; i--) {
-      const name = book[sans.slice(0, i).join(' ')];
-      if (name) return name;
-    }
-    return '';
+    let name = '';
+    for (let i = depth; i >= 1 && !name; i--) name = book[sans.slice(0, i).join(' ')] || '';
+    return { name, depth };
   }
 
-  const api = { prefixSet, openingOf };
+  // sans: the game's moves in SAN, without + or #. Returns '' when the book has nothing.
+  function openingOf(sans, book, prefixes) { return analyse(sans, book, prefixes).name; }
+
+  const api = { prefixSet, analyse, openingOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CLOpenings = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -241,8 +241,10 @@ function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p 
 let OP,OPRE;
 function opInit(){if(OP)return;OP=JSON.parse($('#op').textContent);OPRE=CLOpenings.prefixSet(OP)}
 function evaluate(){
- opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));P.open='';
- if(!P.hd.FEN)P.open=CLOpenings.openingOf(sn,OP,OPRE);
+ opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
+ // bk is how many moves the game stayed in the book: a move is only left unjudged as "book"
+ // while the game is still following it.
+ if(!P.hd.FEN){const opn=CLOpenings.analyse(sn,OP,OPRE);P.open=opn.name;bk=opn.depth}
  // EV[i] holds the engine's lines for the position before move i. The server hands every
  // score back from White's side, and every judgement here is made from the mover's side,
  // so each score is flipped into the mover's frame at the point it is read. Reading them
