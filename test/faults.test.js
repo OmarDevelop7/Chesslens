@@ -1,0 +1,104 @@
+'use strict';
+// What happens when the disk says no. Every one of these is a way a library can be damaged if the
+// code assumes writes succeed, so each is exercised against a real folder.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { makeStore } = require('../storage.js');
+
+const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-fault-'));
+const game = id => ({ id, pgn: '1. e4 e5 *', ev: [[{ cp: 1, pv: ['e2e4'] }], [{ cp: 2, pv: [] }]], pm: [{}, {}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
+
+test('a folder it cannot write to is reported, and the library still opens', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('a1'));
+  fs.chmodSync(d, 0o500);                        // read and enter, no write
+  try {
+    const again = makeStore(d);
+    assert.equal(again.index().games.length, 1, 'the library still reads');
+    assert.throws(() => again.putGame(game('a2')), /denied|permission|readonly|EACCES/i);
+    assert.equal(again.index().games.length, 1, 'and the failed save did not land in the list');
+    assert.equal(makeStore(d).index().games.length, 1, 'nor on the next open');
+  } finally { fs.chmodSync(d, 0o700); }
+});
+
+test('a key file that is not a key does not become a new key', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('k1'));
+  fs.writeFileSync(path.join(d, 'key.bin'), Buffer.from('short'));   // not 32 bytes
+  const again = makeStore(d);
+  assert.equal(again.writable(), false, 'writes are refused');
+  assert.match(again.error() || '', /key/i);
+  assert.ok(fs.existsSync(path.join(d, 'games', 'k1.enc')), 'and the library was not touched');
+});
+
+test('a damaged index is rebuilt from the games, which is what it was a list of', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('b1'));
+  s.putGame(game('b2'));
+  fs.writeFileSync(path.join(d, 'index.enc'), '{"v":2,"games":[{"id":');
+  const again = makeStore(d);
+  assert.equal(again.index().games.length, 2, 'both games are back in the list');
+  assert.match(again.error() || '', /rebuilt/);
+  assert.ok(again.game('b1') && again.game('b2'), 'and both are readable');
+});
+
+test('with no readable game files the previous copy of the list is used', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('f1'));
+  s.putGame(game('f2'));
+  fs.writeFileSync(path.join(d, 'index.enc'), 'rubbish');
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  const again = makeStore(d);
+  assert.ok(again.index().games.length >= 1, 'the list survived from its backup copy');
+  assert.match(again.error() || '', /backup/);
+});
+
+test('a disk that fills up mid-save leaves the library as it was', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('c1'));
+  const real = fs.writeFileSync;
+  let calls = 0;
+  fs.writeFileSync = (f, data, o) => {
+    if (String(f).includes('games') && ++calls === 1) { const e = new Error('ENOSPC: no space left on device'); e.code = 'ENOSPC'; throw e; }
+    return real(f, data, o);
+  };
+  try {
+    assert.throws(() => s.putGame(game('c2')), /ENOSPC/);
+  } finally { fs.writeFileSync = real; }
+  assert.deepEqual(s.index().games.map(g => g.id), ['c1'], 'the list is unchanged');
+  const again = makeStore(d);
+  assert.deepEqual(again.index().games.map(g => g.id), ['c1'], 'and so is the library on disk');
+  assert.equal(again.game('c2'), null, 'the game that failed to save is not half-there');
+});
+
+test('settings that cannot be read fall back to defaults instead of breaking the library', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('d1'));
+  s.setSettings({ lang: 'ar', theme: 'dark' });
+  fs.writeFileSync(path.join(d, 'settings.enc'), 'not a settings file');
+  const again = makeStore(d);
+  assert.equal(again.index().games.length, 1, 'the library is fine');
+  assert.deepEqual(again.index().settings, {}, 'settings are back to defaults');
+  assert.match(again.error() || '', /settings/i, 'and it says so: ' + again.error());
+});
+
+test('a game file that is garbage does not poison the library', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('e1'));
+  s.putGame(game('e2'));
+  fs.writeFileSync(path.join(d, 'games', 'e1.enc'), 'garbage');
+  const again = makeStore(d);
+  assert.equal(again.index().games.length, 2, 'the list still has both');
+  assert.equal(again.game('e1'), null, 'the unreadable one cannot be opened');
+  assert.ok(again.game('e2'), 'and the other one still can');
+  const exp = again.exportAll();
+  assert.equal(exp.games.length, 1);
+  assert.equal(exp.skipped, 1, 'a backup says one was left out');
+});

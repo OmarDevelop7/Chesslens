@@ -84,7 +84,7 @@ function makeStore(dir, protect) {
     cache.delete(id); cache.set(id, g);
     while (cache.size > CACHE) cache.delete(cache.keys().next().value);
   };
-  const flushIndex = () => writeEnc(indexFile, { v: 2, games: index });
+  const flushIndex = (list) => writeEnc(indexFile, { v: 2, games: list === undefined ? index : list });
 
   // A library from an older version is split into the new layout once. The old file is renamed,
   // never deleted: if anything about the migration is wrong, the data is still there.
@@ -151,13 +151,22 @@ function makeStore(dir, protect) {
     return true;
   };
 
+  // The key decides everything that follows: with a key that cannot be read, nothing can be
+  // decrypted, and treating that as "the list is corrupt" would move files aside and leave the
+  // app thinking it can still save. It is settled before any file is touched.
+  let keyOk = true;
+  try { getKey(); } catch (e) { keyOk = false; degraded = true; storeErr = 'the key file could not be read, so the library was left untouched and changes will not be saved'; }
   try {
-    if (fs.existsSync(indexFile)) {
+    if (!keyOk) { /* nothing to read: the library stays as it is on disk */ }
+    else if (fs.existsSync(indexFile)) {
       try { index = (decrypt(fs.readFileSync(indexFile, 'utf8')).games || []); }
       catch (e) {
-        let ok = false;
-        try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); ok = true; storeErr = 'the library list was restored from its backup'; } catch (_) {}
-        if (!ok && !rebuildIndex()) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; storeErr = 'the library list could not be read'; }
+        // The list is only a cache of what is in games/: rebuild it from there, which loses
+        // nothing, and fall back to the previous copy of the list only if that finds nothing.
+        if (!rebuildIndex()) {
+          try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); storeErr = 'the library list was restored from its backup'; }
+          catch (_) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; storeErr = 'the library list could not be read'; }
+        }
       }
     } else if (fs.existsSync(legacyFile)) {
       settings = migrate() || {};
@@ -191,11 +200,14 @@ function makeStore(dir, protect) {
     game: readGame,
     // No cap: a library that quietly drops the oldest game to make room for a new one loses data
     // the user never agreed to lose. Growth is the user's call.
+    // The list in memory changes only after the list on disk was written: a failed index write
+    // used to leave the app showing a game that was never saved.
     putGame(g) {
       if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
       writeEnc(gameFile(g.id), g);
-      index = [toIndex(g), ...index.filter(x => x.id !== g.id)];
-      flushIndex();
+      const next = [toIndex(g), ...index.filter(x => x.id !== g.id)];
+      flushIndex(next);
+      index = next;
       remember(g.id, g);
     },
     // A restore used to send one game at a time, and every one of those writes re-encrypted the
@@ -208,15 +220,17 @@ function makeStore(dir, protect) {
       list = list.filter(g => { if (seen.has(g.id)) return false; seen.add(g.id); return true; });
       fs.mkdirSync(gamesDir, { recursive: true });
       for (const g of list) writeEnc(gameFile(g.id), g);
-      index = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
-      flushIndex();
+      const next = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
+      flushIndex(next);
+      index = next;
       for (const g of list) remember(g.id, g);
       return list.length;
     },
     delGame(id) {
-      index = index.filter(x => x.id !== id);
+      const next = index.filter(x => x.id !== id);
+      flushIndex(next);
+      index = next;
       cache.delete(id);
-      flushIndex();
       if (GAME_RE.test(String(id))) { try { fs.unlinkSync(gameFile(id)); } catch (e) {} try { fs.unlinkSync(gameFile(id) + '.bak'); } catch (e) {} }
     },
     setSettings(s) {
@@ -230,8 +244,8 @@ function makeStore(dir, protect) {
       settings = s; writeEnc(settingsFile, { settings });
     },
     wipe() {
+      flushIndex([]);
       index = []; cache.clear();
-      flushIndex();
       try { for (const f of fs.readdirSync(gamesDir)) if (/\.enc(\.bak)?$/.test(f)) { try { fs.unlinkSync(path.join(gamesDir, f)); } catch (e) {} } } catch (e) {}
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
