@@ -165,7 +165,10 @@ class EnginePool {
   }
   async analyze(fen, depth, movetime, searchmoves) {
     let last = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    // One attempt per engine plus the fresh pool after them: a kill that takes the whole pool
+    // (an OOM kill takes the group) is only fully discovered one exit at a time, because each
+    // process reports its own exit event. Four engines is the largest pool there is.
+    for (let attempt = 0; attempt < 5; attempt++) {
       await this.ensure();
       this.dropDead();
       // The whole pool died (or it was the only one): start a new one and search on that.

@@ -65,3 +65,16 @@ test('a search whose engine dies mid-flight is retried once, and a cancel is not
   assert.ok(Date.now() - t0 < 3000, 'and it did not sit through a retry');
   pool.close();
 });
+
+// The runners have several cores, so the pool has more than one process there and a kill takes
+// them all at once. One core here would never show that, so the size is forced.
+test('a kill that takes a pool of three is survived', { skip: have ? false : 'no engine binary in the tree' }, async () => {
+  const pool = new EnginePool(EXE);
+  pool.size = 3;
+  await pool.ensure();
+  assert.equal(pool.engines.length, 3, 'three engines');
+  pool.engines.forEach(e => e.proc.kill('SIGKILL'));
+  const out = await pool.analyze(FEN, 8, 200);
+  assert.ok(out[0] && typeof out[0].cp === 'number', 'the search answered: ' + JSON.stringify(out));
+  pool.close();
+});
