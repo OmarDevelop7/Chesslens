@@ -1023,7 +1023,12 @@ function renderStats(quiet){
  let an=`<h4>${L('الألعاب التي حللتها في <span class="br">ChessLens</span>','Games you analyzed in <span class="br">ChessLens</span>')} <span class="mu">(${G.length})</span></h4>`;
  if(!G.length)an+=`<div class="anempty"><div class="ghostrow"><div><strong>—</strong><span>${L('الدقة','Accuracy')}</span></div><div><strong>—</strong><span>${L('الأخطاء','Mistakes')}</span></div><div><strong>—</strong><span>${L('أعمق توقع','Deepest line')}</span></div></div><p class="mu">${L('هذه الإحصائيات تشمل فقط الألعاب التي حللتها هنا. حلّل ألعابك لتظهر دقتك وأخطاؤك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p><button class="btn pri" data-nav="lib">${ic('library')} ${L('اختر لعبة من المكتبة','Pick a game from your library')}</button></div>`;
  else{let W=0,Dr=0,Lo=0,acc=0,bm=0;const ph=[0,0,0],op={},tr=[];
-  G.slice().reverse().forEach(e=>{const w=names.includes(String(e.w).toLowerCase()),a=w?e.S.aw:e.S.ab,cn=w?e.S.cw:e.S.cb,p=w?e.S.pw:e.S.pb,dec=e.res==='1-0'||e.res==='0-1',sc=e.res==='1/2-1/2'?.5:dec&&((e.res==='1-0')===w)?1:0;
+  G.slice().reverse().forEach(e=>{const w=names.includes(String(e.w).toLowerCase());
+   // A game from an older backup carries one accuracy number instead of the per-side pair, and
+   // reading e.S.aw on that gave NaN in every figure on this screen. Same reader as the cards.
+   const PA=cardAcc(e)||[0,0],a=w?PA[0]:PA[1],S2=e.S||{};
+   const cn=(w?S2.cw:S2.cb)||{},p=Array.isArray(w?S2.pw:S2.pb)?(w?S2.pw:S2.pb):[0,0,0];
+   const dec=e.res==='1-0'||e.res==='0-1',sc=e.res==='1/2-1/2'?.5:dec&&((e.res==='1-0')===w)?1:0;
    if(e.res==='1/2-1/2')Dr++;else if(sc)W++;else Lo++;acc+=a;bm+=(cn.mistake||0)+(cn.blunder||0);p.forEach((v,i)=>ph[i]+=v);tr.push(a);
    const k=(e.open||L('بدون افتتاحية','No opening')).replace(/:.*/,''),o=op[k]=op[k]||{n:0,a:0,s:0};o.n++;o.a+=a;o.s+=sc});
   const n=G.length,pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' '),tp=ph.reduce((a,b)=>a+b,0)||1;
