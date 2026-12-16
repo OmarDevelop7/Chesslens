@@ -1,0 +1,230 @@
+'use strict';
+/* The library on disk.
+ *
+ * It used to be one encrypted file holding every game, which meant every save re-encrypted and
+ * rewrote all of it (measured: 959ms per save at 2000 games) and the whole decrypted library sat
+ * in memory (644MB for the same library). Now the folder looks like this:
+ *
+ *   key.bin          the AES key, created on first run
+ *   index.enc        the list the app draws: id, players, date, result, opening, accuracy
+ *   games/<id>.enc   one game, whole, encrypted on its own
+ *   settings.enc     the preferences
+ *   library.enc      a library from an older version; read once, migrated, then renamed aside
+ *
+ * A save writes one small file plus the index; opening the app reads the index and nothing else.
+ */
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+
+const AAD = Buffer.from('chesslens-v1');
+const GAME_RE = /^[a-z0-9]{1,16}$/;
+const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
+const CACHE = 6;                       // games kept decrypted in memory, for the one you have open
+
+// What the library list needs, and nothing heavy: no pgn, no evaluations, no avatars.
+function toIndex(g) {
+  const { pgn, ev, pm, meta, ...rest } = g;
+  if (!meta) return rest;
+  const { av, ...head } = meta;
+  return { ...rest, meta: head };
+}
+
+function makeStore(dir, protect) {
+  fs.mkdirSync(dir, { recursive: true });
+  const keyFile = path.join(dir, 'key.bin');
+  const legacyFile = path.join(dir, 'library.enc');
+  const indexFile = path.join(dir, 'index.enc');
+  const settingsFile = path.join(dir, 'settings.enc');
+  const gamesDir = path.join(dir, 'games');
+  let key = null, index = [], settings = {}, storeErr = null, degraded = false;
+  const cache = new Map();
+
+  // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY,
+  // a locked handle) means the key is there and we simply cannot see it: minting a new key over
+  // it would make the existing library permanently unreadable, so we refuse instead.
+  const getKey = () => {
+    if (key) return key;
+    let raw;
+    try { raw = fs.readFileSync(keyFile); }
+    catch (e) {
+      if (e.code !== 'ENOENT') throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
+      key = crypto.randomBytes(32); fs.writeFileSync(keyFile, protect ? protect.enc(key) : key, { mode: 0o600 }); return key;
+    }
+    const k = protect ? protect.dec(raw) : raw;
+    if (!k || k.length !== 32) throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
+    key = k; return key;
+  };
+  const encrypt = obj => {
+    const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', getKey(), iv); c.setAAD(AAD);
+    const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+    return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+  };
+  const decrypt = txt => {
+    const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', getKey(), Buffer.from(j.iv, 'base64')); d.setAAD(AAD); d.setAuthTag(Buffer.from(j.tag, 'base64'));
+    return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
+  };
+  const writeEnc = (file, obj) => {
+    if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
+    const tmp = file + '.tmp';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(tmp, encrypt(obj), { mode: 0o600 });
+    try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {}
+    // Windows can hold a file open for a moment (indexer, antivirus, another handle), and rename
+    // over a locked file fails with EPERM/EBUSY. Retry briefly, then fall back to a copy.
+    for (let i = 0; i < 6; i++) {
+      try { fs.renameSync(tmp, file); return; }
+      catch (e) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+        if (i === 5) { fs.copyFileSync(tmp, file); try { fs.unlinkSync(tmp); } catch (_) {} return; }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+      }
+    }
+  };
+  const gameFile = id => path.join(gamesDir, id + '.enc');
+  const remember = (id, g) => {
+    cache.delete(id); cache.set(id, g);
+    while (cache.size > CACHE) cache.delete(cache.keys().next().value);
+  };
+  const flushIndex = () => writeEnc(indexFile, { v: 2, games: index });
+
+  // A library from an older version is split into the new layout once. The old file is renamed,
+  // never deleted: if anything about the migration is wrong, the data is still there.
+  const migrate = () => {
+    let old = null, recovered = false;
+    try { old = decrypt(fs.readFileSync(legacyFile, 'utf8')); }
+    catch (e) {
+      const unreadableKey = e && e.code === 'key_unreadable';
+      if (!unreadableKey) {
+        try { old = decrypt(fs.readFileSync(legacyFile + '.bak', 'utf8')); recovered = true; storeErr = 'the library was restored from its backup'; }
+        catch (_) {}
+      }
+      if (!old) {
+        if (unreadableKey) { degraded = true; storeErr = 'the key file could not be read, so the library was left untouched and changes will not be saved'; return {}; }
+        try { fs.renameSync(legacyFile, legacyFile + '.corrupt-' + Date.now()); } catch (_) {}
+        storeErr = 'the library could not be decrypted and was moved aside';
+        return {};
+      }
+    }
+    const games = Array.isArray(old.games) ? old.games : [];
+    fs.mkdirSync(gamesDir, { recursive: true });
+    let failed = 0;
+    for (const g of games) { try { writeEnc(gameFile(g.id), g); } catch (e) { failed++; } }
+    index = games.filter(g => GAME_RE.test(String(g.id))).map(toIndex);
+    flushIndex();
+    if (failed) storeErr = failed + ' game(s) could not be moved to the new layout; the old library file is untouched';
+    else try { fs.renameSync(legacyFile, legacyFile + '.migrated-' + Date.now()); } catch (_) {}
+    return old.settings && typeof old.settings === 'object' ? old.settings : {};
+  };
+
+  // If index.enc is unreadable, every game file still holds a whole game: the list is rebuilt
+  // from them rather than the library looking empty.
+  const rebuildIndex = () => {
+    let names = [];
+    try { names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f)); } catch (e) { return false; }
+    const found = [];
+    for (const f of names) {
+      try { const g = decrypt(fs.readFileSync(path.join(gamesDir, f), 'utf8')); if (g && GAME_RE.test(String(g.id))) found.push(toIndex(g)); } catch (e) {}
+    }
+    if (!found.length) return false;
+    index = found;
+    try { flushIndex(); } catch (e) {}
+    storeErr = 'the library index was rebuilt from the saved games';
+    return true;
+  };
+
+  try {
+    if (fs.existsSync(indexFile)) {
+      try { index = (decrypt(fs.readFileSync(indexFile, 'utf8')).games || []); }
+      catch (e) {
+        let ok = false;
+        try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); ok = true; storeErr = 'the library list was restored from its backup'; } catch (_) {}
+        if (!ok && !rebuildIndex()) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; storeErr = 'the library list could not be read'; }
+      }
+    } else if (fs.existsSync(legacyFile)) {
+      settings = migrate() || {};
+    } else rebuildIndex();          // no index at all, but the game files may still be there
+  } catch (e) {
+    degraded = true; storeErr = storeErr || 'the library could not be read, so changes will not be saved';
+  }
+
+  // Settings live in their own file. A library written by an older version still carries them
+  // inside library.enc, so they are read from there when the separate file is not there yet.
+  try {
+    if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings; }
+  } catch (e) { storeErr = storeErr || 'the settings could not be read, so the saved preferences were left at their defaults'; }
+
+  const okGame = g => g && typeof g.id === 'string' && GAME_RE.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
+  const readGame = id => {
+    if (!GAME_RE.test(String(id))) return null;
+    const hit = cache.get(id);
+    if (hit) { remember(id, hit); return hit; }
+    let g = null;
+    try { g = decrypt(fs.readFileSync(gameFile(id), 'utf8')); } catch (e) { return null; }
+    if (g && !GAME_RE.test(String(g.id || ''))) return null;
+    remember(id, g); return g;
+  };
+
+  return {
+    index: () => ({ settings, games: index }),
+    game: readGame,
+    // No cap: a library that quietly drops the oldest game to make room for a new one loses data
+    // the user never agreed to lose. Growth is the user's call.
+    putGame(g) {
+      if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
+      writeEnc(gameFile(g.id), g);
+      index = [toIndex(g), ...index.filter(x => x.id !== g.id)];
+      flushIndex();
+      remember(g.id, g);
+    },
+    // A restore used to send one game at a time, and every one of those writes re-encrypted the
+    // games already restored. The whole set goes in with one index write; a bad entry rejects the
+    // request instead of being dropped silently.
+    putGames(list) {
+      if (!Array.isArray(list) || list.length > 20000) throw Object.assign(new Error('bad games'), { code: 'bad_game' });
+      if (!list.every(okGame)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
+      const seen = new Set();
+      list = list.filter(g => { if (seen.has(g.id)) return false; seen.add(g.id); return true; });
+      fs.mkdirSync(gamesDir, { recursive: true });
+      for (const g of list) writeEnc(gameFile(g.id), g);
+      index = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
+      flushIndex();
+      for (const g of list) remember(g.id, g);
+      return list.length;
+    },
+    delGame(id) {
+      index = index.filter(x => x.id !== id);
+      cache.delete(id);
+      flushIndex();
+      if (GAME_RE.test(String(id))) { try { fs.unlinkSync(gameFile(id)); } catch (e) {} try { fs.unlinkSync(gameFile(id) + '.bak'); } catch (e) {} }
+    },
+    setSettings(s) {
+      // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
+      // Error fell through to the catch-all and came back as a 500, which reads like the app
+      // broke rather than like the caller sent the wrong shape.
+      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300000) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
+      // No prototype keys: settings get spread into objects all over the page, and a
+      // "__proto__" key would land on Object.prototype instead of on the settings object.
+      if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
+      settings = s; writeEnc(settingsFile, { settings });
+    },
+    wipe() {
+      index = []; cache.clear();
+      flushIndex();
+      try { for (const f of fs.readdirSync(gamesDir)) if (/\.enc(\.bak)?$/.test(f)) { try { fs.unlinkSync(path.join(gamesDir, f)); } catch (e) {} } } catch (e) {}
+    },
+    // A backup has to carry the whole game, not the index the page loads at startup: the index
+    // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.
+    exportAll() {
+      const games = []; let skipped = 0;
+      for (const m of index) { const g = readGame(m.id); if (g) games.push(g); else skipped++; }
+      const out = { v: 1, at: new Date().toISOString(), settings, games };
+      if (skipped) out.skipped = skipped;
+      return out;
+    },
+    error: () => storeErr,
+    writable: () => !degraded,
+    file: indexFile,
+    dir
+  };
+}
+
+module.exports = { makeStore, toIndex, GAME_RE };

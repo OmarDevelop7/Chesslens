@@ -5,6 +5,7 @@
 //   node scripts/bench.js [--sizes 0,500,2000] [--out /tmp/bench.json]
 const fs = require('fs'), os = require('os'), path = require('path');
 const { makeStore, start } = require('../server.js');
+const { execFileSync } = require('child_process');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const SIZES = String(arg('sizes', '0,500,2000')).split(',').map(Number);
@@ -41,16 +42,24 @@ for (const n of SIZES) {
   const s = makeStore(dir);
   s.putGames(Array.from({ length: n }, (_, i) => game(i)));
   const fill = now() - t0;
-  const bytes = fs.existsSync(path.join(dir, 'library.enc')) ? fs.statSync(path.join(dir, 'library.enc')).size : 0;
+  const walk = (d, n = 0) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) n += e.isDirectory() ? walk(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size; return n; };
+  const bytes = walk(dir);
 
   const t1 = now(); const s2 = makeStore(dir); const open = now() - t1;      // what a cold start pays
   const t2 = now(); const idx = s2.index(); const indexMs = now() - t2;
   const payload = JSON.stringify(idx).length;
 
+  // A cold start in a fresh process is the number a user feels when they open the app: require
+  // the server, read the library, build the list, report the memory it holds afterwards.
+  const child = `const t0=process.hrtime.bigint();const {makeStore}=require(${JSON.stringify(path.join(__dirname,'..','server.js'))});`
+    + `const s=makeStore(${JSON.stringify(dir)});const idx=s.index();const t1=process.hrtime.bigint();`
+    + `process.stdout.write(JSON.stringify({openMs:Number(t1-t0)/1e6,games:idx.games.length,payload:JSON.stringify(idx).length,rss:process.memoryUsage().rss/1048576,err:s.error()}));`;
+  const cold = JSON.parse(execFileSync(process.execPath, ['-e', child], { encoding: 'utf8' }));
   const t3 = now(); s2.putGame(game(n + 1)); const save = now() - t3;
   const t4 = now(); const one = s2.game('g0'); const readOne = now() - t4;
 
   const rss = process.memoryUsage().rss / 1048576;
+
 
   // the same library through the real HTTP surface
   const srv = await start({ root: path.join(__dirname, '..', 'app'), engine: ENGINE, dataDir: dir });
@@ -64,7 +73,8 @@ for (const n of SIZES) {
   } finally { srv.close(); }
   const out = { games: n, libraryMB: Math.round(bytes / 1024) / 1024, openMs: ms(open), indexMs: ms(indexMs),
     payloadKB: Math.round(payload / 1024), saveMs: ms(save), readOneMs: ms(readOne), httpStoreMs: ms(httpMs),
-    httpStoreKB: Math.round(httpBytes / 1024), rssMB: Math.round(rss), fillMs: ms(fill) };
+    httpStoreKB: Math.round(httpBytes / 1024), rssMB: Math.round(rss), fillMs: ms(fill),
+    coldOpenMs: ms(cold.openMs), coldRssMB: Math.round(cold.rss), coldGames: cold.games, coldErr: cold.err || null };
   results.push(out);
   console.log(JSON.stringify(out));
   fs.rmSync(dir, { recursive: true, force: true });

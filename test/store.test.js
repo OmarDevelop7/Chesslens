@@ -61,7 +61,7 @@ test('a settings change does not rewrite the games', () => {
   const d = dir();
   const s = makeStore(d);
   for (let i = 0; i < 40; i++) s.putGame(game('g' + i));
-  const lib = path.join(d, 'library.enc');
+  const lib = path.join(d, 'index.enc');
   const before = fs.readFileSync(lib), mtime = fs.statSync(lib).mtimeMs;
   s.setSettings({ lang: 'ar', theme: 'dark', vol: 40 });
   assert.deepEqual(fs.readFileSync(lib), before, 'library.enc was not touched');
@@ -73,7 +73,7 @@ test('a restore writes the library once, not once per game', () => {
   const d = dir();
   const s = makeStore(d);
   s.putGame(game('old'));
-  const lib = path.join(d, 'library.enc');
+  const lib = path.join(d, 'index.enc');
   const real = fs.renameSync;
   let writes = 0;
   fs.renameSync = (a, b) => { if (b === lib) writes++; return real(a, b); };
@@ -100,6 +100,8 @@ test('a library written before the split still gives up its settings', () => {
   const crypto = require('crypto');
   const d = dir();
   makeStore(d).putGame(game('g1'));          // creates key.bin
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });   // an install from before the split has neither
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
   const key = fs.readFileSync(path.join(d, 'key.bin'));
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
@@ -109,4 +111,46 @@ test('a library written before the split still gives up its settings', () => {
   assert.deepEqual(s.index().settings, { lang: 'ar', theme: 'light' }, 'settings came out of the old single file');
   s.setSettings({ lang: 'en' });
   assert.ok(fs.existsSync(path.join(d, 'settings.enc')), 'the first change writes the new file');
+});
+
+test('each game is its own file, and the index holds no bodies', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('g1'));
+  s.putGame(game('g2'));
+  const files = fs.readdirSync(path.join(d, 'games')).filter(f => f.endsWith('.enc'));
+  assert.deepEqual(files.sort(), ['g1.enc', 'g2.enc'], 'one file per game');
+  const raw = fs.readFileSync(path.join(d, 'index.enc'), 'utf8');
+  assert.ok(raw.length < 2000, 'the index is small: ' + raw.length + ' bytes');
+});
+
+test('an old single-file library is migrated and the old file kept', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  makeStore(d).putGame(game('g1'));
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1'), game('g2')], settings: {} }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'library.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+  const s = makeStore(d);
+  assert.equal(s.index().games.length, 2, 'both games arrived');
+  assert.match(s.game('g2').pgn, /e4/, 'and they still have their moves');
+  assert.ok(fs.existsSync(path.join(d, 'games', 'g2.enc')), 'written in the new layout');
+  assert.ok(!fs.existsSync(path.join(d, 'library.enc')), 'the old file was moved aside');
+  assert.ok(fs.readdirSync(d).some(f => /^library\.enc\.migrated-/.test(f)), 'and it is still there under another name');
+});
+
+test('a lost index is rebuilt from the games instead of showing an empty library', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('g1'));
+  s.putGame(game('g2'));
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });
+  fs.rmSync(path.join(d, 'index.enc.bak'), { force: true });
+  const again = makeStore(d);
+  assert.equal(again.index().games.length, 2, 'both games came back');
+  assert.ok(/rebuilt/.test(again.error() || ''), 'and it says so: ' + again.error());
 });
