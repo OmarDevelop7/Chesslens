@@ -232,7 +232,10 @@ function makeStore(dir, protect) {
     // when it opens it, so startup cost stays flat as the library grows.
     index: () => ({ settings: data.settings, games: data.games.map(({ pgn, ev, pm, ...rest }) => rest) }),
     game: id => data.games.find(g => g.id === id) || null,
-    putGame(g) { if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' }); data.games = [g, ...data.games.filter(x => x.id !== g.id)].slice(0, 200); flush(); },
+    // No cap: a library that quietly drops the oldest game to make room for a new one loses
+    // data the user never agreed to lose, and the count they see is the only hint. Growth is
+    // the user's call, and they can delete what they do not want.
+    putGame(g) { if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' }); data.games = [g, ...data.games.filter(x => x.id !== g.id)]; flush(); },
     delGame(id) { data.games = data.games.filter(x => x.id !== id); flush(); },
     setSettings(s) {
       // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare

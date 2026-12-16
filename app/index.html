@@ -4535,7 +4535,7 @@ window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==
 const store={
  async load(){if(MODE==='app'){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{})}catch(e){ERRS.push('store: '+desc(e))}}
   else{DB.games=ls.g('cl_games',[]);Object.assign(SET,ls.g('cl_set',{}))}},
- async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)].slice(0,200);
+ async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
   if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}}else ls.s('cl_games',DB.games)},
  async del(id){if(MODE==='app'){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}}DB.games=DB.games.filter(x=>x.id!==id);if(MODE!=='app')ls.s('cl_games',DB.games)},
  async set(){if(MODE==='app'){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}}else ls.s('cl_set',SET)},
@@ -5531,16 +5531,19 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
 async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!f||f.size>2e7){toast(L('الملف كبير جدًا','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- let n=0,skipped=0,failed=0;
+ let n=0,skipped=0,failed=0;const want=new Set();
  for(const g of arr){
   if(!backupGameOk(g)){skipped++;continue}
-  try{await store.put(g);n++}catch(x){failed++}
+  try{await store.put(g);want.add(g.id);n++}catch(x){failed++}
  }
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
- const bad=skipped+failed;
+ // Report what is actually in the library, not how many writes returned 200: the two were
+ // different numbers, and the message said the bigger one.
+ const kept=DB.games.filter(g=>want.has(g.id)).length;
+ const bad=skipped+failed+(n-kept);
  if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
- else if(bad)toast(L(`تم استرجاع ${GAMES(n)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+n+', skipped '+bad));
- else toast(L(`تم استرجاع ${GAMES(n)}.`,'Restored '+n+' game'+(n===1?'':'s')))}
+ else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(arr.length)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+arr.length+', skipped '+bad));
+ else toast(L(`تم استرجاع ${GAMES(kept)}.`,'Restored '+kept+' game'+(kept===1?'':'s')))}
 /* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
    and one evaluation per position (a short ev array makes the board throw when you open it). */
 function backupGameOk(g){
