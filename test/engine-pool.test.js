@@ -29,3 +29,33 @@ test('an idle restart starts one pool, not one per concurrent request', { skip: 
   if (n >= 0) assert.ok(n <= pool.size, 'engine processes alive: ' + n + ', expected at most ' + pool.size);
   pool.close();
 });
+
+// A dead engine used to stay in the pool and keep taking work, so every analysis failed until
+// the idle timer restarted the pool. Killing it here is the OOM-kill-on-a-small-laptop case.
+test('an engine that dies is replaced, not left taking work', { skip: have ? false : 'no engine binary in the tree' }, async () => {
+  const pool = new EnginePool(EXE);
+  await pool.ensure();
+  pool.engines.forEach(e => e.proc.kill('SIGKILL'));
+  await new Promise(r => setTimeout(r, 400));          // let 'exit' land on every one of them
+  const out = await pool.analyze(FEN, 8, 200);
+  assert.ok(out[0] && typeof out[0].cp === 'number', 'the search still answers: ' + JSON.stringify(out));
+  assert.ok(pool.engines.length && pool.engines.every(e => !e.dead), 'and no dead engine is left in the pool');
+  pool.close();
+});
+
+test('a search whose engine dies mid-flight is retried once, and a cancel is not', { skip: have ? false : 'no engine binary in the tree' }, async () => {
+  const pool = new EnginePool(EXE);
+  await pool.ensure();
+  const long = pool.analyze(FEN, 30, 4000);
+  setTimeout(() => pool.engines.forEach(e => e.proc.kill('SIGKILL')), 250);
+  const out = await long;
+  assert.ok(out[0] && typeof out[0].cp === 'number', 'the retry answered: ' + JSON.stringify(out));
+
+  // A cancel is the user's doing, so it must come back as a cancel at once, not as a retry.
+  const t0 = Date.now();
+  const cancel = pool.analyze(FEN, 30, 4000);
+  setTimeout(() => pool.stop(), 150);
+  await assert.rejects(cancel, e => e.code === 'aborted', 'a cancelled search is reported as cancelled');
+  assert.ok(Date.now() - t0 < 3000, 'and it did not sit through a retry');
+  pool.close();
+});

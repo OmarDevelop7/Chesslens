@@ -151,11 +151,34 @@ class EnginePool {
     this.timer = setTimeout(() => this.close(), IDLE_MS);
     if (this.timer.unref) this.timer.unref();
   }
+  // A Stockfish process can die on its own: an OOM kill on a small laptop, a crash, a binary
+  // the system quarantined. Nothing replaced it, and because a dead engine has no pending work
+  // the picker preferred it, so every analysis failed until the idle timer restarted the pool
+  // five minutes later. The app looked broken and only a restart helped. A dead engine is
+  // dropped here and the search is tried once more on a fresh one; a cancelled or slow search
+  // is not retried, because neither is the engine's fault.
+  dropDead() {
+    if (this.engines.some(e => e.dead)) {
+      for (const e of this.engines) if (e.dead) e.close();
+      this.engines = this.engines.filter(e => !e.dead);
+    }
+  }
   async analyze(fen, depth, movetime, searchmoves) {
-    await this.ensure();
-    let pick = this.engines[0];
-    for (const e of this.engines) if (e.pending < pick.pending) pick = e;
-    return pick.analyze(fen, depth, movetime, searchmoves);
+    let last = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await this.ensure();
+      this.dropDead();
+      // The whole pool died (or it was the only one): start a new one and search on that.
+      if (!this.engines.length) { await this.ensure(); if (!this.engines.length) continue; }
+      let pick = this.engines[0];
+      for (const e of this.engines) if (e.pending < pick.pending) pick = e;
+      try { return await pick.analyze(fen, depth, movetime, searchmoves); }
+      catch (e) {
+        if (e && (e.code === 'aborted' || e.code === 'timeout')) throw e;
+        last = e;
+      }
+    }
+    throw last || new Error('engine exited');
   }
   async stop() { await Promise.all(this.engines.map(e => e.stop())); }
   close() {
