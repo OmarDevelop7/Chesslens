@@ -4,6 +4,10 @@
   'use strict';
   const USER_RE = /^[A-Za-z0-9_-]{2,40}$/;
   const AV_RE = /^https:\/\/([\w-]+\.)?chesscomfiles\.com\//;
+  // Avatars are decoration, and chess.com rate-limits anonymous traffic: six parallel workers over
+  // sixty names in every import earned a 429, and a 429 fails the whole import. Two at a time, a
+  // short gap between them, and a cap on how many names one import looks up.
+  const AV_CONCURRENCY = 2, AV_PAUSE_MS = 120, AV_MAX_NAMES = 24;
   const hdrOf = (pgn, k) => { const m = new RegExp('\\[' + k + ' "([^"]*)"\\]').exec(pgn); return m ? m[1] : ''; };
   const fmtTC = tc => {
     if (!tc) return '';
@@ -25,9 +29,13 @@
       } catch (e) { /* no avatar */ }
       avCache.set(name, out); return out;
     }
+    const pause = ms => new Promise(r => setTimeout(r, ms));
     async function avatars(names) {
       const out = {}; let i = 0;
-      await Promise.all(Array.from({ length: 6 }, async () => { while (i < names.length) { const n = names[i++]; out[n] = await avatarOf(n); } }));
+      const list = names.slice(0, AV_MAX_NAMES);
+      await Promise.all(Array.from({ length: Math.min(AV_CONCURRENCY, list.length) }, async () => {
+        while (i < list.length) { const n = list[i++]; out[n] = await avatarOf(n); await pause(AV_PAUSE_MS); }
+      }));
       return out;
     }
     const profileOf = async (p, fallback, avatar) => ({
@@ -103,8 +111,8 @@
       return { profile: { name: p.username || user, avatar: '', country: (p.profile && p.profile.country) || '', title: p.title || '' },
         stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
     }
-    return { importChesscom, importLichess, accountChesscom, accountLichess };
+    return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, AV_MAX_NAMES };
   }
-  const api = { mk, USER_RE, AV_RE, hdrOf, fmtTC };
+  const api = { mk, USER_RE, AV_RE, hdrOf, fmtTC, AV_MAX_NAMES, AV_CONCURRENCY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CLIMP = api;
 })(typeof window !== 'undefined' ? window : this);

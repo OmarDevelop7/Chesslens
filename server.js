@@ -289,6 +289,10 @@ function makeNet(fetchImpl) {
   async function raw(url, accept) {
     if (!allowed.has(hostOf(url))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
     let last;
+    // A 429 means "slow down", not "try again immediately": the old ladder (0.5s, 1s, 1.5s)
+    // hammered the host that had just asked for a pause, which is how an import turned into a
+    // rate-limit failure. Honour Retry-After when it is offered, and back off further each time.
+    const BACKOFF = [800, 2500, 6000];
     for (let a = 0; a < 3; a++) {
       const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
       try {
@@ -298,12 +302,13 @@ function makeNet(fetchImpl) {
         if (r.status === 404) { e.code = 'not_found'; throw e; }
         if (r.status === 403) e.code = 'blocked'; else if (r.status === 429) e.code = 'rate_limited'; else e.code = 'upstream';
         last = e; if (r.status < 500 && r.status !== 429) throw e;
+        if (r.status === 429) { const ra = Number(r.headers.get('retry-after')); if (ra > 0) e.retryAfter = Math.min(30, ra) * 1000; }
       } catch (e) {
         if (e.code === 'not_found' || e.code === 'blocked') throw e;
         if (!e.code) e.code = e.name === 'AbortError' ? 'timeout' : /ENOTFOUND|ECONNREFUSED|fetch failed|ERR_|network/i.test(String(e.message)) ? 'network' : 'upstream';
         last = e;
       } finally { clearTimeout(to); }
-      await sleep(500 * (a + 1));
+      await sleep(last && last.retryAfter ? last.retryAfter : BACKOFF[a]);
     }
     throw last;
   }
