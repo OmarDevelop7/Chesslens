@@ -11,7 +11,7 @@
     "check-engine": "node scripts/check-engine.js",
     "predist": "node scripts/check-engine.js",
     "dist": "electron-builder --publish never",
-    "test": "node --test test/analysis.test.js test/stats.test.js test/page.test.js test/store.test.js test/faults.test.js test/http.test.js test/package.test.js test/shell.test.js test/implib.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js",
+    "test": "node --test test/analysis.test.js test/stats.test.js test/openings.test.js test/page.test.js test/store.test.js test/faults.test.js test/http.test.js test/package.test.js test/shell.test.js test/implib.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js",
     "bench": "node scripts/bench.js",
     "verify": "node scripts/verify-library.js",
     "smoke": "node scripts/smoke-packaged.js"

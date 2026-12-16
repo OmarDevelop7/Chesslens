@@ -239,11 +239,10 @@ function parse(txt){
  return{fens,moves,hd,meta:{}}}
 function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
 let OP,OPRE;
-function opInit(){if(OP)return;OP=JSON.parse($('#op').textContent);OPRE=new Set();for(const k in OP){const a=k.split(' ');for(let i=1;i<=a.length;i++)OPRE.add(a.slice(0,i).join(' '))}}
+function opInit(){if(OP)return;OP=JSON.parse($('#op').textContent);OPRE=CLOpenings.prefixSet(OP)}
 function evaluate(){
- opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
- if(!P.hd.FEN){for(let i=1;i<=sn.length;i++){if(OPRE.has(sn.slice(0,i).join(' ')))bk=i;else break}
-  for(let i=bk;i>=1;i--){const n=OP[sn.slice(0,i).join(' ')];if(n){P.open=n;break}}}
+ opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));P.open='';
+ if(!P.hd.FEN)P.open=CLOpenings.openingOf(sn,OP,OPRE);
  // EV[i] holds the engine's lines for the position before move i. The server hands every
  // score back from White's side, and every judgement here is made from the mover's side,
  // so each score is flipped into the mover's frame at the point it is read. Reading them

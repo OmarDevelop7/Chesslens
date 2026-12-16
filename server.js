@@ -78,7 +78,8 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
       }
       // The page's own two scripts. They were inline, which meant the browser compiled 415KB of
       // JavaScript on every single start; as files they are compiled once and cached.
-      if (u.pathname === '/app.js' || u.pathname === '/clui.js' || u.pathname === '/stats.js') {
+      const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js']);
+      if (PAGE_SCRIPTS.has(u.pathname)) {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(root, u.pathname.slice(1))));
       }
