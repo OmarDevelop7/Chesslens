@@ -35,7 +35,9 @@ function makeStore(dir, protect) {
   const indexFile = path.join(dir, 'index.enc');
   const settingsFile = path.join(dir, 'settings.enc');
   const gamesDir = path.join(dir, 'games');
-  let key = null, index = [], settings = {}, storeErr = null, degraded = false;
+  let key = null, index = [], settings = {}, storeErr = null, storeCode = null, storeN = 0, degraded = false;
+  // The page shows this: the sentence is for the log, the code is what the interface translates.
+  const note = (code, msg, n) => { storeErr = msg; storeCode = code; storeN = n || 0; };
   const cache = new Map();
 
   // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY,
@@ -96,13 +98,13 @@ function makeStore(dir, protect) {
     catch (e) {
       const unreadableKey = e && e.code === 'key_unreadable';
       if (!unreadableKey) {
-        try { old = decrypt(fs.readFileSync(legacyFile + '.bak', 'utf8')); recovered = true; storeErr = 'the library was restored from its backup'; }
+        try { old = decrypt(fs.readFileSync(legacyFile + '.bak', 'utf8')); recovered = true; note('restored_backup', 'the library was restored from its backup'); }
         catch (_) {}
       }
       if (!old) {
-        if (unreadableKey) { degraded = true; storeErr = 'the key file could not be read, so the library was left untouched and changes will not be saved'; return {}; }
+        if (unreadableKey) { degraded = true; note('key_unreadable', 'the key file could not be read, so the library was left untouched and changes will not be saved'); return {}; }
         try { fs.renameSync(legacyFile, legacyFile + '.corrupt-' + Date.now()); } catch (_) {}
-        storeErr = 'the library could not be decrypted and was moved aside';
+        note('moved_aside', 'the library could not be decrypted and was moved aside');
         return {};
       }
     }
@@ -127,8 +129,8 @@ function makeStore(dir, protect) {
     });
     index = moved.map(toIndex);
     flushIndex();
-    if (renamed) storeErr = renamed + ' game(s) had an id this version cannot use and were given a new one';
-    if (failed) storeErr = failed + ' game(s) could not be moved to the new layout; the old library file is untouched';
+    if (renamed) note('renamed', renamed + ' game(s) had an id this version cannot use and were given a new one', renamed);
+    if (failed) note('partial', failed + ' game(s) could not be moved to the new layout; the old library file is untouched', failed);
     else try { fs.renameSync(legacyFile, legacyFile + '.migrated-' + Date.now()); } catch (_) {}
     // The old file carried the settings too, and they have to be written out here: the next start
     // has an index and no old file, so nothing else would ever put them back.
@@ -149,7 +151,7 @@ function makeStore(dir, protect) {
     if (!found.length) return false;
     index = found;
     try { flushIndex(); } catch (e) {}
-    storeErr = 'the library index was rebuilt from the saved games';
+    note('index_rebuilt', 'the library index was rebuilt from the saved games');
     return true;
   };
 
@@ -157,7 +159,7 @@ function makeStore(dir, protect) {
   // decrypted, and treating that as "the list is corrupt" would move files aside and leave the
   // app thinking it can still save. It is settled before any file is touched.
   let keyOk = true;
-  try { getKey(); } catch (e) { keyOk = false; degraded = true; storeErr = 'the key file could not be read, so the library was left untouched and changes will not be saved'; }
+  try { getKey(); } catch (e) { keyOk = false; degraded = true; note('key_unreadable', 'the key file could not be read, so the library was left untouched and changes will not be saved'); }
   try {
     if (!keyOk) { /* nothing to read: the library stays as it is on disk */ }
     else if (fs.existsSync(indexFile)) {
@@ -166,22 +168,22 @@ function makeStore(dir, protect) {
         // The list is only a cache of what is in games/: rebuild it from there, which loses
         // nothing, and fall back to the previous copy of the list only if that finds nothing.
         if (!rebuildIndex()) {
-          try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); storeErr = 'the library list was restored from its backup'; }
-          catch (_) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; storeErr = 'the library list could not be read'; }
+          try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); note('index_backup', 'the library list was restored from its backup'); }
+          catch (_) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; note('index_unreadable', 'the library list could not be read'); }
         }
       }
     } else if (fs.existsSync(legacyFile)) {
       settings = migrate() || {};
     } else rebuildIndex();          // no index at all, but the game files may still be there
   } catch (e) {
-    degraded = true; storeErr = storeErr || 'the library could not be read, so changes will not be saved';
+    degraded = true; if (!storeCode) note('read_failed', 'the library could not be read, so changes will not be saved');
   }
 
   // Settings live in their own file. A library written by an older version still carries them
   // inside library.enc, so they are read from there when the separate file is not there yet.
   try {
     if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings; }
-  } catch (e) { storeErr = storeErr || 'the settings could not be read, so the saved preferences were left at their defaults'; }
+  } catch (e) { if (!storeCode) note('settings_unreadable', 'the settings could not be read, so the saved preferences were left at their defaults'); }
 
   // A game is spread into other objects all over the page (the card, the index, the open game), and
   // a "__proto__" key travels with it: settings were checked for that, games were not. Both are now.
@@ -260,6 +262,8 @@ function makeStore(dir, protect) {
       return out;
     },
     error: () => storeErr,
+    code: () => storeCode,
+    count: () => storeN,
     writable: () => !degraded,
     file: indexFile,
     dir

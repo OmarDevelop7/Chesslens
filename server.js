@@ -111,7 +111,14 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
         catch (e) { return json(res, e.code === 'aborted' ? 409 : 500, { error: e.code === 'aborted' ? 'aborted' : 'engine' }); }
       }
       if (P === '/api/stop' && M === 'POST') { if (eng) await eng.stop(); return json(res, 200, { ok: 1 }); }
-      if (P === '/api/store' && M === 'GET') return json(res, 200, store.index());
+      // The page has to be able to say when the library was recovered, moved aside or is read-only:
+      // an empty list with no explanation reads as "my games are gone".
+      if (P === '/api/store' && M === 'GET') {
+        const out = store.index();
+        out.notice = store.code() ? { code: store.code(), n: store.count() } : null;
+        out.writable = store.writable();
+        return json(res, 200, out);
+      }
       if (P === '/api/export' && M === 'GET') return json(res, 200, store.exportAll());
       if (P === '/api/game' && M === 'GET') {
         const id = u.searchParams.get('id') || '';

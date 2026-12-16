@@ -97,6 +97,28 @@ test('settings are saved and read back', async () => {
   assert.deepEqual(s.settings, { theme: 'dark', lang: 'ar' });
 });
 
+test('the store tells the page when it had to recover, and whether it can save', async () => {
+  const s = await (await call('/api/store')).json();
+  assert.equal(s.notice, null, 'a healthy library says nothing');
+  assert.equal(s.writable, true);
+});
+
+test('a library that had to be rebuilt says so over the API, not with a silent empty list', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-http2-'));
+  const engine = path.join(os.tmpdir(), 'no-engine-here');
+  const hdr = t => ({ 'x-cl-token': t, 'content-type': 'application/json' });
+  const s1 = await start({ root: ROOT, engine, dataDir: d });
+  await fetch(`http://127.0.0.1:${s1.port}/api/game`, { method: 'PUT', headers: hdr(s1.token), body: JSON.stringify(game('n1')) });
+  s1.close();
+  fs.writeFileSync(path.join(d, 'index.enc'), '{"v":2,"games":[{"id":');
+  const s2 = await start({ root: ROOT, engine, dataDir: d });
+  const j = await (await fetch(`http://127.0.0.1:${s2.port}/api/store`, { headers: hdr(s2.token) })).json();
+  s2.close();
+  assert.deepEqual(j.notice, { code: 'index_rebuilt', n: 0 }, 'the page is told what happened');
+  assert.equal(j.writable, true);
+  assert.equal(j.games.length, 1, 'and the game is still listed');
+});
+
 test('the page is served with a policy that only allows its own scripts', async () => {
   const r = await fetch(base + '/');
   assert.equal(r.status, 200);

@@ -78,6 +78,8 @@ body.game-open #v-game>.gh{margin-bottom:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;box-shadow:var(--sh)}
 .card+.card{margin-top:14px}
 h2{margin:0 0 4px;font-size:22px;font-weight:700}h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.notice{display:flex;gap:9px;align-items:flex-start;background:color-mix(in srgb,var(--danger) 8%,transparent);border:1px solid color-mix(in srgb,var(--danger) 28%,var(--line));border-radius:var(--r-md);padding:9px 11px;margin:0 0 12px;font-size:var(--t-sm);line-height:1.55}
+.notice[hidden]{display:none}.notice .i{color:var(--danger);flex:none;margin-top:2px}
 .mu{color:var(--mute);font-size:13px}.sub{color:var(--mute);margin:0 0 14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--chip);border-radius:var(--r-md);padding:8px 14px;transition:transform var(--dur-fast) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
 .btn:hover{background:var(--hov)}.btn:active{transform:scale(.97);transition-duration:60ms}
@@ -2559,7 +2561,7 @@ html[data-theme="dark"] body.fgB #v-board .pal button.on{background:#E9E9E7!impo
 </div>
 </section>
 
-<section id="v-lib" class="view" hidden><div class="card"><h3><svg class="i"><use href="#i-library"/></svg><span data-l="nav_lib"></span> <span class="mu" id="libn"></span><span id="libadd"></span></h3><div class="row" style="margin-bottom:12px"><input id="lsrch" style="flex:1" data-lp="lib_srch"></div><div id="lib" class="rg"></div><p class="mu libhint" id="libhint"></p></div></section>
+<section id="v-lib" class="view" hidden><div class="card"><h3><svg class="i"><use href="#i-library"/></svg><span data-l="nav_lib"></span> <span class="mu" id="libn"></span><span id="libadd"></span></h3><div id="libnotice" class="notice" hidden></div><div class="row" style="margin-bottom:12px"><input id="lsrch" style="flex:1" data-lp="lib_srch"></div><div id="lib" class="rg"></div><p class="mu libhint" id="libhint"></p></div></section>
 <section id="v-stats" class="view" hidden><div class="card" id="stc"></div></section>
 <section id="v-set" class="view" hidden><div class="set" id="setc"></div></section>
 </main>

@@ -71,7 +71,7 @@ async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'
 const ls={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 const store={
- async load(){if(MODE==='app'){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{})}catch(e){ERRS.push('store: '+desc(e))}}
+ async load(){if(MODE==='app'){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}}
   else{DB.games=ls.g('cl_games',[]);Object.assign(SET,ls.g('cl_set',{}))}},
  async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
   if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}}else ls.s('cl_games',DB.games)},
@@ -933,9 +933,37 @@ function syncLibCount(n){const c=document.querySelector('#v-lib .fgHead .c');if(
  on every keystroke in the search box: 2000 cards, 38,000 elements, 184ms per render here and
  several times that on a slow machine. The list now draws a page of cards and offers the rest. */
 let LIBWIN=60,LIBQ='';
+// What the library had to do to itself to open (rebuilt list, moved-aside file, unreadable key).
+// Silence here reads as "my games are gone", so every one of these says what happened.
+const STORE_NOTICE={
+ key_unreadable:['البرنامج مش قادر يقرأ مفتاح المكتبة. الألعاب زي ما هي، بس مش هيتحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
+ moved_aside:['المكتبة مش قابلة للفك فاتنقلت جانبًا. الألعاب القديمة لسه موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
+ restored_backup:['اترجعت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
+ index_rebuilt:['قائمة المكتبة اتعملت من جديد من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
+ index_backup:['قائمة المكتبة اترجعت من النسخة الاحتياطية.','The library list was restored from its backup.'],
+ index_unreadable:['قائمة المكتبة مش مقروءة.','The library list could not be read.'],
+ read_failed:['المكتبة مش مقروءة، فمش هيتحفظ أي تغيير.','The library could not be read, so nothing new will be saved.'],
+ settings_unreadable:['الإعدادات مش مقروءة، فرجعت للقيم الافتراضية.','The settings could not be read, so they are back at their defaults.'],
+ renamed:n=>CNTn(n,
+  'لعبة واحدة كان معرّفها مش صالح واتغيّر.','لعبتين كان معرّفهم مش صالح واتغيّر.',
+  '# ألعاب كان معرّفهم مش صالح واتغيّر.','# لعبة كان معرّفهم مش صالح واتغيّر.'),
+ partial:n=>CNTn(n,
+  'لعبة واحدة مش اتقدرت تنقل للشكل الجديد، والملف القديم زي ما هو.','لعبتين مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.',
+  '# ألعاب مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.','# لعبة مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.')};
+// A count in the notice has to be said the way the language says it: one, two, 3-10, 11+.
+const STORE_EN={renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
+ partial:n=>n===1?'1 game could not be moved to the new layout; the old file is untouched.':n+' games could not be moved to the new layout; the old file is untouched.'};
+function drawNotice(){const box=$('#libnotice');if(!box)return;
+ const n=DB.notice, t=n&&STORE_NOTICE[n.code];
+ if(!t){box.hidden=true;box.innerHTML='';return}
+ const ar=typeof t==='function'?t(n.n||0):t[0];
+ const en=typeof t==='function'?(STORE_EN[n.code]||t)(n.n||0):t[1];
+ box.innerHTML=`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`;
+ box.hidden=false}
 function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
  if(q!==LIBQ){LIBQ=q;LIBWIN=60}
  syncLibCount(DB.games.length);
+ drawNotice();
  $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
  const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';

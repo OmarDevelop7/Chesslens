@@ -34,6 +34,7 @@ test('a key file that is not a key does not become a new key', () => {
   const again = makeStore(d);
   assert.equal(again.writable(), false, 'writes are refused');
   assert.match(again.error() || '', /key/i);
+  assert.equal(again.code(), 'key_unreadable', 'and the interface has a code it can translate');
   assert.ok(fs.existsSync(path.join(d, 'games', 'k1.enc')), 'and the library was not touched');
 });
 
@@ -46,6 +47,7 @@ test('a damaged index is rebuilt from the games, which is what it was a list of'
   const again = makeStore(d);
   assert.equal(again.index().games.length, 2, 'both games are back in the list');
   assert.match(again.error() || '', /rebuilt/);
+  assert.equal(again.code(), 'index_rebuilt');
   assert.ok(again.game('b1') && again.game('b2'), 'and both are readable');
 });
 
