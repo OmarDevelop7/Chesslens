@@ -1092,15 +1092,21 @@ function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>
  // be put back every time or it disappears after any settings change.
  renderSetAbout()}
 /* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
-async function restoreBackup(e){const f=e.target.files[0];e.target.value='';if(!f||f.size>2e7){toast(L('الملف كبير جدًا','That file is too large'));return}
+async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
+ // A 2000-game backup is about 50MB, and the limit used to be 20MB: a user with a big library
+ // could not restore their own backup. The file is read once either way; what changed is that it
+ // is sent in batches instead of one request, so nothing has to hold it twice.
+ if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  let n=0,skipped=0,failed=0;const want=new Set();
  const good=arr.filter(g=>{if(!backupGameOk(g)){skipped++;return false}return true});
- // One write for the whole file. Restoring game by game re-encrypted every game already
- // restored on each step, so a big backup cost far more than it should have.
- try{await store.putMany(good);good.forEach(g=>want.add(g.id));n=good.length}
- catch(x){for(const g of good){try{await store.put(g);want.add(g.id);n++}catch(y){failed++}}}
+ // Batches of 100: one request per game was far too many, and one request for a 50MB file is a
+ // spike. A batch that fails falls back to game-by-game so one bad entry cannot cost the rest.
+ const BATCH=100;
+ for(let i=0;i<good.length;i+=BATCH){const part=good.slice(i,i+BATCH);
+  try{await store.putMany(part);part.forEach(g=>want.add(g.id));n+=part.length}
+  catch(x){for(const g of part){try{await store.put(g);want.add(g.id);n++}catch(y){failed++}}}}
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
  // Report what is actually in the library, not how many writes returned 200: the two were
  // different numbers, and the message said the bigger one.
