@@ -5267,7 +5267,10 @@ function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast(L('تم النسخ','Copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?L('تم النسخ','Copied'):L('تعذّر النسخ — الصق يدويًا','Copy failed — paste it manually'))}}
 
 /* ---------- analyze flow ---------- */
-const hs=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return(h>>>0).toString(36)};
+// Two independent 32-bit hashes, not one: a single djb2 value is 32 bits, and two different
+// games that happen to share it overwrite each other in the library without a word. 64 bits
+// makes that a rounding error instead of something that happens in a blitz session.
+const hs=s=>{let a=5381,b=52711;for(const c of s){const k=c.charCodeAt(0);a=((a<<5)+a+k)|0;b=((b<<5)+b+k*31)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)};
 function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(P.hd.White||'').toLowerCase(),b=String(P.hd.Black||'').toLowerCase();return n.includes(w)?'w':n.includes(b)?'b':null}
 /* The card is as tall as what it has to say, and the page below rides up once when it appears:
    a transition, not a jump, and never a card keeping the height of the block it replaced. */
