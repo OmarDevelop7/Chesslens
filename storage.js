@@ -237,7 +237,7 @@ function makeStore(dir, protect) {
       // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
       // Error fell through to the catch-all and came back as a 500, which reads like the app
       // broke rather than like the caller sent the wrong shape.
-      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 300000) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
+      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 1048576) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
       // No prototype keys: settings get spread into objects all over the page, and a
       // "__proto__" key would land on Object.prototype instead of on the settings object.
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });

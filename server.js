@@ -121,7 +121,10 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
       if (P === '/api/game' && M === 'PUT') { store.putGame(JSON.parse(await readBody(req, 600000))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/game' && M === 'DELETE') { const id = u.searchParams.get('id') || ''; if (!/^[a-z0-9]{1,16}$/.test(id)) return json(res, 400, { error: 'bad id' }); store.delGame(id); return json(res, 200, { ok: 1 }); }
       if (P === '/api/games' && M === 'PUT') { const n = store.putGames(JSON.parse(await readBody(req, 24000000))); return json(res, 200, { ok: 1, n }); }
-      if (P === '/api/settings' && M === 'PUT') { store.setSettings(JSON.parse(await readBody(req, 320000))); return json(res, 200, { ok: 1 }); }
+      // Settings carry the account cards, and a chess.com avatar alone can be 120KB of base64:
+      // two accounts plus the rest came close to the old 320KB cap, and a settings save that
+      // starts failing is silent. The cap is 1MB, which is still a cap.
+      if (P === '/api/settings' && M === 'PUT') { store.setSettings(JSON.parse(await readBody(req, 1048576))); return json(res, 200, { ok: 1 }); }
       if (P === '/api/wipe' && M === 'POST') { store.wipe(); return json(res, 200, { ok: 1 }); }
       if ((P === '/api/import' || P === '/api/account') && M === 'GET') {
         const site = u.searchParams.get('site'), user = u.searchParams.get('user') || '';

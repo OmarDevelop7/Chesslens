@@ -75,7 +75,7 @@ test('bad bodies are answered, not crashed on', async () => {
 });
 
 test('an oversized body is refused with 413, not a dropped connection', async () => {
-  const big = JSON.stringify({ pad: 'x'.repeat(400000) });
+  const big = JSON.stringify({ pad: 'x'.repeat(1500000) });
   const r = await call('/api/settings', { method: 'PUT', body: big });
   assert.equal(r.status, 413);
   assert.equal((await r.json()).error, 'too_large');
@@ -154,4 +154,22 @@ test('the page is told the version the app actually is', async () => {
   const m = /<meta name="cl-version" content="([^"]*)">/.exec(html);
   assert.ok(m, 'the version meta is in the page');
   assert.equal(m[1], pkg.version, 'and it is the packaged version, not a constant in the script');
+});
+
+test('settings with two account avatars in them still save', async () => {
+  const avatar = 'data:image/png;base64,' + 'A'.repeat(120000);
+  const big = { lang: 'ar', theme: 'dark', prof: { c: { name: 'a', avatar }, l: { name: 'b', avatar } }, me: { c: 'a', l: 'b' } };
+  const r = await call('/api/settings', { method: 'PUT', body: JSON.stringify(big) });
+  assert.equal(r.status, 200, 'a 240KB settings blob is accepted');
+  const s = await (await call('/api/store')).json();
+  assert.equal(s.settings.prof.c.name, 'a', 'and it comes back');
+});
+
+test('twenty saves at once all land', async () => {
+  const games = Array.from({ length: 20 }, (_, i) => game('p' + i.toString(36)));
+  const rs = await Promise.all(games.map(g => call('/api/game', { method: 'PUT', body: JSON.stringify(g) })));
+  assert.ok(rs.every(r => r.status === 200), 'every save was answered');
+  const s = await (await call('/api/store')).json();
+  const ids = new Set(s.games.map(g => g.id));
+  for (const g of games) assert.ok(ids.has(g.id), g.id + ' is in the list');
 });
