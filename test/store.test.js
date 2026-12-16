@@ -154,3 +154,13 @@ test('a lost index is rebuilt from the games instead of showing an empty library
   assert.equal(again.index().games.length, 2, 'both games came back');
   assert.ok(/rebuilt/.test(again.error() || ''), 'and it says so: ' + again.error());
 });
+
+test('a game that carries prototype keys is refused, not stored', () => {
+  const d = dir();
+  const s = makeStore(d);
+  const bad = JSON.parse('{"id":"p1","pgn":"1. e4 *","ev":[],"meta":{"__proto__":{"polluted":true}}}');
+  assert.throws(() => s.putGame(bad), /bad game/);
+  assert.throws(() => s.putGames([bad]), /bad game/);
+  assert.equal(s.index().games.length, 0, 'nothing was written');
+  assert.equal({}.polluted, undefined, 'and nothing leaked onto Object.prototype');
+});

@@ -1,0 +1,138 @@
+'use strict';
+// The server is the only way into the library, so its guards get tested the way a caller meets
+// them: over real HTTP, against a real server on a temp folder. No engine is bundled here on
+// purpose - the routes that need it must say so instead of hanging.
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const { start } = require('../server.js');
+
+const ROOT = path.join(__dirname, '..', 'app');
+let srv = null, base = null;
+
+test.before(async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-http-'));
+  srv = await start({ root: ROOT, engine: path.join(os.tmpdir(), 'no-engine-here'), dataDir });
+  base = `http://127.0.0.1:${srv.port}`;
+});
+test.after(() => { if (srv) srv.close(); });
+
+const call = (p, opt = {}) => fetch(base + p, {
+  ...opt,
+  headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) }
+});
+const game = (id, pgn = '1. e4 e5 2. Nf3 *') => ({ id, pgn, ev: [[{ cp: 12, pv: ['e2e4'] }]], pm: [{}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
+
+test('an API call without the token is refused', async () => {
+  const r = await fetch(base + '/api/store');
+  assert.equal(r.status, 401);
+  const wrong = await fetch(base + '/api/store', { headers: { 'x-cl-token': 'nope' } });
+  assert.equal(wrong.status, 401);
+});
+
+test('a call from another origin is refused even with the token', async () => {
+  const r = await call('/api/store', { headers: { origin: 'https://evil.example' } });
+  assert.equal(r.status, 403);
+  const s = await call('/api/store', { headers: { 'sec-fetch-site': 'cross-site' } });
+  assert.equal(s.status, 403);
+  const ok = await call('/api/store', { headers: { origin: base, 'sec-fetch-site': 'same-origin' } });
+  assert.equal(ok.status, 200, 'the app itself still gets through');
+});
+
+test('a request addressed to another host is refused', async () => {
+  const code = await new Promise((ok, no) => {
+    const r = http.request({ host: '127.0.0.1', port: srv.port, path: '/api/store', headers: { host: 'evil.example', 'x-cl-token': srv.token } }, res => { res.resume(); ok(res.statusCode); });
+    r.on('error', no); r.end();
+  });
+  assert.equal(code, 403);
+});
+
+test('a game goes in, comes back whole, and leaves when deleted', async () => {
+  const g = game('abc123', '1. d4 d5 2. c4 *');
+  assert.equal((await call('/api/game', { method: 'PUT', body: JSON.stringify(g) })).status, 200);
+  const one = await call('/api/game?id=abc123');
+  assert.equal(one.status, 200);
+  const back = await one.json();
+  assert.equal(back.pgn, g.pgn, 'the moves came back');
+  assert.deepEqual(back.ev, g.ev, 'and the evaluations');
+  assert.equal((await call('/api/game?id=abc123', { method: 'DELETE' })).status, 200);
+  assert.equal((await call('/api/game?id=abc123')).status, 404, 'and it is gone');
+});
+
+test('an id that is not an id is refused before it reaches the disk', async () => {
+  for (const id of ['../../etc/passwd', 'a/b', 'ABCDEF', 'x'.repeat(40), ''])
+    assert.equal((await call('/api/game?id=' + encodeURIComponent(id))).status, 400, 'id: ' + id);
+});
+
+test('bad bodies are answered, not crashed on', async () => {
+  assert.equal((await call('/api/game', { method: 'PUT', body: '{oops' })).status, 400);
+  const badSettings = await call('/api/settings', { method: 'PUT', body: '[]' });
+  assert.equal(badSettings.status, 400);
+  assert.equal((await badSettings.json()).error, 'bad_settings');
+  const proto = await call('/api/settings', { method: 'PUT', body: '{"__proto__":{"x":1}}' });
+  assert.equal(proto.status, 400);
+  const protoGame = await call('/api/game', { method: 'PUT', body: '{"id":"p1","pgn":"1. e4 *","ev":[],"meta":{"__proto__":{"x":1}}}' });
+  assert.equal(protoGame.status, 400);
+});
+
+test('an oversized body is refused with 413, not a dropped connection', async () => {
+  const big = JSON.stringify({ pad: 'x'.repeat(400000) });
+  const r = await call('/api/settings', { method: 'PUT', body: big });
+  assert.equal(r.status, 413);
+  assert.equal((await r.json()).error, 'too_large');
+});
+
+test('a backup round-trips through export and the bulk restore', async () => {
+  const many = [game('m1'), game('m2'), game('m3', '1. e4 c5 *')];
+  const put = await call('/api/games', { method: 'PUT', body: JSON.stringify(many) });
+  assert.equal(put.status, 200);
+  assert.equal((await put.json()).n, 3);
+  const exp = await (await call('/api/export')).json();
+  assert.equal(exp.games.length, 3, 'the export carries every game');
+  assert.ok(exp.games.every(g => typeof g.pgn === 'string' && g.pgn.length), 'with their moves, not just the index');
+});
+
+test('settings are saved and read back', async () => {
+  assert.equal((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ theme: 'dark', lang: 'ar' }) })).status, 200);
+  const s = await (await call('/api/store')).json();
+  assert.deepEqual(s.settings, { theme: 'dark', lang: 'ar' });
+});
+
+test('the page is served with a policy that only allows its own scripts', async () => {
+  const r = await fetch(base + '/');
+  assert.equal(r.status, 200);
+  const csp = r.headers.get('content-security-policy');
+  assert.match(csp, /default-src 'none'/);
+  assert.match(csp, /script-src 'self' .*'sha256-/);
+  assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), 'no inline script allowance');
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const html = await r.text();
+  assert.ok(!html.includes('%%TOKEN%%'), 'the token placeholder was replaced');
+});
+
+test('a file outside the asset folders cannot be read', async () => {
+  for (const p of ['/assets/../server.js', '/assets/../../etc/passwd', '/assets/nope.png', '/assets/logo-44.png/../x'])
+    assert.equal((await fetch(base + p)).status, 404, p);
+  assert.equal((await fetch(base + '/assets/logo-44.png')).status, 200, 'a real asset still loads');
+});
+
+test('an unknown route is a 404, not the page', async () => {
+  assert.equal((await call('/api/nope')).status, 404);
+  assert.equal((await fetch(base + '/nope')).status, 404);
+});
+
+test('the engine routes say the engine is missing instead of hanging', async () => {
+  const info = await call('/api/info');
+  assert.equal(info.status, 503);
+  assert.match((await info.json()).message, /missing/i);
+  const an = await call('/api/analyze', { method: 'POST', body: JSON.stringify({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' }) });
+  assert.equal(an.status, 503);
+});
+
+test('wipe empties the library and the games on disk', async () => {
+  assert.equal((await call('/api/wipe', { method: 'POST', body: '{}' })).status, 200);
+  const s = await (await call('/api/store')).json();
+  assert.equal(s.games.length, 0);
+  const files = fs.readdirSync(path.join(srv.store.dir, 'games')).filter(f => f.endsWith('.enc'));
+  assert.equal(files.length, 0, 'no game files left behind');
+});

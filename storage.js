@@ -152,7 +152,10 @@ function makeStore(dir, protect) {
     if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings; }
   } catch (e) { storeErr = storeErr || 'the settings could not be read, so the saved preferences were left at their defaults'; }
 
-  const okGame = g => g && typeof g.id === 'string' && GAME_RE.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev) && g.ev.length < 1000;
+  // A game is spread into other objects all over the page (the card, the index, the open game), and
+  // a "__proto__" key travels with it: settings were checked for that, games were not. Both are now.
+  const okGame = g => g && typeof g.id === 'string' && GAME_RE.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000
+    && Array.isArray(g.ev) && g.ev.length < 1000 && !PROTO_RE.test(JSON.stringify(g));
   const readGame = id => {
     if (!GAME_RE.test(String(id))) return null;
     const hit = cache.get(id);
