@@ -15,10 +15,6 @@ const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
 // some launches report "engine did not answer uci" and analyse at depth 12 instead of 20. The
 // budget is generous now, and nothing waits on it except the engine itself.
 const INIT_TIMEOUT_MS = Number(process.env.CL_INIT_TIMEOUT_MS) || 30000;
-const withTimeout = (p, ms, msg) => new Promise((ok, no) => {
-  const t = setTimeout(() => no(Object.assign(new Error(msg), { code: 'timeout' })), ms);
-  p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); });
-});
 class Engine {
   constructor(exe, threads, hash) {
     this.proc = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
@@ -34,20 +30,26 @@ class Engine {
     this.threads = threads; this.hash = hash;
   }
   send(s) { if (this.dead) return; try { this.proc.stdin.write(s + '\n'); } catch (e) { this.dead = true; } }
-  until(test) {
+  // An optional timeout belongs here rather than around the promise: a waiter that timed out
+  // stayed in the list, so every line the engine printed afterwards called a listener that had
+  // already been abandoned. One per timeout, for the life of the engine.
+  until(test, ms, msg) {
     return new Promise((res, rej) => {
+      let timer = null;
+      const drop = () => { this.waiters = this.waiters.filter(x => x !== w); if (timer) clearTimeout(timer); };
       const w = (l, ab) => {
-        if (ab || l === null) { this.waiters = this.waiters.filter(x => x !== w); return rej(ab ? ABORTED() : new Error('engine exited')); }
-        if (test(l)) { this.waiters = this.waiters.filter(x => x !== w); res(); }
+        if (ab || l === null) { drop(); return rej(ab ? ABORTED() : new Error('engine exited')); }
+        if (test(l)) { drop(); res(); }
       };
       this.waiters.push(w);
+      if (ms) timer = setTimeout(() => { drop(); rej(Object.assign(new Error(msg || 'engine timeout'), { code: 'timeout' })); }, ms);
     });
   }
   async init() {
-    const a = withTimeout(this.until(l => l.startsWith('uciok')), INIT_TIMEOUT_MS, 'engine did not answer uci');
+    const a = this.until(l => l.startsWith('uciok'), INIT_TIMEOUT_MS, 'engine did not answer uci');
     this.send('uci'); await a;
     for (const o of [`Threads value ${this.threads}`, `Hash value ${this.hash}`, 'MultiPV value 2']) this.send('setoption name ' + o);
-    const b = withTimeout(this.until(l => l.startsWith('readyok')), INIT_TIMEOUT_MS, 'engine did not answer isready');
+    const b = this.until(l => l.startsWith('readyok'), INIT_TIMEOUT_MS, 'engine did not answer isready');
     this.send('isready'); await b;
   }
   // depth is the quality ceiling; movetime is the hard per-position time cap, so one long
