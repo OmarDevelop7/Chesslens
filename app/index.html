@@ -5282,7 +5282,11 @@ const MONTHS=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['�
 function fmtDate(v){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
  const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
  return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} ${L('ضد','vs')} ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${Math.round(e.S.aw)}%</b><b>${L('أسود','Black')} ${Math.round(e.S.ab)}%</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
+/* A restored game can carry its accuracy as one number (older backups) or as the pair the card
+ draws; reading e.S.aw straight threw on the first kind and took the whole library list with it. */
+const cardAcc=e=>{const a=e&&e.S;if(typeof a==='number'&&isFinite(a))return[a,isFinite(e&&e.Sb)?e.Sb:100-a];if(a&&isFinite(a.aw)&&isFinite(a.ab))return[a.aw,a.ab];return null};
+const cardPct=v=>v==null?'—':Math.round(v)+'%';
+const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} ${L('ضد','vs')} ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${cardPct((cardAcc(e)||[])[0])}</b><b>${L('أسود','Black')} ${cardPct((cardAcc(e)||[])[1])}</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
@@ -5305,7 +5309,9 @@ function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.fi
  const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';
  const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
  const qv=($('#lsrch').value||'').trim();
- lg.innerHTML=a.length?a.map(e=>entryCard(e,1)).join('')
+ // One unreadable entry must not blank the list: draw the cards that work and keep the rest.
+ const cards=[];for(const e of a){try{cards.push(entryCard(e,1))}catch(x){ERRS.push('card: '+desc(x))}}
+ lg.innerHTML=cards.length?cards.join('')
   :qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
   :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()})}

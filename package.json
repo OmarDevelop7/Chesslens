@@ -11,7 +11,7 @@
     "check-engine": "node scripts/check-engine.js",
     "predist": "node scripts/check-engine.js",
     "dist": "electron-builder --publish never",
-    "test": "node --test test/analysis.test.js test/store.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js"
+    "test": "node --test test/analysis.test.js test/page.test.js test/store.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",
