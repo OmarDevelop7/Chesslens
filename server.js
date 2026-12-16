@@ -129,14 +129,25 @@ class EnginePool {
     this.timer = null;
   }
   async start() {
-    this.engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
-    try { await Promise.all(this.engines.map(e => e.init())); }
-    catch (e) { this.close(); throw e; }   // never leave a half-started pool behind
-    this.name = this.engines[0].name;
+    const engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
+    this.engines = engines;
+    this.closed = false;
+    try { await Promise.all(engines.map(e => e.init())); }
+    catch (e) { engines.forEach(e => e.close()); if (this.engines === engines) this.engines = []; throw e; }   // never leave a half-started pool behind
+    // close() ran while these were booting (idle timer, app shutdown): do not leave them running.
+    if (this.closed) { engines.forEach(e => e.close()); if (this.engines === engines) this.engines = []; throw new Error('pool closed'); }
+    this.name = engines[0].name;
     this.touch();
   }
+  // One start at a time. After an idle shutdown the first analysis fires several requests at
+  // once, and each of them used to see an empty pool and call start(): every start overwrote
+  // this.engines, and the processes it replaced were never closed - they kept their cores and
+  // their hash for the life of the app, once per idle cycle.
   async ensure() {
-    if (!this.engines.length) await this.start();
+    if (!this.engines.length) {
+      if (!this.starting) this.starting = this.start().finally(() => { this.starting = null; });
+      await this.starting;
+    }
     this.touch();
   }
   touch() {
@@ -154,6 +165,7 @@ class EnginePool {
   close() {
     clearTimeout(this.timer);
     this.timer = null;
+    this.closed = true;
     this.engines.forEach(e => e.close());
     this.engines = [];
   }
@@ -453,7 +465,7 @@ async function start({ root, engine, port = 0, dataDir, protect, fetch: fetchImp
   actualPort = server.address().port;
   return { port: actualPort, token, get engine() { return eng; }, engineReady: booting, store, close() { closed = true; server.close(); if (eng) eng.close(); } };
 }
-module.exports = { start, makeStore };
+module.exports = { start, makeStore, EnginePool, enginePlan };
 
 if (require.main === module) {   // standalone: node server.js [engine-path]
   const exe = process.argv[2] || process.env.ENGINE_PATH;
