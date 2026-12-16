@@ -969,13 +969,21 @@ const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--ch
 function gameCard(g,i){const me=g.me,done=analyzedFor(g),pl=(c,p)=>`<div class="pl">${avatar(p.n,p.a,0,c)}<span class="nm"${me===c?' style="color:var(--acc2)"':''}>${esc(p.n)}</span><span class="rt">${esc(p.r||'')}</span>${me===c?`<span class="rt">(${L('أنت','you')})</span>`:''}<span class="pcol" style="background:${c==='w'?'#fff':'#222'}"></span></div>`;
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
  return `<div class="gc"><div>${pl('w',g.w)}${pl('b',g.b)}</div><div><span class="res ${rc}">${esc(g.res)}</span></div><div class="meta"><span>${g.tc?ic('clock')+' '+esc(g.tc)+' '+esc(g.cls||''):''}</span><span>${esc(g.date||'')}</span><span>${esc(g.open||'')}</span>${done?`<button class="btn sm" style="margin-inline-start:auto" data-open="${esc(done.id)}">${ic('check')} ${L('افتح التحليل','Open analysis')}</button>`:`<button class="btn pri sm" style="margin-inline-start:auto" data-ig="${i}">${ic('zap')} ${L('حلّل','Analyze')}</button>`}</div></div>`}
-function renderGames(head){$('#gl').innerHTML=(head?`<p class="mu" style="margin:0">${head}</p>`:'')+IG.map(gameCard).join('')+(IMPST.more?`<button class="btn" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')}
+/* A big account brings back 1500 games in one go, and every card is two avatars and a row of
+ facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
+ page of them and offers the rest, the same way the library does. */
+let IMPWIN=40;
+function renderGames(head){
+ const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
+ $('#gl').innerHTML=(head?`<p class="mu" style="margin:0">${head}</p>`:'')+shown.map(gameCard).join('')
+  +(left>0?`<button class="btn" data-impmore="1">${L('اعرض '+Math.min(40,left)+' كمان من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</button>`:'')
+  +(IMPST.more?`<button class="btn" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')}
 async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username'));return}
  if(!CAN_IMPORT){box.innerHTML=emptyBox('shield-check',L('الاستيراد بالاسم غير متاح في نسخة claude.ai (المتصفح هنا ممنوع من الاتصال بمواقع أخرى). استخدم نسخة الكمبيوتر أو نسخة الموقع، أو الصق ملف PGN يحتوي على عدة ألعاب.','Import by username is not available inside claude.ai (the browser sandbox blocks other sites). Use the desktop app or the self-hosted site, or paste a PGN file with many games.'));return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){IG=[];pf.innerHTML='';box.innerHTML='<div class="empty"><span class="sp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
+ if(!more){IG=[];IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="sp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);
   IG=more?IG.concat(j.games||[]):(j.games||[]);IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more};
@@ -1252,6 +1260,7 @@ document.addEventListener('click',e=>{
  if(b.id==='igo'){doImport();return}
  if(b.id==='go'){const t=$('#pgn').value,g=splitPgn(t);if(g.length>1)showPgnGames(g);else analyzeText(t);return}
  if(b.id==='imore'){doImport(true);return}
+ if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
  if(b.id==='pup'){$('#pfile').click();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
