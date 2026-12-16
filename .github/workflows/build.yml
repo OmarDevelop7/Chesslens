@@ -14,7 +14,7 @@ on:
     # a branch push builds without anyone dispatching by hand; only a tag publishes.
     # v3.0.0-design was deleted after the 4.0.0 merge, which left this trigger pointing at a
     # branch that no longer exists: pushes to the working branches built nothing.
-    branches: [main, phase1-blockers]
+    branches: [main, phase1-blockers, backend-hardening]
 
 permissions:
   contents: write
