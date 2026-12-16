@@ -975,6 +975,7 @@ function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.fi
  const more=left>0?`<button class="btn sm" data-libmore="1" style="grid-column:1/-1;justify-self:center;margin:10px 0">${L('اعرض '+Math.min(60,left)+' كمان من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'';
  lg.innerHTML=cards.length?cards.join('')+more
   :qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
+  :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('مش قادرين نقرأ المكتبة','The library could not be read'),L('ألعابك على الجهاز، بس البرنامج مش قادر يوصلها. أي تحليل دلوقتي مش هيتحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
   :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
  const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()})}
