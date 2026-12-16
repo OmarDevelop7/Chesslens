@@ -47,15 +47,21 @@ test('a search whose engine dies mid-flight is retried once, and a cancel is not
   const pool = new EnginePool(EXE);
   await pool.ensure();
   const long = pool.analyze(FEN, 30, 4000);
-  setTimeout(() => pool.engines.forEach(e => e.proc.kill('SIGKILL')), 250);
+  // Kill only once the search has actually been handed to an engine: a fixed delay raced the
+  // start of the search, and on a slower runner the kill landed before it.
+  for (let i = 0; i < 200 && !pool.engines.some(e => e.pending > 0); i++) await new Promise(r => setTimeout(r, 10));
+  assert.ok(pool.engines.some(e => e.pending > 0), 'the search started');
+  pool.engines.forEach(e => e.proc.kill('SIGKILL'));
   const out = await long;
   assert.ok(out[0] && typeof out[0].cp === 'number', 'the retry answered: ' + JSON.stringify(out));
 
   // A cancel is the user's doing, so it must come back as a cancel at once, not as a retry.
   const t0 = Date.now();
   const cancel = pool.analyze(FEN, 30, 4000);
-  setTimeout(() => pool.stop(), 150);
-  await assert.rejects(cancel, e => e.code === 'aborted', 'a cancelled search is reported as cancelled');
+  const expectCancel = assert.rejects(cancel, e => e.code === 'aborted', 'a cancelled search is reported as cancelled');
+  for (let i = 0; i < 200 && !pool.engines.some(e => e.pending > 0); i++) await new Promise(r => setTimeout(r, 10));
+  await pool.stop();
+  await expectCancel;
   assert.ok(Date.now() - t0 < 3000, 'and it did not sit through a retry');
   pool.close();
 });

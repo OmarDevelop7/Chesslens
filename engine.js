@@ -175,6 +175,10 @@ class EnginePool {
       try { return await pick.analyze(fen, depth, movetime, searchmoves); }
       catch (e) {
         if (e && (e.code === 'aborted' || e.code === 'timeout')) throw e;
+        // "engine exited" is proof, so the engine is marked here instead of waiting for its
+        // 'exit' event: on a slower machine that event had not landed yet, the next attempt
+        // picked the same dead process again and the retry was spent on it.
+        if (pick) pick.dead = true;
         last = e;
       }
     }
