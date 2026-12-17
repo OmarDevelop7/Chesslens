@@ -30,6 +30,13 @@ function createRouter(ctx) {
       if (u.pathname === '/' || u.pathname === '/index.html') {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': ctx.index.csp }); return res.end(ctx.index.html);
       }
+      // The page's modules live under /js and import each other by relative path, so the folder is
+      // served as a folder: a new module must not need a server change to be loadable. Nothing
+      // outside /js, and nothing that walks up out of it.
+      if (u.pathname.startsWith('/js/') && u.pathname.endsWith('.js') && !u.pathname.includes('..')) {
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(path.join(ctx.root, u.pathname.slice(1))));
+      }
       if (PAGE_SCRIPTS.has(u.pathname)) {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME[path.extname(u.pathname)] || MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(ctx.root, u.pathname.slice(1))));
