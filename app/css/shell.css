@@ -482,3 +482,41 @@ main.wrap::-webkit-scrollbar,.view::-webkit-scrollbar,.view *::-webkit-scrollbar
 /* The toast bubble draws a tail even with no message in it, which reads as a stray chevron
    floating in the page. An empty toast is nothing. */
 #toast:empty{display:none!important}
+
+/* ---- Arabic type metrics ----
+   Vazirmatn sets a smaller body than Inter at the same point size, and its ascenders and
+   descenders run past the Latin line box (1.45em). At 13px the Arabic body read a step smaller
+   than the English it replaces, and its ink sat lower in the box, so a header subtitle crowded
+   the block under it. One rule, keyed on the Arabic face, for the text that carries reading size. */
+/* It has to beat each screen's own id-scoped .pgsub/.sm size, so it is stated once here with
+   !important rather than repeated in six files. */
+html[dir="rtl"] .sm,
+html[dir="rtl"] .pgsub {
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+
+/* The page header is one block on every screen. Home's is a bare .lt + .sm, and the app's main
+   has no column gap, so its header carried nothing under it and the Arabic subtitle's ink landed
+   on the import card. Every other screen's .pghead carries its own margin. */
+#v-home > div:first-child {
+  margin-bottom: 16px;
+}
+
+/* In the same header the title and its line sit flush: the Latin title's ink cleared the
+   subtitle by 0.8px and the Arabic title's ran 1.2px into it. The pair gets its gap here. */
+#v-home > div:first-child .lt {
+  margin-bottom: 6px;
+}
+
+/* A group label sits directly on its card, and Arabic ink ran 1.4px into it. */
+html[dir="rtl"] .hd {
+  line-height: 1.6;
+  padding-bottom: 7px;
+}
+
+/* Inside a row, a label and the line under it sit flush by design. Arabic ink, taller than the
+   Latin box, ran 1.4px into the line below. Two pixels, Arabic only. */
+html[dir="rtl"] .ro .fx > div + .sm {
+  margin-top: 2px;
+}
