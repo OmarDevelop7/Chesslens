@@ -41,7 +41,7 @@ import { CLUI, FG } from '../clui.js';
    }catch(e){}
  }
  CLUI.fit=sizeBoard;
- function run(){ if(busy)return; busy=true; try{ FG('B'); }catch(e){ console.warn('apple4',e); } clMerge(); busy=false; sizeBoard(); }
+ function run(){ if(busy)return; busy=true; try{ FG('B'); }catch(e){} clMerge(); busy=false; sizeBoard(); }
  function sig(){
    var view='', v=document.querySelector('#v-game');
    if(v&&!v.hasAttribute('hidden')) view='game';

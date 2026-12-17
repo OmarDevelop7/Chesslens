@@ -367,13 +367,13 @@ const sfx=k=>play(k==='ok'?'correct':k==='bad'?'wrong':k);
 /* sound files: put them in the "sounds" folder next to index.html, named exactly like the events (any of .mp3 .wav .ogg .m4a) */
 function probeAudio(n){return new Promise(res=>{const ex=['mp3','wav','ogg','m4a'];let i=0;
  const next=()=>{if(i>=ex.length)return res(null);const a=new Audio();a.preload='auto';a.onloadedmetadata=()=>res(a);a.onerror=()=>{i++;next()};a.src=`sounds/${n}.${ex[i]}`};next()})}
-async function loadSounds(){if(MODE==='web')return;
- if(location.protocol==='file:'){await Promise.all(SN.map(async n=>{const a=await probeAudio(n);if(a)SAUD[n]=a}));console.info('[ChessLens] custom sounds (file mode):',Object.keys(SAUD).join(', ')||'none');return}
+async function loadSounds(){
+ if(location.protocol==='file:'){await Promise.all(SN.map(async n=>{const a=await probeAudio(n);if(a)SAUD[n]=a}));return}
  const get=async f=>{try{const r=await fetch('sounds/'+f);if(!r.ok||/text\/html/.test(r.headers.get('content-type')||''))return null;return await actx().decodeAudioData(await r.arrayBuffer())}catch(e){return null}};
  let list=null;try{const r=await fetch('sounds/index.json');if(r.ok&&/json/.test(r.headers.get('content-type')||''))list=await r.json()}catch(e){}
  await Promise.all(SN.map(async n=>{const files=list?list.filter(f=>f.split('.')[0]===n):['mp3','wav','ogg','m4a'].map(x=>n+'.'+x);
   for(const f of files){const bf=await get(f);if(bf){SBUF[n]=bf;return}}}));
- console.info('[ChessLens] custom sounds:',Object.keys(SBUF).join(', ')||'none (built-in sounds are used)')}
+}
 /* ---------- board drawing ---------- */
 function endBadge(e,col){const d=e.w==='d',win=e.w===col,bg=d?'#8b8b8b':win?'#81b64c':'#e0463f';
  return `<u style="background:${bg}">${d?'=':win?ic('crown'):e.k==='mate'?'#':e.k==='time'?ic('clock'):ic('flag')}</u>`}

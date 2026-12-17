@@ -39,18 +39,7 @@ export function FG(V){
   // The 4.0 game screen (design/html/Game*.html) builds its own layout in app/game.css, so the
   // frame leaves its nodes where they are.
   var gv4=!!document.querySelector('#v-game .gvbody');
-  if(gv4){}else if(V==='A'){
-    vg.appendChild(rail); vg.appendChild(left); vg.appendChild(canvas); vg.appendChild(right);
-    rail.appendChild(nav);
-    var file=el('span','fgfile');var pp=gh.querySelectorAll('.pp b');
-    file.textContent=(pp[0]?pp[0].textContent:'')+' vs '+(pp[1]?pp[1].textContent:'');
-    if(brand)brand.parentNode.insertBefore(file,brand.nextSibling);
-    left.appendChild(head()); body.appendChild(pmv); left.appendChild(body);
-    canvas.appendChild(gh); canvas.appendChild(gm); canvas.appendChild(ctl);
-    right.appendChild(tabs); right.appendChild(psum);
-    if(pmis)right.appendChild(pmis); if(ptl)right.appendChild(ptl);
-    groups();
-  }else{
+  if(gv4){}else{
     vg.appendChild(canvas); vg.appendChild(right);
     var pop=el('div','fgPop'); pop.appendChild(head(pop)); var pb=el('div','fgLb',pop); pb.appendChild(pmv);
     canvas.appendChild(gm); canvas.appendChild(ctl);
