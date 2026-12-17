@@ -11,6 +11,7 @@ import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat } from './js/domain/pgn.js';
+import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
@@ -1629,35 +1630,8 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal butto
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
  $('#pk').innerHTML=KN.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='O'?'#14161a':'#7fb13c'}"/>`).join('')).join('')}
-/* ---------- window chrome (desktop build only) ---------- */
-(function(){const cl=window.cl;if(!cl)return;
- document.documentElement.classList.add('desktop');document.documentElement.classList.add(cl.platform==='darwin'?'mac':'win');
- const paint=v=>{document.documentElement.classList.toggle('max',!!v);
-  const b=$('#wmax');if(b){b.innerHTML=`<svg class="i"><use href="#i-win-${v?'restore':'max'}"/></svg>`;b.title=v?L('استرجاع','Restore'):L('تكبير','Maximize')}};
- $('#wmin').addEventListener('click',()=>cl.min());
- $('#wmax').addEventListener('click',()=>cl.max());
- $('#wclose').addEventListener('click',()=>cl.close());
- cl.onState(paint);
- // Windows and macOS turn a double-click on a drag region into maximize themselves; Linux does not.
- if(cl.platform==='linux')$('#appbar .tb').addEventListener('dblclick',e=>{if(e.target.closest('button,input,select,a,#me'))return;cl.max()});
-})();
 (async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';ISITE='c';syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(MODE==='app'&&VIEW==='set')renderSet()}).catch(()=>{})})();
-
-
-
-
-/* toggle the panel's bottom fade: shown only while the visible panel can scroll further */
-(function(){var ps0=document.getElementById('p-sum');if(!ps0)return;var card=ps0.closest('.card');if(!card)return;card.classList.add('pcard');
-  var vis=function(){return [].slice.call(card.querySelectorAll('[id^="p-"]')).filter(function(e){return e.offsetParent!==null})[0]};
-  var upd=function(){var el=vis();if(!el)return;card.classList.toggle('more',el.scrollHeight-el.clientHeight-el.scrollTop>2)};
-  var soon=function(){[0,120,400,900].forEach(function(t){setTimeout(upd,t)})};
-  card.addEventListener('scroll',upd,true);
-  new MutationObserver(soon).observe(card,{childList:true,subtree:true});
-  var sec=document.getElementById('v-game')||document.getElementById('v-board');
-  if(sec)new MutationObserver(soon).observe(sec,{attributes:true,attributeFilter:['hidden','class']});
-  window.addEventListener('resize',upd);
-  soon();})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:
