@@ -4,7 +4,7 @@
 // The parts live under src/server/: engine/ (Stockfish), store/ (the library on disk),
 // net/ (the two allow-listed hosts), http/ (the page, its headers, its policy and the router),
 // routes/ (one file per group of endpoints).
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 
 const { EnginePool, enginePlan, ABORTED } = require('./engine/pool.js');
 const { makeNet, HTTP_FOR, USER_RE, UP, UA } = require('./net/upstream.js');
