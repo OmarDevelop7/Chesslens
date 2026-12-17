@@ -6,7 +6,6 @@ import { D, L, setLang } from './js/i18n/index.js';
 
 const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
 var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
-const CAN_IMPORT=MODE!=='web';
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
@@ -64,7 +63,7 @@ const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+'
 function toast(s){const e=$('#toast');e.textContent=s;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2000)}
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
 function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
- if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(MODE!=='web'&&/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
+ if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
  return `<span class="av${c}">${i}</span>`}
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
@@ -219,8 +218,8 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
 const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
-const depths=()=>MODE==='app'&&KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
-function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=MODE==='app'&&KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
+const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
+function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
 /* ---------- fen helpers ---------- */
@@ -1197,7 +1196,6 @@ function renderGames(head){
 async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username'));return}
- if(!CAN_IMPORT){box.innerHTML=emptyBox('shield-check',L('الاستيراد بالاسم غير متاح في نسخة claude.ai (المتصفح هنا ممنوع من الاتصال بمواقع أخرى). استخدم نسخة الكمبيوتر أو نسخة الموقع، أو الصق ملف PGN يحتوي على عدة ألعاب.','Import by username is not available inside claude.ai (the browser sandbox blocks other sites). Use the desktop app or the self-hosted site, or paste a PGN file with many games.'));return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
  if(!more){IG=[];IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
@@ -1218,7 +1216,7 @@ function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p
 /* ---------- stats ---------- */
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
 const SITEN={c:'Chess.com',l:'Lichess'};
-async function refreshAcct(site,force){const u=SET.me[site];if(!u||!CAN_IMPORT)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
+async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
  try{const j=await fetchAccount(site,u);
   // The avatar is a base64 data URL and can be 120k characters on its own. Keeping a copy in
   // both SET.acct and SET.prof spent most of the settings budget twice over and made saves fail.
@@ -1231,8 +1229,7 @@ async function refreshAcct(site,force){const u=SET.me[site];if(!u||!CAN_IMPORT)r
 const MODEN={bullet:['بوليت','Bullet'],blitz:['بليتز','Blitz'],rapid:['رابيد','Rapid'],classical:['كلاسيك','Classical'],daily:['يومي','Daily']};
 const modeL=k=>{const m=MODEN[k];return m?L(m[0],m[1]):k};
 function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
- const head=`<div class="row" style="margin-bottom:14px;gap:14px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
- if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
+ const head=`<div class="row" style="margin-bottom:14px;gap:14px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`;
  if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="dlgsp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
  const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${L('تصنيف '+modeL(k),modeL(k)+' rating')}</span></div>`).join('');
@@ -1602,7 +1599,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal butto
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
  $('#pk').innerHTML=KN.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='O'?'#14161a':'#7fb13c'}"/>`).join('')).join('')}
 (async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';ISITE='c';syncNavGame();
- $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(MODE==='app'&&VIEW==='set')renderSet()}).catch(()=>{})})();
+ $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:
