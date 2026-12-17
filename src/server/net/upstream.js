@@ -1,7 +1,7 @@
 'use strict';
 /* The only network this app does: chess.com and lichess, through an allow-list, with the retry
  * ladder the import code relies on. */
-const IMP = require('./implib.js');
+const IMP = require('../import/normalize.js');
 const UP = { chesscom: process.env.CL_UP_CHESSCOM || 'https://api.chess.com', lichess: process.env.CL_UP_LICHESS || 'https://lichess.org' };
 const UA = 'Mozilla/5.0 (compatible; ChessLens/2.0; +https://github.com)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

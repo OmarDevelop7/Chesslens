@@ -3,7 +3,7 @@
 // month that 404s must not sink the whole import, a variant game must not arrive as a chess game,
 // and the avatar lookups must stay inside their politeness budget.
 const test = require('node:test'), assert = require('node:assert');
-const IMP = require('../implib.js');
+const IMP = require('../src/server/import/normalize.js');
 
 const UP = { chesscom: 'https://api.chess.com', lichess: 'https://lichess.org' };
 const pgn = (w, b, result = '1-0', extra = '') =>

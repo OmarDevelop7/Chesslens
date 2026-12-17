@@ -36,14 +36,10 @@
       "buildResources": "build"
     },
     "files": [
-      "main.js",
-      "preload.js",
       "server.js",
-      "implib.js",
-      "web.js",
-      "net.js",
-      "storage.js",
-      "engine.js",
+      "main.js",
+      "src/**",
+      "preload.js",
       "app/**",
       "build/icon.png"
     ],

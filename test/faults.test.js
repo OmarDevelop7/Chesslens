@@ -3,7 +3,7 @@
 // code assumes writes succeed, so each is exercised against a real folder.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { makeStore } = require('../storage.js');
+const { makeStore } = require('../src/server/store/library-store.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-fault-'));
 const game = id => ({ id, pgn: '1. e4 e5 *', ev: [[{ cp: 1, pv: ['e2e4'] }], [{ cp: 2, pv: [] }]], pm: [{}, {}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });

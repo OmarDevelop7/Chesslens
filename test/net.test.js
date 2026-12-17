@@ -2,7 +2,7 @@
 // The import allow-list is the app's only network. It checked the URL it asked for, not where a
 // redirect landed, so an upstream that answered with a Location to another host had us read it.
 const test = require('node:test'), assert = require('node:assert');
-const { makeNet } = require('../net.js');
+const { makeNet } = require('../src/server/net/upstream.js');
 
 const reply = (url, body) => ({ ok: true, url, headers: new Map(), text: async () => JSON.stringify(body), json: async () => body, arrayBuffer: async () => new ArrayBuffer(0) });
 

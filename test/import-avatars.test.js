@@ -1,7 +1,7 @@
 'use strict';
 // The avatar lookups are what earn the 429: this pins the politeness the import now keeps.
 const test = require('node:test'), assert = require('node:assert');
-const IMP = require('../implib.js');
+const IMP = require('../src/server/import/normalize.js');
 
 const ctx = (names) => {
   let inflight = 0, peak = 0, calls = 0;

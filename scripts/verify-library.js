@@ -4,7 +4,7 @@
 //   node scripts/verify-library.js [data-folder]
 // Default folder is the app's own: ~/.chesslens, or the Electron user-data folder when given.
 const fs = require('fs'), path = require('path'), os = require('os');
-const { makeStore } = require('../storage.js');
+const { makeStore } = require('../src/server/store/library-store.js');
 
 const dir = process.argv[2] || path.join(os.homedir(), '.chesslens');
 if (!fs.existsSync(dir)) { console.error('no library folder at ' + dir); process.exit(2); }

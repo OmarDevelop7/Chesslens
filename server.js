@@ -1,15 +1,18 @@
 // ChessLens local server: serves the UI, drives native Stockfish, stores the library (AES-256-GCM),
 // and proxies game imports. Bound to 127.0.0.1 only; every API call needs a per-launch secret token.
-// The parts live next to this file: engine.js (Stockfish), storage.js (the library on disk),
-// net.js (the two allow-listed hosts), web.js (the page and its headers).
+// The parts live under src/server/: engine/ (Stockfish), store/ (the library on disk),
+// net/ (the two allow-listed hosts), http/ (the page, its headers and its policy).
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 /* ---------------- the server itself ---------------- */
-const { EnginePool, enginePlan, ABORTED } = require('./engine.js');
-const { makeNet, HTTP_FOR, USER_RE, UP, UA } = require('./net.js');
-const { serveAsset, secHeaders, buildIndex, safeEq, MIME } = require('./web.js');
-const { makeStore } = require('./storage.js');
+const { EnginePool, enginePlan, ABORTED } = require('./src/server/engine/pool.js');
+const { makeNet, HTTP_FOR, USER_RE, UP, UA } = require('./src/server/net/upstream.js');
+const { serveAsset, MIME } = require('./src/server/http/static.js');
+const { secHeaders } = require('./src/server/http/headers.js');
+const { buildIndex } = require('./src/server/http/csp.js');
+const { safeEq } = require('./src/server/http/auth.js');
+const { makeStore } = require('./src/server/store/library-store.js');
 const FEN_RE = /^[1-8pnbrqkPNBRQK\/]{15,90} [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d{1,3} \d{1,4}$/;
 // The library on disk: storage.js, one encrypted file per game plus a small index.
 async function start({ root, engine, port = 0, dataDir, protect, version, fetch: fetchImpl }) {
@@ -85,7 +88,7 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
       }
       if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
-        return res.end(fs.readFileSync(path.join(__dirname, 'implib.js')));
+        return res.end(fs.readFileSync(path.join(__dirname, 'src', 'server', 'import', 'normalize.js')));
       }
       if (serveAsset(root, u.pathname, res, secHeaders)) return;
       if (!u.pathname.startsWith('/api/')) { secHeaders(res); res.writeHead(404); return res.end('Not found'); }

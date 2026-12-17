@@ -1,7 +1,6 @@
 'use strict';
-/* Serving the app to the one window that is allowed to load it: the page itself, its bundled
- * assets, and the response headers that keep everything else out. */
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+/* Serving the app's files to the one window that is allowed to load them. */
+const fs = require('fs'), path = require('path');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
@@ -32,24 +31,4 @@ function serveAsset(root, pathname, res, secHeaders) {
   res.writeHead(200, h); res.end(fs.readFileSync(file)); return true;
 }
 
-/* ---------------- http server ---------------- */
-function secHeaders(res) {
-  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin'); res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'); res.setHeader('Cache-Control', 'no-store');
-}
-function buildIndex(file, token, version) {
-  // The HTML parser normalises CRLF and CR to LF before it tokenises, so the script text the
-  // browser hashes for CSP is never the raw file text on a CRLF checkout (git on Windows,
-  // core.autocrlf=true). Hash and serve the same normalised string or every inline-script
-  // hash stops matching and the whole UI silently stays dead.
-  const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('%%TOKEN%%').join(token)
-    .split('%%VERSION%%').join(version || '');
-  const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
-  const csp = ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
-    "font-src 'self' data:", "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
-  return { html, csp };
-}
-const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-
-module.exports = { serveAsset, secHeaders, buildIndex, safeEq, MIME, ASSET_EXT };
+module.exports = { serveAsset, MIME, ASSET_EXT };
