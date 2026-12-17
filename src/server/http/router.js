@@ -17,7 +17,7 @@ const routes = [
 ];
 
 // The page's own scripts, served from the app folder rather than inlined into the page.
-const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js', '/vendor/chess.js', '/js/main.js', '/data/openings.js']);
+const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js', '/vendor/chess.js', '/js/main.js', '/data/openings.json']);
 const IMPORT_LOGIC = path.join(__dirname, '..', 'import', 'normalize.js');
 
 function createRouter(ctx) {
@@ -35,7 +35,7 @@ function createRouter(ctx) {
         return res.end(fs.readFileSync(path.join(ctx.root, 'analysis.js')));
       }
       if (PAGE_SCRIPTS.has(u.pathname)) {
-        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
+        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME[path.extname(u.pathname)] || MIME['.js'], 'Cache-Control': 'no-cache' });
         return res.end(fs.readFileSync(path.join(ctx.root, u.pathname.slice(1))));
       }
       if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page

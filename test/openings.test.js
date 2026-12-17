@@ -5,9 +5,8 @@ const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const { openingOf, prefixSet } = require('../app/openings.js');
 
-// The book is its own file now: a script that assigns window.CL_OPENINGS. Read it as data.
-const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'data', 'openings.js'), 'utf8');
-const book = JSON.parse(src.slice(src.indexOf('=') + 1).trim().replace(/;$/, ''));
+// The book is plain JSON in its own file now, fetched after the first paint.
+const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'data', 'openings.json'), 'utf8'));
 const prefixes = prefixSet(book);
 
 test('the bundled book is a book', () => {

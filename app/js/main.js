@@ -62,4 +62,25 @@
  try{ if(window.ResizeObserver){ var ro=new ResizeObserver(function(){ sizeBoard(); }); var cvr=document.querySelector('.fgCanvas'); if(cvr) ro.observe(cvr); } }catch(e){}
  tick();
  var rt=null; window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(tick,150); });
+
+ // The opening book is 350 KB of data and the first paint does not need it, so it is fetched once
+ // the page is up. Until it arrives the game view draws exactly as it does with no book: the
+ // opening line is simply absent. When it lands, the header that carries it is redrawn and nothing
+ // else re-renders. A failed fetch leaves the app as it is, with no error on screen.
+ function loadBook(){
+  if(!window.fetch) return;
+  fetch('/data/openings.json').then(function(r){ return r&&r.ok?r.json():null; }).then(function(book){
+   if(!book) return;
+   window.CL_OPENINGS=book;
+   try{
+    OP=null; opInit();                                   // the app's own loader, now that there is a book
+    if(!P||!P.moves||!P.moves.length||(P.hd&&P.hd.FEN)) return;
+    var sn=P.moves.map(function(m){ return m.san.replace(/[+#]/g,''); });
+    var opn=CLOpenings.analyse(sn,OP,OPRE);
+    if(opn.name&&opn.name!==P.open){ P.open=opn.name; gameHeader(); }
+   }catch(e){}
+  }).catch(function(){});
+ }
+ if(window.requestAnimationFrame) requestAnimationFrame(function(){ setTimeout(loadBook,0); });
+ else setTimeout(loadBook,0);
 })();
