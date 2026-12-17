@@ -6,11 +6,15 @@ const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+// chess.js is its own file now, served at /vendor/chess.js; the page's other inline script stays here.
+const CHESS_SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'vendor', 'chess.js'), 'utf8');
 
-test('every inline script in the page parses', () => {
-  assert.ok(blocks.length >= 2, 'the page has its scripts');
+test('every script the page runs parses', () => {
+  assert.ok(blocks.length >= 1, 'the page still has its bootstrap script');
   for (const [i, code] of blocks.entries())
     assert.doesNotThrow(() => new vm.Script(code, { filename: 'index.html#' + i }), 'block ' + i + ' parses');
+  // chess.js moved to its own file; a stray brace there is just as fatal, so it is compiled too.
+  assert.doesNotThrow(() => new vm.Script(CHESS_SRC, { filename: 'app/vendor/chess.js' }), 'the vendored chess.js parses');
 });
 
 test('the judgement maths is a separate file the page loads', () => {
@@ -29,7 +33,7 @@ test('the judgement maths is a separate file the page loads', () => {
 function pageContext() {
   const ctx = { console, module: { exports: {} }, exports: {} };
   ctx.globalThis = ctx; vm.createContext(ctx);
-  const chess = blocks.find(b => /Copyright \(c\) 2020, Jeff Hlywa/.test(b));
+  const chess = CHESS_SRC;
   assert.ok(chess, 'chess.js is in the page');
   vm.runInContext(chess, ctx);
   const Chess = ctx.Chess || ctx.module.exports.Chess;

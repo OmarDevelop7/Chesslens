@@ -15,12 +15,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'app', 'index.html'), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+// chess.js is its own file now, served at /vendor/chess.js; the page's other inline script stays here.
+const CHESS_SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'vendor', 'chess.js'), 'utf8');
 
 // chess.js first, then the one function lifted out of the page script, exactly as the page loads them.
 function pageContext() {
   const ctx = { console, module: { exports: {} }, exports: {} };
   ctx.globalThis = ctx; vm.createContext(ctx);
-  const chess = blocks.find(b => /Copyright \(c\) 2020, Jeff Hlywa/.test(b));
+  const chess = CHESS_SRC;
   assert.ok(chess, 'chess.js is in the page');
   vm.runInContext(chess, ctx);
   const Chess = ctx.Chess || ctx.module.exports.Chess;
