@@ -13,9 +13,9 @@
  *
  * A save writes one small file plus the index; opening the app reads the index and nothing else.
  */
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'), path = require('path');
+const { loadKey, seal, open } = require('./crypto.js');
 
-const AAD = Buffer.from('chesslens-v1');
 const GAME_RE = /^[a-z0-9]{1,16}$/;
 const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
 const CACHE = 6;                       // games kept decrypted in memory, for the one you have open
@@ -40,30 +40,15 @@ function makeStore(dir, protect) {
   const note = (code, msg, n) => { storeErr = msg; storeCode = code; storeN = n || 0; };
   const cache = new Map();
 
-  // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY,
-  // a locked handle) means the key is there and we simply cannot see it: minting a new key over
-  // it would make the existing library permanently unreadable, so we refuse instead.
+  // The key is read once, on first use, and this store keeps its own copy: the primitives take a
+  // key, they do not own one, so two stores in one process cannot end up sharing a key.
   const getKey = () => {
     if (key) return key;
-    let raw;
-    try { raw = fs.readFileSync(keyFile); }
-    catch (e) {
-      if (e.code !== 'ENOENT') throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
-      key = crypto.randomBytes(32); fs.writeFileSync(keyFile, protect ? protect.enc(key) : key, { mode: 0o600 }); return key;
-    }
-    const k = protect ? protect.dec(raw) : raw;
-    if (!k || k.length !== 32) throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
-    key = k; return key;
+    key = loadKey(keyFile, protect);
+    return key;
   };
-  const encrypt = obj => {
-    const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', getKey(), iv); c.setAAD(AAD);
-    const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
-    return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
-  };
-  const decrypt = txt => {
-    const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', getKey(), Buffer.from(j.iv, 'base64')); d.setAAD(AAD); d.setAuthTag(Buffer.from(j.tag, 'base64'));
-    return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
-  };
+  const encrypt = obj => seal(getKey(), obj);
+  const decrypt = txt => open(getKey(), txt);
   const writeEnc = (file, obj, keepBackup = true) => {
     if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
     const tmp = file + '.tmp';
