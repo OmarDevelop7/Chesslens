@@ -54,10 +54,14 @@ with a live game, a dialog open over it, hover states, the editor's palette.
 
 ## Where attempt 4 landed
 
-Keeping a rule when any class in its selector appears anywhere in `app.js`, `clui.js` or the
-markup — not just in the captured states — is enough to move the whole base layer into a file
-with zero pixels moving. It keeps 771 rules and drops none, so it proves the container, not the
-deletion. Deleting from here means dropping rules whose classes the code can create but the
+**Keeping a rule because the code can produce its class is stronger than enumerating states.**
+That sentence is the conclusion of the whole exercise. Keeping a rule when any class in its
+selector appears anywhere in `app.js`, `clui.js` or the markup — not just in the captured
+states — is enough to move the whole base layer into a file with zero pixels moving. It keeps 771 rules and drops none, so it proves the container, not the
+deletion. The first prune used the five-part rule (matched, pseudo, tag selector, class in the source,
+or a property outside the measured list) and dropped 23 rules: `.pbr`, `.grid2`, `.home2`,
+`.impcard`, `.res2`, `.cn`, `.ml`, `.pcrow`, `.rcw`, `.grp2>h3` and their siblings. 0 of 32
+states moved. What is left is the class of rules whose classes the code can create but the
 sweep never renders, which is exactly the state coverage below.
 
 ## Next step
