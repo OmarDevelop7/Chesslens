@@ -1502,7 +1502,9 @@ document.addEventListener('click',e=>{
  if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
  // The brand is a link, not a button, and it carries data-nav like the rail items: let it
  // route the same way they do instead of falling through to nothing.
- const b=e.target.closest('button,a[data-nav]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ // The design's segmented controls are <b> elements, not buttons (Settings > Language), so the
+ // delegated handler has to accept [data-set] as well or those segments swallow their click.
+ const b=e.target.closest('button,a[data-nav],[data-set]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
