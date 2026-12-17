@@ -160,6 +160,16 @@
   text-overflow: ellipsis;
 }
 
+/* The name is one flex row so the rating keeps its gap, and a flex container clips its
+   children instead of ellipsising them: at 420 Arabic that cut "Duke of Brunswick" to
+   "unswick". The name gets its own shrinking box, so it ends in an ellipsis. */
+#v-lib .nm .nmt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #v-lib .nm .n {
   font-weight: 400;
   font-size: var(--text-label);

@@ -1069,6 +1069,9 @@ function syncHomeState(){const g=$('#gl');if(!g)return;
  if(IG.length){renderGames();return}
  renderImportHint()}
 function renderImportHint(){const g=$('#gl');if(!g||IG.length||busy)return;
+ // Saved analyses are the screen's content: with any in the library the "nothing analyzed yet"
+ // card is a lie, so it is only drawn when the library really is empty.
+ if(DB.games&&DB.games.length){if(g.querySelector('.st-card'))g.innerHTML='';return}
  g.innerHTML=stateEmpty(L('لسه ما حلّلتش أي لعبة','Nothing analyzed yet'),
   L('استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وتحليلها هيظهر هنا.','Pull your games from Chess.com or Lichess, or paste a PGN, and the analysis shows up here.'),
   `<button type="button" class="bt pb" id="stgo">${L('استورد ألعابك','Import your games')}</button>`)}
@@ -1163,7 +1166,7 @@ function libRow(e){
  const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
  return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
   +badge
-  +`<span class="fx"><span class="nm el">${nm}${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
+  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
   +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
   +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
   +`<span class="cv">‹</span></button>`
@@ -1499,7 +1502,9 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#v-lib .ovm'))shut()}
  const tr=e.target.closest('#p-sum .cls .cr[data-cls]');
  if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
- const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ // The brand is a link, not a button, and it carries data-nav like the rail items: let it
+ // route the same way they do instead of falling through to nothing.
+ const b=e.target.closest('button,a[data-nav]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}

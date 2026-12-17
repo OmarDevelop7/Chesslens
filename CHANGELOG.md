@@ -8,8 +8,8 @@ rather than a web page, and every screen is drawn from the same tokens.
 - **One window, drawn by the app.** A 40px header with the mark, the five
   destinations, the language switch and the window buttons; the board, the
   moves, the evaluation and the settings panel laid out as regions of one
-  canvas instead of stacked cards. Light theme by default, dark theme from the
-  same tokens.
+  canvas instead of stacked cards. One dark theme, drawn from the tokens in
+  app/css/tokens.css: the app has no light mode.
 - **Both languages from one layout.** Arabic is a real right-to-left build of
   the same screens, not a mirrored afterthought: the board keeps its own
   orientation, the panels swap sides, and the window buttons stay on the
@@ -19,7 +19,7 @@ rather than a web page, and every screen is drawn from the same tokens.
   analysis panel becomes a sheet that scrolls inside itself.
 - **Board coordinates back on the board.** Rank and file labels sit inside the
   board's edge, above the squares, in the square's opposite tone, so they read
-  in both themes and in both orientations.
+  in both orientations.
 - **Chess.com import survives a dead month.** chess.com answers 404 with an
   internal-error body for single months of large accounts; the import skips
   that month and keeps the rest instead of failing as "not found".
