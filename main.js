@@ -1,7 +1,7 @@
 const { app, BrowserWindow, shell, session, safeStorage, net, ipcMain, screen, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { start } = require('./server');
+const { start } = require('./src/server/index.js');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) { app.quit(); return; }   // a second launch just focuses the window that is already open

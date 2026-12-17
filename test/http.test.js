@@ -4,7 +4,7 @@
 // purpose - the routes that need it must say so instead of hanging.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
-const { start } = require('../server.js');
+const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
 let srv = null, base = null;

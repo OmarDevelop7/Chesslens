@@ -3,7 +3,7 @@
 // comes back, the index leaves the heavy parts out, and nothing is dropped for being old.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { makeStore } = require('../server.js');
+const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-store-'));
 const game = (id, extra = {}) => ({

@@ -9,7 +9,7 @@
 // Skipped when the binary is not in the tree, like the pool tests.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-const { EnginePool } = require('../server.js');
+const { EnginePool } = require('../src/server/index.js');
 
 const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
 const skip = fs.existsSync(EXE) ? false : 'no engine binary in the tree';

@@ -3,7 +3,7 @@
 // the life of the process. This drives a real server through a failed boot and a real retry.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { start } = require('../server.js');
+const { start } = require('../src/server/index.js');
 
 const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
 const have = fs.existsSync(EXE);

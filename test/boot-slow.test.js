@@ -9,7 +9,7 @@
 // without needing a real binary in the tree.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { start } = require('../server.js');
+const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
 const SLOW_MS = 2000;

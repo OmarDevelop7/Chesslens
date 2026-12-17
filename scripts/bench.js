@@ -4,7 +4,7 @@
 // what one save costs, and how much memory the server holds while it does it.
 //   node scripts/bench.js [--sizes 0,500,2000] [--out /tmp/bench.json]
 const fs = require('fs'), os = require('os'), path = require('path');
-const { makeStore, start } = require('../server.js');
+const { makeStore, start } = require('../src/server/index.js');
 const { execFileSync } = require('child_process');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };

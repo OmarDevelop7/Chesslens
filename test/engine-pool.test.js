@@ -3,7 +3,7 @@
 // cannot show. Skipped when the engine is not in the tree (CI checks out without it).
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const { EnginePool } = require('../server.js');
+const { EnginePool } = require('../src/server/index.js');
 
 const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
 const have = fs.existsSync(EXE);

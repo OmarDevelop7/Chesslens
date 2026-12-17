@@ -17,7 +17,7 @@ const walk = f => {
     if (fs.existsSync(path.join(root, target))) walk(target);
   }
 };
-['main.js', 'preload.js', 'server.js'].forEach(walk);
+['main.js', 'preload.js', 'src/server/index.js'].forEach(walk);
 
 // electron-builder always ships the manifest itself, whatever the files list says.
 const ALWAYS = new Set(['package.json']);

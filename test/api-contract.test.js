@@ -9,7 +9,7 @@
 // No engine is bundled: the routes that need one are tested for the answer they give without it.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { start } = require('../server.js');
+const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
 let srv = null, base = null;

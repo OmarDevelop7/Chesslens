@@ -36,7 +36,6 @@
       "buildResources": "build"
     },
     "files": [
-      "server.js",
       "main.js",
       "src/**",
       "preload.js",
