@@ -11,14 +11,22 @@
     "check-engine": "node scripts/check-engine.js",
     "predist": "node scripts/check-engine.js",
     "dist": "electron-builder --publish never",
-    "test": "node --test test/analysis.test.js test/stats.test.js test/openings.test.js test/page.test.js test/store.test.js test/faults.test.js test/http.test.js test/api-contract.test.js test/engine-contract.test.js test/package.test.js test/shell.test.js test/implib.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js test/net.test.js",
+    "test": "node --test test/analysis.test.js test/stats.test.js test/openings.test.js test/page.test.js test/store.test.js test/faults.test.js test/http.test.js test/api-contract.test.js test/pgn.test.js test/boot-slow.test.js test/engine-contract.test.js test/package.test.js test/shell.test.js test/implib.test.js test/engine-pool.test.js test/engine-retry.test.js test/import-avatars.test.js test/net.test.js",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
     "bench": "node scripts/bench.js",
     "verify": "node scripts/verify-library.js",
     "smoke": "node scripts/smoke-packaged.js"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
     "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2"
   },
   "build": {
     "appId": "com.chesslens.app",
