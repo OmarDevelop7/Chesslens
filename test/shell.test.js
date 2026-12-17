@@ -4,7 +4,10 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+// The shell is main.js plus the modules it wires together under src/main/. Reading them as one
+// body keeps these checks about behaviour rather than about which file a line lives in.
+const main = ['main.js', ...fs.readdirSync(path.join(root, 'src', 'main')).filter(f => f.endsWith('.js')).map(f => path.join('src', 'main', f))]
+  .map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const preload = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
 
 test('the window keeps the renderer away from node', () => {
@@ -31,7 +34,7 @@ test('every permission is refused', () => {
 
 test('the window commands only answer our own page', () => {
   assert.match(main, /ipcMain\.on\('cl:win'/, 'the window channel exists');
-  assert.match(main, /fromOurPage\(e\)/, 'and checks who is asking');
+  assert.match(main, /fromOurPage\(e,/, 'and checks who is asking');
 });
 
 test('a server that cannot start says so instead of leaving an empty screen', () => {
