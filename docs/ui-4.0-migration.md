@@ -72,3 +72,13 @@ hover states for `.sq`, `.btn`, `.navitem`, `.rok`. Re-run the matching pass aga
 wider set, then build the keep-set from rule 1-4 above. Ship only when the 32-state pixel
 sweep (six views plus editor and dialog, AR and EN, 1180 and 420, animations settled) is
 byte-identical.
+
+## Known deliberate elements (do not "fix")
+
+The signature block in `app/index.html` is `<div id="sign">` with a pixel knight, the credit
+"BY OMAR & CLAUDE", and an empty `<em></em>`. That `em` is a blinking terminal cursor: 3x9 px,
+painted `rgb(127,177,60)`, `animation: blink 1s steps(2) infinite`, no text and no children, and it
+sits 3 px after the credit. Because it blinks, a screenshot catches it either visible or invisible;
+its opacity sampled every 130 ms reads 0.5, 0, 0.5, 0.5, 1, 1, and so on. It is not a clipped
+element and not a stray text node. It has been in the app since the first upload (commit 429f93f)
+and came through the base-layer move untouched. Leave it.
