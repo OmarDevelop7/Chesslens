@@ -7,8 +7,8 @@ import { D, L, setLang } from './js/i18n/index.js';
 const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
 var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
 const CAN_IMPORT=MODE!=='web';
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import { $, $$, esc } from './js/ui/dom.js';
+
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
 const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
