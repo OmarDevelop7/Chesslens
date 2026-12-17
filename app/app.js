@@ -8,6 +8,8 @@ const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).conte
 var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
 const CAN_IMPORT=MODE!=='web';
 import { $, $$, esc } from './js/ui/dom.js';
+import { ic, pcs, sanT } from './js/ui/icons.js';
+import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
@@ -42,11 +44,8 @@ const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documen
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
 $('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();renderView()};
 /* ---------- icons / pieces ---------- */
-const ic=(n,c='')=>`<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
-const pcs=id=>`<svg class="fg" viewBox="0 0 50 50"><use href="#${id}"/></svg>`;
 // SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
 // move is isolated, so every move printed inside a sentence goes through here.
-const sanT=s=>`<bdi dir="ltr">${esc(s)}</bdi>`;
 function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
  if(m)s=pcs(col+m[1])+esc(m[2]);else if(/^O-O/.test(san))s=pcs(col+'K')+esc(san);else s=pcs(col+'P')+esc(san);
  return `<span class="san">${num?esc(num)+' ':''}${s.replace(/=([QRBN])/g,(_,p)=>'='+pcs(col+p))}</span>`}
@@ -221,17 +220,6 @@ function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
 /* ---------- fen helpers ---------- */
-function fenGrid(fen){const o={};fen.split(' ')[0].split('/').forEach((r,y)=>{let x=0;for(const c of r){if(/\d/.test(c))x+=+c;else{o['abcdefgh'[x]+(8-y)]=(c===c.toUpperCase()?'w':'b')+c.toUpperCase();x++}}});return o}
-function epOk(o,turn,ep){ // the en passant target, kept only while the position still supports it
- if(!ep||!o||!/^[a-h][36]$/.test(ep))return '-';
- const t=turn||'w',r=+ep[1];
- if(t==='w'?r!==6:r!==3)return '-';
- const f=ep[0],rk=t==='w'?'5':'4',back=f+rk,pawn=(t==='w'?'b':'w')+'P',mine=t+'P',i='abcdefgh'.indexOf(f);
- if(o[back]!==pawn)return '-';
- return (o['abcdefgh'[i-1]+rk]===mine||o['abcdefgh'[i+1]+rk]===mine)?ep:'-'}
-function gridFen(o,turn,ep){const s=[];for(let r=8;r>=1;r--){let e=0,row='';for(const f of 'abcdefgh'){const p=o[f+r];if(!p)e++;else{if(e){row+=e;e=0}row+=p[0]==='w'?p[1]:p[1].toLowerCase()}}if(e)row+=e;s.push(row)}
- let c='';if(o.e1==='wK'){if(o.h1==='wR')c+='K';if(o.a1==='wR')c+='Q'}if(o.e8==='bK'){if(o.h8==='bR')c+='k';if(o.a8==='bR')c+='q'}
- return s.join('/')+' '+(turn||'w')+' '+(c||'-')+' '+epOk(o,turn,ep)+' 0 1'}
 /* ---------- game logic ---------- */
 function parse(txt){
  // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
