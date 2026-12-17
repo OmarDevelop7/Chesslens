@@ -1,8 +1,14 @@
 # UI 4.0: moving the base layer into the design files
 
-Status: **open**. The skin removal landed (`320bcd4`); moving the base rules out of
-`index.html` has been attempted three times and reverted each time, because the board moved.
-This note is what the next attempt needs, so nobody repeats the same three failures.
+Status: **the move is done, the deletion is open.** `index.html` no longer carries a style
+block: block 0 and the 43-rule remnant now live in `app/css/base.css`, loaded before the design
+files, and the 32-state sweep is byte-identical. What is still open is deleting the rules inside
+it that do nothing: that needs capture states this app never renders in a sweep, and three
+attempts at it moved the board.
+
+The reason all of this exists is the one he gave: everything went into `index.html`. One file
+held the markup, the stylesheets, the fonts, the engine and the logic, so nothing could be
+removed without measuring the whole page, and the measuring was always one state short.
 
 ## What was measured
 
@@ -40,10 +46,19 @@ ablation alone, and the board lost 244,000 pixels.
 | 1 | rules matching by selector text | every screen shifted at the header; 700 rules dropped |
 | 2 | the 78 effective + hover + fonts | board and editor lost 244,000 px |
 | 3 | everything that ever matched, plus pseudo and fonts (545 dropped) | board, editor and game still moved ~41,000 px |
+| 4 | every rule whose classes appear in the app's own source, plus pseudo, hover, tag selectors and fonts | **0 of 32 states differ**; it keeps 771 rules, so it is a move, not a deletion |
 
 Attempt 3 is the important one: even keeping every rule that matched in the captured states,
 the board still moves. So some rules match only in states that were never captured — a board
 with a live game, a dialog open over it, hover states, the editor's palette.
+
+## Where attempt 4 landed
+
+Keeping a rule when any class in its selector appears anywhere in `app.js`, `clui.js` or the
+markup — not just in the captured states — is enough to move the whole base layer into a file
+with zero pixels moving. It keeps 771 rules and drops none, so it proves the container, not the
+deletion. Deleting from here means dropping rules whose classes the code can create but the
+sweep never renders, which is exactly the state coverage below.
 
 ## Next step
 
