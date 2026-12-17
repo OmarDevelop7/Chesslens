@@ -124,7 +124,8 @@ test('the page is served with a policy that only allows its own scripts', async 
   assert.equal(r.status, 200);
   const csp = r.headers.get('content-security-policy');
   assert.match(csp, /default-src 'none'/);
-  assert.match(csp, /script-src 'self' .*'sha256-/);
+  assert.match(csp, /script-src 'self'/);
+  assert.doesNotMatch(csp, /sha256-/, 'no hash is left behind for a script that is no longer inline');
   assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), 'no inline script allowance');
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('cache-control'), 'no-store');

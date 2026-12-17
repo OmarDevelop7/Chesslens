@@ -161,12 +161,14 @@ test('the page and its scripts keep the headers the renderer depends on', async 
     assert.match(r.headers.get('content-type') || '', /javascript/, src + ' is served as script');
   }
 
-  // Every inline script that is not data (no type, no src) must be covered by a hash in the CSP,
-  // or the page boots to a blank screen with the policy blocking its own bootstrap.
+  // Nothing is inline any more, so the policy carries no hash. If a script ever goes back inline
+  // its hash must appear here again; if one is removed, its hash must not be left behind.
   const inline = [...html.matchAll(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const crypto = require('crypto');
   for (const body of inline) {
     const hash = 'sha256-' + crypto.createHash('sha256').update(body, 'utf8').digest('base64');
     assert.ok(csp.includes(hash), 'the policy carries the hash for an inline script of ' + body.length + ' bytes');
   }
+  assert.equal(inline.length, 0, 'the page has no inline script');
+  assert.doesNotMatch(csp, /sha256-/, 'so the policy carries no stale hash');
 });

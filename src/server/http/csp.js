@@ -11,7 +11,10 @@ function buildIndex(file, token, version) {
   const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('%%TOKEN%%').join(token)
     .split('%%VERSION%%').join(version || '');
   const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
-  const csp = ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
+  // The hash list is empty now that nothing is inline, so the directive is written without a
+  // dangling space and the policy says exactly what it means: only our own scripts.
+  const ownScripts = hashes.length ? `'self' ${hashes.join(' ')}` : "'self'";
+  const csp = ["default-src 'none'", `script-src ${ownScripts} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
     "font-src 'self' data:", "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
   return { html, csp };
 }

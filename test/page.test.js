@@ -9,12 +9,18 @@ const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]
 // chess.js is its own file now, served at /vendor/chess.js; the page's other inline script stays here.
 const CHESS_SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'vendor', 'chess.js'), 'utf8');
 
-test('every script the page runs parses', () => {
-  assert.ok(blocks.length >= 1, 'the page still has its bootstrap script');
-  for (const [i, code] of blocks.entries())
-    assert.doesNotThrow(() => new vm.Script(code, { filename: 'index.html#' + i }), 'block ' + i + ' parses');
-  // chess.js moved to its own file; a stray brace there is just as fatal, so it is compiled too.
+test('every script the page runs parses, and none of them is inline', () => {
+  assert.equal(blocks.length, 0, 'the page has no inline script left');
+  for (const src of [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1])) {
+    // One copy of the import logic is shared with the server, so it is served from src/, not app/.
+    const file = src === '/implib.js'
+      ? path.join(__dirname, '..', 'src', 'server', 'import', 'normalize.js')
+      : path.join(__dirname, '..', 'app', src.replace(/^\//, ''));
+    assert.ok(fs.existsSync(file), src + ' is a file the page loads');
+  }
+  // A stray brace in either of these is a blank window, so both are compiled here.
   assert.doesNotThrow(() => new vm.Script(CHESS_SRC, { filename: 'app/vendor/chess.js' }), 'the vendored chess.js parses');
+  assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'main.js'), 'utf8'), { filename: 'app/js/main.js' }), 'the bootstrap parses');
 });
 
 test('the judgement maths is a separate file the page loads', () => {
