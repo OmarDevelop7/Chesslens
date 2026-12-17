@@ -12,12 +12,14 @@ import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat } from './js/domain/pgn.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
+import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
 
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
 const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
 let SET={lang:sysLang(),theme:'light',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 setLang(SET.lang);   // the first paint already has to be in the right language
+useSettings(SET);    // the sound module reads the volume and the on/off switch from here
 const DB={games:[]};
 let ANST=null,P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false,VOLT=0;
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
@@ -332,37 +334,6 @@ function lineInfo(){
  for(const u of pv){const tn=g.turn(),nm=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;ms.push(m);sans.push(m.san);cols.push(tn);nums.push(tn==='w'?nm+'.':(ms.length===1?nm+'…':''));fens.push(g.fen())}
  return{bi,alt,fens,ms,sans,nums,cols}}
 
-/* ---------- sound: your own files (Settings → Sounds), with a built-in fallback ---------- */
-const SN=['move','capture','castle','check','promote','checkmate','draw','stalemate','correct','wrong'];
-const SBUF={};let AC,NB;
-function actx(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*.3,bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=bf}if(AC.state==='suspended')AC.resume();return AC}
-function knock(t0,o={}){const{f=180,nf=900,q=1.2,d=.07,g=.5,nd=.045}=o,a=actx(),t=a.currentTime+t0,v=SET.vol;
- const n=a.createBufferSource();n.buffer=NB;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=nf;bp.Q.value=q;const ng=a.createGain();ng.gain.setValueAtTime(g*v,t);ng.gain.exponentialRampToValueAtTime(.001,t+nd);n.connect(bp);bp.connect(ng);ng.connect(a.destination);n.start(t);n.stop(t+nd+.02);
- const s=a.createOscillator(),sg=a.createGain();s.type='sine';s.frequency.setValueAtTime(f*1.6,t);s.frequency.exponentialRampToValueAtTime(f,t+.03);sg.gain.setValueAtTime(g*.9*v,t);sg.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(sg);sg.connect(a.destination);s.start(t);s.stop(t+d+.02)}
-function note(t0,f,d,g,type='sine'){const a=actx(),t=a.currentTime+t0,o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(.001,g*SET.vol),t+.015);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn);gn.connect(a.destination);o.start(t);o.stop(t+d+.03)}
-const SYN={move:()=>knock(0,{f:190,nf:1100}),capture:()=>{knock(0,{f:150,nf:1500,g:.7,d:.1,nd:.07});knock(.05,{f:230,nf:2000,g:.4,d:.05})},castle:()=>{knock(0,{f:200,nf:1000});knock(.11,{f:170,nf:900,g:.55})},
- check:()=>{knock(0,{f:190,nf:1200,g:.6});note(.05,1175,.22,.12,'triangle')},promote:()=>{knock(0,{f:190,nf:1100});note(.06,660,.12,.1);note(.13,990,.2,.1)},
- checkmate:()=>{knock(0,{f:150,nf:1000,g:.75,d:.18,nd:.08});note(.05,440,.85,.2,'triangle');note(.05,554,.85,.15,'triangle');note(.05,659,.8,.1)},
- draw:()=>{note(0,659,.35,.18);note(.22,523,.5,.18)},stalemate:()=>{note(0,440,.2,.16,'triangle');note(.18,349,.2,.16,'triangle');note(.36,294,.5,.16,'triangle')},
- correct:()=>{note(0,660,.12,.14);note(.1,880,.22,.14)},wrong:()=>note(0,150,.2,.2,'sawtooth')};
-const SAUD={};   // HTMLAudio fallback (used when the page is opened straight from disk: file://)
-function play(n){if(!SET.snd)return;try{const bf=SBUF[n];
- if(bf){const a=actx(),s=a.createBufferSource(),g=a.createGain();s.buffer=bf;g.gain.value=Math.max(.01,SET.vol);s.connect(g);g.connect(a.destination);s.start()}
- else if(SAUD[n]){const a=SAUD[n].cloneNode();a.volume=Math.max(.01,Math.min(1,SET.vol));a.play().catch(()=>{})}
- else SYN[n]()}catch(e){}}
-function snd(m){if(!m)return;const s=m.san||'';let k=/O-O/.test(s)?'castle':/=/.test(s)?'promote':(m.cap||m.captured)?'capture':'move';if(/#/.test(s))k='checkmate';else if(/\+/.test(s))k='check';play(k)}
-const sndEnd=o=>{if(!o)return;const k=o.k==='mate'?'checkmate':o.k==='stale'?'stalemate':'draw';setTimeout(()=>play(k),260)};
-const sfx=k=>play(k==='ok'?'correct':k==='bad'?'wrong':k);
-/* sound files: put them in the "sounds" folder next to index.html, named exactly like the events (any of .mp3 .wav .ogg .m4a) */
-function probeAudio(n){return new Promise(res=>{const ex=['mp3','wav','ogg','m4a'];let i=0;
- const next=()=>{if(i>=ex.length)return res(null);const a=new Audio();a.preload='auto';a.onloadedmetadata=()=>res(a);a.onerror=()=>{i++;next()};a.src=`sounds/${n}.${ex[i]}`};next()})}
-async function loadSounds(){
- if(location.protocol==='file:'){await Promise.all(SN.map(async n=>{const a=await probeAudio(n);if(a)SAUD[n]=a}));return}
- const get=async f=>{try{const r=await fetch('sounds/'+f);if(!r.ok||/text\/html/.test(r.headers.get('content-type')||''))return null;return await actx().decodeAudioData(await r.arrayBuffer())}catch(e){return null}};
- let list=null;try{const r=await fetch('sounds/index.json');if(r.ok&&/json/.test(r.headers.get('content-type')||''))list=await r.json()}catch(e){}
- await Promise.all(SN.map(async n=>{const files=list?list.filter(f=>f.split('.')[0]===n):['mp3','wav','ogg','m4a'].map(x=>n+'.'+x);
-  for(const f of files){const bf=await get(f);if(bf){SBUF[n]=bf;return}}}));
-}
 /* ---------- board drawing ---------- */
 function endBadge(e,col){const d=e.w==='d',win=e.w===col,bg=d?'#8b8b8b':win?'#81b64c':'#e0463f';
  return `<u style="background:${bg}">${d?'=':win?ic('crown'):e.k==='mate'?'#':e.k==='time'?ic('clock'):ic('flag')}</u>`}
