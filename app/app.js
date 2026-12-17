@@ -1331,7 +1331,9 @@ function renderSet(){
  const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
  const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
  const swatch=([k,a2,b2])=>`<button type="button" class="bsw${String(SET.board)===k?' on':''}" data-set="board:${k}" aria-label="${SWN[k]}" title="${SWN[k]}" style="background:conic-gradient(${a2} 25%,${b2} 0 50%,${a2} 0 75%,${b2} 0)"></button>`;
- const seg=(k,items)=>`<div class="sg" style="direction:ltr">${items.map(([v,t])=>`<b data-set="${k}:${v}" class="${String(SET[k])===v?'s':''}">${t}</b>`).join('')}</div>`;
+ // A segmented control is a radio group, so it says so: the container is the group, each option is a
+ // radio, and only the selected one sits in the tab order (arrows move between them).
+ const seg=(k,items)=>`<div class="sg" style="direction:ltr" role="radiogroup">${items.map(([v,t])=>{const on=String(SET[k])===v;return `<b data-set="${k}:${v}" role="radio" aria-checked="${on?'true':'false'}" tabindex="${on?'0':'-1'}" class="${on?'s':''}">${t}</b>`}).join('')}</div>`;
  const kb=[['\u2190 / \u2192',L('الحركة السابقة / التالية','Previous / next move')],['Home / End',L('أول حركة / آخر حركة','First / last move')],['F',L('اقلب الرقعة','Flip the board')],['Ctrl+O',L('افتح ملف PGN','Open a PGN file')],['Ctrl+V',L('الصق PGN','Paste a PGN')],['Ctrl+F',L('بحث المكتبة','Search the library')],['Esc',L('إلغاء التحليل','Cancel the analysis')]];
  // The design's own structure: a heading, then a two-column grid of groups, each group a .hd
  // label over one .gr card of .ro rows. Nothing here is a new component.
@@ -1567,6 +1569,18 @@ document.addEventListener('click',e=>{
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
+});
+// Keyboard path for the segmented controls: the selected option is the one tab reaches, Enter or Space
+// picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
+// right is always the next option whichever way the page runs.
+document.addEventListener('keydown',e=>{
+ const t=e.target&&e.target.closest&&e.target.closest('.sg [role="radio"]');if(!t)return;
+ const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);
+ const refocus=()=>{const s=document.querySelector('.sg [aria-checked="true"]');if(s&&s.focus)s.focus()};
+ if(e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();t.click();refocus();return}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();const d=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
+  const n=items[(i+d+items.length)%items.length];if(!n)return;n.click();refocus();return}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
  if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
