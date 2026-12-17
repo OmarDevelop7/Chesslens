@@ -902,12 +902,10 @@ function fitPage(){const w=document.querySelector('main.wrap'),v=document.queryS
  // The free board is a board and a panel, not a stack of rows: a fold between two cards would
  // have to cut through the board, so the frame takes the whole gap instead.
  if(v.id==='v-board'){w.style.height=avail+'px';return}
- const els=[...v.querySelectorAll('.gr,.cd,.sg,.lt,.hd')];
- if(!els.length){w.style.height=avail+'px';return}
- const cands=[];
- els.forEach(e=>{const r=e.getBoundingClientRect(),t=r.top-top+w.scrollTop,b=t+r.height;if(b>0)cands.push(b);if(t>6)cands.push(t-6)});
- const fit=cands.filter(c=>c>240&&c<=avail).sort((a,b)=>b-a)[0];
- w.style.height=(fit||avail)+'px'}
+ // The frame is the space between the header and the bottom bar, and nothing else. It used to
+ // snap to the nearest card edge below the fold, which left the last card clipped by the frame
+ // and a band of dead space above the bar at 420. Content taller than the frame scrolls inside it.
+ w.style.height=avail+'px'}
 addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}});
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
