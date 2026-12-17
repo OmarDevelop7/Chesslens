@@ -38,21 +38,43 @@ let proc;
     ws.addEventListener('message', h); ws.send(JSON.stringify({ id, method, params }));
   });
   await call('Runtime.enable', {});
+  const pageErrors = [];
+  ws.addEventListener('message', e => {
+    const m = JSON.parse(e.data);
+    if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails || {};
+      pageErrors.push(String((d.exception && d.exception.description) || d.text || '').slice(0, 200));
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') pageErrors.push(m.params.args.map(a => a.value || a.description || '').join(' ').slice(0, 200));
+  });
 
   const evaluate = async expr => {
     const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     return r.result && r.result.result ? r.result.result.value : undefined;
   };
-  // the page script builds DB and reads the token from the page the server sent
+  // The page script has finished starting when the shell the user sees is there: the nav is
+  // built and the home view has drawn. Its modules keep their state to themselves, so this is
+  // read off the DOM rather than off a global.
   let ready = false;
-  for (let i = 0; i < 40 && !ready; i++) { ready = await evaluate("typeof DB!=='undefined' && typeof TOKEN==='string' && TOKEN.length>0"); await sleep(250); }
+  for (let i = 0; i < 40 && !ready; i++) {
+    ready = await evaluate("document.readyState==='complete' && document.querySelectorAll('[data-nav]').length>=6 && !!document.querySelector('#v-home') && document.querySelector('#v-home').children.length>=3");
+    await sleep(250);
+  }
   if (!ready) fail('the page script never finished starting\n' + log.slice(-800));
 
-  const info = JSON.parse(await evaluate("JSON.stringify({ token: TOKEN.length, version: VERSION, games: DB.games.length, errs: ERRS.slice(0,3) })"));
+  const info = JSON.parse(await evaluate(`JSON.stringify({
+    token: (document.querySelector('meta[name=cl-token]')||{}).content ? document.querySelector('meta[name=cl-token]').content.length : 0,
+    version: (document.querySelector('meta[name=cl-version]')||{}).content || '',
+    games: document.querySelectorAll('#recent .rc').length
+  })`));
   if (info.token < 32) fail('no API token reached the page: ' + JSON.stringify(info));
-  if (info.errs.length) fail('the page recorded errors: ' + JSON.stringify(info.errs));
+  if (pageErrors.length) fail('the page recorded errors: ' + JSON.stringify(pageErrors.slice(0, 3)));
 
-  const eng = await evaluate("(async()=>{try{const j=await api('/api/info');return j.name||'?'}catch(e){return 'error '+e.message}})()");
+  const eng = await evaluate(`(async()=>{try{
+    const t=document.querySelector('meta[name=cl-token]').content;
+    const j=await (await fetch('/api/info',{headers:{'x-cl-token':t}})).json();
+    return j.name||'?';
+  }catch(e){return 'error '+e.message}})()`);
   if (!/^Stockfish/.test(String(eng))) fail('the bundled engine did not answer: ' + eng);
 
   const engineFiles = await evaluate("(async()=>{const r=await fetch('/engine/sf10.js',{method:'HEAD'});return r.status})()");
@@ -64,19 +86,23 @@ let proc;
   const analysed = await evaluate(`(async()=>{
     const p='[White "Smoke"]\\n[Black "Test"]\\n\\n1. e4 e5 *';
     document.querySelector('#pgn').value=p; document.querySelector('#go').click();
-    for(let i=0;i<240;i++){
+    for(let i=0;i<60;i++){
       await new Promise(r=>setTimeout(r,500));
       const bad=(document.body.textContent.match(/Error:[^\\n]{0,90}/)||[''])[0];
-      if(typeof R!=='undefined'&&R&&R.length===2) return JSON.stringify({moves:P.moves.length,judged:R.length,open:P.open||'',bad});
+      const sum=document.querySelector('#p-sum'), gh=document.querySelector('#gh');
+      const open=gh&&gh.querySelector('.sm')?gh.querySelector('.sm').textContent.trim():'';
+      const judged=sum?/%/.test(sum.textContent):false;   // an accuracy figure means the moves were judged
+      if(judged&&open) return JSON.stringify({moves:document.querySelectorAll('#p-mv *').length,open,bad});
       if(bad) return JSON.stringify({error:bad});
     }
-    return JSON.stringify({error:'analysis did not finish in 2 minutes'});
+    const dump=JSON.stringify({sum:(document.querySelector('#p-sum')||{}).textContent||'',gh:(document.querySelector('#gh')||{}).textContent||'',view:[...document.querySelectorAll('.view')].filter(v=>!v.hidden).map(v=>v.id).join(',')});
+    return JSON.stringify({error:'analysis did not finish in 30 s: '+dump.slice(0,400)});
   })()`);
   let a;
   try { a = JSON.parse(analysed); } catch (e) { a = { error: 'no answer from the page: ' + analysed }; }
   if (a.error) fail('the analysis did not run: ' + a.error);
   if (a.bad) fail('the analysis reported an error: ' + a.bad);
-  if (a.judged !== 2) fail('the game has 2 moves but ' + a.judged + ' were judged');
+  if (!(a.moves >= 2)) fail('the move list is empty after the analysis: ' + a.moves);
 
   console.log('SMOKE OK: page ' + info.version + ', token ' + info.token + ' chars, engine ' + eng + ', ' + info.games + ' games, analysed 2 moves (' + (a.open || 'no opening') + '), no errors');
   ws.close(); proc.kill('SIGKILL');

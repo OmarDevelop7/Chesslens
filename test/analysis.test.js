@@ -2,7 +2,7 @@
 // The judgement maths, against values worked out from the published Lichess formulas rather than
 // from this implementation: a test that only restates the code cannot catch the code being wrong.
 const test = require('node:test'), assert = require('node:assert');
-const A = require('../app/analysis.js');
+const A = require('../app/js/domain/judge.js');
 
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, a + ' != ' + b);
 

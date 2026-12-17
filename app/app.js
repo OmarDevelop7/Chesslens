@@ -1,4 +1,8 @@
-'use strict';
+import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
+import * as CLStats from './js/domain/stats.js';
+import * as CLOpenings from './js/domain/openings.js';
+import { CLUI } from './clui.js';
+
 const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
 var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
 const CAN_IMPORT=MODE!=='web';
@@ -248,8 +252,17 @@ function parse(txt){
   moves.push({san:r.san,cap:r.captured,from:r.from,to:r.to,color:r.color,uci:r.from+r.to+(r.promotion||'')});fens.push(b.fen())}
  return{fens,moves,hd,meta:{}}}
 function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
-let OP,OPRE;
-function opInit(){if(OP)return;OP=window.CL_OPENINGS||{};OPRE=CLOpenings.prefixSet(OP)}
+let OP,OPRE,BOOK=null;
+function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}
+// The book arrives after the first paint, so the state it feeds is set here rather than read off
+// the window: the app owns its own opening state, the bootstrap only fetches the file.
+export function setOpeningBook(book){
+ OP=book;opInit();
+ if(!P||!P.moves||!P.moves.length||(P.hd&&P.hd.FEN))return;
+ const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));
+ const opn=CLOpenings.analyse(sn,OP,OPRE);
+ if(opn.name&&opn.name!==P.open){P.open=opn.name;gameHeader()}
+}
 function evaluate(){
  opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
  // bk is how many moves the game stayed in the book: a move is only left unjudged as "book"
@@ -631,8 +644,8 @@ function board(anim){
     if(innerWidth<=860){cardEl.style.removeProperty('max-height')}
     else{const ct=cardEl.getBoundingClientRect(),cb=ctl.getBoundingClientRect();
      cardEl.style.maxHeight=Math.max(240,Math.round(cb.bottom-ct.top))+'px'}}};
-  (window.CLUI=window.CLUI||{}).fitBoard=fit;
-  if(!window.CLUI.fitOn){window.CLUI.fitOn=1;addEventListener('resize',()=>{try{window.CLUI.fitBoard()}catch(e){}})}}
+  CLUI.fitBoard=fit;
+  if(!CLUI.fitOn){CLUI.fitOn=1;addEventListener('resize',()=>{try{window.CLUI.fitBoard()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
  nameRows();graph();chips();hl();renderSbar()}
 function renderSbar(){
@@ -864,11 +877,11 @@ document.addEventListener('keydown',e=>{
 // render is in flight. Hold the node, and if it is ever lost, put a fresh one back in the column:
 // a render must never throw because of where the frame put it.
 const panelEl=k=>{
- const held=window.CLUI&&CLUI.panels&&CLUI.panels[k];
+ const held=CLUI&&CLUI.panels&&CLUI.panels[k];
  if(held&&held.isConnected)return held;
  let e=$('#p-'+k);
  if(!e){e=document.createElement('div');e.id='p-'+k;e.hidden=true;(document.querySelector('.fgRight')||document.querySelector('#v-game .gm>.card')||document.body).appendChild(e)}
- if(window.CLUI){CLUI.panels=CLUI.panels||{};CLUI.panels[k]=e}
+ if(CLUI){CLUI.panels=CLUI.panels||{};CLUI.panels[k]=e}
  return e};
 // The tab strip is the design's segmented control (.sg b), so the click is delegated: the strip
 // is rebuilt with the screen, and the panel it switches is a different node every render.
@@ -1077,7 +1090,8 @@ const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(
 function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('#recent'),bx=w&&w.parentElement;
  if(w)w.innerHTML=a.length?a.map(e=>entryCard(e)).join(''):'';
  if(bx)bx.hidden=!a.length;
- if(!a.length)renderImportHint();setTimeout(()=>{try{fitPage()}catch(e){}},60)}
+ if(!a.length)renderImportHint();setTimeout(()=>{try{fitPage()}catch(e){}},60);
+ if(CLUI.decoRecent)try{CLUI.decoRecent()}catch(e){}}
 // The 4.0.0 header carries its own game count. It used to be read once from a selector that
 // matches nothing, so it said "0 games" above six rows and never moved after an import.
 function syncLibCount(n){const c=document.querySelector('#v-lib .fgHead .c');if(!c)return;
@@ -1762,3 +1776,6 @@ document.addEventListener('change',e=>{
  SET.me.l=l?l.value.trim().toLowerCase():SET.me.l;
  store.set();toast(L('تم الحفظ','Saved'));
 },true);
+
+// What the bootstrap and the frame use. Everything else in this file is private to it.
+export { $, DB, L, CNTn, D, nm, gameHeader, board, graph, mv, OP, opInit, P, SET, cur };

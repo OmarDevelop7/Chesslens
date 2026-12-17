@@ -1,6 +1,8 @@
 // The page's two scripts talk through one small namespace instead of a scattering of __ globals.
-var CLUI=window.CLUI=window.CLUI||{};
-window.FG=function(V){
+import { L, CNTn, DB, P, cur } from './app.js';
+
+export const CLUI={};
+export function FG(V){
   var MONO='ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace';
   /* The skin stylesheet that used to live here (and was injected on every render) is gone:
    app/css/* paints the app. */
@@ -109,7 +111,9 @@ window.FG=function(V){
       box.appendChild(d); box.appendChild(r); c.appendChild(box);
     }
   }
-  if(!CLUI.recentPatched){CLUI.recentPatched=1;var _rr=window.renderRecent;if(_rr)window.renderRecent=function(){_rr.apply(this,arguments);try{decoRecent()}catch(e){}};}
+  // renderRecent calls this after it draws. It used to be a wrapper installed on window.renderRecent,
+  // which only worked while the page script's functions were window properties.
+  CLUI.decoRecent=decoRecent;
   setTimeout(decoRecent,60);
   function tidy(){try{
     document.querySelectorAll('#v-home *,#v-lib *,#v-stats *,#v-set *,#v-game #p-sum *').forEach(function(e){
@@ -129,5 +133,4 @@ window.FG=function(V){
   setTimeout(CLUI.status,200);
   if(CLUI.fitBoard)try{CLUI.fitBoard()}catch(e){}
   return V;
-};
-
+}

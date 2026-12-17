@@ -6,7 +6,6 @@
  * every prefix the book knows and not just its keys: the walk stops at the first move that leaves
  * the book, and then the longest named prefix at or before that point is the name.
  */
-(function (root) {
   // Every prefix of every entry, so "did the book follow this move" is one lookup.
   function prefixSet(book) {
     const set = new Set();
@@ -35,7 +34,4 @@
   // sans: the game's moves in SAN, without + or #. Returns '' when the book has nothing.
   function openingOf(sans, book, prefixes) { return analyse(sans, book, prefixes).name; }
 
-  const api = { prefixSet, analyse, openingOf };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.CLOpenings = api;
-})(typeof window !== 'undefined' ? window : this);
+export { prefixSet, analyse, openingOf };

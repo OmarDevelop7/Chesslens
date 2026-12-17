@@ -1,11 +1,9 @@
 // ChessLens judgement maths, in one place so it can be tested without a browser.
 //
 // Nothing here touches the DOM or the app state: every function takes numbers and returns
-// numbers. The page loads this file before its own script and calls the names directly; node's
-// test runner requires it. Keep it that way - a dependency on the page would make the numbers
-// untestable again, which is how three scoring bugs shipped and had to be fixed by hand.
-(function (root) {
-  'use strict';
+// numbers. The page imports it, and node's test runner requires it. Keep it that way - a
+// dependency on the page would make the numbers untestable again, which is how three scoring
+// bugs shipped and had to be fixed by hand.
 const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,DECIDED:5,CP_DEAD:100,TIP:10,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411};
 function winPct(cp){const v=Math.max(-1500,Math.min(1500,cp||0));return 50+50*(2/(1+Math.exp(-CLS.K*v))-1)}
 const wpf=winPct;
@@ -94,7 +92,5 @@ function gameAccuracy(winW,rows){
  }
  return out;
 }
-  const api = { CLS, winPct, wpf, accPct, accFromDrop, cpEq, lossPct, judgeOne, gameAccuracy };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else Object.assign(root, api);
-})(typeof window !== 'undefined' ? window : this);
+
+export { CLS, winPct, wpf, accPct, accFromDrop, cpEq, lossPct, judgeOne, gameAccuracy };

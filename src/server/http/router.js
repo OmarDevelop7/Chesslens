@@ -17,7 +17,7 @@ const routes = [
 ];
 
 // The page's own scripts, served from the app folder rather than inlined into the page.
-const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js', '/vendor/chess.js', '/js/main.js', '/data/openings.json']);
+const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/vendor/chess.js', '/js/main.js', '/js/domain/judge.js', '/js/domain/openings.js', '/js/domain/stats.js', '/data/openings.json']);
 const IMPORT_LOGIC = path.join(__dirname, '..', 'import', 'normalize.js');
 
 function createRouter(ctx) {
@@ -29,10 +29,6 @@ function createRouter(ctx) {
       const u = new URL(req.url, 'http://x');
       if (u.pathname === '/' || u.pathname === '/index.html') {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Security-Policy': ctx.index.csp }); return res.end(ctx.index.html);
-      }
-      if (u.pathname === '/analysis.js') {   // the judgement maths, in a file node's tests can require
-        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
-        return res.end(fs.readFileSync(path.join(ctx.root, 'analysis.js')));
       }
       if (PAGE_SCRIPTS.has(u.pathname)) {
         secHeaders(res); res.writeHead(200, { 'Content-Type': MIME[path.extname(u.pathname)] || MIME['.js'], 'Cache-Control': 'no-cache' });

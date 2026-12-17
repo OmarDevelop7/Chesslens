@@ -1,3 +1,6 @@
+import { setOpeningBook } from '../app.js';
+import { CLUI, FG } from '../clui.js';
+
 (function(){
  var lastSig=null, busy=false;
  function clMerge(){
@@ -37,8 +40,8 @@
      col.style.justifyContent='flex-start'; col.style.alignItems='flex-start';
    }catch(e){}
  }
- window.CLUI.fit=sizeBoard;
- function run(){ if(busy)return; busy=true; try{ window.FG('B'); }catch(e){ console.warn('apple4',e); } clMerge(); busy=false; sizeBoard(); }
+ CLUI.fit=sizeBoard;
+ function run(){ if(busy)return; busy=true; try{ FG('B'); }catch(e){ console.warn('apple4',e); } clMerge(); busy=false; sizeBoard(); }
  function sig(){
    var view='', v=document.querySelector('#v-game');
    if(v&&!v.hasAttribute('hidden')) view='game';
@@ -49,11 +52,10 @@
    return [view,p?p.childElementCount:0,id,nm,innerWidth<=860?1:0,document.documentElement.dataset.theme||'',document.documentElement.lang||''].join('|');
  }
  function tick(){
-   if(!window.FG) return;
-   var s=sig();
+     var s=sig();
    if(s!==lastSig){ lastSig=s; run(); }
    sizeBoard();
-   try{ window.CLUI&&CLUI.status&&CLUI.status(); }catch(e){}
+   try{ CLUI.status&&CLUI.status(); }catch(e){}
  }
  setInterval(tick,400);
  var pend=null, soon=function(){ clearTimeout(pend); pend=setTimeout(tick,120); };
@@ -71,14 +73,7 @@
   if(!window.fetch) return;
   fetch('/data/openings.json').then(function(r){ return r&&r.ok?r.json():null; }).then(function(book){
    if(!book) return;
-   window.CL_OPENINGS=book;
-   try{
-    OP=null; opInit();                                   // the app's own loader, now that there is a book
-    if(!P||!P.moves||!P.moves.length||(P.hd&&P.hd.FEN)) return;
-    var sn=P.moves.map(function(m){ return m.san.replace(/[+#]/g,''); });
-    var opn=CLOpenings.analyse(sn,OP,OPRE);
-    if(opn.name&&opn.name!==P.open){ P.open=opn.name; gameHeader(); }
-   }catch(e){}
+   try{ setOpeningBook(book); }catch(e){}
   }).catch(function(){});
  }
  if(window.requestAnimationFrame) requestAnimationFrame(function(){ setTimeout(loadBook,0); });

@@ -4,6 +4,7 @@
 // drives the page's own PGN parser against the chess.js that ships in the same file.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { execFileSync } = require('node:child_process');
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 // chess.js is its own file now, served at /vendor/chess.js; the page's other inline script stays here.
@@ -20,16 +21,21 @@ test('every script the page runs parses, and none of them is inline', () => {
   }
   // A stray brace in either of these is a blank window, so both are compiled here.
   assert.doesNotThrow(() => new vm.Script(CHESS_SRC, { filename: 'app/vendor/chess.js' }), 'the vendored chess.js parses');
-  assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'main.js'), 'utf8'), { filename: 'app/js/main.js' }), 'the bootstrap parses');
+  // The renderer is ES modules now, so each one is compiled the way the browser will compile it:
+  // node --check reads app/package.json and parses the file as a module, imports and all.
+  for (const f of ['js/domain/judge.js', 'js/domain/openings.js', 'js/domain/stats.js', 'clui.js', 'app.js', 'js/main.js']) {
+    const file = path.join(__dirname, '..', 'app', f);
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'pipe', 'pipe'] }), f + ' parses as a module');
+  }
 });
 
-test('the judgement maths is a separate file the page loads', () => {
-  assert.match(html, /<script src="\/analysis\.js"><\/script>/, 'the page loads analysis.js');
+test('the judgement maths is a separate module the page script imports', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  assert.match(app, /^import \{[^}]*\} from '\.\/js\/domain\/judge\.js';$/m, 'app.js imports the judgement maths');
   assert.ok(app.includes("const MODE='app'"), 'the page script is in app.js');
-  assert.ok(html.indexOf('<script src="/analysis.js">') < html.indexOf('<script src="/app.js">'), 'analysis.js loads before it');
+  assert.ok(html.includes('<script type="module" src="/js/main.js"></script>'), 'the page has one module entry and nothing else to boot');
   assert.ok(app.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
-  const a = require('../app/analysis.js');
+  const a = require('../app/js/domain/judge.js');
   for (const k of ['winPct', 'accPct', 'lossPct', 'judgeOne', 'gameAccuracy', 'cpEq'])
     assert.equal(typeof a[k], 'function', k + ' is exported');
 });
@@ -87,7 +93,7 @@ test('the page scripts are files the browser can cache, not inline text', () => 
   for (const f of ['app.js', 'clui.js']) {
     const code = fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
     assert.ok(code.length > 1000, f + ' has the page code');
-    assert.doesNotThrow(() => new vm.Script(code, { filename: f }), f + ' parses');
     assert.ok(!code.includes('%%TOKEN%%'), 'no token placeholder left in ' + f);
+    assert.ok(!/\bwindow\.[A-Za-z_$]+\s*=/.test(code), 'no window property is assigned by ' + f);
   }
 });

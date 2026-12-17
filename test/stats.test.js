@@ -1,7 +1,7 @@
 'use strict';
 // The numbers on the statistics screen. Every one of them is a claim the user reads.
 const test = require('node:test'), assert = require('node:assert');
-const { statsFrom, accuracyOf } = require('../app/stats.js');
+const { statsFrom, accuracyOf } = require('../app/js/domain/stats.js');
 
 const g = (o) => Object.assign({ id: 'x', w: 'Omar', b: 'Karim', res: '1-0', open: 'Italian Game', S: { aw: 80, ab: 70, cw: { mistake: 1, blunder: 0 }, cb: { mistake: 2, blunder: 1 }, pw: [1, 2, 3], pb: [4, 5, 6] } }, o);
 const NAMES = ['omar'];

@@ -3,7 +3,7 @@
 // that same book: a name the app shows is a claim about the game, and it has to match the moves.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-const { openingOf, prefixSet } = require('../app/openings.js');
+const { openingOf, prefixSet } = require('../app/js/domain/openings.js');
 
 // The book is plain JSON in its own file now, fetched after the first paint.
 const book = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app', 'data', 'openings.json'), 'utf8'));
