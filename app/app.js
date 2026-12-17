@@ -10,6 +10,7 @@ const CAN_IMPORT=MODE!=='web';
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
+import { parse, mat } from './js/domain/pgn.js';
 
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
@@ -21,7 +22,7 @@ let ANST=null,P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
 // keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
 // memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
-const CACHE=new Map(),CACHE_MAX=8000,VAL={p:1,n:3,b:3,r:5,q:9};
+const CACHE=new Map(),CACHE_MAX=8000;
 const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().value;CACHE.delete(old)}CACHE.set(k,v);return v};
 /* ---------- move judgement and accuracy ----------
    Grounded in Lichess's published method rather than invented thresholds:
@@ -221,19 +222,6 @@ function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)r
 function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
 /* ---------- fen helpers ---------- */
 /* ---------- game logic ---------- */
-function parse(txt){
- // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
- txt=String(txt).replace(/\b0-0-0\b/gi,'O-O-O').replace(/\b0-0\b/gi,'O-O');
- const bad=()=>new Error(L('ملف PGN غير صالح أو فارغ. تأكد من نسخه كاملًا.','Invalid or empty PGN. Make sure you copied it completely.'));
- const g=new Chess();if(!g.load_pgn(txt,{sloppy:true})||!g.history().length)throw bad();
- const hd=g.header(),b=hd.FEN?new Chess(hd.FEN):new Chess(),fens=[b.fen()],moves=[];
- for(const m of g.history({verbose:true})){const r=b.move({from:m.from,to:m.to,promotion:m.promotion});
-  // A [FEN] header whose castling rights or side to move do not match the moves makes this
-  // null; say the PGN is invalid instead of throwing "cannot read properties of null".
-  if(!r)throw bad();
-  moves.push({san:r.san,cap:r.captured,from:r.from,to:r.to,color:r.color,uci:r.from+r.to+(r.promotion||'')});fens.push(b.fen())}
- return{fens,moves,hd,meta:{}}}
-function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
 let OP,OPRE,BOOK=null;
 function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}
 // The book arrives after the first paint, so the state it feeds is set here rather than read off

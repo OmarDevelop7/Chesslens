@@ -1,0 +1,26 @@
+// Reading a game out of PGN text, and the material count the board shows.
+//
+// Pure: the only thing it needs is chess.js, which the page loads as a classic vendor script
+// before the modules, so the class is read from the global scope when a game is parsed rather
+// than at import time (that also lets node test this file by setting globalThis.Chess).
+
+import { L } from '../i18n/index.js';
+
+export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+
+export function parse(txt){
+ const Chess = globalThis.Chess;
+ // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
+ txt=String(txt).replace(/\b0-0-0\b/gi,'O-O-O').replace(/\b0-0\b/gi,'O-O');
+ const bad=()=>new Error(L('ملف PGN غير صالح أو فارغ. تأكد من نسخه كاملًا.','Invalid or empty PGN. Make sure you copied it completely.'));
+ const g=new Chess();if(!g.load_pgn(txt,{sloppy:true})||!g.history().length)throw bad();
+ const hd=g.header(),b=hd.FEN?new Chess(hd.FEN):new Chess(),fens=[b.fen()],moves=[];
+ for(const m of g.history({verbose:true})){const r=b.move({from:m.from,to:m.to,promotion:m.promotion});
+  // A [FEN] header whose castling rights or side to move do not match the moves makes this
+  // null; say the PGN is invalid instead of throwing "cannot read properties of null".
+  if(!r)throw bad();
+  moves.push({san:r.san,cap:r.captured,from:r.from,to:r.to,color:r.color,uci:r.from+r.to+(r.promotion||'')});fens.push(b.fen())}
+ return{fens,moves,hd,meta:{}}}
+
+export function mat(fen,c){
+ const Chess = globalThis.Chess;let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}

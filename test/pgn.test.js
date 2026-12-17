@@ -1,9 +1,9 @@
 'use strict';
 // The page's PGN parser, driven directly: the cases the brief names that nothing covered yet.
 //
-// The parser lives in app.js and chess.js lives inside index.html, so page.test.js already lifts
-// both into a VM context to test one of them. This does the same for the cases that were missing:
-// a game that starts from a [FEN] header, and a file holding more than one game.
+// The parser is app/js/domain/pgn.js now; chess.js is still the page's vendor script. This covers
+// the cases the brief names: a game that starts from a [FEN] header, and a file holding more than
+// one game.
 //
 // The multi-game test asserts what the code does today, not what it should do. Today it keeps the
 // last game and silently drops the others, which is reported as a defect rather than fixed here:
@@ -18,7 +18,8 @@ const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]
 // chess.js is its own file now, served at /vendor/chess.js; the page's other inline script stays here.
 const CHESS_SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'vendor', 'chess.js'), 'utf8');
 
-// chess.js first, then the one function lifted out of the page script, exactly as the page loads them.
+// chess.js is the page's vendor script and the parser reads it from the global scope, so the
+// test loads chess.js the same way and then requires the parser module itself.
 function pageContext() {
   const ctx = { console, module: { exports: {} }, exports: {} };
   ctx.globalThis = ctx; vm.createContext(ctx);
@@ -27,19 +28,8 @@ function pageContext() {
   vm.runInContext(chess, ctx);
   const Chess = ctx.Chess || ctx.module.exports.Chess;
   assert.equal(typeof Chess, 'function', 'chess.js loaded');
-  const page = fs.readFileSync(path.join(ROOT, 'app', 'app.js'), 'utf8');
-  const at = page.indexOf('function parse(txt){');
-  assert.ok(at > 0, 'the page still has its PGN parser');
-  let depth = 0, end = at;
-  for (let i = page.indexOf('{', at); i < page.length; i++) {
-    if (page[i] === '{') depth++;
-    else if (page[i] === '}' && --depth === 0) { end = i + 1; break; }
-  }
-  ctx.Chess = Chess;
-  ctx.L = (ar, en) => en;
-  ctx.$ = () => ({ textContent: '{}' });
-  vm.runInContext(page.slice(at, end), ctx);
-  return ctx;
+  globalThis.Chess = Chess;
+  return require('../app/js/domain/pgn.js');
 }
 
 const START_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';

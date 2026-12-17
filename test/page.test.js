@@ -40,9 +40,11 @@ test('the judgement maths is a separate module the page script imports', () => {
     assert.equal(typeof a[k], 'function', k + ' is exported');
 });
 
-// The page keeps chess.js and its own parser in the same file, so the parser can be run here:
-// chess.js first, then the one function lifted out of the page script.
+// chess.js is the page's vendor script and the parser is app/js/domain/pgn.js: the test loads
+// chess.js into a context the way the page does, then requires the parser module.
 function pageContext() {
+  // chess.js is the page's vendor script and the parser reads it from the global scope, so the
+  // test loads chess.js the same way and then requires the parser module itself.
   const ctx = { console, module: { exports: {} }, exports: {} };
   ctx.globalThis = ctx; vm.createContext(ctx);
   const chess = CHESS_SRC;
@@ -50,18 +52,8 @@ function pageContext() {
   vm.runInContext(chess, ctx);
   const Chess = ctx.Chess || ctx.module.exports.Chess;
   assert.equal(typeof Chess, 'function', 'chess.js loaded');
-  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
-  const at = page.indexOf('function parse(txt){');
-  let depth = 0, end = at;
-  for (let i = page.indexOf('{', at); i < page.length; i++) {
-    if (page[i] === '{') depth++;
-    else if (page[i] === '}' && --depth === 0) { end = i + 1; break; }
-  }
-  ctx.Chess = Chess;
-  ctx.L = (ar, en) => en;              // the page's translation helper
-  ctx.$ = () => ({ textContent: '{}' });
-  vm.runInContext(page.slice(at, end), ctx);
-  return ctx;
+  globalThis.Chess = Chess;
+  return require('../app/js/domain/pgn.js');
 }
 
 test('parse() reads a PGN into positions and moves', () => {
