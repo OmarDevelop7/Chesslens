@@ -17,7 +17,7 @@ const routes = [
 ];
 
 // The page's own scripts, served from the app folder rather than inlined into the page.
-const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js', '/vendor/chess.js', '/js/main.js']);
+const PAGE_SCRIPTS = new Set(['/app.js', '/clui.js', '/stats.js', '/openings.js', '/vendor/chess.js', '/js/main.js', '/data/openings.js']);
 const IMPORT_LOGIC = path.join(__dirname, '..', 'import', 'normalize.js');
 
 function createRouter(ctx) {

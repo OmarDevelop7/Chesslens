@@ -249,7 +249,7 @@ function parse(txt){
  return{fens,moves,hd,meta:{}}}
 function mat(fen,c){let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
 let OP,OPRE;
-function opInit(){if(OP)return;OP=JSON.parse($('#op').textContent);OPRE=CLOpenings.prefixSet(OP)}
+function opInit(){if(OP)return;OP=window.CL_OPENINGS||{};OPRE=CLOpenings.prefixSet(OP)}
 function evaluate(){
  opInit();const sn=P.moves.map(m=>m.san.replace(/[+#]/g,''));let bk=0;P.open='';
  // bk is how many moves the game stayed in the book: a move is only left unjudged as "book"
