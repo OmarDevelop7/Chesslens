@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>ChessLens EN — Board editor</title>
+
+<link rel="stylesheet" href="../css/ios.css">
+</head><body><link rel="stylesheet" href="../css/fonts.css">
+<div class="app" style="direction:ltr;">
+<div style="position:absolute;top:0;left:0;right:0;height:36px;-webkit-app-region:drag"></div><div class="wc"><i role="img" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></i><i role="img" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></i><i role="img" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></i></div><nav class="sb" aria-label="Main"><div class="lg"><img src="../assets/logo-88.png" alt="ChessLens"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Game</div>
+<div class="it on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Board</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Library</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7"/></svg>Stats</div>
+<div style="margin-top:auto"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</div>
+</nav>
+<main class="mn" style="gap:14px">
+<div><h1 class="lt">Free board</h1><div class="sm">Try positions and moves without a saved game.</div></div>
+<div style="display:flex;gap:32px;align-items:flex-start"><div style="direction:ltr;width:512px;display:flex;flex-direction:column;gap:12px"><div class="pr"><button class="pl t" aria-label="Select">↖</button><button class="pl">♚</button><button class="pl">♛</button><button class="pl">♜</button><button class="pl">♝</button><button class="pl">♞</button><button class="pl">♟&#xFE0E;</button><button class="pl t" aria-label="Erase">⌫</button></div><svg width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Chess board, editable position">
+<defs><pattern id="chk" width="128" height="128" patternUnits="userSpaceOnUse"><rect width="128" height="128" fill="#EEEED2"/><rect x="64" width="64" height="64" fill="#769656"/><rect y="64" width="64" height="64" fill="#769656"/></pattern></defs>
+<rect width="512" height="512" rx="4" fill="url(#chk)"/>
+<g font-size="11" font-weight="600" font-family="Inter,Vazirmatn,sans-serif">
+<text x="4" y="14" fill="#769656">8</text><text x="4" y="78" fill="#EEEED2">7</text><text x="4" y="142" fill="#769656">6</text><text x="4" y="206" fill="#EEEED2">5</text><text x="4" y="270" fill="#769656">4</text><text x="4" y="334" fill="#EEEED2">3</text><text x="4" y="398" fill="#769656">2</text><text x="4" y="462" fill="#EEEED2">1</text>
+<text x="60" y="506" text-anchor="end" fill="#EEEED2">a</text><text x="124" y="506" text-anchor="end" fill="#769656">b</text><text x="188" y="506" text-anchor="end" fill="#EEEED2">c</text><text x="252" y="506" text-anchor="end" fill="#769656">d</text><text x="316" y="506" text-anchor="end" fill="#EEEED2">e</text><text x="380" y="506" text-anchor="end" fill="#769656">f</text><text x="444" y="506" text-anchor="end" fill="#EEEED2">g</text><text x="508" y="506" text-anchor="end" fill="#769656">h</text>
+</g>
+<g font-size="52" text-anchor="middle" font-family="Segoe UI Symbol,DejaVu Sans,serif" fill="#111" stroke="none">
+<text x="224" y="50">♛</text><text x="352" y="50">♜</text><text x="416" y="50">♚</text><text x="96" y="114">♟&#xFE0E;</text><text x="416" y="114">♟&#xFE0E;</text><text x="480" y="114">♟&#xFE0E;</text><text x="160" y="178">♞</text><text x="224" y="178">♟&#xFE0E;</text><text x="160" y="242">♝</text><text x="288" y="242">♟&#xFE0E;</text>
+</g>
+<g font-size="52" text-anchor="middle" font-family="Segoe UI Symbol,DejaVu Sans,serif" fill="#fff" stroke="#222" stroke-width="1.5">
+<text x="160" y="306">♝</text><text x="288" y="306">♟&#xFE0E;</text><text x="352" y="370">♞</text><text x="96" y="434">♟&#xFE0E;</text><text x="288" y="434">♛</text><text x="416" y="434">♟&#xFE0E;</text><text x="480" y="434">♟&#xFE0E;</text><text x="352" y="498">♜</text><text x="416" y="498">♚</text>
+</g>
+</svg><div class="pr"><button class="pl t" aria-label="Select">↖</button><button class="pl w">♚</button><button class="pl w sel">♛</button><button class="pl w">♜</button><button class="pl w">♝</button><button class="pl w">♞</button><button class="pl w">♟&#xFE0E;</button><button class="pl t" aria-label="Erase">⌫</button></div></div>
+<div style="width:340px;display:flex;flex-direction:column;gap:16px"><div class="gr"><div class="ro"><span class="fx">Turn</span><div class="sg"><b class="s">White</b><b>Black</b></div></div></div><div class="gr"><div class="ro a k">Starting position</div><div class="ro a k">Empty board</div><div class="ro a k">Flip board</div></div><div><div class="hd">FEN</div><div class="cd"><textarea class="in" aria-label="FEN" style="width:100%;height:64px;padding:8px 12px;resize:none;font:400 13px ui-monospace,Consolas,monospace">3q1rk1/1p4pp/2np4/2b1p3/2B1P3/5N2/1P2Q1PP/5RK1 w - - 0 1</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="bt fx">Copy</button><button class="bt fx">Load FEN</button></div></div></div><button class="bt pb" style="width:100%;height:44px">Play against the engine</button><div class="sm">Drag a piece onto the board, or click it, then click a square.</div></div></div>
+</main>
+</div>
+</body></html>

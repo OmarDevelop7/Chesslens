@@ -1,0 +1,104 @@
+/* Game screen. Layout and components from design/html/Game*.html; the classes the screen
+   shares with the rest of the design (.cd .gr .ro .sg .mv .num .bt .ib .tr .sm .hd .cv .n)
+   are the ones in css/ios.css. Only the layout this screen owns is written here. */
+
+/* The old skin still carries #v-game grid rules in index.html's inline sheet; they outrank a
+   bare #v-game here, so the container is stated at the same weight the skin uses. */
+/* !important display would otherwise beat the hidden attribute and leave the game painted
+   underneath whichever screen is open. */
+body.fgB #v-game[hidden]{display:none!important}
+body.fgB #v-game{--bw:440px;display:flex!important;flex-direction:column;gap:14px;min-height:0;height:auto!important;overflow:visible!important}
+body.fgB #v-game .bw{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:0!important;
+ width:calc(var(--bw) + 20px)!important;margin:0!important;justify-content:flex-start!important}
+
+/* The header: players and ratings on one line, the game's meta under it, the result inline-end.
+   #gh carried the old skin's card, so the box is reset to the design's plain row. */
+body.fgB #v-game #gh{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;
+ border-radius:0!important;display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:16px}
+#v-game .gvh{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#v-game .gvh .gvp{font-size:20px;font-weight:700}
+
+#v-game .gvbody{display:flex;gap:24px;align-items:flex-start;min-width:0}
+#v-game .gvleft{display:flex;flex-direction:column;align-items:center;width:calc(var(--bw) + 20px);flex:none;direction:ltr}
+#v-game .gvside{max-width:none}
+
+/* The design's board is 440 wide and carries no coordinates, so the wrap is the board itself. */
+body.fgB #v-game .bwrap{width:var(--bw)!important;padding:0!important;margin:0!important}
+body.fgB #v-game .crd{display:none!important}
+
+/* The evaluation bar, as the design draws it: 12px, radius 6, two flat tones. */
+body.fgB #v-game .eb{width:12px!important;height:var(--bw)!important;align-self:flex-start;border:0!important;border-radius:6px!important;
+  background:#3A4A40!important;box-shadow:none!important;overflow:hidden;margin:0!important;position:relative!important;inset:auto!important;flex:none!important}
+#v-game .ebw{background:#F2F6F3!important;box-shadow:none!important;border:0!important}
+#v-game .ebt{display:none}
+
+#v-game .gvmv{text-align:center;margin-top:10px;direction:rtl}
+#v-game .tr{margin-top:12px}
+#v-game .tr .bt.ib{width:44px}
+
+#v-game .gvside{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+#v-game .gvside>div{display:flex;flex-direction:column;gap:10px}
+/* Cards keep their own height: a column that shrinks its children collapsed the move table. */
+#v-game .gvside>div>*{flex:none}
+#v-game .gvside>div[hidden]{display:none}
+body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-direction:row!important;gap:0;border:0!important;margin:0!important}
+#v-game #tabs b{cursor:pointer}
+/* The old skin drew a little pointer under the active tab; the design's segmented control has none. */
+#v-game #tabs b::before,#v-game #tabs b::after{display:none!important;content:none!important}
+
+/* Cards keep the design's padding; the graph card owns the plot, so it carries none. */
+#v-game .san{gap:0}
+#v-game .cd{padding:12px 14px}
+/* The two accuracies and the curve are one card, as in the design. */
+#v-game .accrow{display:flex;justify-content:space-around;text-align:center;padding-bottom:10px}
+#v-game .cd.grg{padding:16px 16px 10px}
+#v-game .grbox{position:relative}
+#v-game #gr{display:block;width:100%;height:64px}
+#v-game .grtip{position:absolute;top:-6px;padding:4px 8px;border-radius:8px;background:#0E1511;
+  border:1px solid rgba(255,255,255,.1);font-size:12px;pointer-events:none;white-space:nowrap;z-index:3}
+/* The legacy swing strip and its hover read-out are not part of the design's card. */
+#v-game #swing,#v-game .grh,#v-game .swfind{display:none}
+
+/* The panel's rows are the design's rows, held a little tighter so the whole column fits the
+   design's 800px window instead of being sliced by it. */
+#v-game .gvside .ro.k{min-height:46px}
+#v-game .gvside .ro{min-height:44px}
+/* One line per row, as the design's rows are: the move string, its evaluation and the label sit
+   side by side and the label gives way when it runs out of room. The move string carries the
+   design's own .n rule (direction:ltr, isolate, inline-block) so number, piece and square keep
+   their order inside the RTL page. */
+#v-game .ro .rl{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden}
+#v-game .ro .rl .mvstr{flex:none;font-weight:600}
+#v-game .ro .rl .ev{flex:none;font-weight:600}
+#v-game .ro .rl .lab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The row owns its width: the chevron stays inside the card instead of hanging off its edge. */
+#v-game .ro{overflow:hidden}
+#v-game .ro .bdx{width:26px;display:flex;justify-content:center;flex:none}
+#v-game .gvside .ro .cv{margin-inline-start:10px;flex:none}
+
+/* Rows that take you to a move are controls, so they say so. */
+#v-game .ro.k{cursor:pointer}
+#v-game .mv .mc{cursor:pointer}
+#v-game .mv .mc:hover{background:rgba(255,255,255,.05)}
+#v-game .mv .mc.cur{background:rgba(48,209,88,.16);box-shadow:inset 0 0 0 1px #30D158;border-radius:8px}
+#v-game .mv .mc{padding:6px 10px;min-height:32px}
+#v-game .mv .mc .bdg{transform:scale(.82);transform-origin:center;flex:none}
+
+#v-game .cd .num.n{font-size:32px}
+
+@media (max-width:960px){
+ /* Narrow: the screen is one scroll container that ends above the bottom nav, so nothing is
+   hidden behind the bar and the edge reads as a scroll boundary rather than a cut. */
+ body.fgB #v-game{--bw:min(380px,calc(100vw - 96px));max-height:calc(100vh - 112px);
+  overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:20px}
+ /* The curve is shorter on a phone so the accuracy card and the curve card still land whole
+   above the fold instead of the fold falling in the middle of the card. */
+ #v-game #gr{height:34px}
+ #v-game .cd.grg{padding:10px 14px 6px}
+ #v-game .accrow{padding-bottom:6px}
+ #v-game .gvbody{flex-direction:column;gap:16px}
+ #v-game .gvleft{width:100%}
+ #v-game .gvside{max-width:none;width:100%}
+ #v-game .gvh{flex-wrap:wrap;gap:6px}
+ #v-game .gvh .gvp{font-size:17px}
+}

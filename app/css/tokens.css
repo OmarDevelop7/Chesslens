@@ -1,0 +1,118 @@
+/* ChessLens design tokens — the single source for colour, type, shape and spacing.
+   Values come from design/TOKENS.md. Nothing here paints anything: components read these.
+   Names are semantic (what it is for), never the mock-up's class names. */
+
+:root {
+  /* ---------- colour: one dark theme, no variants ---------- */
+  --color-bg-base: #0E1511;
+  --color-bg-glow: radial-gradient(900px 520px at 88% -8%, #1F4A33, transparent 70%);
+
+  --color-surface: linear-gradient(160deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025));
+  --color-surface-solid: #1B221E;   /* the surface gradient flattened over bg-base, where a solid is needed */
+  --color-surface-raised: #222A25;
+  --color-surface-border: rgba(255, 255, 255, .08);
+  --color-surface-border-strong: rgba(255, 255, 255, .09);
+  --color-row-divider: rgba(255, 255, 255, .06);
+
+  --color-control-fill: rgba(255, 255, 255, .09);
+  --color-control-selected: rgba(255, 255, 255, .16);
+
+  --color-text-primary: #F2F6F3;
+  --color-text-secondary: #9AA89F;
+  --color-text-on-accent: #04200E;
+
+  --color-accent: #30D158;
+  --color-accent-soft: rgba(48, 209, 88, .16);
+  --color-danger: #FF6961;
+  --color-danger-text: #2A0907;
+  --color-warning: #FF9F0A;
+  --color-caution: #FFD60A;
+  --color-neutral: #8A978F;
+
+  --color-window-close-hover: #C42B1C;
+
+  /* accuracy bands (a number's colour, always paired with its digits) */
+  --color-accuracy-good: var(--color-accent);
+  --color-accuracy-fair: var(--color-caution);
+  --color-accuracy-poor: var(--color-warning);
+
+  /* ---------- type ---------- */
+  --font-ui: 'Inter', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-arabic: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-page-title: 700 28px/1.2 var(--font-ui);
+  --text-card-title: 600 17px/1.35 var(--font-ui);
+  --text-body: 400 14px/1.45 var(--font-ui);
+  --text-secondary: 13px;
+  --text-label: 12px;
+  --text-section: 13px;
+  --text-num-hero: 700 46px/1.1 var(--font-ui);
+  --text-num-large: 700 38px/1.1 var(--font-ui);
+  --text-num-medium: 700 34px/1.1 var(--font-ui);
+  --leading: 1.45;
+
+  /* ---------- shape ---------- */
+  --radius-card: 22px;
+  --radius-pill-nav: 30px;
+  --radius-nav-item: 20px;
+  --radius-dialog: 24px;
+  --radius-button: 13px;
+  --radius-input: 12px;
+  --radius-input-small: 9px;
+  --radius-segment: 12px;
+  --radius-segment-item: 9px;
+  --radius-chip: 12px;
+  --radius-bar: 6px;
+
+  /* ---------- space ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-5: 16px;
+  --space-6: 18px;
+  --space-7: 22px;
+  --space-8: 24px;
+  --space-9: 32px;
+
+  /* ---------- shell geometry ---------- */
+  --shell-titlebar: 36px;
+  --shell-nav-width: 88px;
+  --shell-nav-inset: 16px;
+  --shell-nav-item-width: 72px;
+  --shell-nav-item-height: 60px;
+  --shell-page-pad: 32px;
+  --shell-page-top: 48px;
+  /* The design's .mn starts where the rail's own margin ends; no extra gap. */
+  --shell-content-start: calc(var(--shell-nav-width) + var(--shell-nav-inset));
+
+  /* ---------- elevation: static only, never a blur ---------- */
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, .45);
+  --shadow-nav: 0 10px 30px rgba(0, 0, 0, .28);
+
+  /* ---------- motion ---------- */
+  /* One timing scale for the whole app: a press is fast, a state change is normal, a view
+     arriving is slow. Every transition uses these three, so nothing feels like a different
+     product from one screen to the next. */
+  --duration-fast: 120ms;
+  --duration: 160ms;
+  --duration-slow: 220ms;
+  /* Two curves, used everywhere: movement settles (a decelerating curve that does not
+     overshoot), colour and fades ease out. Nothing bounces, nothing spins. */
+  --ease-move: cubic-bezier(.22, 1, .36, 1);
+  --ease-fade: cubic-bezier(.4, 0, .2, 1);
+  --ease: var(--ease-move);
+
+  /* ---------- board colour schemes (the board's own, unchanged) ---------- */
+  --board-light: #ebecd0;
+  --board-dark: #739552;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration: 1ms;
+    --duration-slow: 1ms;
+  }
+}

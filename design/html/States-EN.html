@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>ChessLens EN — States</title>
+
+<link rel="stylesheet" href="../css/ios.css">
+</head><body><link rel="stylesheet" href="../css/fonts.css">
+<div class="app" style="direction:ltr;">
+<div style="position:absolute;top:0;left:0;right:0;height:36px;-webkit-app-region:drag"></div><div class="wc"><i role="img" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></i><i role="img" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></i><i role="img" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></i></div><nav class="sb" aria-label="Main"><div class="lg"><img src="../assets/logo-88.png" alt="ChessLens"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+<div class="it on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>Game</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Board</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Library</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7"/></svg>Stats</div>
+<div style="margin-top:auto"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</div>
+</nav>
+<main class="mn"><div><h1 class="lt">UI states</h1><div class="sm">Empty · analyzing · engine starting · partial import</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><div class="hd">Empty</div><div class="cd" style="min-height:250px"><div style="text-align:center;padding:24px 12px"><div class="tl" style="font-size:17px">You haven't analyzed any games yet</div><div class="sm" style="margin:8px 0 18px">Import your games from Chess.com or Lichess, or paste a PGN, and the analysis will appear here.</div><button class="bt pb">Import your games</button></div></div></div>
+<div><div class="hd">Analyzing</div><div class="cd" style="min-height:250px"><div class="tl" style="font-size:16px">Analyzing move <span class="n">14</span> of <span class="n">33</span></div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:14px 0 8px"><div style="width:42%;height:8px;border-radius:4px;background:#30D158"></div></div><div class="sm">Stockfish 19 · depth <span class="n">20</span> · <span class="n">0.9s</span> per move</div><div class="sm" style="margin:12px 0 18px">You can browse the finished moves now.</div><button class="bt">Stop analysis</button></div></div>
+<div><div class="hd">Engine starting</div><div class="cd" style="min-height:250px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="width:10px;height:10px;border-radius:50%;background:#FF9F0A"></span><span class="tl" style="font-size:16px">Starting the engine…</span></div><div class="sm">The first launch can take up to 30 seconds. You can browse your library meanwhile; analysis starts as soon as the engine is ready.</div><div class="gr" style="margin-top:16px"><div class="ro" style="min-height:40px"><span class="fx">Engine</span><span class="mu">Starting</span></div></div></div></div>
+<div><div class="hd">Partial import</div><div class="cd" style="min-height:250px"><div style="border-inline-start:3px solid #FF9F0A;padding-inline-start:14px"><div class="tl" style="font-size:16px">Loaded 2 of 3 months</div><div class="sm" style="margin:6px 0 16px">Chess.com couldn't return games for <span class="n">2026-10</span>. The games shown come from the other two months. You can try again.</div><button class="bt">Try again</button></div></div></div>
+</div></main>
+</div>
+</body></html>

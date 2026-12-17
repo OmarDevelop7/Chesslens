@@ -1,0 +1,484 @@
+/* The app shell: title bar, pill navigation, language switch, page frame.
+   Replaces the old header (header#hd with .in/.brand/#nav/.wc). Nothing here uses
+   !important, and nothing restyles the page after render — it is static CSS over
+   markup that the page draws once.
+
+   Specificity note: the legacy layers still paint the screens themselves (they are
+   deleted screen by screen in phase 2). Where a legacy rule targets the same element
+   the shell owns, the shell's selector carries the element chain it needs, so the two
+   never tie. */
+
+/* ---------- page frame ---------- */
+html body,
+html body.fgB,
+html body.fgA {
+  margin: 0;
+  background: var(--color-bg-glow), var(--color-bg-base);
+  background-repeat: no-repeat;
+  background-attachment: scroll;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  font-family: var(--font-ui);
+}
+
+html[dir="rtl"] body,
+html[dir="rtl"] body.fgB,
+html[dir="rtl"] body.fgA {
+  font-family: var(--font-arabic);
+}
+
+/* The page owns the window below the title bar. The legacy frame sizes .wrap to the
+   viewport, so the shell states the same box minus its own 36px title bar. */
+#appbar + main.wrap {
+  height: calc(100vh - var(--shell-titlebar));
+  margin-inline-start: var(--shell-content-start);
+  padding: var(--shell-page-top) var(--shell-page-pad) var(--space-9);
+  overflow: hidden;
+}
+
+/* ---------- title bar ---------- */
+#appbar {
+  position: static;
+}
+
+.tb {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 70;
+  height: var(--shell-titlebar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: 14px;
+  /* The title bar is laid out left-to-right in both languages: the window controls are an OS
+     affordance and stay in the top-right corner, the brand in the top-left, exactly as the
+     mock-ups show in Arabic and in English. */
+  direction: ltr;
+  -webkit-app-region: drag;
+  user-select: none;
+  background: transparent;
+}
+
+.tb button,
+.tb a,
+.tb input,
+.tb .tbend,
+.tb #me {
+  -webkit-app-region: no-drag;
+}
+
+.appbrand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font: 600 13px/1 var(--font-ui);
+  letter-spacing: -.012em;
+  text-decoration: none;
+}
+
+.appbrand img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.appbrand span {
+  white-space: nowrap;
+}
+
+.tbend {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* the signed-in account chip, when there is one */
+.tb #me {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-inline: 8px 10px;
+  border-radius: 13px;
+  background: var(--color-control-fill);
+  font-size: var(--text-label);
+  color: var(--color-text-primary);
+  max-width: 180px;
+  overflow: hidden;
+}
+
+.tb #me span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* window controls: 46x36 hit areas, close turns red on hover */
+.wctl {
+  display: flex;
+  direction: ltr;
+  height: var(--shell-titlebar);
+}
+
+html:not(.desktop) .wctl {
+  display: none;
+}
+
+html.mac .wctl {
+  display: none;
+}
+
+html.mac .tb {
+  padding-inline-start: 88px;
+}
+
+.wctl button {
+  width: 46px;
+  height: var(--shell-titlebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.wctl button .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.wctl button:hover {
+  background: rgba(255, 255, 255, .08);
+  color: var(--color-text-primary);
+}
+
+.wctl button.wcl:hover {
+  background: var(--color-window-close-hover);
+  color: #fff;
+}
+
+/* ---------- pill navigation ---------- */
+#appnav {
+  position: fixed;
+  inset-block-start: calc(var(--shell-titlebar) + 8px);
+  inset-block-end: var(--shell-nav-inset);
+  inset-inline-start: var(--shell-nav-inset);
+  z-index: 65;
+  width: var(--shell-nav-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-2);
+  border-radius: var(--radius-pill-nav);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border-strong), var(--shadow-nav);
+}
+
+.navitem {
+  width: var(--shell-nav-item-width);
+  height: var(--shell-nav-item-height);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-nav-item);
+  background: none;
+  color: var(--color-text-secondary);
+  font: 500 var(--text-label)/1 var(--font-ui);
+  cursor: pointer;
+}
+
+html[dir="rtl"] .navitem {
+  font-family: var(--font-arabic);
+}
+
+.navitem .i {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.navitem:hover {
+  background: rgba(255, 255, 255, .06);
+  color: var(--color-text-primary);
+}
+
+.navitem.on {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+/* A destination with nothing to open is only dimmed, the way the design draws an item it
+   cannot open: no border, no marker, just the quieter label. Its title says why. */
+.navitem[aria-disabled="true"] {
+  opacity: .38;
+  cursor: default;
+  outline: 0;
+}
+
+.navitem[aria-disabled="true"]:hover {
+  background: none;
+  color: var(--color-text-secondary);
+}
+
+.navspacer {
+  flex: 1;
+  min-height: var(--space-2);
+}
+
+/* ---------- focus ---------- */
+#appbar :focus-visible,
+#appnav :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- below 760px: the pill nav becomes the bottom bar ---------- */
+@media (max-width: 759px) {
+  .tb {
+    padding-inline: 10px;
+    gap: var(--space-2);
+  }
+
+  /* the design's compact title bar carries no brand at all */
+  .appbrand {
+    display: none;
+  }
+
+  /* Settings leaves the bottom bar at this width: five items, like the design, and a gear
+     in the title bar so the screen is still one tap away. */
+  .navitem[data-nav="set"] {
+    display: none;
+  }
+
+  .tbgear {
+    display: grid;
+  }
+
+  .tb #me {
+    max-width: 96px;
+  }
+
+  #appnav {
+    inset-block-start: auto;
+    inset-block-end: 8px;
+    inset-inline: 8px;
+    /* opaque: the page scrolls underneath this bar, so the surface sits on a solid base
+       instead of letting rows and headings read through it */
+    background: var(--color-surface), var(--color-bg-base);
+    width: auto;
+    height: 60px;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0 6px;
+    border-radius: 22px;
+  }
+
+  .navitem {
+    flex: 1;
+    width: auto;
+    height: 52px;
+    align-self: center;
+    border-radius: 16px;
+    font-size: 11px;
+    gap: 2px;
+  }
+
+  .navitem .i {
+    width: 19px;
+    height: 19px;
+  }
+
+  .navspacer {
+    display: none;
+  }
+
+  #appbar + main.wrap {
+    margin-inline-start: 0;
+    /* the bottom bar floats over the page: reserve its height plus a gap so the last row of
+       every screen clears it instead of sliding underneath */
+    padding: 40px var(--space-5) calc(60px + 16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- interaction states ----------
+   State changes only, on the shared timing scale: a nav item or a window control answers the
+   pointer, and a view arriving is a short one-shot fade. Nothing runs while the app is idle. */
+.navitem,
+.wctl button,
+.appbrand {
+  transition: background-color var(--duration-fast) var(--ease-fade),
+              color var(--duration-fast) var(--ease-fade),
+              transform var(--duration-fast) var(--ease-move);
+}
+
+.navitem:active:not([aria-disabled="true"]),
+.wctl button:active {
+  transform: scale(.96);
+}
+
+/* A view arriving: one short fade with a 6px lift, then it is still. Cheap (opacity and
+   transform only) and it is what makes a nav switch read as a change rather than a cut. */
+main.wrap > section.view.enter {
+  animation: view-in var(--duration) var(--ease) both;
+}
+
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* A screen that is a page (not a fixed workspace) scrolls inside the frame, under the title
+   bar and beside the nav, the way the design's pages do. */
+body.page-scroll #appbar + main.wrap {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .18) transparent;
+}
+
+/* A migrated screen is the page itself: no panel around it, no inner scrollbar frame.
+   The skin used to draw one box around every view; these two own their layout now. */
+body.fgB #v-set,
+body.fgB #v-home,
+body.fgB #v-lib,
+body.fgB #v-board,
+body.fgB #v-stats,
+html body.fgB #v-set,
+html body.fgB #v-home,
+html body.fgB #v-lib,
+html body.fgB #v-board,
+html body.fgB #v-stats {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+
+/* One nav label is two words: "Free board" has to stay on one line in the rail. */
+.navitem span {
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+#appnav [data-nav="board"] span {
+  font-size: 10px;
+}
+
+/* Settings entry in the title bar, compact widths only: the bottom bar keeps the design's
+   five items, and the gear is the sixth destination. */
+.tbgear {
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.tbgear .i {
+  width: 18px;
+  height: 18px;
+}
+
+.tbgear:hover {
+  background: var(--color-control-fill);
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 759px) {
+  .tbgear {
+    display: grid;
+  }
+}
+
+/* Numbers with a percent sign are Latin: isolate them from the RTL paragraph around them so
+   "58%" never renders as "%58". */
+.ac .n,.acc b,.rnum,.rc .ac,.st4 strong,.wdlrow b,.mu .n{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* ---------- the design's logo slot in the rail ----------
+   .lg in css/ios.css is the horizontal variant; the rail stacks its items, so the logo sits
+   above them with the design's 28px mark and its 12px lead-in. */
+#appnav .lg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 12px;
+  flex: none;
+}
+
+#appnav .lg img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: block;
+}
+
+@media (max-width: 759px) {
+  /* the bottom bar has no room for a logo; the title bar carries the brand instead */
+  #appnav .lg {
+    display: none;
+  }
+}
+
+/* At the compact width the bottom bar floats over the page, so the page's scroll area stops
+   above it: the last card ends at the bar's top edge instead of running under it. */
+@media (max-width: 759px) {
+  #appbar + main.wrap {
+    height: calc(100vh - var(--shell-titlebar) - 76px);
+  }
+}
+
+/* The page scrolls inside the shell, and the platform scrollbar drew its arrow buttons as bare
+   triangles at the edge. The design has no visible scrollbar chrome, only a quiet thumb. */
+html::-webkit-scrollbar,body::-webkit-scrollbar,main.wrap::-webkit-scrollbar{width:10px;height:10px}
+html::-webkit-scrollbar-button,body::-webkit-scrollbar-button,main.wrap::-webkit-scrollbar-button{display:none;width:0;height:0}
+html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,main.wrap::-webkit-scrollbar-track{background:transparent}
+html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,main.wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+main.wrap::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:padding-box}
+html,body,main.wrap{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
+
+/* A screen that is not showing must not paint anything: the legacy layers give some views an
+   !important display, which beats the [hidden] attribute and left stray glyphs on other screens. */
+main > section.view[hidden]{display:none!important}
+
+/* The platform draws classic scrollbars with arrow buttons: a bare triangle at the end of the
+   track, which reads as a stray chevron. Every scroll area in the shell gets the quiet thumb and
+   no buttons, whichever element happens to own the scroll. */
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2);background-clip:padding-box}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+
+/* The design shows no scrollbar chrome at all: the scroll areas keep their own scrolling but
+   draw nothing, which also removes the platform's arrow buttons from the edge. */
+main.wrap,.view,.view *{scrollbar-width:none}
+main.wrap::-webkit-scrollbar,.view::-webkit-scrollbar,.view *::-webkit-scrollbar{width:0;height:0;display:none}
+
+/* The toast bubble draws a tail even with no message in it, which reads as a stray chevron
+   floating in the page. An empty toast is nothing. */
+#toast:empty{display:none!important}

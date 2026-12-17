@@ -1,0 +1,20 @@
+/* Dialogs. The design's modal surface: radius 24, one soft shadow, no blur, no animation. */
+
+.dlgroot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px}
+.dlgroot[hidden]{display:none}
+.dlgscrim{position:absolute;inset:0;z-index:0;background:rgba(4,10,7,.62)}
+
+/* The panel itself is the design's .dlg (css/ios.css). Only the overlay that the app needs and
+   the mock-up did not have lives here: the scrim, the centring, and the scroll for short windows. */
+/* The design's .bt (css/ios.css: height 36, padding 0 16, radius 13, no width) is one line of
+   text by construction. English labels ("Upload file", "Analyze game") wrap inside 36px at 420
+   and clip, so the button keeps the design's box and refuses to wrap. */
+#dlgpanel .bt { white-space: nowrap; }
+
+#dlgpanel {
+  position: relative;
+  z-index: 1;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  width: min(495px, 100%);
+}

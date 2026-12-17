@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
-const ASSET_EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4' };
+const ASSET_EXT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', css: 'text/css; charset=utf-8', woff2: 'font/woff2' };
 function serveAsset(root, pathname, res, secHeaders) {
   if (pathname === '/sounds/index.json') {   // lets the page load only the sound files that really exist (no 404 noise)
     secHeaders(res); let list = [];
@@ -22,7 +22,8 @@ function serveAsset(root, pathname, res, secHeaders) {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(file)); return true;
   }
-  const m = /^\/(assets|sounds)\/([\w.-]+)$/.exec(pathname); if (!m) return false;
+  // The page's own stylesheets and bundled fonts (design tokens, shell, Inter/Vazirmatn).
+  const m = /^\/(assets|sounds|css|fonts)\/([\w.-]+)$/.exec(pathname); if (!m) return false;
   const ext = m[2].split('.').pop().toLowerCase(), type = ASSET_EXT[ext], file = path.join(root, m[1], m[2]);
   secHeaders(res);
   if (!type || !file.startsWith(path.join(root, m[1]) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return true; }
@@ -45,8 +46,8 @@ function buildIndex(file, token, version) {
   const html = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').split('%%TOKEN%%').join(token)
     .split('%%VERSION%%').join(version || '');
   const hashes = []; html.replace(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g, (_, body) => { hashes.push(`'sha256-${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}'`); return ''; });
-  const csp = ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
-    'font-src data:', "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
+  const csp = ["default-src 'none'", `script-src 'self' ${hashes.join(' ')} blob: 'wasm-unsafe-eval'`, 'worker-src blob:', "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https://images.chesscomfiles.com https://*.chesscomfiles.com",
+    "font-src 'self' data:", "media-src 'self'", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "object-src 'none'"].join('; ');
   return { html, csp };
 }
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };

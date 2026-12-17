@@ -1,0 +1,275 @@
+/* Free board. The screen is the design's Editor.html markup on the design's own classes
+   (.pr/.pl palette, .gr/.ro cards, .sg segmented, .cd + .in FEN block, .bt/.pb buttons);
+   only the two things the mock-up did not have to decide are set here: the board's column
+   widths, and the fact that the app's board is a component rather than the mock-up's svg. */
+
+#v-board .pghead {
+  margin: 0 0 14px;
+}
+
+#v-board .pgt {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-board .pgsub {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+/* the design's row: board column 512, panel column 340, 32px between them */
+#v-board .edgrid {
+  display: grid;
+  grid-template-columns: 496px 340px;
+  align-items: start;
+  gap: 32px;
+}
+
+/* the design's board column is written left to right, so the palette reads from its left edge
+   in Arabic too; the board itself is the app's component and keeps its own drawing */
+#v-board .pr {
+  direction: ltr;
+}
+
+#v-board .edleft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 496px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#v-board #bw2 {
+  width: 100%;
+}
+
+/* the panel is a column of cards, not one card */
+#v-board #bpanel {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: auto;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- palette keys ---------- */
+/* the design's .pl tiles are 48px of cream; the app draws its own piece art inside them */
+#v-board .pr .pl {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+#v-board .pr .pl svg {
+  width: 30px;
+  height: 30px;
+}
+
+#v-board .pr .pl.on {
+  outline: 2px solid #30D158;
+  outline-offset: 2px;
+}
+
+#v-board .pal-arrow,
+#v-board .pal-glyph {
+  font-size: 20px;
+  line-height: 1;
+  color: #9AA89F;
+}
+
+/* ---------- the action rows ---------- */
+/* the design's rows are divs; here they have to be buttons */
+#v-board button.ro {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+#v-board .gr > .ro:last-child {
+  border-bottom: 0;
+}
+
+/* the design's segmented control is two <b>; here they have to be real buttons */
+#v-board .sg button {
+  border: 0;
+  background: none;
+  padding: 5px 14px;
+  border-radius: 9px;
+  font: 500 13px inherit;
+  color: #C7D0CA;
+  cursor: pointer;
+}
+
+#v-board .sg button.s {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+
+/* ---------- FEN ---------- */
+/* the mock-up's textarea: 64px of monospace, always written left to right */
+#v-board .edfen {
+  display: block;
+  width: 100%;
+  height: 64px;
+  padding: 8px 12px;
+  resize: none;
+  font: 400 13px/1.4 ui-monospace, Consolas, monospace;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+
+#v-board .edbtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#v-board .bt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#v-board .bt.fx {
+  flex: 1;
+  min-width: 0;
+}
+
+#v-board .bt svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#v-board .bt .rdx {
+  transform: scaleX(-1);
+}
+
+#v-board .bt:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+/* ---------- the play / edit button, with the edit history beside it ---------- */
+/* the edit history belongs to the card above, not to the button */
+#v-board .edtools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+#v-board .ro > .sg + .edtools {
+  margin-inline-start: 10px;
+}
+
+#v-board .bt.ib {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  padding: 0;
+}
+
+#v-board .bt.ib svg {
+  width: 15px;
+  height: 15px;
+}
+
+#v-board .edtrow {
+  min-height: 44px;
+}
+
+#v-board .bt.edgo {
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The legacy skin (body.fgB) styles every raw textarea in the app; inside the FEN block the
+   design's .in owns the box. */
+body.fgB #v-board .edfen {
+  height: 64px !important;
+  min-height: 0 !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, .07) !important;
+  box-shadow: none !important;
+  font: 400 13px/1.4 ui-monospace, Consolas, monospace !important;
+}
+
+#v-board .edhint {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* The board carries no coordinates in the design; the app's gutter labels only showed at wide
+   widths, which reads as a leftover. */
+#v-board .crd {
+  display: none !important;
+}
+
+#v-board .err {
+  margin: 0;
+  color: #FF6961;
+  font-size: 13px;
+}
+
+/* ---------- narrow windows: the board, then the panel under it ---------- */
+@media (max-width: 759px) {
+  #v-board .edgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  #v-board .edleft {
+    width: 100%;
+  }
+
+  #v-board .pr .pl {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  #v-board .pr .pl svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* Below 860 the view used to be its own scroll frame (legacy skin), so the panel under the
+   board lived in a nested scroller. The migrated screen is the page: main.wrap scrolls it. */
+@media (max-width: 860px) {
+  body.fgB #v-board {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}

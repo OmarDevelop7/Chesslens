@@ -9,7 +9,7 @@ const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.f
 const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
 let SET={lang:sysLang(),theme:'light',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 const DB={games:[]};
-let P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false,VOLT=0;
+let ANST=null,P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false,VOLT=0;
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
 // keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
 // memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
@@ -34,18 +34,21 @@ const L=(a,e)=>SET.lang==='ar'?a:e;
 const CNTn=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10)?few.replace('#',n):many.replace('#',n);
 const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة'),n+' game'+(n===1?'':'s'));
 /* ---------- i18n (static texts) ---------- */
-const D={nav_an:['تحليل','Analyze'],nav_bd:['الرقعة','Board'],nav_lib:['المكتبة','Library'],nav_st:['إحصائيات','Stats'],nav_set:['الإعدادات','Settings'],
-h_title:['حلّل ألعابك بمحرك Stockfish','Analyze your games with Stockfish'],h_sub:['استورد ألعابك أو الصق PGN لترى أخطاءك وأفضل حركة في كل موقف.','Import your games or paste a PGN to see your mistakes and the best move in every position.'],
+const D={nav_an:['الرئيسية','Home'],nav_game:['اللعبة','Game'],nav_bd:['لوحة حرة','Free board'],st_sub:['حسابيك والألعاب اللي حللتها هنا','Your accounts and the games you analyzed here'],bd_sub:['جرّب أوضاعًا ونقلات من غير لعبة محفوظة.','Try positions and moves without a saved game.'],lib_sub:['كل تحليل يُحفظ تلقائيًا على جهازك.','Every analysis is saved automatically on your device.'],nav_lib:['المكتبة','Library'],nav_st:['إحصائيات','Stats'],nav_set:['الإعدادات','Settings'],
+h_title:['استيراد لعبة','Import a game'],h_sub:['اسحب ألعابك من حسابك، أو الصق PGN أو ارفع ملف.','Pull your games from your account, paste a PGN, or upload a file.'],
 imp_t:['استيراد ألعاب','Import games'],imp_hint:['احصل على ألعابك العامة من الموقع. يُحفظ اسم المستخدم.','Fetches your public games. The username is remembered.'],imp_ph:['اسم المستخدم','Username'],imp_go:['احصل على ألعابي','Fetch games'],
-pgn_t:['الصق PGN','Paste PGN'],pgn_ph:['الصق PGN هنا…','Paste your PGN here…'],pgn_up:['رفع ملف','Upload file'],go:['حلّل اللعبة','Analyze game'],
+pgn_t:['الصق PGN','Paste PGN'],pgn_ph:['الصق PGN هنا…','Paste your PGN here…'],pgn_up:['رفع ملف','Upload file'],pgn_file:['PGN / ملف','PGN / File'],go:['حلّل اللعبة','Analyze game'],
 recent:['آخر تحليلاتك','Recent analyses'],tab_sum:['ملخص','Summary'],tab_mv:['الحركات','Moves'],tab_mis:['الأخطاء','Mistakes'],tab_tl:['أدوات','Tools'],
 t_first:['البداية','Start'],t_prev:['السابق','Previous'],t_next:['التالي','Next'],t_last:['النهاية','End'],t_flip:['اقلب الرقعة','Flip board'],t_snd:['الصوت','Sound'],lib_srch:['ابحث بالاسم أو الافتتاحية…','Search by name or opening…'],pgn_hint:['الصق لعبة واحدة، أو ملف PGN يحتوي على عدة ألعاب (من Chess.com أو Lichess) ثم اختر منها.','Paste one game, or a whole PGN file with many games (Chess.com / Lichess) and pick one.'],stop:['إلغاء','Cancel'],w_min:['تصغير','Minimize'],w_max:['تكبير','Maximize'],w_close:['إغلاق','Close']};
 const applyLang=()=>{const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
- document.querySelectorAll('#lang [data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===SET.lang));$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();renderView()};
+$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();renderView()};
 /* ---------- icons / pieces ---------- */
 const ic=(n,c='')=>`<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
 const pcs=id=>`<svg class="fg" viewBox="0 0 50 50"><use href="#${id}"/></svg>`;
+// SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
+// move is isolated, so every move printed inside a sentence goes through here.
+const sanT=s=>`<bdi dir="ltr">${esc(s)}</bdi>`;
 function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
  if(m)s=pcs(col+m[1])+esc(m[2]);else if(/^O-O/.test(san))s=pcs(col+'K')+esc(san);else s=pcs(col+'P')+esc(san);
  return `<span class="san">${num?esc(num)+' ':''}${s.replace(/=([QRBN])/g,(_,p)=>'='+pcs(col+p))}</span>`}
@@ -101,7 +104,7 @@ function spawn(url){return new Promise((ok,no)=>{
 async function initInline(){
  const n=Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
  for(const kind of ['wasm','asm']){
-  try{const url=await mkURL(kind),k=kind==='asm'?Math.min(n,2):n;POOL=await Promise.all(Array.from({length:k},()=>spawn(url)));KIND=kind;ENGT=kind==='wasm'?`Stockfish 19 Lite ×${k}`:'Stockfish 10';return}
+  try{const url=await mkURL(kind),k=kind==='asm'?Math.min(n,2):n;POOL=await Promise.all(Array.from({length:k},()=>spawn(url)));KIND=kind;ENGT=kind==='wasm'?`Stockfish 19 Lite · ${k} thread${k===1?'':'s'}`:'Stockfish 10';return}
   catch(e){ERRS.push(kind+': '+desc(e));POOL.forEach(w=>w.terminate&&w.terminate());POOL=[]}}
  throw new Error('engine')}
 let ENGT='',ABORT=null;const WPEND=new Set();
@@ -115,13 +118,20 @@ const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
 // in-page engine and letting the analysis feel broken.
-function setEngineNote(text,warn){
+let ENOTE=null;
+// The engine note is a state, not a string: it is re-drawn when the language changes, so an
+// Arabic sentence never survives into the English UI (and the raw server error never ships).
+function paintEngineNote(){
  if(!$('#engnote')){const n=document.createElement('div');n.id='engnote';const dp=$('#dp');if(dp&&dp.parentNode)dp.insertAdjacentElement('afterend',n)}
- const el=$('#engnote');if(!el)return;el.textContent=text||'';el.hidden=!text;
- el.style.cssText='font-size:12px;margin:4px 0 0;line-height:1.45;'+(warn?'color:#e0463f':'color:var(--mute)');
+ const el=$('#engnote');if(!el)return;el.innerHTML='';
+ if(!ENOTE){el.hidden=true;el.textContent='';return}
+ el.hidden=false;
+ el.style.cssText='font-size:12px;margin:4px 0 0;line-height:1.45;'+(ENOTE.kind==='fail'?'color:#e0463f':'color:var(--mute)');
+ el.textContent=ENOTE.kind==='fail'?L('تعذّر تشغيل محرك سطح المكتب، لذا سنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start, so the slower in-page engine is being used.'):ENOTE.text;
  // A dead engine is not the user's fault and it is fixable: offer the retry rather than
  // leaving them with a sentence telling them the app is slower than it should be.
- if(warn&&text){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('حاول مرة أخرى','Try again');el.appendChild(b)}}
+ if(ENOTE.kind==='fail'){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('حاول مرة أخرى','Try again');el.appendChild(b)}}
+function setEngineNote(text,warn){ENOTE=text?(warn?{kind:'fail'}:{kind:'ok',text}):null;paintEngineNote()}
 async function initPool(){
  if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
@@ -129,7 +139,7 @@ async function initPool(){
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
   setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
-   setEngineNote(L('تعذّر تشغيل محرك سطح المكتب ('+desc(e)+')، لذا سنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start ('+desc(e)+'), so the slower in-page engine is being used.'),true)}}
+   setEngineNote('',true)}}
  await initInline()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
@@ -301,10 +311,10 @@ function why(i){
  if(bc>=9000&&ac<9000)o.push(L('أهدر كش مات إجباري.','Missed a forced checkmate.'));else if(ac<=-9000)o.push(L('هذه الحركة سمحت للخصم بكش مات.','This move allows checkmate.'));
  const rp=EV[i+1][0].pv[0];
  if(rp&&!o.length){const g=new Chess(P.fens[i+1]),x=g.move({from:rp.slice(0,2),to:rp.slice(2,4),promotion:rp[4]});
-  if(x&&x.captured&&mat(g.fen(),m.color)<=mat(P.fens[i],m.color)-2)o.push(L(`سيرد الخصم بـ ${x.san} ويأخذ ${pn(x.captured)} دون تعويض.`,`${x.san} wins a ${pn(x.captured)} for free.`))}
+  if(x&&x.captured&&mat(g.fen(),m.color)<=mat(P.fens[i],m.color)-2)o.push(L(`سيرد الخصم بـ ${sanT(x.san)} ويأخذ ${pn(x.captured)} دون تعويض.`,`${sanT(x.san)} wins a ${pn(x.captured)} for free.`))}
  if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
-  if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${x.san}.`,`Missed ${x.san}, winning a ${pn(x.captured)}.`));
-  else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${x.san}.`,`There was a strong check: ${x.san}.`))}
+  if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${sanT(x.san)}.`,`Missed ${sanT(x.san)}, winning a ${pn(x.captured)}.`));
+  else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${sanT(x.san)}.`,`There was a strong check: ${sanT(x.san)}.`))}
  // The sentence is the mover's story, and the eval column beside it is White's: two sign frames
  // side by side, with nothing on screen to say which is which. So the sentence carries no sign at
  // all. It says what the move cost the side that played it, in the same idiom as the eval card.
@@ -523,16 +533,31 @@ class Explorer{
   const el=$(c.lines);if(!el)return;
   const mvs=this.hist.map((h,i)=>`<span class="btn sm" style="pointer-events:none">${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}</span>`).join('');
   const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="dlgsp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Solution')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
 /* ---------- game view ---------- */
 const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
-function gameHeader(){const av=(P.meta||{}).av||{},o=outcome();
- const pp=c=>`<div class="pp">${avatar(nm(c),av[c],1,c)}<div><b>${esc(nm(c))}</b><span class="mu">${rtg(c)?esc(rtg(c))+' · ':''}${OLDAN?'—':accOf(c)+'%'}</span></div></div>`;
- $('#gh').innerHTML=pp('w')+`<div class="res2"><span class="rs">${esc(P.hd.Result||'*')}</span><small class="ev" id="ghev"></small><small>${esc(resultText())}</small>${P.open?`<small class="op">${ic('book-open')} ${esc(P.open)}</small>`:''}</div>`+pp('b')+`<div style="order:-1"><button class="btn" data-act="new">${ic('plus')} ${L('تحليل جديد','New analysis')}</button></div>`}
+function gameHeader(){
+ // The design's header: who played whom, the game's own facts, the result inline-end.
+ const ms=mySide(),h=P.hd||{};
+ const who=c=>`<span>${esc(nm(c))}</span>${rtg(c)?` <span class="mu n">${esc(rtg(c))}</span>`:''}`;
+ const side=c=>ms===c?` <span class="sm">${L(c==='w'?'بالأبيض':'بالأسود',c==='w'?'as White':'as Black')}</span>`:'';
+ const tc=h.TimeControl?`<span class="n">${esc(h.TimeControl)}</span>`:'';
+ const dt=h.Date?`<span class="n">${esc(String(h.Date).replace(/\./g,'-'))}</span>`:'';
+ const meta=[P.open?`<span class="op">${esc(P.open)}</span>`:'',tc,dt].filter(Boolean).join(' · ');
+ const res=h.Result||'*';
+ let v='',k='d',g='=';
+ if(ms){const won=(ms==='w'&&res==='1-0')||(ms==='b'&&res==='0-1');
+  if(res==='1/2-1/2'){v=L('تعادل','Draw');k='d';g='='}
+  else if(won){v=L('فزت','Won');k='w';g='✓'}
+  else{v=L('خسرت','Lost');k='l';g='✕'}}
+ $('#gh').innerHTML=`<div><div class="gvp">${who('w')}${side('w')} · ${who('b')}${side('b')}</div>${meta?`<div class="sm">${meta}</div>`:''}</div>`+
+  `<span style="font-size:15px">${v?`<span class="${k}">${g} ${v}</span> · `:''}<span class="n">${esc(res)}</span></span>`;
+}
+
 function bestTail(c){
  // The engine's first choice for the position on the board, in the plate of the side to move.
  // One source for it: the same pv the expected-line chips read, so the two cannot disagree.
@@ -540,17 +565,21 @@ function bestTail(c){
  const pv=EV[cur][0].pv;if(!pv.length)return '';
  const san=sanOf(cur,pv[0]);if(!san)return '';
  return `<span class="bt">${L('الأفضل','Best')} <b>${fig(san,c)}</b></span>`}
-function nameRows(){const av=(P.meta||{}).av||{},tm=flip?'b':'w',row=c=>`${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span><span class="mu">${rtg(c)?'('+esc(rtg(c))+')':''}</span>${c===tm?bestTail(c):''}`;
- $('#ntop').innerHTML=row(flip?'w':'b');$('#nbot').innerHTML=row(flip?'b':'w');
- // Which side is ahead, on the plates themselves: the screen answers that without reading a number.
- const cp=EV&&EV[cur]&&EV[cur][0]?EV[cur][0].cp:0,wh=cp>=0?'w':'b';
- [['#ntop',flip?'w':'b'],['#nbot',flip?'b':'w']].forEach(([sel,c])=>{const e=$(sel);if(e)e.classList.toggle('lead',Math.abs(cp)>=30&&c===wh)})}
+function nameRows(){
+ // The design puts the players in the header, not in plates beside the board, so the plates the
+ // old frame drew are gone. Kept as a no-op for the callers that still ask for them.
+ if(!$('#ntop'))return;}
+
 function board(anim){
  if(EX.on){EX.render(anim);return}
  const V=vr,fen=V?V.fens[V.k]:P.fens[cur],end=!V&&cur===P.moves.length?outcome():null,gr=fenGrid(fen);
  const lm=V?V.ms[V.k-1]:cur?P.moves[cur-1]:null,r=!V&&cur?R[cur-1]:null,K=end&&end.w?kingsOf(gr):null;
  drawBoard($('#bd1'),{grid:gr,flip,lm,check:boardStatus(fen).check,an:AN,badge:r&&lm?{sq:lm.to,k:r.k}:null,end:K?{ws:K.w,bs:K.b,w:end.w,k:end.k}:null,arrow:V||!EV[cur][0].pv[0]||cur>=P.moves.length?null:EV[cur][0].pv[0]});
  setEval($('#bw1'),EV[V?V.bi:cur][0].cp,flip);
+ // The line under the board: the move you are on and what the engine thought of it.
+ {const ln=$('#gvmv');if(ln){const rr=cur?R[cur-1]:null,cp2=EV[V?V.bi:cur][0].cp;
+  ln.innerHTML=cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>${rr?' '+bdg(rr.k):''} · ${L('التقييم','Eval')} <span class="n">${evTxt(cp2)}</span>`
+   :`<span class="mu">${L('الوضع الابتدائي','Starting position')}</span>`}}
  if(anim&&lm)animMove($('#bd1'),lm.from,lm.to,flip);
  // The plates, the dock and the spine line up with the board frame exactly, whatever the gauge costs.
  {const fit=()=>{const col=$('#v-game .gm>div'),sl=$('#v-game .bw');
@@ -587,7 +616,7 @@ function board(anim){
     // 761-960: one column that scrolls, so the column's own height says nothing about the window.
     // Hold the board to the window height as well, or it is sized from the width alone and runs past the nav.
     let hcap=1e9;
-    if(!wide&&innerWidth>860){const nv=$('#nav'),sc=document.querySelector('.view.on'),top=a.top+(window.scrollY||0)+(sc?sc.scrollTop:0);
+    if(!wide&&innerWidth>860){const nv=$('#appnav'),sc=document.querySelector('.view.on'),top=a.top+(window.scrollY||0)+(sc?sc.scrollTop:0);
      hcap=innerHeight-(nv&&nv.getBoundingClientRect().top>innerHeight/2?nv.getBoundingClientRect().height:0)-top-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-used-2}
     const max=Math.max(220,Math.min(wide?avail:Math.round(a.width)-33,room-used-2,hcap)),bw=Math.floor(max);
     if(Math.abs(bw-b.width)>1)col.style.setProperty('--bw',bw+'px');
@@ -621,8 +650,9 @@ function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.cla
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
  e.innerHTML=`<div class="lb"><span>${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('اضغط على أي حركة','tap any move')}</span><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('اللعبة','Game')}</button></div><div class="ch">${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
-function setTheme(v){
- document.documentElement.dataset.theme=v;
+function setTheme(){
+ // One theme: the design has a single dark palette, so there is nothing to switch.
+ document.documentElement.dataset.theme='dark';
 }
 function graph(){
  const N=Math.max(1,EV.length-1);
@@ -642,14 +672,13 @@ function graph(){
  // switch repaints the graph with the rest of the screen instead of leaving a fill
  // from the other theme sitting on the card.
  $('#gr').innerHTML=
-  `<path d="M0 ${M}L${line}L600 ${M}Z" fill="var(--gr-fill)"/>`+
-  `<path d="M0 ${M}H600" stroke="var(--gr-mid)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`+
-  `<path d="M0 ${M}L${line}" fill="none" stroke="var(--gr-line)" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`+
-  (cur>0?`<line x1="${now[0]}" x2="${now[0]}" y1="0" y2="${H}" stroke="var(--mute)" stroke-width="1" opacity=".35" vector-effect="non-scaling-stroke"/>`:'')+
-  `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--gr-line)" stroke-width="1" opacity=".7" vector-effect="non-scaling-stroke" style="display:none"/>`+
-  `<circle id="grhd" cx="0" cy="${M}" r="4.6" fill="var(--gr-line)" style="display:none"/>`+
-  `<circle cx="${now[0]}" cy="${now[1]}" r="7" fill="var(--gr-dot)" stroke="var(--gr-ring)" stroke-width="1.6"/>`+
-  swings(pts)}
+  `<path d="M0 ${M}H600" stroke="rgba(255,255,255,.10)" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+  `<polyline fill="none" stroke="#30D158" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`+
+  `<circle cx="${now[0]}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
+  (cur>0?`<text x="${now[0]}" y="${Math.max(12,now[1]-9)}" font-size="10" fill="#9AA89F" text-anchor="middle">${Math.ceil(cur/2)}</text>`:'')+
+  `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#30D158" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
+  `<circle id="grhd" cx="0" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
+ swings(pts)}
 // ---- the signature: the turning point is an object, not a row in a list ----
 // Every swing is marked on the spine; the biggest one is named at rest with the alternative it
 // cost, and the same strip carries the control that takes you to that move.
@@ -719,31 +748,49 @@ function countUp(el,v,dec){const t0=performance.now();(function f(t){const k=Mat
 // produce, and a stale accuracy is worse than a slow one: say so and offer the re-run.
 function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('هذا التحليل قديم','This analysis is older')}</b><p>${L('حُسبت هذه الأرقام بطريقة قديمة. أعد التحليل للحصول على التقييم الحالي.','These numbers were worked out by an older method. Re-analyse to get the current judging.')}</p></div><button class="btn sm pri" data-act="rejudge">${L('أعد التحليل','Re-analyse')}</button></div>`:''}
 function renderSum(){
- const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length,av=(P.meta||{}).av||{};
- const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,5);
- // One list, one highlight: the turning point is a row in key moments, not a second claim beside it.
+ // The design's summary column: the two accuracies, the evaluation curve, one row of verdict
+ // counts, then the key moments. Same sources as the move list, so the two cannot disagree.
+ const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length;
+ const stale=OLDAN,dash='—',ms=mySide()||'w';
+ const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,2);
  const tpi=tpIndex(),km=top.map(x=>x[1]);
  if(tpi>=0&&km.indexOf(tpi)<0)km.push(tpi);
  km.sort((a,b)=>a===tpi?-1:b===tpi?1:R[b].loss-R[a].loss);
- // A stale analysis is not a verdict: its numbers are withheld, not shown small or greyed,
- // because the big figure is what the eye takes and "0 blunders" from an old pass reads as one.
- const stale=OLDAN,dash='—';
- // The verdict is the headline: one sentence about what decided the game. The table is reference.
- const turn=R.map((r,i)=>[r,i]).sort((a,b)=>b[0].loss-a[0].loss)[0];
- const verdict='';
- // The classification table: one row per move class, counts for each side, in the order the
- // labels are ranked. Same data the move badges use, so the table and the list cannot disagree.
- const clstab=()=>{const ord=ORDER;
-  return `<div class="cls${stale?' stale':''}"><div class="cr hd"><span class="ci"></span><span class="cn"></span><span class="cw">${avatar(nm('w'),av.w,0,'w')}</span><span class="cb">${avatar(nm('b'),av.b,0,'b')}</span></div>`
-   +ord.map(k=>`<div class="cr" data-cls="${k}"><span class="ci">${bdg(k)}</span><span class="cn">${cln(k)}</span><span class="cw">${stale?dash:cnt('w',k)}</span><span class="cb">${stale?dash:cnt('b',k)}</span></div>`).join('')+`</div>`};
- const gEl=$('#grw');if(gEl)gEl.remove();const lnEl=$('#ln');if(lnEl)lnEl.remove();
- $('#p-sum').innerHTML=oldNote()+`<div class="acc">${['w','b'].map(c=>`<div${stale?' class="stale"':''}><small>${avatar(nm(c),av[c],0,c)}<span>${esc(nm(c))}</span></small>${stale?`<strong class="na">${dash}</strong><em class="dpth">${L('لم يُقيَّم بعد','not yet rated')}</em>`:`<strong data-acc="${accOf(c)}">0%</strong><em class="dpth">${L('عمق','depth')} ${JUDGE_D||DEPTH}</em>`}</div>`).join('')}</div>
- ${clstab()}${verdict}<div id="lnhost"></div>
- <p class="mu" style="margin:8px 0 0">${stale?L('ستظهر الأرقام بعد إعادة التحليل.','The counts appear once the game is re-analysed.'):L('اضغط على أي تصنيف أو رقم للاعب لترى كل حركاته.','Click a rating or a count to list its moves.')}</p><div id="fl"></div>
- <h3 style="margin-top:16px">${ic('flame')} ${L('أهم اللحظات','Key moments')}</h3>${stale?`<p class="mu">${L('لم يُقيَّم بعد.','Not rated yet.')}</p>`:(km.length?km.map(i=>{const r=R[i],isT=i===tpi;return `<button class="mi btn${isT?' tp':''}" style="width:100%;margin-bottom:6px" data-i="${i+1}"><span class="h">${bdg(r.k)}${fig(r.m.san,r.m.color,pnum(i))}<span class="mu" style="margin-inline-start:auto;font-weight:400">${isT?L('اللحظة الفارقة','Turning point')+' · '+(tpCost(i)>=99?L('كش مات','mate'):tpCost(i).toFixed(1)):''}</span></span>${isT?'':`<span class="alt" dir="rtl">${L('الأفضل','Best')}: ${esc(sanOf(i,r.best))}</span>`}</button>`}).join(''):`<p class="mu">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</p>`)}`;
- if(gEl){gEl.hidden=false;const h=$('#grhost2');if(h)h.appendChild(gEl)}
- if(lnEl){lnEl.hidden=false;const h2=$('#lnhost');if(h2)h2.appendChild(lnEl)}
- if(!stale)$$('#p-sum [data-acc]').forEach(e=>countUp(e,+e.dataset.acc,1));flt()}
+ const acc=['w','b'].map(c=>`<div><div class="num n">${stale?dash:accOf(c).toFixed(1)+'%'}</div><div class="sm">${esc(nm(c))} · ${L('الدقة','Accuracy')}</div></div>`).join('');
+ const KEYS=['best','excellent','good','inacc','mistake','blunder'];
+ const counts=KEYS.map(k=>`<div><div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
+ const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
+  :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
+    const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
+    return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${why(i)[0]}</span></div></div><span class="cv">‹</span></div>`}).join('')
+   :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</div></div></div>`);
+ // The move you are on, said the way the design's evaluation card says it: the move, its
+ // verdict, and the engine's own choice for that position.
+ const rr=cur?R[cur-1]:null,cpNow=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
+ const bst=EV[cur]&&EV[cur][0]&&EV[cur][0].pv&&EV[cur][0].pv[0]?sanOf(cur,EV[cur][0].pv[0]):'';
+ const evalCard=`<div class="cd" style="display:flex;align-items:center;gap:14px;padding:14px 20px">`+
+  (rr?`<span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(rr.k)}</span>`:'')+
+  `<div class="fx"><div class="nm op">${cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>`:L('تقييم الموضع','Position evaluation')}</div>`+
+  `<div class="sm">${rr?cln(rr.k):''}${bst?` · ${L('أفضل نقلة','best')} <b class="n" style="color:#F2F6F3"><bdi dir="ltr">${esc(bst)}</bdi></b>`:''}</div></div>`+
+  `<div class="num n" style="font-size:26px">${evTxt(cpNow)}</div></div>`;
+ // The two moves that decided it, picked from the same numbers the table uses.
+ const gains=R.map((r,i)=>{const sg=r.m.color==='w'?1:-1;
+   const c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
+   return [i,c1-c0]});
+ const bi=gains.reduce((a,x)=>x[1]>a[1]?x:a,gains[0]||[0,0]),wi=gains.reduce((a,x)=>x[1]<a[1]?x:a,gains[0]||[0,0]);
+ const bwRow=(i,t,lab)=>{const r=R[i];if(!r)return '';const sg=r.m.color==='w'?1:-1;
+  const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
+  return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${t} · ${esc(nm(r.m.color))}</span></div></div><span class="cv">‹</span></div>`};
+ const bestWorst=(bi[0]===wi[0])?'':`<div class="gr">${bwRow(bi[0],L('أفضل نقلة','Best move'),'')}${bwRow(wi[0],L('أسوأ نقلة','Worst move'),'')}</div>`;
+ $('#p-sum').innerHTML=oldNote()+
+  `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
+  `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div style="display:flex;justify-content:space-between;text-align:center">${counts}</div></div>`+
+  evalCard+bestWorst+
+  `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
+  `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;
+ graph();flt();
+}
+
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
@@ -751,24 +798,57 @@ function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
 // move list shows it as it is. Flipping it by the side to move made every Black move look like
 // the opposite of the White move before it.
 const cpWhite=i=>{const l=EV[i+1]&&EV[i+1][0];return l?l.cp:0};
-function renderMoves(){let m=`<div class="mh"><span></span><span>${esc(nm('w'))}</span><span>${esc(nm('b'))}</span></div><div class="mhs">${L('التقييم من ناحية الأبيض','Eval from White\'s side')}</div>`;
- // The record carries the reason, the moments list stays a short curated list: a move that cost
- // five points or more says why, in the list where the move itself lives.
- const wy=j=>{const r=R[j];if(!r||r.loss<5)return '';return `<div class="wy"><span class="wm">${fig(r.m.san,r.m.color,pnum(j))}</span><span>${esc(why(j)[0])}</span></div>`};
- for(let i=0;i<R.length;i+=2){const c=j=>R[j]?`<button data-i="${j+1}">${fig(R[j].m.san,R[j].m.color)}${bdg(R[j].k)}<em class="ev">${evTxt(cpWhite(j))}</em></button>`:'<span></span>';m+=`<div class="r"><span class="no">${i/2+1}</span>${c(i)}${c(i+1)}</div>${wy(i)}${wy(i+1)}`}
- $('#p-mv').className='mv';$('#p-mv').innerHTML=m;markMove()}
-// The move being looked at is the one thing on this screen that must always be obvious.
-function markMove(){const box=$('#p-mv');if(!box)return;
- $$('#p-mv button').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
- const on=box.querySelector('button.on');if(on&&box.offsetParent)on.scrollIntoView({block:'nearest'})}
+function renderMoves(){
+ // The design's moves tab: the evaluation of the position you are on, the engine that produced
+ // it, then the move table with the current move lit.
+ const ev=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
+ const l=EV[cur]&&EV[cur][0],best=l&&l.pv&&l.pv[0]?sanOf(cur,l.pv[0]):'';
+ const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;
+  return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${bdg(r.k)}</div>`};
+ let rows='';
+ for(let i=0;i<R.length;i+=2)rows+=`<div class="mv"><span class="mn0 n">${i/2+1}</span>${cell(i)}${cell(i+1)}</div>`;
+ $('#p-mv').innerHTML=
+  `<div class="cd" style="display:flex;align-items:center;gap:18px;padding:14px 20px"><div><div class="sm">${L('التقييم','Evaluation')}</div><div class="num n" style="font-size:34px">${evTxt(ev)}</div></div>`+
+  `<div class="fx sm" style="line-height:1.7">${esc(ENGT||'Stockfish')} · ${L('عمق','depth')} <span class="n">${JUDGE_D||DEPTH}</span><br>${L('أفضل نقلة','Best move')}: <b class="n" style="color:#F2F6F3">${esc(best||'—')}</b></div></div>`+
+  `<div class="gr">${rows}</div>`+
+  `<div class="sm" style="text-align:center">${L('اضغط أي نقلة عشان تروحلها · الأسهم ← → للتنقل','Click any move to jump · arrow keys step')}</div>`;
+ markMove();
+}
+
+function markMove(){
+ const box=$('#p-mv');if(!box)return;
+ $$('#p-mv .mc').forEach(b=>b.classList.toggle('cur',+b.dataset.i===cur));
+ const on=box.querySelector('.mc.cur');if(on&&box.offsetParent)on.scrollIntoView({block:'nearest'})}
+
 function misList(){return R.map((r,i)=>i).filter(i=>R[i].loss>=10&&(MS==='both'||R[i].m.color===MS[0]))}
-function renderMis(){const Ls=misList();
- panelEl('mis').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="seg" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<button data-ms="${v}" class="${MS===v||(MS==='both'&&v==='both')?'on':''}">${esc(t)}</button>`).join('')}</div><button class="btn pri sm" data-act="train" ${Ls.length?'':'disabled'}>${ic('target')} ${L('تمرّن عليها','Train on these')}</button></div>
- <div class="ml">${Ls.length?Ls.map(i=>{const r=R[i],m=r.m;return `<div class="mi"><div class="h">${bdg(r.k)}<span>${fig(m.san,m.color,pnum(i))}</span><span class="mu">${esc(nm(m.color))}</span><span class="ls">−${r.loss.toFixed(0)}%</span></div><div class="why">${esc(why(i)[0])}</div><div class="bt"><span class="mu">${L('الأفضل','Best')}:</span>${fig(sanOf(i,r.best),m.color)}<span style="margin-inline-start:auto" class="row"><button class="btn sm" data-i="${i+1}">${ic('search')} ${L('اعرض','Show')}</button><button class="btn sm" data-act="retry1" data-i="${i}">${ic('target')} ${L('جرّب','Try')}</button></span></div></div>`}).join(''):`<div class="empty">${ic('check')}<p>${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</p></div>`}</div>`}
-function renderTools(){panelEl('tl').innerHTML=`<div class="tg">
- <div class="grp"><h4>${L('استكشاف','Explore')}</h4><div class="row"><button class="btn" data-act="explore">${ic('brain')} ${L('ماذا لو لعبت هكذا؟ (جرّب حركاتك)','What if? (try your own moves)')}</button><button class="btn" data-act="tobd">${ic('grid-2x2')} ${L('افتح في محرر الرقعة','Open in board editor')}</button></div></div>
- <div class="grp"><h4>${L('تدريب','Practice')}</h4><div class="row"><button class="btn" data-act="trainw">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('w'))}</button><button class="btn" data-act="trainb">${ic('target')} ${L('أخطاء','Mistakes of')} ${esc(nm('b'))}</button></div></div>
- <div class="grp"><h4>${L('مشاركة','Share')}</h4><div class="row"><button class="btn" data-act="cpgn">${ic('clipboard-copy')} PGN ${L('بالتعليقات','annotated')}</button><button class="btn" data-act="cfen">${ic('copy')} FEN</button></div></div></div>`}
+function renderMis(){
+ // The design's mistakes tab: one row per mistake, then the training button that turns them
+ // into exercises. Both sides, or one side, from the segmented control above the list.
+ const Ls=misList();
+ const rows=Ls.length?Ls.map(i=>{const r=R[i],m=r.m;
+   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${esc(why(i)[0])}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
+  :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</div></div></div>`;
+ panelEl('mis').innerHTML=
+  `<div class="sg" style="align-self:flex-start" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<b data-ms="${v}" class="${MS===v?'s':''}">${esc(t)}</b>`).join('')}</div>`+
+  `<div class="gr">${rows}</div>`+
+  `<button type="button" class="bt pb" data-act="train" style="width:100%;height:44px"${Ls.length?'':' disabled'}>${L('تمرّن على أخطائك','Train on your mistakes')} · <span class="n">${Ls.length}</span> ${L('تمارين','exercises')}</button>`;
+}
+
+function renderTools(){
+ // The design's tools tab: training first, then the utilities as rows, then the destructive one
+ // on its own so it never sits beside a button you meant to press.
+ panelEl('tl').innerHTML=
+  `<div class="cd"><div class="tl" style="font-size:17px">${L('تمرّن على أخطائك','Train on your mistakes')}</div>`+
+  `<div class="sm" style="margin:4px 0 14px"><span class="n">${misList().length}</span> ${L('تمارين من لعبتك دي. الأخطاء بتتحوّل لأسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
+  `<button type="button" class="bt pb" data-act="train">${L('ابدأ التمرين','Start training')}</button></div>`+
+  `<div class="gr">`+
+  `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('استكشف الموضع','Explore the position')}</div><div class="sm">${L('العب نقلات ضد المحرك من الموضع الحالي','Play moves against the engine from here')}</div></div><span class="cv">‹</span></div>`+
+  `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">‹</span></div>`+
+  `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">‹</span></div>`+
+  `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">‹</span></div></div>`+
+  `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('بتتمسح اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
+}
+
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
  document.body.classList.toggle('sheet-open');
@@ -790,11 +870,45 @@ const panelEl=k=>{
  if(!e){e=document.createElement('div');e.id='p-'+k;e.hidden=true;(document.querySelector('.fgRight')||document.querySelector('#v-game .gm>.card')||document.body).appendChild(e)}
  if(window.CLUI){CLUI.panels=CLUI.panels||{};CLUI.panels[k]=e}
  return e};
-function setTab(n){TAB=n;$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
- // In the 4.0 frame the move list is its own always-open card, so it is never hidden; the tab
- // strip in the right column switches the other three panels only.
- ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(p)p.hidden=(k!==n)});if(n==='mv')hl()}
-function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board()}
+// The tab strip is the design's segmented control (.sg b), so the click is delegated: the strip
+// is rebuilt with the screen, and the panel it switches is a different node every render.
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs [data-tab]');
+ if(!b)return;setTab(b.dataset.tab)});
+function setTab(n){TAB=n;$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
+ ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none')});if(n==='mv')hl()}
+
+function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board();fitFold()}
+/* Narrow widths only: the screen is one scroll container, so its height is set to the gap between
+   two cards instead of a fixed slice of the viewport. Nothing is cut in half at rest: the fold lands
+   on empty space, and the next card starts whole below it. */
+function fitFold(){const v=document.querySelector('#v-game');if(!v)return;
+ if(innerWidth>960){v.style.maxHeight='';return}
+ const avail=innerHeight-112,vTop=v.getBoundingClientRect().top,st=v.scrollTop;
+ const rel=r=>r.top-vTop+st;
+ const cards=[...v.querySelectorAll('#p-sum > *, #p-sum, .gvbody, #tabs, .gvleft > *')];
+ if(!cards.length){v.style.maxHeight=avail+'px';return}
+ const cands=[];
+ cards.forEach(c=>{const r=c.getBoundingClientRect(),t=rel(r),b=t+r.height;if(b>0)cands.push(b);if(t>6)cands.push(t-6)});
+ const fit=cands.filter(c=>c>240&&c<=avail).sort((a,b)=>b-a)[0];
+ v.style.maxHeight=(fit||avail)+'px'}
+addEventListener('resize',()=>{try{fitFold()}catch(e){}});
+/* Page screens (settings, home, library, stats) scroll inside the frame. At the compact width
+   the bottom bar floats over the page, so the frame's height is set to a gap between two cards
+   instead of a fixed slice: the fold lands on empty space, never through a row. */
+function fitPage(){const w=document.querySelector('main.wrap'),v=document.querySelector('main > section.view:not([hidden])');
+ if(!w||!v)return;
+ const compact=innerWidth<=759,avail=innerHeight-36-(compact?76:0),top=w.getBoundingClientRect().top+w.scrollTop;
+ if(!compact&&v.scrollHeight<=avail+2){w.style.height='';return}
+ // The free board is a board and a panel, not a stack of rows: a fold between two cards would
+ // have to cut through the board, so the frame takes the whole gap instead.
+ if(v.id==='v-board'){w.style.height=avail+'px';return}
+ const els=[...v.querySelectorAll('.gr,.cd,.sg,.lt,.hd')];
+ if(!els.length){w.style.height=avail+'px';return}
+ const cands=[];
+ els.forEach(e=>{const r=e.getBoundingClientRect(),t=r.top-top+w.scrollTop,b=t+r.height;if(b>0)cands.push(b);if(t>6)cands.push(t-6)});
+ const fit=cands.filter(c=>c>240&&c<=avail).sort((a,b)=>b-a)[0];
+ w.style.height=(fit||avail)+'px'}
+addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}});
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
@@ -802,7 +916,7 @@ function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
- if(!ok){EX.note=`<span class="sp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
+ if(!ok){EX.note=`<span class="dlgsp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
  if(!RT||RT.k!==tk)return;
  if(ok){sfx('ok');RT.verdict='yes';EX.lock=true;EX.note=`<b class="ok">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة جيدة','is a good move')}</b>`;EX.lines=null;EX.render()}
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
@@ -852,7 +966,7 @@ async function analyzeText(txt,meta){
   if(tm)tm.textContent=L('مضى '+el+' ث',el+'s elapsed');
   if(msg.textContent)msg.textContent='';   // the card replaces the "starting engine" line
   pi.style.width=(tot?n/tot*100:0)+'%'};
- try{msg.innerHTML=`<span class="sp"></span> ${L('يتم تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
+ try{msg.innerHTML=`<span class="dlgsp"></span> ${L('يتم تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;JUDGE_D=0;
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
@@ -861,7 +975,7 @@ async function analyzeText(txt,meta){
   const GAME_CAP=240000;
   const mt=KIND==='native'?Math.max(120,Math.min(BUDGET[d]||900,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
   prog(0,p.fens.length);
-  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length)},tk,mt,p.moves);
+  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
   if(tk.stop)throw CANC();
   // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
   // about the move, so every verdict that lands near a boundary, and every candidate for
@@ -881,7 +995,7 @@ async function analyzeText(txt,meta){
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حدث خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
- finally{busy=false;$('#go').disabled=false;impLock(false);pbHide();pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null}}
+ finally{busy=false;ANST=null;$('#go').disabled=false;impLock(false);pbHide();pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null;syncHomeState()}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('يتم إيقاف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
@@ -892,8 +1006,22 @@ async function saveGame(txt){
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
+/* ---------- the Game destination ----------
+   The design's nav has a Game item, but a game here is a drill-down from the library, not a
+   route of its own. So the item reopens the last game you opened, and while there is none it is
+   marked disabled and says why rather than doing nothing. */
+const lastGameId=()=>{try{return localStorage.getItem('cl.last')||''}catch(e){return ''}};
+function syncNavGame(){const g=$('#navgame');if(!g)return;
+ const id=lastGameId(),has=!!(id&&DB.games&&DB.games.find(x=>x.id===id));
+ g.setAttribute('aria-disabled',has?'false':'true');
+ g.title=has?L('افتح آخر لعبة فتحتها','Open the last game you opened'):L('افتح لعبة من المكتبة أولًا','Open a game from your library first')}
+function setLastGame(id){try{localStorage.setItem('cl.last',id)}catch(e){}syncNavGame()}
+function openLastGame(){const id=lastGameId(),e=id&&DB.games&&DB.games.find(x=>x.id===id);
+ if(!e){toast(L('افتح لعبة من المكتبة أولًا.','Open a game from your library first.'));return}
+ openEntry(e.id)}
 function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
 async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
+ setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
  if(!e.pgn&&MODE==='app'){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
@@ -905,25 +1033,50 @@ const byNewest=(a,b)=>(b.t||0)-(a.t||0)||String(b.date||'').localeCompare(String
 const MONTHS=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['أبريل','Apr'],['مايو','May'],['يونيو','Jun'],
  ['يوليو','Jul'],['أغسطس','Aug'],['سبتمبر','Sep'],['أكتوبر','Oct'],['نوفمبر','Nov'],['ديسمبر','Dec']];
 // PGN writes its date as 2026.10.12, which is a database value, not a date. Say the month.
-function fmtDate(v){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
+function fmtDate(v,short){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
  const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
+ // A narrow row has no room for the year, and an ellipsis landing inside it reads as broken.
+ if(short)return L(`${d} ${nm[0]}`,`${d} ${nm[1]}`);
  return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
 /* A restored game can carry its accuracy as one number (older backups) or as the pair the card
  draws; reading e.S.aw straight threw on the first kind and took the whole library list with it.
  The reader is in stats.js, next to the figures that use it too. */
 const cardAcc=CLStats.accuracyOf;
 const cardPct=v=>v==null?'—':Math.round(v)+'%';
-const entryCard=(e,del)=>`<div class="rcw"><button class="rc" data-open="${esc(e.id)}"><div class="t"><bdi>${esc(e.w)} ${L('ضد','vs')} ${esc(e.b)}</bdi></div><div class="m">${esc([fmtDate(e.date),e.res,e.open].filter(Boolean).join(' · '))}</div><div class="a"><b>${L('أبيض','White')} ${cardPct((cardAcc(e)||[])[0])}</b><b>${L('أسود','Black')} ${cardPct((cardAcc(e)||[])[1])}</b></div></button>${del?`<button class="btn sm ic x2" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button><div class="ovw"><button type="button" class="ov" data-ov="${esc(e.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${L('خيارات','Options')}">${ic('ellipsis')}</button><div class="ovm" role="menu" hidden><button type="button" role="menuitem" data-del="${esc(e.id)}">${ic('trash-2')}${L('حذف','Delete')}</button></div></div>`:''}</div>`;
+const RESBADGE={w:['✓','كسبت','Won'],l:['✕','خسرت','Lost'],d:['=','تعادل','Draw']};
+const accColor=v=>v==null?'#9AA89F':(v>=80?'#30D158':(v>=65?'#FF9F0A':'#FF453A'));
+/* The design's "recent analyses" card: a 64px accuracy ring, the opponent, your accuracy, and
+   the result. Every figure comes from the stored analysis, never from a placeholder. */
+const entryCard=(e,del)=>{
+ const a=cardAcc(e)||[],W=(e.w||'').toLowerCase(),B=(e.b||'').toLowerCase();
+ const mine=(SET.me.c&&W===SET.me.c.toLowerCase())?'w':((SET.me.l&&B===SET.me.l.toLowerCase())?'b':(SET.me.c&&B===SET.me.c.toLowerCase()?'b':(SET.me.l&&W===SET.me.l.toLowerCase()?'w':null)));
+ const side=mine||'w',pct=a[side==='w'?0:1],opp=side==='w'?e.b:e.w;
+ let r='d';if(e.res==='1-0')r=side==='w'?'w':'l';else if(e.res==='0-1')r=side==='b'?'w':'l';
+ const bd=RESBADGE[r],v=pct==null?null:Math.round(pct*10)/10,C=2*Math.PI*25.6,dash=(v==null?0:v/100*C).toFixed(1);
+ const ring=`<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25.6" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="7"/><circle cx="32" cy="32" r="25.6" fill="none" stroke="${accColor(v)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#F2F6F3">${v==null?'—':Math.round(v)}</text></svg>`;
+ return `<div class="cd acc-card${del?' hasdel':''}"><button type="button" class="acc-open" data-open="${esc(e.id)}">${ring}<span class="fx"><span class="nm">${esc(opp||'?')}</span><span class="sm">${L('دقتك','Your accuracy')} <span class="n">${v==null?'—':v+'%'}</span></span></span><span class="rs ${r}">${bd[0]} ${L(bd[1],bd[2])}</span></button>${del?`<button type="button" class="btn sm ic acc-del" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`};
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
-function renderImportHint(){const g=$('#gl');if(!g||IG.length)return;
- const st=(n,t,d)=>`<div class="st"><i>${n}</i><div><b>${t}</b><br>${d}</div></div>`;
- const a=L('اكتب اسمك','Type your username'),ad=L('نفس الاسم المستخدم على Chess.com أو Lichess، ونحفظه للمرة القادمة.','The one you use on Chess.com or Lichess, kept for next time.');
- const b=L('اختر من آخر ألعابك','Pick from your latest games'),bd=L('نجلب آخر ألعابك العامة دون رفع أي ملف.','We list your recent public games. Nothing to upload.');
- const c=L('Stockfish يحلّل كل حركة','Stockfish rates every move'),cd=L('لترى أفضل حركة، والأخطاء، ودقة كل لاعب.','Best move, the mistakes, and an accuracy score for each player.');
- g.innerHTML='<div class="steps">'+st(1,a,ad)+st(2,b,bd)+st(3,c,cd)+'</div>'}
+/* The design's empty state (screens/States.png, "فاضي"): a card with a headline, one line, and
+   the action that fills it. Shown wherever the app would otherwise draw a blank region. */
+function stateEmpty(title,line,action){return `<div class="cd st-card"><div class="st-in"><div class="tl">${title}</div><div class="sm">${line}</div>${action||''}</div></div>`}
+/* One body, four states, all driven by the app's own state: analyzing, fetched games, or the
+   design's empty card. Nothing here is a picture of a state the app is not in. */
+function syncHomeState(){const g=$('#gl');if(!g)return;
+ if(busy){const n=ANST?ANST.n:0,tot=ANST?ANST.tot:0,pc=tot?Math.round(n/tot*100):0;
+  const head=tot?L('بحلّل النقلة <span class="n">'+n+'</span> من <span class="n">'+tot+'</span>','Analyzing move <span class="n">'+n+'</span> of <span class="n">'+tot+'</span>'):L('بحلّل اللعبة…','Analyzing the game…');
+  g.innerHTML=`<div class="cd st-card"><div class="st-in st-left"><div class="tl">${head}</div><div class="st-bar"><i style="width:${pc}%"></i></div><div class="sm">${L('عمق','Depth')} <span class="n">${DEPTH}</span></div><div class="sm st-gap">${L('تقدر تتصفح النقلات اللي خلصت دلوقتي.','You can look through the moves that are done so far.')}</div><button type="button" class="bt" id="ststop">${L('إيقاف التحليل','Stop the analysis')}</button></div></div>`;return}
+ if(IG.length){renderGames();return}
+ renderImportHint()}
+function renderImportHint(){const g=$('#gl');if(!g||IG.length||busy)return;
+ g.innerHTML=stateEmpty(L('لسه ما حلّلتش أي لعبة','Nothing analyzed yet'),
+  L('استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وتحليلها هيظهر هنا.','Pull your games from Chess.com or Lichess, or paste a PGN, and the analysis shows up here.'),
+  `<button type="button" class="bt pb" id="stgo">${L('استورد ألعابك','Import your games')}</button>`)}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
-function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6);$('#recent').innerHTML=a.length?a.map(e=>entryCard(e)).join(''):emptyBox('history',L('لا توجد تحليلات بعد','No analyses yet'),L('أي لعبة تحللها تُحفظ هنا تلقائيًا وتبقى بعد إغلاق البرنامج.','Every game you analyze is saved here automatically and stays after you close the app.'),`<button class="btn sm" data-empty-pgn="1">${L('الصق PGN','Paste a PGN')}</button>`)}
+function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('#recent'),bx=w&&w.parentElement;
+ if(w)w.innerHTML=a.length?a.map(e=>entryCard(e)).join(''):'';
+ if(bx)bx.hidden=!a.length;
+ if(!a.length)renderImportHint();setTimeout(()=>{try{fitPage()}catch(e){}},60)}
 // The 4.0.0 header carries its own game count. It used to be read once from a selector that
 // matches nothing, so it said "0 games" above six rows and never moved after an import.
 function syncLibCount(n){const c=document.querySelector('#v-lib .fgHead .c');if(!c)return;
@@ -960,29 +1113,93 @@ function drawNotice(){const box=$('#libnotice');if(!box)return;
  const en=typeof t==='function'?(STORE_EN[n.code]||t)(n.n||0):t[1];
  box.innerHTML=`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`;
  box.hidden=false}
-function renderLib(){const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
+/* ---------- the library ----------
+   One row per saved game, grouped by the week it was played, the way the design lays the
+   library out. Every value on the row is one the app already stores: the two names and their
+   ratings, the result, the date, the opening, and the accuracy the analysis produced. */
+function libDate(e){
+ const m=String(e.date||'').replace(/[.\/]/g,'-').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+ if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+ if(e.t)return new Date(e.t);
+ return null;
+}
+// Monday of the week a game belongs to, as a sortable key.
+function libWeek(e){
+ const d=libDate(e);if(!d)return 'old';
+ const mon=new Date(d.getTime());mon.setHours(0,0,0,0);
+ mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+ return mon.getFullYear()+'-'+String(mon.getMonth()+1).padStart(2,'0')+'-'+String(mon.getDate()).padStart(2,'0');
+}
+const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
+function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
+ if(me.includes(w))return 'w';if(me.includes(b))return 'b';return null}
+// The saved meta does not always carry the time control; the PGN header always does.
+function tcOf(e){
+ const m=/\[TimeControl "([^"]+)"\]/.exec(e.pgn||'');
+ if(!m)return '';
+ const v=m[1],t=/^(\d+)\+(\d+)$/.exec(v);
+ if(!t)return v==='-'?'':v;
+ const base=+t[1],inc=+t[2];
+ return base%60===0?`${base/60}+${inc}`:`${base}+${inc}`;
+}
+function libRow(e){
+ const c=libSide(e),res=String(e.res||'');
+ const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
+ const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
+ const draw=/^1\/2|^½/.test(res);
+ const badge=won?`<span class="rs w">✓ ${L('كسبت','Won')}</span>`
+  :lost?`<span class="rs l">✕ ${L('خسرت','Lost')}</span>`
+  :draw?`<span class="rs d">= ${L('تعادل','Draw')}</span>`
+  :`<span class="rs mu">${esc(res||'—')}</span>`;
+ const opp=c==='w'?e.b:c==='b'?e.w:'';
+ const nm=opp?esc(opp):`${esc(e.w||'?')} ${L('ضد','vs')} ${esc(e.b||'?')}`;
+ const elo=c==='w'?e.be:c==='b'?e.we:'';
+ const tc=((e.meta||{}).tc)||tcOf(e);
+ const meta=[c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,innerWidth<=560)].filter(Boolean).join(' · ');
+ const acc=cardAcc(e)||[];
+ const mine=c==='b'?acc[1]:acc[0];
+ const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
+ const col=pct===null?'':pct>=75?'#30D158':pct>=65?'#FFD60A':'#FF9F0A';
+ const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
+ return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
+  +badge
+  +`<span class="fx"><span class="nm el">${nm}${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
+  +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
+  +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
+  +`<span class="cv">‹</span></button>`
+  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
+}
+function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
  if(q!==LIBQ){LIBQ=q;LIBWIN=60}
  syncLibCount(DB.games.length);
  drawNotice();
- $('#libn').textContent=`(${DB.games.length})`;const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
- const sr=$('#lsrch');if(sr)sr.parentElement.hidden=!DB.games.length;
+ const bar=$('#lsrch')&&$('#lsrch').closest('.libbar');if(bar)bar.hidden=!DB.games.length;
  const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';
- const lg=$('#lib');lg.classList.toggle('isempty',!a.length);
- const qv=($('#lsrch').value||'').trim();
- // One unreadable entry must not blank the list: draw the cards that work and keep the rest.
- const cards=[];for(const e of a.slice(0,LIBWIN)){try{cards.push(entryCard(e,1))}catch(x){ERRS.push('card: '+desc(x))}}
- const left=a.length-cards.length;
- const more=left>0?`<button class="btn sm" data-libmore="1" style="grid-column:1/-1;justify-self:center;margin:10px 0">${L('اعرض '+Math.min(60,left)+' كمان من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'';
- lg.innerHTML=cards.length?cards.join('')+more
-  :qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
-  :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('مش قادرين نقرأ المكتبة','The library could not be read'),L('ألعابك على الجهاز، بس البرنامج مش قادر يوصلها. أي تحليل دلوقتي مش هيتحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
-  :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
+ const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
+ // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
+ const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
+ for(const e of shown){let h='';try{h=libRow(e)}catch(x){ERRS.push('row: '+desc(x));continue}
+  const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
+ const left=a.length-rows;
+ if(rows){
+  const now=Date.now(),thisK=libWeek({t:now}),lastK=libWeek({t:now-7*864e5});
+  const keys=[...groups.keys()].sort().reverse();
+  lg.innerHTML=keys.map(k=>{
+   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week'):fmtDate(k);
+   return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
+   +(left>0?`<button class="btn sm libmore" data-libmore="1">${L('اعرض '+Math.min(60,left)+' كمان من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'');
+ }else{
+  lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
+   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('مش قادرين نقرأ المكتبة','The library could not be read'),L('ألعابك على الجهاز، بس البرنامج مش قادر يوصلها. أي تحليل دلوقتي مش هيتحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
+   :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
+ }
+ const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
  const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()})}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
-const impErrBox=c=>emptyBox('triangle-alert',(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]);
+const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('الاستيراد ما كمّلش','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
 let IMPORTER=null,IMPST={page:0,before:0,more:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
  const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
@@ -995,24 +1212,37 @@ const fetchImport=(site,user,page,before)=>MODE==='app'?api(`/api/import?site=${
 const fetchAccount=(site,user)=>MODE==='app'?api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`):(site==='c'?siteImporter().accountChesscom(user):siteImporter().accountLichess(user));
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${p.rating?esc(p.rating)+' · ':''}${esc(p.country||'')}${p.title?' · '+esc(p.title):''}</div></div></div>`:'';
-function gameCard(g,i){const me=g.me,done=analyzedFor(g),pl=(c,p)=>`<div class="pl">${avatar(p.n,p.a,0,c)}<span class="nm"${me===c?' style="color:var(--acc2)"':''}>${esc(p.n)}</span><span class="rt">${esc(p.r||'')}</span>${me===c?`<span class="rt">(${L('أنت','you')})</span>`:''}<span class="pcol" style="background:${c==='w'?'#fff':'#222'}"></span></div>`;
+function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
- return `<div class="gc"><div>${pl('w',g.w)}${pl('b',g.b)}</div><div><span class="res ${rc}">${esc(g.res)}</span></div><div class="meta"><span>${g.tc?ic('clock')+' '+esc(g.tc)+' '+esc(g.cls||''):''}</span><span>${esc(g.date||'')}</span><span>${esc(g.open||'')}</span>${done?`<button class="btn sm" style="margin-inline-start:auto" data-open="${esc(done.id)}">${ic('check')} ${L('افتح التحليل','Open analysis')}</button>`:`<button class="btn pri sm" style="margin-inline-start:auto" data-ig="${i}">${ic('zap')} ${L('حلّل','Analyze')}</button>`}</div></div>`}
+ // One row per game: result, the opponent and their rating, then mode, date and opening,
+ // then either the accuracy you scored or the Analyze button. Same shape as the design.
+ const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d">= ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
+ const opp=me==='w'?g.b:me==='b'?g.w:(g.b&&g.b.n?g.b:g.w);
+ const side=me==='w'?L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'):me==='b'?L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black'):'';
+ const acc=done?cardAcc(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
+ const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
+   :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
+ return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
+  <span class="fx"><span class="nm el">${esc((opp&&opp.n)||'?')} <span class="sm n">${esc((opp&&opp.r)||'')}</span></span>
+   <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
+  <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
+  ${bar}<span class="cv">\u203a</span></div>`}
 /* A big account brings back 1500 games in one go, and every card is two avatars and a row of
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
  page of them and offers the rest, the same way the library does. */
 let IMPWIN=40;
 function renderGames(head){
  const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
- $('#gl').innerHTML=(head?`<p class="mu" style="margin:0">${head}</p>`:'')+shown.map(gameCard).join('')
-  +(left>0?`<button class="btn" data-impmore="1">${L('اعرض '+Math.min(40,left)+' كمان من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</button>`:'')
-  +(IMPST.more?`<button class="btn" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')}
+ $('#gl').innerHTML=(head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
+  +`<div class="hd">${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></div><div class="gr">`+shown.map(gameCard).join('')
+  +(left>0?`<div class="showmore" data-impmore="1">${L('اعرض '+Math.min(40,left)+' كمان من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</div>`:'')
+  +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>'}
 async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username'));return}
  if(!CAN_IMPORT){box.innerHTML=emptyBox('shield-check',L('الاستيراد بالاسم غير متاح في نسخة claude.ai (المتصفح هنا ممنوع من الاتصال بمواقع أخرى). استخدم نسخة الكمبيوتر أو نسخة الموقع، أو الصق ملف PGN يحتوي على عدة ألعاب.','Import by username is not available inside claude.ai (the browser sandbox blocks other sites). Use the desktop app or the self-hosted site, or paste a PGN file with many games.'));return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){IG=[];IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="sp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
+ if(!more){IG=[];IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);
   IG=more?IG.concat(j.games||[]):(j.games||[]);IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more};
@@ -1046,7 +1276,7 @@ const modeL=k=>{const m=MODEN[k];return m?L(m[0],m[1]):k};
 function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
  const head=`<div class="row" style="margin-bottom:14px;gap:14px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div>${CAN_IMPORT?`<button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button>`:''}</div>`;
  if(!CAN_IMPORT)return {head,left:`<p class="mu">${L('إحصائيات الحساب الكاملة متاحة في نسخة الكمبيوتر ونسخة الموقع.','Full account statistics are available in the desktop app and the self-hosted site.')}</p>`,right:''};
- if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="sp"></span></div>`,right:''};
+ if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="dlgsp"></span></div>`,right:''};
  const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
  const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${L('تصنيف '+modeL(k),modeL(k)+' rating')}</span></div>`).join('');
  const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('ألعاب مصنّفة','Rated games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
@@ -1054,90 +1284,115 @@ function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{}
  let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
  rec=`<div class="blk recb"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
  return {head,left:figs+wdl+rec,right:''}}
+let STTAB='c';
 function renderStats(quiet){
- const names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),el=$('#stc'),head=`<h3>${ic('chart-column')} ${L('إحصائياتي','My statistics')}</h3>`;
- if(!names.length){el.innerHTML=head+emptyBox('user',L('لا توجد إحصائيات بعد','No statistics yet'),L('اكتب اسمك في Chess.com أو Lichess من الإعدادات، أو استورد ألعابك، لتظهر إحصائياتك هنا.','Set your Chess.com or Lichess username in Settings, or import your games, and your statistics appear here.'),`<button class="btn pri" data-nav="set">${ic('settings')} ${L('الإعدادات','Settings')}</button>`);return}
- let L2='',R3='';for(const s of ['c','l'])if(SET.me[s]){const p=acctCard(s);L2+=p.head+p.left;R3+=p.right;if(!quiet)refreshAcct(s)}
- const G=DB.games.filter(e=>names.includes(String(e.w).toLowerCase())||names.includes(String(e.b).toLowerCase()));
- let an=`<h4>${L('الألعاب التي حللتها في <span class="br">ChessLens</span>','Games you analyzed in <span class="br">ChessLens</span>')} <span class="mu">(${G.length})</span></h4>`;
- if(!G.length)an+=`<div class="anempty"><div class="ghostrow"><div><strong>—</strong><span>${L('الدقة','Accuracy')}</span></div><div><strong>—</strong><span>${L('الأخطاء','Mistakes')}</span></div><div><strong>—</strong><span>${L('أعمق توقع','Deepest line')}</span></div></div><p class="mu">${L('هذه الإحصائيات تشمل فقط الألعاب التي حللتها هنا. حلّل ألعابك لتظهر دقتك وأخطاؤك.','These statistics only cover the games you analyzed here. Analyze your games to see accuracy and mistakes.')}</p><button class="btn pri" data-nav="lib">${ic('library')} ${L('اختر لعبة من المكتبة','Pick a game from your library')}</button></div>`;
- else{const S=CLStats.statsFrom(G,names,L('بدون افتتاحية','No opening'));
-  const W=S.W,Dr=S.Dr,Lo=S.Lo,acc=S.avgAcc*S.n,bm=S.bigPerGame*S.n,ph=S.phase,op=S.openings,tr=S.trend,n=S.n||1,tp=S.phaseTotal;
-  const pts=tr.slice(-20).map((v,i,a)=>`${a.length>1?i/(a.length-1)*280:140},${50-v*.5}`).join(' ');
-  an+=`<div class="st4 k2"><div><strong>${(acc/n).toFixed(0)}%</strong><span class="mu">${L('متوسط الدقة','Avg accuracy')}</span></div><div><strong>${(bm/n).toFixed(1)}</strong><span class="mu">${L('أخطاء كبيرة/لعبة','Big mistakes/game')}</span></div></div><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${W}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${Dr}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${Lo}</b> ${L('خسارة','lost')}</span></div>${WDLB(W,Dr,Lo)}
-  <h4>${L('اتجاه الدقة','Accuracy trend')}</h4>${tr.length<2?`<p class="mu" style="margin:0">${L('حلّل لعبة أخرى لترى اتجاهك.','Analyse one more game to see your trend.')}</p>`:`<svg viewBox="0 0 280 50" style="width:100%;height:80px;background:var(--chip);border-radius:12px"><polyline points="${pts}" fill="none" stroke="#7fb13c" stroke-width="2"/>${tr.slice(-20).map((v,i,a)=>`<circle cx="${a.length>1?i/(a.length-1)*280:140}" cy="${50-v*.5}" r="2.4" fill="#7fb13c"/>`).join('')}</svg>`}
-  <div class="grid2" style="margin-top:14px"><div><h4>${L('أخطاؤك حسب المرحلة','Mistakes by phase')}</h4><table><tr class="th"><td>${L('المرحلة','Phase')}</td><td class="n">${L('لكل لعبة','Per game')}</td><td class="n">${L('الحصة','Share')}</td></tr>${[[L('الافتتاح','Opening'),0],[L('الوسط','Middlegame'),1],[L('النهاية','Endgame'),2]].map(([t,i])=>`<tr><td>${t}</td><td class="n">${(ph[i]/n).toFixed(1)}</td><td class="n">${Math.round(ph[i]/tp*100)}%</td></tr>`).join('')}</table></div>
-  <div><h4>${L('افتتاحياتك','Your openings')}</h4><table><tr class="th"><td>${L('الافتتاحية','Opening')}</td><td class="n">${L('ألعاب','Games')}</td><td class="n">${L('النتيجة','Score')}</td></tr>${Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,8).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${Math.round(o.s/o.n*100)}%</td></tr>`).join('')}</table></div></div>`}
- an=`<div class="blk anb">${an}</div>`
- el.innerHTML=head+`<div class="st2"><div class="col">${L2}</div><div class="col">${R3}${an}</div></div>`;fitTiles();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTiles)}
-/* linked-account tiles: a value that is wider than its tile shrinks to fit; values that already fit keep the full type scale */
-function fitTiles(){const T=[...document.querySelectorAll('#stc .st4.k3>div>strong')];if(!T.length)return;
- T.forEach(e=>{e.style.fontSize='';e.style.whiteSpace='nowrap'});
- /* one size for the whole set, taken from the widest value, so the tiles read as one system */
- let sh=1e9;T.forEach(e=>{const cw=e.clientWidth,sw=e.scrollWidth,f=parseFloat(getComputedStyle(e).fontSize);if(cw>0&&sw>cw)sh=Math.min(sh,Math.floor(f*cw/sw*10-1)/10)});
- if(sh<1e9)T.forEach(e=>{e.style.fontSize=sh+'px'});
- /* safety net: a value still wider than its tile at the shared size shrinks alone rather than crops */
- T.forEach(e=>{const cw=e.clientWidth,sw=e.scrollWidth;if(cw>0&&sw>cw){const f=parseFloat(getComputedStyle(e).fontSize);e.style.fontSize=Math.floor(f*cw/sw*10-1)/10+'px'}})}
-(function(){let w=0;const t=()=>{const c=document.getElementById('stc');if(!c)return;const n=c.clientWidth;if(n!==w){w=n;fitTiles()}};if(window.ResizeObserver){const ro=new ResizeObserver(t);const g=()=>{const c=document.getElementById('stc');c?ro.observe(c):setTimeout(g,500)};g()}else addEventListener('resize',fitTiles)})();
+ const el=$('#stc');if(!el)return;
+ const S=CLStats.statsFrom(DB.games,[SET.me.c,SET.me.l].filter(Boolean));
+ const A=(SET.acct&&SET.acct.c)||null,modes=(A&&A.stats&&A.stats.modes)||null;
+ const acc=Math.round(S.avgAcc||0);
+ const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
+ const lastAcc=lastG?Math.round((CLStats.accuracyOf(lastG)||[0,0])[0]||0):0;
+ const delta=S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0;
+ const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(acc*3.267).toFixed(1)} 327"/></svg>`;
+ const hero=`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
+  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
+  ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
+   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${STTAB==='c'?L('حساب '+SITEN[ISITE],SITEN[ISITE]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`;
+ const resT=(STTAB==='c'&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
+ const rt=(resT.w+resT.d+resT.l)||1;
+ const results=`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
+  <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`;
+ const tr=S.trend.slice(-7),dates=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7).map(g=>String(g.date||'').slice(5));
+ const accCard=S.n<2?`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><p class="stquiet">${L('حلّل لعبة تانية عشان تشوف اتجاهك هنا.','Analyse one more game to see your trend here.')}</p></div>`
+  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${i===tr.length-1?Math.round(v)+'%':''}</span><i style="height:${Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
+ const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
+ const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<p class="stquiet">${L('مفيش أخطاء متسجّلة في الألعاب اللي هنا.','No mistakes recorded in the games here yet.')}</p>`}</div>`;
+ const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
+ const open=`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.length?ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join(''):`<p class="stquiet">${L('لسه مفيش افتتاحيات متسجّلة.','No openings recorded yet.')}</p>`}</div>`;
+ const tabs=`<div class="sttabs" role="tablist"><button type="button" data-sttab="c" class="${STTAB==='c'?'on':''}" role="tab">${L('حسابي على Chess.com','My Chess.com account')}</button><button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
+ el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}
+  ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
+ if(!quiet&&A&&!modes)refreshAcct('c');
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sttab]');if(!b)return;STTAB=b.dataset.sttab;renderStats(true)});
 /* ---------- settings ---------- */
-function renderSet(){const sg=(k,items)=>`<div class="seg">${items.map(([v,t])=>`<button data-set="${k}:${v}" class="${String(SET[k])===v?'on':''}">${t}</button>`).join('')}</div>`;
- const row=(t,sm,ctl)=>`<div class="it"><div class="lb"><b>${t}</b>${sm?`<small>${sm}</small>`:''}</div><div class="ct">${ctl||''}</div></div>`;
+function renderSet(){
+ /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
+    left; Data and About on the right. Every control here reads or writes the same SET keys the
+    old screen did, so nothing about saving changed - only the shape of the screen. */
+ const D2=depths(),DN=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];
+ const di=Math.max(0,Math.min(SET.di|0,D2.length-1));
+ const n=DB.games.length;
+ const libLine=MODE==='app'
+   ?(SECURE?L('محفوظة على جهازك، مشفّرة.','On your device, encrypted.'):L('محفوظة على جهازك في ملف دون تشفير (لا توجد خزنة مفاتيح في هذا النظام).','On your device in a file, unencrypted (this system has no OS keychain).'))
+   :L('محفوظة في المتصفح.','Kept in this browser.');
+ // Board colours are the app's own four themes; the swatch shape is the design's 28px chip.
+ const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
+ const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
+ const swatch=([k,a2,b2])=>`<button type="button" class="bsw${String(SET.board)===k?' on':''}" data-set="board:${k}" aria-label="${SWN[k]}" title="${SWN[k]}" style="background:conic-gradient(${a2} 25%,${b2} 0 50%,${a2} 0 75%,${b2} 0)"></button>`;
+ const seg=(k,items)=>`<div class="sg" style="direction:ltr">${items.map(([v,t])=>`<b data-set="${k}:${v}" class="${String(SET[k])===v?'s':''}">${t}</b>`).join('')}</div>`;
+ const kb=[['\u2190 / \u2192',L('الحركة السابقة / التالية','Previous / next move')],['Home / End',L('أول حركة / آخر حركة','First / last move')],['F',L('اقلب الرقعة','Flip the board')],['Ctrl+O',L('افتح ملف PGN','Open a PGN file')],['Ctrl+V',L('الصق PGN','Paste a PGN')],['Ctrl+F',L('بحث المكتبة','Search the library')],['Esc',L('إلغاء التحليل','Cancel the analysis')]];
+ // The design's own structure: a heading, then a two-column grid of groups, each group a .hd
+ // label over one .gr card of .ro rows. Nothing here is a new component.
+ const grp=(h,inner)=>`<div><div class="hd">${h}</div><div class="gr">${inner}</div></div>`;
+ const row=(inner,cls)=>`<div class="ro${cls?' '+cls:''}">${inner}</div>`;
  $('#setc').innerHTML=`
- <div class="phead"><h2>${L('الإعدادات','Settings')}</h2><p class="mu">${L('كل ما يخص التطبيق في مكان واحد، والتغييرات تُحفظ فورًا.','Everything about the app in one place. Changes save as you make them.')}</p></div>
+ <div><h1 class="lt">${L('الإعدادات','Settings')}</h1></div>
+ <div class="setgrid2">
+  <div class="setcol2">
 
- <div class="sgrp"><h4>${L('اللغة والمظهر','Language and look')}</h4>
-  ${row(L('اللغة','Language'),L('العربية: الواجهة بالعربية والشطرنج (القطع والحركات والتصنيفات) بالإنجليزية.','Arabic: UI in Arabic, chess terms (pieces, moves, ratings) stay English.'),sg('lang',[['ar','العربية'],['en','English']]))}
-  ${row(L('المظهر','Theme'),'',sg('theme',[['auto',L('تلقائي','Auto')],['dark',L('داكن','Dark')],['light',L('فاتح','Light')]]))}
-  ${row(L('لون الرقعة','Board colors'),'',sg('board',[['green',L('أخضر','Green')],['brown',L('بني','Brown')],['blue',L('أزرق','Blue')],['slate',L('رمادي','Slate')]]))}
- </div>
+   ${grp(L('عام','General'),row(`<span class="fx">${L('اللغة','Language')}</span>${seg('lang',[['ar','العربية'],['en','English']])}`))}
 
- <div class="sgrp"><h4>${L('الصوت','Sound')}</h4>
-  ${row(L('الصوت','Sound'),L('مستوى صوت الحركات والتنبيهات.','Level for move sounds and alerts.'),`<div class="row"><button class="swx" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('الصوت','Sound')}" data-set="snd:${SET.snd?0:1}"><span class="kn"></span></button><input type="range" min="0" max="1" step=".05" value="${SET.vol}" id="vol" style="--v:${Math.round(SET.vol*100)}%" aria-label="${L('مستوى الصوت','Volume')}"><span class="vpct" id="volpct">${Math.round(SET.vol*100)}%</span></div>`)}
- </div>
+   ${grp(L('الرقعة والصوت','Board &amp; sound'),
+     row(`<span class="fx">${L('ألوان الرقعة','Board colors')}</span><span class="bsws">${SW.map(swatch).join('')}</span>`,'t2')+
+     row(`<span class="fx">${L('أصوات الحركات','Move sounds')}</span><button type="button" class="sw${SET.snd?' on':''}" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('أصوات الحركات','Move sounds')}" data-set="snd:${SET.snd?0:1}"></button>`)+
+     row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n" id="volpct" style="width:38px;text-align:end">${Math.round(SET.vol*100)}%</span>`))}
 
- <div class="sgrp"><h4>${L('حساباتي','My accounts')}</h4>
-  ${row(L('اسمك على المواقع','Your usernames'),L('يستخدمها التطبيق لمعرفة ألعابك وإحصائياتك.','Used to find your side in games and build your statistics.'),`<div class="row"><div class="fin"><span>Chess.com</span><input id="sme-c" placeholder="username" value="${esc(SET.me.c)}" maxlength="40"></div><div class="fin"><span>Lichess</span><input id="sme-l" placeholder="username" value="${esc(SET.me.l)}" maxlength="40"></div><button class="btn pri" data-set="acc:1">${ic('check')} ${L('حفظ','Save')}</button></div>`)}
- </div>
+   ${grp(L('المحرك','Engine'),
+     row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
+     (ENGT&&!/جارٍ|starting/i.test(ENGT)
+       ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
+       :row(`<span class="fx"><span class="st-dot"></span>${L('المحرك بيبدأ…','The engine is starting…')}</span><span class="mu">${L('جاري التشغيل','Starting')}</span>`,'t2')))}
 
- <div class="sgrp"><h4>${L('بياناتك','Your data')}</h4>
-  ${row(L('نسخة احتياطية واسترجاع','Backup and restore'),`${L(CNTn(DB.games.length,'لعبة واحدة محفوظة','لعبتان محفوظتان','# ألعاب محفوظة','# لعبة محفوظة'),DB.games.length+' saved game'+(DB.games.length===1?'':'s'))} · ${MODE==='app'?(SECURE?L('متشفّرة على جهازك','encrypted on this device'):L('محفوظة في ملف على الجهاز دون تشفير (لا توجد خزنة مفاتيح في هذا النظام)','stored in a file on this device, unencrypted (this system has no OS keychain)')):L('محفوظة في المتصفح','stored in this browser')}`,`<div class="row"><button class="btn" data-set="export:1">${ic('download')} ${L('نسخة احتياطية','Backup')}</button><button class="btn" data-set="restore:1">${ic('upload')} ${L('استرجاع','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>`)}
- </div>
+   ${grp(L('حساباتي','My accounts'),
+     row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليعرف ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
+      <div class="acct2"><label>Chess.com<input class="in" id="sme-c" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.c)}" maxlength="40"></label><label>Lichess<input class="in" id="sme-l" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.l)}" maxlength="40"></label></div></div>`,'t2'))}
 
- <div class="sgrp dz"><h4>${L('حذف البيانات','Delete data')}</h4>
-  ${row(L('مسح كل الألعاب','Delete all games'),L('يحذف كل لعبة وكل تحليل محفوظ على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis stored on this device. This cannot be undone.'),`<div class="row"><button class="btn" data-set="wipe:1" style="color:var(--danger)">${ic('trash-2')} ${L('مسح كل الألعاب','Delete all games')}</button></div>`)}
- </div>
+  </div>
+  <div class="setcol2">
 
- <div class="sgrp"><h4>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</h4>
-  <div class="it solo"><div class="kbs">${[
-    ['\u2190 / \u2192', L('الحركة السابقة / التالية','Previous / next move')],
-    ['Home / End', L('أول حركة / آخر حركة','First / last move')],
-    ['F', L('اقلب الرقعة','Flip the board')],
-    ['Ctrl+O', L('افتح ملف PGN','Open a PGN file')],
-    ['Ctrl+V', L('الصق PGN','Paste a PGN')],
-    ['Ctrl+F', L('بحث المكتبة','Search the library')],
-    ['Esc', L('إلغاء التحليل','Cancel the analysis')]
-  ].map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<p class="mu kbn">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</p></div></div>
- </div>
+   ${grp(L('بياناتك','Data'),
+     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${libLine}</div></div>`,'t2')+
+     row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
+     row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt" data-set="wipe:1">${L('حذف','Delete')}</button>`))}
 
- <div class="sgrp"><h4>${L('الاعتمادات','Credits')}</h4>
-  <div class="it solo"><div class="lb"><small>${esc(ENGT||'—')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Cairo &amp; Press Start 2P (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</small></div></div>
- </div>
+   ${grp(L('عن التطبيق','About'),
+     row(`<span class="fx">${L('الإصدار','Version')}</span><span class="mu n">${VERSION}</span>`)+
+     `<details class="ro disc"><summary>${L('التراخيص ومكوّنات الطرف الثالث','Licenses &amp; third-party components')}</summary>
+       <div class="disc-body">${esc(ENGT||'Stockfish')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Inter &amp; Vazirmatn (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</div></details>
+      <details class="ro disc"><summary>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</summary>
+       <div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></details>`+
+     row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
+     `<div class="ro t2" id="aboutgrp"></div>`)}
 
- <div class="sgrp" id="aboutgrp"><h4>${L('عن التطبيق','About')}</h4></div>`;
+  </div>
+ </div>`;
  const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup);
  // renderSet rewrites the whole card, so the About block (and the signature inside it) has to
  // be put back every time or it disappears after any settings change.
- renderSetAbout()}
+ renderSetAbout();fitPage()}
 /* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
 async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
- // A 2000-game backup is about 50MB, and the limit used to be 20MB: a user with a big library
- // could not restore their own backup. The file is read once either way; what changed is that it
- // is sent in batches instead of one request, so nothing has to hold it twice.
  if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- let n=0,skipped=0,failed=0;const want=new Set();
+ let skipped=0;
  const good=arr.filter(g=>{if(!backupGameOk(g)){skipped++;return false}return true});
+ if(!good.length){toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));return}
+ dlgRestore(f.name,good.length,()=>applyRestore(good,arr.length))}
+/* The write half, run from the restore dialog once the file and its contents have been shown. */
+async function applyRestore(good,total){
+ let n=0,failed=0;const want=new Set();
  // Batches of 100: one request per game was far too many, and one request for a 50MB file is a
  // spike. A batch that fails falls back to game-by-game so one bad entry cannot cost the rest.
  const BATCH=100;
@@ -1148,9 +1403,9 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
  // Report what is actually in the library, not how many writes returned 200: the two were
  // different numbers, and the message said the bigger one.
  const kept=DB.games.filter(g=>want.has(g.id)).length;
- const bad=skipped+failed+(n-kept);
+ const bad=failed+(n-kept);
  if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
- else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(arr.length)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+arr.length+', skipped '+bad));
+ else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(total)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+total+', skipped '+bad));
  else toast(L(`تم استرجاع ${GAMES(kept)}.`,'Restored '+kept+' game'+(kept===1?'':'s')))}
 /* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
    and one evaluation per position (a short ev array makes the board throw when you open it). */
@@ -1180,7 +1435,7 @@ function renderSetAbout(){
  const host=$('#aboutgrp')||$('#setc');if(!host)return;
  const sign=$('#sign')||SIGN_EL;if(!sign)return;
  if(!$('#about')){const d=document.createElement('div');d.className='it about';d.id='about';
-  d.innerHTML=`<label>${L('الإصدار','Version')}<small>ChessLens ${VERSION}</small></label><div id="aboutsign"></div>`;
+  d.innerHTML=`<div id="aboutsign"></div>`;
   host.appendChild(d)}
  const slot=$('#aboutsign');if(slot&&!slot.contains(sign)){sign.hidden=false;slot.appendChild(sign)}
 }
@@ -1190,27 +1445,26 @@ function bdUndo(isUndo){
  const st=isUndo?BV.hist.pop():BV.fut.pop();if(!st)return;
  (isUndo?BV.fut:BV.hist).push({g:Object.assign({},BV.grid),t:BV.turn,e:BV.ep});
  BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
-// The 13 palette chips are the only way to put a piece on the board or empty a square, so they
-// are rendered next to the board at narrow widths (where the panel below it is off screen) and
-// inside the panel at wide ones, from this one string.
-function palHTML(){return ['K','Q','R','B','N','P'].map(p=>`<button data-pal="w${p}" class="${BV.pal==='w'+p?'on':''}" title="${L('قطعة بيضاء','White piece')}">${pcs('w'+p)}</button>`).join('')
- +`<button data-pal="x" class="pal-empty${BV.pal==='x'?' on':''}" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"></button>`
- +['K','Q','R','B','N','P'].map(p=>`<button data-pal="b${p}" class="${BV.pal==='b'+p?'on':''}" title="${L('قطعة سوداء','Black piece')}">${pcs('b'+p)}</button>`).join('')}
+// The 8 palette keys are the only way to put a piece on the board or empty a square. They sit
+// in the design's own rows: one above the board, one below it, eight keys of 48px each.
+function palRow(c){return `<button type="button" class="pl t${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span></button>`
+ +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c}${p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
+ +`<button type="button" class="pl t${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span></button>`}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=860;
- $('#v-board .gm').classList.toggle('play',!ed);
+ $('#v-board .edgrid').classList.toggle('play',!ed);
  const canU=ed?BV.hist.length>0:EB.hist.length>0,canR=ed?BV.fut.length>0:EB.fut.length>0;
- $('#ctl2').innerHTML=`<button class="btn" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button class="btn" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button><button class="btn" data-b="flip" title="${L('اقلب','Flip')}" aria-label="${L('اقلب','Flip')}">${ic('arrow-up-down')}</button>`
- +`<button class="btn far${ed?' pri':''}" data-b="${ed?'go':'edit'}">${ed?`${ic('zap')} ${L('ابدأ اللعب وحلّل بنفسك','Start playing & analyzing')}`:`${ic('eraser')} ${L('تعديل الوضع','Edit position')}`}</button>`;
- el.innerHTML=`<h3>${ic('grid-2x2')} ${L('محرر الرقعة والتحليل الحر','Board editor & free analysis')}</h3><div class="row"><button class="btn" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button class="btn" data-b="empty">${ic('eraser')} ${L('رقعة فارغة','Empty board')}</button></div>`+
- (ed?`<p class="mu" style="margin:12px 0 4px">${L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')}</p>
- ${narrow?'':`<div class="pal">${palHTML()}</div>`}
- <div class="row" style="margin-top:10px;justify-content:space-between;gap:10px"><button class="btn sm" data-pal="">${ic('x')} ${L('إلغاء الاختيار','Deselect')}</button><div class="row" style="gap:8px;align-items:center;margin:0"><span class="mu">${L('صاحب الدور','Side to move')}:</span><div class="seg"><button data-turn="w" class="${BV.turn==='w'?'on':''}">${L('الأبيض','White')}</button><button data-turn="b" class="${BV.turn==='b'?'on':''}">${L('الأسود','Black')}</button></div></div></div>
- <div class="row" style="margin-top:12px"><input id="fen" style="flex:1;direction:ltr" value="${esc(gridFen(BV.grid,BV.turn,BV.ep))}" spellcheck="false"><button class="btn" data-b="fen">${ic('check')} ${L('حمّل FEN','Load FEN')}</button></div>
- ${BV.err?`<p class="err" style="margin:8px 0 0">${esc(BV.err)}</p>`:''}
-`
- :`<p class="mu" style="margin:12px 0 4px">${L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل. يمكنك التراجع أو العودة لتعديل الوضع.','Click a piece, then a square. The engine evaluates every position and shows the best lines. You can undo or go back to editing.')}</p><div class="row"><input id="fen" style="flex:1;direction:ltr" value="${esc(EB.fen)}" readonly><button class="btn" data-b="cfen">${ic('copy')} FEN</button></div>`);
- const bp=$('#bpal');if(bp){bp.hidden=!(ed&&narrow);bp.innerHTML=(ed&&narrow)?palHTML():''}
+ const edHint=ed?L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')
+  :L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل.','Click a piece, then a square. The engine evaluates every position and shows the best lines.');
+ const tools=`<button type="button" class="bt ib" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button type="button" class="bt ib" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button>`;
+ const turnRow=`<div class="gr"><div class="ro"><span class="fx">${L('الدور على','Turn')}</span><div class="sg"><button type="button" data-turn="w"${BV.turn==='w'?' class="s"':''}>${L('الأبيض','White')}</button><button type="button" data-turn="b"${BV.turn==='b'?' class="s"':''}>${L('الأسود','Black')}</button></div><div class="edtools">${tools}</div></div></div>`;
+ const edRows=`<div class="gr"><button type="button" class="ro a k" data-b="start">${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="ro a k" data-b="empty">${L('رقعة فارغة','Empty board')}</button><button type="button" class="ro a k" data-b="flip">${L('اقلب الرقعة','Flip board')}</button>${ed?'':`<div class="ro edtrow"><div class="edtools">${tools}</div></div>`}</div>`;
+ const fenRow=`<div><div class="hd">FEN</div><div class="cd"><textarea class="in edfen" id="fen" dir="ltr" spellcheck="false" aria-label="FEN"${ed?'':' readonly'}>${esc(ed?gridFen(BV.grid,BV.turn,BV.ep):EB.fen)}</textarea><div class="edbtns"><button type="button" class="bt fx" data-b="cfen">${L('نسخ','Copy')}</button><button type="button" class="bt fx" data-b="fen"${ed?'':' disabled'}>${L('حمّل FEN','Load FEN')}</button></div></div></div>`;
+ const foot=`<button type="button" class="bt pb edgo" data-b="${ed?'go':'edit'}">${ed?L('العب ضد المحرك','Play against the engine'):L('تعديل الوضع','Edit position')}</button>`;
+ el.innerHTML=(ed?turnRow:'')+edRows+fenRow+foot+`<p class="sm edhint">${edHint}</p>`+(BV.err?`<p class="err">${esc(BV.err)}</p>`:'');
+ const bp=$('#bpal'),bp2=$('#bpal2');
+ if(bp){bp.hidden=!ed;bp.innerHTML=ed?palRow('b'):''}
+ if(bp2){bp2.hidden=!ed;bp2.innerHTML=ed?palRow('w'):''}
   if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
@@ -1226,9 +1480,13 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.tu
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){VIEW=v;document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===(v==='game'?'home':v)));
+function route(v){VIEW=v;if(v==='home')syncHomeState();document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');document.body.classList.toggle('page-scroll',v==='set'||v==='home'||v==='lib'||v==='board'||v==='stats');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#appnav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
+ // the arriving view fades in once; the class is dropped on its last frame so the
+ // same view can fade in again the next time it is opened
+ {const sec=$('#v-'+v);if(sec){sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');
+  sec.addEventListener('animationend',()=>sec.classList.remove('enter'),{once:true})}}
  const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
-function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board')renderBoard()}
+function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board'){renderBoard();try{fitPage()}catch(e){}}}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
 function startExplore(){EX.note=L('جرّب حركاتك — يقيّم المحرك كل وضع.','Try your own moves — the engine evaluates each position.');RT=null;EX.start(curFen());setTab(TAB)}
 /* ---------- events ---------- */
@@ -1242,17 +1500,26 @@ document.addEventListener('click',e=>{
  const tr=e.target.closest('#p-sum .cls .cr[data-cls]');
  if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
+ const st=e.target.closest('#ststop');
+ if(st){cancelAnalysis();return}
+ const ag=e.target.closest('#impagain');
+ if(ag){doImport();return}
+ const sg=e.target.closest('#stgo');
+ if(sg){const u=$('#iuser');if(u){u.focus();u.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
+ const pt=e.target.closest('#pgntog');
+ if(pt){const c=$('#pgnc');c.hidden=!c.hidden;if(!c.hidden){const t=$('#pgn');if(t)t.focus()}return}
  const ep=e.target.closest('[data-empty-pgn]');
- if(ep){route('home');const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
- if(d.s&&b.parentNode.id==='isite'){$$('#isite button').forEach(x=>x.classList.toggle('on',x===b));
+ if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
+ if(d.s&&b.parentNode.id==='isite'){$$('#isite b').forEach(x=>x.classList.toggle('on',x===b));
   ISITE=d.s;$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
  if(d.open){openEntry(d.open);return}
- if(d.del){store.del(d.del).then(()=>{renderLib();renderRecent()});return}
+ if(d.del){dlgDelete(d.del);return}
  if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;vr=k&&LN?{...LN,k}:null;board();return}
@@ -1274,15 +1541,18 @@ document.addEventListener('click',e=>{
   else if(a==='start'){bdSnap();BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
   else if(a==='empty'){bdSnap();BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
   else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.sel=null;EB.on=false;BV.fut=[];renderBoard()}
-  else if(a==='go')bdGo();else if(a==='cfen')copyTxt(EB.fen);
+  else if(a==='go')bdGo();else if(a==='cfen')copyTxt(($('#fen').value||'').trim()||EB.fen);
   else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
   return}
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
-  if(k==='lang'){SET.lang=v;applyLang()}else if(k==='theme'){SET.theme=v;setTheme(v);if(P&&R)graph()}else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else renderView()}
-  else if(k==='snd'){SET.snd=v==='1'}else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
+  if(k==='lang'){SET.lang=v;applyLang()}else if(k==='theme'){SET.theme='dark';setTheme();if(P&&R)graph()}
+  else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else renderView()}
+  else if(k==='snd'){SET.snd=v==='1'}else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
+  else if(k==='depthdlg'){dlgDepth();return}
   else if(k==='export'){exportBackup();return}
   else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('متأكد؟ اضغط مرة أخرى','Sure? Click again');return}}
   store.set();if(k!=='lang')renderSet();return}
@@ -1290,11 +1560,11 @@ document.addEventListener('click',e=>{
  if(b.id==='go'){const t=$('#pgn').value,g=splitPgn(t);if(g.length>1)showPgnGames(g);else analyzeText(t);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
- if(b.id==='pup'){$('#pfile').click();return}
+ if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
- if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--v',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
+ if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
  else if(t.id==='lsrch'){clearTimeout(SRCHT);SRCHT=setTimeout(renderLib,120)}});
 $('#dp').addEventListener('change',e=>{SET.di=e.target.selectedIndex;store.set();syncDD()});
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
@@ -1307,7 +1577,9 @@ document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.c
 document.addEventListener('pointerout',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  $$('#v-lib .ovm:not([hidden])').forEach(m=>{m.hidden=true;const b2=m.parentNode.querySelector('[data-ov]');if(b2)b2.setAttribute('aria-expanded','false')})});
-(function(){const d=$('#ddp'),b=$('#ddb'),m=$('#ddm');if(!d||!b||!m)return;
+(function(){const b=$('#ddb');if(!b)return;
+b.addEventListener('click',e=>{e.stopPropagation();dlgDepth()});return;
+const d=$('#ddp'),m=$('#ddm');if(!d||!m)return;
 b.addEventListener('click',e=>{e.stopPropagation();const open=d.getAttribute('data-ddopen')==='1';if(open){closeDD();return}d.setAttribute('data-ddopen','1');m.hidden=false;b.setAttribute('aria-expanded','true');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(90deg)';const c=m.querySelector('[aria-selected="true"]');if(c)c.focus()});
 m.addEventListener('click',e=>{const t=e.target.closest('[data-di]');if(!t)return;const s=$('#dp');s.selectedIndex=+t.dataset.di;s.dispatchEvent(new Event('change'));closeDD();b.focus()});
 m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('[data-di]')];const i=items.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?Math.min(items.length-1,i+1):Math.max(0,i-1);items[n].focus()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(document.activeElement.dataset&&document.activeElement.dataset.di!=null)document.activeElement.click()}});
@@ -1320,11 +1592,14 @@ $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}
  if(f.size>8e6){toast(L('الملف أكبر من 8 ميجابايت. قسّمه أو الصق النص بدلًا من الملف.','That file is over 8 MB. Split it up, or paste the text instead.'));return}
  const r=new FileReader();
- r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;if(g.length>1)showPgnGames(g)};
+ r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;const dq=$('#dlgpgn');if(dq)dq.value=$('#pgn').value;if(g.length>1)showPgnGames(g)};
  r.onerror=()=>toast(L('تعذّرت قراءة هذا الملف.','Could not read that file.'));
  r.readAsText(f)});
 $('#iuser').addEventListener('keydown',e=>{if(e.key==='Enter')doImport()});
-$('#gr').addEventListener('click',e=>{if(!EV)return;const r=e.currentTarget.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
+// The graph is rebuilt with the summary panel, so the click is delegated: the node it lands on
+// is a different one after every render.
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#gr');if(!g||!EV)return;
+ const r=g.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
 const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)};
 const flipBtn=()=>document.querySelector('[data-a=f]');
 document.addEventListener('keydown',e=>{
@@ -1377,9 +1652,9 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
  $('#wclose').addEventListener('click',()=>cl.close());
  cl.onState(paint);
  // Windows and macOS turn a double-click on a drag region into maximize themselves; Linux does not.
- if(cl.platform==='linux')$('#hd').addEventListener('dblclick',e=>{if(e.target.closest('button,input,select,a,#me'))return;cl.max()});
+ if(cl.platform==='linux')$('#appbar .tb').addEventListener('dblclick',e=>{if(e.target.closest('button,input,select,a,#me'))return;cl.max()});
 })();
-(async()=>{drawSign();await store.load();document.documentElement.dataset.theme=SET.theme||'auto';ISITE='c';
+(async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';ISITE='c';syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(MODE==='app'&&VIEW==='set')renderSet()}).catch(()=>{})})();
 
 
@@ -1396,3 +1671,91 @@ function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..
   if(sec)new MutationObserver(soon).observe(sec,{attributes:true,attributeFilter:['hidden','class']});
   window.addEventListener('resize',upd);
   soon();})();
+
+/* ---------- dialogs ----------
+   The design's modal surface, used where the app used to act straight away or open a dropdown:
+   analysis depth, paste/upload a PGN, delete a game, restore a backup. */
+let DLGON=false;
+function dlgOpen(html,mount){
+ const r=$('#dlgroot'),p=$('#dlgpanel');if(!r||!p)return;
+ p.innerHTML=html;r.hidden=false;DLGON=true;document.body.classList.add('dlgopen');
+ const f=p.querySelector('[data-autofocus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},40);
+ if(mount)mount(p);
+}
+function dlgClose(){const r=$('#dlgroot');if(r)r.hidden=true;DLGON=false;document.body.classList.remove('dlgopen')}
+function dlgWire(p){
+ p.querySelectorAll('[data-dlgclose]').forEach(b=>b.addEventListener('click',dlgClose));
+}
+document.addEventListener('click',e=>{
+ if(!DLGON)return;
+ if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-scrim'))dlgClose();
+},true);
+document.addEventListener('keydown',e=>{if(DLGON&&e.key==='Escape'){e.stopPropagation();dlgClose()}},true);
+
+/* The four dialogs, markup and classes copied from design/html/Dialogs.html. Nothing is
+   re-styled here: .dlg, .tl, .sm, .in, .bt, .pb, .dn, .gr, .ro, .rd, .nm and .n come from the
+   design's own stylesheet (css/ios.css). */
+const DLG_T=(ar,en)=>L(ar,en);
+function dlgDepth(){
+ const s=$('#dp');if(!s)return;
+ const rows=[...s.options].map((o,i)=>{
+  const v=+o.value,b=BUDGET&&BUDGET[v]?` · ${DLG_T('حوالي','about')} <span class="n">${(BUDGET[v]/1000).toFixed(1)}s</span> ${DLG_T('للنقلة','per move')}`:'';
+  return `<div class="ro k" style="padding:0 4px;min-height:54px;border-bottom:0"><i class="rd${i===s.selectedIndex?' on':''}" data-di="${i}"></i><div class="fx"><div class="nm">${esc(o.text.split(' (')[0])}</div><div class="sm">${DLG_T('عمق','Depth')} <span class="n">${v}</span>${b}</div></div></div>`;
+ }).join('');
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('عمق التحليل','Analysis depth')}</div>
+  <div style="margin-top:6px" data-opts>${rows}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-done>${DLG_T('تم','Done')}</button></div>`,p=>{
+  p.querySelectorAll('[data-di]').forEach(el=>el.addEventListener('click',()=>{
+   s.selectedIndex=+el.dataset.di;s.dispatchEvent(new Event('change'));
+   p.querySelectorAll('[data-di]').forEach(x=>x.classList.toggle('on',x===el));
+  }));
+  p.querySelector('[data-done]').addEventListener('click',()=>{dlgClose();if(VIEW==='set')renderSet()});
+  dlgWire(p);
+ });
+}
+
+function dlgPaste(){
+ const t=$('#pgn');
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('ألصق PGN أو ارفع ملف','Paste a PGN or upload a file')}</div>
+  <textarea class="in" id="dlgpgn" aria-label="PGN" spellcheck="false" style="width:100%;height:110px;padding:10px 12px;resize:none;font:400 13px ui-monospace,Consolas,monospace;margin-top:8px">${t?esc(t.value):''}</textarea>
+  <div class="sm" style="margin-top:8px">${DLG_T('ملف فيه أكتر من لعبة؟ هتختار اللعبة اللي عايز تحلّلها.','A file with several games? You will pick the one to analyze.')}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-up>${DLG_T('رفع ملف','Upload file')}</button><span class="fx"></span><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-analyze>${DLG_T('حلّل اللعبة','Analyze game')}</button></div>`,p=>{
+  p.querySelector('[data-up]').addEventListener('click',()=>{const f=$('#pfile');if(f)f.click()});
+  p.querySelector('[data-analyze]').addEventListener('click',()=>{
+   const box=p.querySelector('#dlgpgn');if(t&&box)t.value=box.value.trim();
+   dlgClose();const g=$('#go');if(g)g.click();
+  });
+  dlgWire(p);
+ });
+}
+
+function dlgDelete(id){
+ const g=(DB.games||[]).find(x=>x.id===id);
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('تحذف اللعبة دي؟','Delete this game?')}</div>
+  <div class="sm" style="line-height:1.7">${DLG_T('اللعبة وتحليلها هيتمسحوا من جهازك ومش هتقدر ترجّعهم. لو عايز نسخة، اعمل نسخة احتياطية الأول.','The game and its analysis will be removed from your device and cannot be recovered. If you want a copy, make a backup first.')}</div>
+  ${g?`<div class="gr" style="margin-top:10px"><div class="ro" style="min-height:46px;border-bottom:0"><div class="fx"><div class="nm"><span class="n">${esc(g.w)}</span> ${DLG_T('ضد','vs')} <span class="n">${esc(g.b)}</span></div></div></div></div>`:''}
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok>${DLG_T('احذف','Delete')}</button></div>`,p=>{
+  p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{renderLib();renderRecent()})});
+  dlgWire(p);
+ });
+}
+
+function dlgRestore(name,count,run){
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('استعادة من نسخة احتياطية','Restore from a backup')}</div>
+  <div class="gr" style="margin-top:8px"><div class="ro" style="min-height:52px"><div class="fx"><div class="nm n">${esc(name)}</div><div class="sm"><span class="n">${count}</span> ${DLG_T(count===1?'لعبة بتحليلاتها':'ألعاب بتحليلاتها',count===1?'game with its analysis':'games with their analysis')}</div></div></div></div>
+  <div class="sm" style="margin-top:10px">${DLG_T('الألعاب دي هتتضاف لمكتبتك.','These games will be added to your library.')}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-ok>${DLG_T('استعادة','Restore')}</button></div>`,p=>{
+  p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();run()});
+  dlgWire(p);
+ });
+}
+
+/* The usernames save themselves: Settings has no Save button in the design, and the row sat
+   half under the window edge. Leaving the field is the commit. */
+document.addEventListener('change',e=>{
+ const t=e.target;if(!t||!t.id||!/^sme-/.test(t.id))return;
+ const c=$('#sme-c'),l=$('#sme-l');
+ SET.me.c=c?c.value.trim().toLowerCase():SET.me.c;
+ SET.me.l=l?l.value.trim().toLowerCase():SET.me.l;
+ store.set();toast(L('تم الحفظ','Saved'));
+},true);

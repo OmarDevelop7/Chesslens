@@ -1,0 +1,211 @@
+/* Statistics: the app's own figures, laid out as cards instead of the old tile wall. */
+
+#v-stats .st2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+#v-stats .st2 > .col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+#v-stats h3,
+#v-stats h4 {
+  margin: 0 0 var(--space-3);
+  font: 600 15px/1.3 var(--font-ui);
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-stats h4 .mu {
+  font-weight: 400;
+  font-size: var(--text-label);
+}
+
+#v-stats .st4 {
+  display: grid;
+  gap: 2px;
+  padding: 4px 18px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+}
+
+#v-stats .st4.k3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#v-stats .st4.k2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#v-stats .st4 > div {
+  padding: 16px 0;
+  min-width: 0;
+}
+
+#v-stats .st4 strong {
+  display: block;
+  font: 600 26px/1.1 var(--font-ui) !important;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+#v-stats .st4 .mu {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+#v-stats .wdls,
+#v-stats .wdlrow {
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+#v-stats .card,
+#v-stats .acct {
+  border-radius: var(--radius-card);
+}
+
+#v-stats .mu {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 759px) {
+  #v-stats .st2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #v-stats .st4 strong {
+    font: 600 22px/1.1 var(--font-ui) !important;
+  }
+}
+
+/* The legacy skin still paints the tile interiors: strip its borders and force the type scale
+   with the skin's own specificity so the numbers read as cards, not as a wall of figures. */
+body.fgB #v-stats .st4 > div {
+  padding: 18px 16px;
+  border: 0 !important;
+  background: none !important;
+  min-height: 0 !important;
+  justify-content: flex-start;
+}
+
+body.fgB #v-stats .st4 > div > strong,
+body.fgB #v-stats .st4 > div strong {
+  font: 600 30px/1.1 var(--font-ui) !important;
+  letter-spacing: -.02em;
+}
+
+body.fgB #v-stats .st4 > div .mu,
+body.fgB #v-stats .st4 > div span {
+  font-size: 12px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--color-text-secondary) !important;
+}
+
+body.fgB #v-stats .st4 {
+  gap: 0 !important;
+  padding: 6px 10px !important;
+  background: var(--color-surface) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: inset 0 0 0 1px var(--color-surface-border) !important;
+}
+
+body.fgB #v-stats .st2 > .col > .card,
+body.fgB #v-stats .card {
+  background: var(--color-surface) !important;
+  border: 0 !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: inset 0 0 0 1px var(--color-surface-border) !important;
+}
+
+/* ---------- Statistics, the design's composition ---------- */
+.sttabs{display:flex;gap:4px;margin:var(--space-4) 0 var(--space-5);padding:4px;width:max-content;
+  border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--color-surface-border)}
+.sttabs button{border:0;background:none;color:var(--color-text-secondary);font:500 13px/1 var(--font-ui);
+  padding:9px 16px;border-radius:999px;cursor:pointer}
+.sttabs button.on{background:rgba(255,255,255,.10);color:var(--color-text-primary)}
+.stcard{padding:22px 24px;border-radius:var(--radius-card);background:var(--color-surface);
+  box-shadow:inset 0 0 0 1px var(--color-surface-border)}
+.stcard h4{margin:0 0 16px;font:600 15px/1.3 var(--font-ui);color:var(--color-text-primary)}
+.sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-4)}
+.stheroa{position:relative;width:120px;height:120px;flex:none;display:grid;place-items:center}
+.sting{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}
+.sting .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:9}
+.sting .val{fill:none;stroke:var(--color-accent);stroke-width:9;stroke-linecap:round}
+.stheroacc{text-align:center;line-height:1.15}
+.stheroacc b{display:block;font:600 24px/1.1 var(--font-ui);color:var(--color-text-primary)}
+.stheroacc span{font-size:11px;color:var(--color-text-secondary)}
+.stherob{flex:1;min-width:0}
+.stlast{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.stlast span{font:600 17px/1.3 var(--font-ui);color:var(--color-text-primary)}
+.stchip{font-style:normal;font-size:12px;padding:5px 10px;border-radius:999px;
+  background:var(--color-accent-soft);color:var(--color-accent)}
+.stmodes{display:flex;gap:56px;margin-top:18px}
+.stmodes span{display:block;font-size:12px;color:var(--color-text-secondary)}
+.stmodes b{display:block;margin-top:2px;font:600 34px/1.1 var(--font-ui);color:var(--color-text-primary)}
+.strow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
+.stcolwrap{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.stbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+.stbar i{display:block;height:100%}
+.stbar .w{background:var(--color-accent)}.stbar .d{background:var(--color-neutral)}.stbar .l{background:var(--color-danger)}
+.stnums{display:flex;justify-content:space-between;margin-top:22px}
+.stnums b{display:block;font:600 30px/1.1 var(--font-ui)}
+.stnums .w{color:var(--color-accent)}.stnums .d{color:var(--color-text-primary)}.stnums .l{color:var(--color-danger)}
+.stnums span{font-size:12px;color:var(--color-text-secondary)}
+.stcols{display:flex;align-items:flex-end;gap:14px;height:150px;padding-top:18px}
+.stcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px}
+.stcol i{width:100%;max-width:38px;border-radius:8px;background:rgba(255,255,255,.10)}
+.stcol.last i{background:var(--color-accent)}
+.stcol .pv{font-size:11px;color:var(--color-accent);min-height:14px}
+.stcol .dt{font-size:10.5px;color:var(--color-text-secondary);white-space:nowrap}
+.stph{display:grid;grid-template-columns:88px 1fr 40px;align-items:center;gap:12px;margin-bottom:12px}
+.stph span{font-size:13px;color:var(--color-text-primary)}
+.stph i{display:block;height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.stph i b{display:block;height:100%;background:var(--color-warning);border-radius:999px}
+.stph em{font-style:normal;font-size:12px;color:var(--color-text-secondary);text-align:end}
+.stopen{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--color-row-divider)}
+.stopen:first-of-type{border-top:0}
+.stopen span{flex:1;min-width:0;font-size:13.5px;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stopen em{font-style:normal;font-size:12px;color:var(--color-text-secondary)}
+.stopen b{font:600 14px/1 var(--font-ui);color:var(--color-text-primary);min-width:38px;text-align:end}
+.stquiet{margin:0;font-size:13px;color:var(--color-text-secondary)}
+@media (max-width:759px){
+  .strow{grid-template-columns:minmax(0,1fr)}
+  .sthero{flex-direction:column;align-items:flex-start;gap:20px}
+  .stmodes{gap:28px}
+  .stmodes b{font-size:26px}
+}
+
+/* Latin digits with a percent sign: isolate them so an RTL paragraph cannot put the sign
+   on the wrong side of the number. */
+.stheroacc b,.stlast b,.stnums b,.stopen b,.stph em,.stcol .pv{direction:ltr;unicode-bidi:isolate}
+
+/* The page head, same as Home and Settings: the legacy .pgt carried its own margins. */
+#v-stats .pgt {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-stats .pgsub {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}

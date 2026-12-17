@@ -1,0 +1,504 @@
+/* Home / Analyze. Scoped to #v-home while the other screens still use the old layer. */
+
+#v-home .pghead {
+  margin-bottom: var(--space-7);
+}
+
+#v-home .pgt {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-home .pgsub {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+/* import bar */
+#v-home .importbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+  margin-bottom: var(--space-6);
+}
+
+#v-home .importbar .segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-segment);
+  background: rgba(255, 255, 255, .07);
+  flex: none;
+}
+
+#v-home .importbar .segmented button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-segment-item);
+  background: none;
+  color: var(--color-text-secondary);
+  font: 500 var(--text-label)/1 var(--font-ui);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-fade), color var(--duration-fast) var(--ease-fade);
+}
+
+#v-home .importbar .segmented button.on {
+  background: var(--color-control-selected);
+  color: var(--color-text-primary);
+}
+
+#v-home .importbar input[type="text"],
+#v-home .importbar input:not([type]) {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-input-small);
+  background: rgba(255, 255, 255, .07);
+  color: var(--color-text-primary);
+  font: 400 var(--text-body)/1 var(--font-ui);
+  direction: ltr;
+  text-align: start;
+  transition: background-color var(--duration-fast) var(--ease-fade);
+}
+
+#v-home .btn {
+  height: 36px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-control-fill);
+  color: var(--color-text-primary);
+  font: 500 var(--text-body)/1 var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-fade),
+              color var(--duration-fast) var(--ease-fade),
+              transform var(--duration-fast) var(--ease-move);
+}
+
+#v-home .btn:active {
+  transform: scale(.97);
+}
+
+#v-home .btn.pri {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+}
+
+/* section header */
+#v-home .hd {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-5);
+  font: 400 var(--text-section)/1.4 var(--font-ui);
+  color: var(--color-text-secondary);
+}
+
+/* grouped list */
+#v-home .gr {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+  overflow: hidden;
+}
+
+#v-home .ro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 58px;
+  padding: 10px var(--space-5);
+  border-bottom: 1px solid var(--color-row-divider);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+  transition: background-color var(--duration-fast) var(--ease-fade);
+}
+
+#v-home .ro:last-child {
+  border-bottom: 0;
+}
+
+#v-home .ro.k {
+  cursor: pointer;
+}
+
+#v-home .ro.k:hover {
+  background: rgba(255, 255, 255, .04);
+}
+
+#v-home .rs {
+  width: 76px;
+  flex: none;
+  font-size: var(--text-secondary);
+  font-weight: 600;
+}
+
+#v-home .rs.w { color: var(--color-accent); }
+#v-home .rs.l { color: var(--color-danger); }
+#v-home .rs.d { color: var(--color-neutral); }
+
+#v-home .fx {
+  flex: 1;
+  min-width: 0;
+}
+
+#v-home .nm {
+  font-weight: 600;
+}
+
+#v-home .sm {
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+#v-home .el {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#v-home .n {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* accuracy bar */
+#v-home .bar {
+  display: inline-block;
+  width: 58px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .12);
+  vertical-align: middle;
+}
+
+#v-home .bar i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+}
+
+#v-home .accwrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 116px;
+  flex: none;
+}
+
+#v-home .cv {
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  line-height: 1;
+}
+
+#v-home .showmore {
+  display: flex;
+  justify-content: center;
+  min-height: 46px;
+  align-items: center;
+  color: var(--color-accent);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* recent analyses: cards */
+#v-home #recent {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+#v-home #recent .rcw {
+  position: relative;
+}
+
+#v-home #recent .rc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-fade),
+              transform var(--duration-fast) var(--ease-move);
+}
+
+#v-home #recent .rc:active {
+  transform: scale(.99);
+}
+
+/* PGN panel */
+#v-home .pgncard {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+}
+
+#v-home .pgncard textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-input-small);
+  background: rgba(255, 255, 255, .07);
+  color: var(--color-text-primary);
+  font: 400 13px/1.5 var(--font-mono);
+  resize: vertical;
+}
+
+#v-home .row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+#v-home .mu {
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+#v-home :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 759px) {
+  #v-home .importbar {
+    flex-wrap: wrap;
+  }
+
+  #v-home .importbar input:not([type]),
+  #v-home .importbar input[type="text"] {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  #v-home .importbar .btn.pri {
+    order: 4;
+    flex: 1;
+  }
+
+  #v-home .rs {
+    width: 62px;
+    font-size: 12px;
+  }
+}
+
+/* the native select is the depth value; the dropdown beside it is what the user sees */
+#v-home #dp {
+  display: none;
+}
+
+/* One line per game. The legacy skin styles .rc as a tall card with the accuracy chips
+   boxed in; a page of those cards is the old look, so on the page the row wins. */
+#v-home #recent .rcw {
+  display: flex;
+}
+
+#v-home #recent .rc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+  text-align: start;
+}
+
+#v-home #recent .rc:hover {
+  transform: none;
+  border: 0;
+  background: var(--color-surface-2, var(--color-surface));
+  box-shadow: inset 0 0 0 1px var(--color-surface-border-strong);
+}
+
+#v-home #recent .rc .t {
+  grid-column: 1;
+  grid-row: 1;
+  padding: 0;
+  font: 600 14.5px/1.3 var(--font-ui);
+  letter-spacing: -.01em;
+  text-align: start;
+}
+
+#v-home #recent .rc .m {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  font: 400 12.5px/1.4 var(--font-ui);
+  color: var(--color-text-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: start;
+}
+
+#v-home #recent .rc .a {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: var(--space-3);
+  direction: ltr;
+}
+
+/* The skin paints these chips as raised pills; on the page they are plain tabular numbers. */
+#v-home #recent .rc .a b {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  font: 600 12.5px/1 var(--font-ui) !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary) !important;
+}
+
+/* date and result sit above the accuracies, on the inline end of the row */
+#v-home #recent .rc .m2 {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 400 12px/1 var(--font-ui);
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
+#v-home #recent .rc .a {
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+}
+
+/* The legacy grid laid the recent games out as cards in columns; on the page they are a
+   list, one full-width row each. */
+#v-home #recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+#v-home #recent .rc .t,
+#v-home #recent .rc .m {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#v-home #recent .rc .a {
+  white-space: nowrap;
+}
+
+
+/* ---- Home on the design's own classes (ios.css) ----
+   Only what the mock-up did not need: the live segmented platform switch, the collapsed
+   paste panel, and the accuracy cards. Everything else is the design's .cd .gr .ro .hd. */
+#v-home .impbar{display:flex;gap:10px;align-items:center;padding:12px}
+#v-home .sg b{cursor:pointer}
+#v-home .sg b.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
+#v-home .impbar .in{width:auto}
+#v-home .impbar .bt{white-space:nowrap}
+#v-home #gl:empty{display:none}
+#v-home .pgncard{margin-top:14px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);border-radius:22px;padding:16px}
+#v-home .pgncard[hidden]{display:none!important}
+#v-home .reccards{display:flex;flex-direction:row;gap:14px;flex-wrap:wrap;align-items:flex-start}
+#v-home .acc-card{flex:0 1 420px;min-width:0;padding:0;position:relative;align-self:flex-start}
+#v-home .acc-open{display:flex;direction:inherit;align-items:center;gap:14px;width:100%;padding:14px 18px;background:none;border:0;
+  text-align:start;cursor:pointer;color:inherit;font:inherit}
+#v-home .acc-open .fx{display:flex;flex-direction:column;gap:2px;min-width:0}
+#v-home .acc-open .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-home .acc-open .rs{flex:none;margin-inline-start:auto}
+#v-home .acc-card.hasdel .acc-open{padding-inline-end:44px}
+#v-home .acc-del{position:absolute;top:8px;inset-inline-end:8px}
+#v-home .acc-open:hover{background:rgba(255,255,255,.04);border-radius:22px}
+
+/* Below the compact breakpoint the import bar stacks: platform switch, then the two actions,
+   then the username on its own line, so nothing collapses to a sliver. */
+@media (max-width:759px){
+  #v-home .impbar{flex-wrap:wrap;gap:8px;padding:12px}
+  #v-home .impbar .sg{flex:1 1 100%;order:1;justify-content:center}
+  #v-home .impbar #igo{order:2;flex:1 1 60%}
+  #v-home .impbar #pup{order:2;flex:1 1 34%}
+  #v-home .impbar .in{order:3;flex:1 1 100%;width:100%}
+  #v-home .acc-card{flex:1 1 100%}
+}
+
+/* The design's state cards (screens/States.png): one component per state, driven by the app's
+   own state, never a picture. */
+#v-home .st-card{min-height:250px;display:flex;align-items:center;justify-content:center}
+#v-home .st-in{text-align:center;padding:24px 12px;max-width:520px}
+#v-home .st-in .tl{font-size:17px;font-weight:700}
+#v-home .st-in .sm{margin:8px 0 18px}
+#v-home .st-in .bt{margin:0 auto}
+#v-home .st-left{text-align:start;max-width:none;width:100%}
+#v-home .st-narrow{max-width:640px}
+#v-home .st-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:14px 0 8px;overflow:hidden}
+#v-home .st-bar i{display:block;height:8px;border-radius:4px;background:#30D158;transition:width .2s linear}
+#v-home .st-gap{margin:12px 0 18px}
+#v-home .st-rule{border-inline-start:3px solid #FF9F0A;padding-inline-start:14px}
+
+/* The ring card must never stretch: a legacy rule sized it to the page, which pushed the whole
+   screen past the window and sliced it at rest. */
+#v-home .reccards > *{flex:0 1 340px;max-width:340px;height:auto!important;min-height:0!important}
+#v-home .acc-card svg{width:64px;height:64px;flex:none;display:block}
+
+/* The legacy skin lays this block out as a grid whose cell the ring card stretches to fill;
+   the design's card is a fixed 64px ring beside its text. */
+#v-home #recent{display:flex!important;flex-wrap:wrap;grid-template-columns:none!important;gap:14px!important}
+#v-home #recent>*{flex:0 0 300px!important;max-width:300px!important}
+#v-home #recent .acc-card,#v-home #recent .acc-open{height:auto!important;min-height:0!important;max-height:none!important}
+#v-home #recent svg{width:64px!important;height:64px!important;max-width:64px!important}
+
+/* The design's card is a fixed height: a 64px ring with 14px above and below. */
+#v-home #recent{align-items:flex-start!important}
+#v-home #recent .acc-card{height:92px!important;min-height:92px!important;max-height:92px!important;aspect-ratio:auto!important}
+#v-home #recent .acc-open{height:92px!important;padding-top:0!important;padding-bottom:0!important}
+
+#v-home #recent{min-height:0!important;height:auto!important}
+#v-home .st-card{min-height:210px}
+
+#v-home .st-card{min-height:170px}
+#v-home .st-in{padding:16px 12px}
+#v-home .reccards{margin-top:0}
+
+/* The platform still paints one artifact hard against the page's inline-start edge (a scroll
+   caret that belongs to no element in this screen). The section clips that 12px gutter; every
+   card starts at 26px, so nothing visible is cut. */
+/* The section used to clip a 12px gutter for a stray caret; that caret was the page scrollbar
+   (now hidden), and clipping the box also cut the last row of the page. */
+#v-home{height:auto!important;overflow:visible!important}
+
+#v-home #recent{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important;gap:14px!important}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ChessLens AR — States</title>
+
+<link rel="stylesheet" href="../css/ios.css">
+</head><body><link rel="stylesheet" href="../css/fonts.css">
+<div class="app">
+<div style="position:absolute;top:0;left:0;right:0;height:36px;-webkit-app-region:drag"></div><div class="wc"><i role="img" aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></i><i role="img" aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></i><i role="img" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></i></div><nav class="sb" aria-label="Main"><div class="lg"><img src="../assets/logo-88.png" alt="ChessLens"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>الرئيسية</div>
+<div class="it on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg>اللعبة</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>لوحة حرة</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>المكتبة</div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7"/></svg>الإحصائيات</div>
+<div style="margin-top:auto"></div>
+<div class="it"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>الإعدادات</div>
+</nav>
+<main class="mn"><div><h1 class="lt">حالات الواجهة</h1><div class="sm">فاضي · بيحلّل · المحرك بيبدأ · استيراد ناقص</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><div class="hd">فاضي</div><div class="cd" style="min-height:250px"><div style="text-align:center;padding:24px 12px"><div class="tl" style="font-size:17px">لسه ما حلّلتش أي لعبة</div><div class="sm" style="margin:8px 0 18px">استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وتحليلها هيظهر هنا.</div><button class="bt pb">استورد ألعابك</button></div></div></div>
+<div><div class="hd">التحليل شغال</div><div class="cd" style="min-height:250px"><div class="tl" style="font-size:16px">بحلّل النقلة <span class="n">14</span> من <span class="n">33</span></div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:14px 0 8px"><div style="width:42%;height:8px;border-radius:4px;background:#30D158"></div></div><div class="sm">Stockfish 19 · عمق <span class="n">20</span> · <span class="n">0.9s</span> للنقلة</div><div class="sm" style="margin:12px 0 18px">تقدر تتصفح النقلات اللي خلصت دلوقتي.</div><button class="bt">إيقاف التحليل</button></div></div>
+<div><div class="hd">المحرك بيبدأ</div><div class="cd" style="min-height:250px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="width:10px;height:10px;border-radius:50%;background:#FF9F0A"></span><span class="tl" style="font-size:16px">المحرك بيبدأ…</span></div><div class="sm">أول تشغيل ممكن ياخد لحد 30 ثانية. تقدر تفتح المكتبة وتتصفح ألعابك في الوقت ده، والتحليل هيبدأ أول ما المحرك يجهز.</div><div class="gr" style="margin-top:16px"><div class="ro" style="min-height:40px"><span class="fx">المحرك</span><span class="mu">جاري التشغيل</span></div></div></div></div>
+<div><div class="hd">استيراد ناقص</div><div class="cd" style="min-height:250px"><div style="border-inline-start:3px solid #FF9F0A;padding-inline-start:14px"><div class="tl" style="font-size:16px">اتحمّل شهرين من تلاتة</div><div class="sm" style="margin:6px 0 16px">Chess.com ما قدرش يرجّع ألعاب <span class="n">2026-10</span>. الألعاب اللي ظهرت من الشهرين التانيين، وتقدر تعيد المحاولة.</div><button class="bt">إعادة المحاولة</button></div></div></div>
+</div></main>
+</div>
+</body></html>

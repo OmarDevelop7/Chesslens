@@ -1,0 +1,502 @@
+/* Component layer: the pieces every screen is built from.
+   Semantic names, tokens only, no !important. Scoped to a screen while that screen is still
+   the only one migrated; the scope comes off when the next screen adopts the same components. */
+
+/* ---------- page head ---------- */
+#v-set .pghead {
+  margin-bottom: var(--space-7);
+}
+
+#v-set .pgt {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-set .pgsub {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+/* ---------- two-column settings grid ---------- */
+#v-set .setgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  max-width: 960px;
+  width: 100%;
+  align-items: start;
+}
+
+#v-set .setcol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 999px) {
+  #v-set .setgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- section title ---------- */
+#v-set .sgh {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-4);
+  font: 400 var(--text-section)/1.4 var(--font-ui);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- card + grouped list ---------- */
+#v-set .card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-surface-border);
+  padding: 0;
+  overflow: hidden;
+}
+
+#v-set .list {
+  display: flex;
+  flex-direction: column;
+}
+
+#v-set .list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 50px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-row-divider);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+}
+
+#v-set .list-row:last-child {
+  border-bottom: 0;
+}
+
+#v-set .list-row.depth {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+#v-set .list-row.depth .rnum {
+  margin-inline-start: auto;
+}
+
+#v-set .list-row.depth .segmented {
+  margin-top: var(--space-3);
+}
+
+#v-set .list-row.depth .grow {
+  flex: 1 1 100%;
+}
+
+#v-set .list-row.depth .segmented {
+  margin-inline-start: auto;
+}
+
+#v-set .list-row.tall {
+  min-height: 58px;
+  padding-block: var(--space-4);
+}
+
+#v-set .list-row > .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+#v-set .rl {
+  display: block;
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+}
+
+#v-set .rs {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  max-width: 46ch;
+}
+
+#v-set .rnum {
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+/* ---------- segmented control ---------- */
+#v-set .segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-segment);
+  background: rgba(255, 255, 255, .07);
+  flex: none;
+}
+
+#v-set .segmented button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-segment-item);
+  background: none;
+  color: var(--color-text-secondary);
+  font: 500 var(--text-label)/1 var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#v-set .segmented button:hover {
+  color: var(--color-text-primary);
+}
+
+#v-set .segmented button.on {
+  background: var(--color-control-selected);
+  color: var(--color-text-primary);
+}
+
+html[dir="rtl"] #v-set .segmented button {
+  font-family: var(--font-arabic);
+}
+
+/* ---------- board colour swatches ---------- */
+#v-set .swatches {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+#v-set .swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-input-small);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35);
+}
+
+#v-set .swatch.on {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+#v-set .swatch.green { background: conic-gradient(#ebecd0 25%, #739552 0 50%, #ebecd0 0 75%, #739552 0); }
+#v-set .swatch.brown { background: conic-gradient(#f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0); }
+#v-set .swatch.blue  { background: conic-gradient(#dee3e6 25%, #8ca2ad 0 50%, #dee3e6 0 75%, #8ca2ad 0); }
+#v-set .swatch.slate { background: conic-gradient(#cfd3d8 25%, #5b6573 0 50%, #cfd3d8 0 75%, #5b6573 0); }
+
+/* ---------- switch ---------- */
+#v-set .switch {
+  width: 42px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .14);
+  position: relative;
+  cursor: pointer;
+}
+
+#v-set .switch .knob {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+#v-set .switch[aria-checked="true"] {
+  background: var(--color-accent);
+}
+
+#v-set .switch[aria-checked="true"] .knob {
+  inset-inline-start: 18px;
+}
+
+/* ---------- slider ---------- */
+#v-set .slider {
+  flex: 1;
+  min-width: 120px;
+  max-width: 220px;
+  height: 20px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ---------- buttons ---------- */
+#v-set .btn {
+  height: 36px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-control-fill);
+  color: var(--color-text-primary);
+  font: 500 var(--text-body)/1 var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#v-set .btn:hover {
+  background: rgba(255, 255, 255, .14);
+}
+
+#v-set .btn.primary {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  font-weight: 600;
+}
+
+#v-set .btn.destructive {
+  background: var(--color-danger);
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+#v-set .btnrow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* ---------- account inputs ---------- */
+#v-set .acct {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+#v-set .acct label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+}
+
+#v-set .acct input {
+  height: 36px;
+  min-width: 150px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-input-small);
+  background: rgba(255, 255, 255, .07);
+  color: var(--color-text-primary);
+  font: 400 var(--text-body)/1 var(--font-ui);
+  direction: ltr;
+  text-align: start;
+}
+
+/* ---------- disclosure rows (licenses, shortcuts) ---------- */
+#v-set .disc {
+  display: block;
+  padding: 0;
+}
+
+#v-set .disc > summary {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: var(--space-3) var(--space-5);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+  cursor: pointer;
+  list-style: none;
+}
+
+#v-set .disc > summary::-webkit-details-marker {
+  display: none;
+}
+
+#v-set .disc > summary::after {
+  content: "›";
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  line-height: 1;
+}
+
+#v-set .disc[open] > summary::after {
+  content: "⌄";
+}
+
+#v-set .disc-body {
+  padding: 0 var(--space-5) var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+  line-height: 1.6;
+}
+
+#v-set .disc-body .kb {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 3px 0;
+}
+
+#v-set .disc-body kbd {
+  font: 600 var(--text-label)/1.4 var(--font-mono);
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, .07);
+  border-radius: 6px;
+  padding: 1px 6px;
+  direction: ltr;
+}
+
+/* ---------- the about block renderSetAbout appends ---------- */
+#v-set #about {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 50px;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-row-divider);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+}
+
+#v-set #about > label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#v-set #about > label small {
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+  direction: ltr;
+}
+
+#v-set #aboutsign svg {
+  width: 46px;
+  height: 14px;
+  display: block;
+  opacity: .8;
+}
+
+/* ---------- focus ---------- */
+#v-set :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- interaction states ----------
+   Motion here is state only: a hover, a press, a disclosure opening. Nothing loops, nothing
+   animates while idle, and every property is transform/opacity or a colour - no layout work.
+   Durations come from the shared scale in tokens.css. */
+#v-set .segmented button,
+#v-set .btn,
+#v-set .swatch,
+#v-set .switch,
+#v-set .switch .knob,
+#v-set .disc > summary,
+#v-set .disc > summary::after,
+#v-set .acct input {
+  transition: background-color var(--duration-fast) var(--ease-fade),
+              color var(--duration-fast) var(--ease-fade),
+              box-shadow var(--duration-fast) var(--ease-fade),
+              transform var(--duration-fast) var(--ease-move),
+              inset-inline-start var(--duration) var(--ease-move);
+}
+
+#v-set .btn:active,
+#v-set .segmented button:active,
+#v-set .swatch:active {
+  transform: scale(.97);
+}
+
+#v-set .switch:active .knob {
+  transform: scale(.92);
+}
+
+#v-set .disc > summary:hover {
+  background: rgba(255, 255, 255, .04);
+}
+
+#v-set .disc[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+#v-set .acct input:focus {
+  background: rgba(255, 255, 255, .1);
+}
+
+/* A settings row that opens a dialog: the whole row is the button, chevron at the inline end. */
+#v-set .list-row > .rowbtn{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;
+  background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+#v-set .list-row > .rowbtn .chev{flex:none;width:16px;height:16px;color:var(--color-text-secondary)}
+#v-set .list-row > .rowbtn .rnum{margin-inline-start:auto}
+
+/* ---------- Settings on the design's own markup ----------
+   The screen now uses css/ios.css classes (.lt .hd .gr .ro .fx .sg .sw .bt .in .cv .mu .n).
+   These rules only cover what the mock-up did not need: a live slider, four colour chips and
+   the two disclosure rows, each written next to the design rule it extends. */
+#v-set .bsws{display:flex;gap:10px;align-items:center}
+#v-set .bsw{width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
+#v-set .bsw.on{outline:2px solid #30D158;outline-offset:2px}
+/* The design draws the volume as a static track; the real control is a range input wearing it. */
+#v-set .vol{-webkit-appearance:none;appearance:none;width:180px;height:4px;min-height:0;
+  border-radius:2px;background:transparent;outline:0;margin:0;flex:none}
+/* the legacy skin gives every range a 22px padded box; this one is just the 4px line */
+#v-set .vol{height:4px!important;min-height:0!important;background:transparent!important;padding:0!important}
+#v-set .vol::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:0;cursor:pointer}
+/* the legacy skin paints the native track 6px grey with an inset shadow; the design's is a
+   4px line with a green fill up to the knob, so the track is re-stated for this control only */
+#v-set .vol::-webkit-slider-runnable-track{height:4px!important;border-radius:2px!important;
+  box-shadow:none!important;
+  background:linear-gradient(to left,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
+  background:linear-gradient(to right,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+#v-set .vol::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
+#v-set .vol::-moz-range-progress{height:4px;border-radius:2px;background:#30D158}
+#v-set .vol::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;cursor:pointer}
+#v-set .sg b{cursor:pointer}
+#v-set .acct2{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+#v-set .acct2 label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#9AA89F}
+#v-set .acct2 .in{width:160px}
+/* .ro is a flex row; a disclosure needs to be a block so its body can open under the summary. */
+#v-set details.ro{display:block;padding:14px 16px}
+#v-set details.ro>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:500}
+#v-set details.ro>summary::-webkit-details-marker{display:none}
+#v-set details.ro>summary::after{content:"‹";color:#5A6B60;font-size:18px;flex:none}
+#v-set details.ro[open]>summary::after{transform:rotate(-90deg)}
+#v-set .disc-body{margin-top:12px;font-size:13px;color:#9AA89F;line-height:1.9}
+#v-set .kb{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+#v-set .kb kbd{font:600 12px/1 'Inter','Vazirmatn',sans-serif;background:rgba(255,255,255,.07);
+  border-radius:6px;padding:4px 8px;color:#F2F6F3;direction:ltr;unicode-bidi:isolate}
+#v-set #aboutgrp{min-height:0}
+#v-set #aboutgrp:empty{display:none}
+
+/* The legacy skin paints #setc as a framed panel; the design lets the page gradient show
+   through, so the frame is dropped for this screen and the cards sit on the page. */
+#v-set #setc{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+
+/* The design's two-column group grid, as a class so the compact layout can stack it. */
+#v-set .setgrid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:960px;width:100%;align-items:start}
+#v-set .setcol2{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (max-width:860px){
+  #v-set .setgrid2{grid-template-columns:1fr;gap:14px}
+  /* the last card clears the bottom bar instead of running under it */
+  #v-set{padding-bottom:84px}
+}
+
+/* The design's "engine is starting" marker (screens/States.png). */
+#v-set .st-dot{width:10px;height:10px;border-radius:50%;background:#FF9F0A;display:inline-block;margin-inline-end:8px}
