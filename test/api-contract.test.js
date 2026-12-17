@@ -142,14 +142,31 @@ test('the page and its scripts keep the headers the renderer depends on', async 
   assert.equal(page.status, 200);
   const csp = page.headers.get('content-security-policy') || '';
   assert.match(csp, /default-src 'none'/);
-  assert.match(csp, /script-src 'self' 'sha256-/);
+  // 'self' is the floor. Hashes are added for whatever is still inline, and the loop below proves
+  // each one is there; a branch that moves every script to a file legitimately drops the hashes.
+  assert.match(csp, /script-src 'self'/);
   assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/, 'scripts are never allowed inline without a hash');
   assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
 
-  for (const s of ['/app.js', '/clui.js', '/stats.js', '/analysis.js', '/openings.js', '/implib.js']) {
-    const r = await fetch(base + s);
-    assert.equal(r.status, 200, s + ' is served');
-    assert.match(r.headers.get('content-type') || '', /javascript/, s + ' is served as script');
+  // The script list comes from the page, not from this test: where the renderer keeps its files is
+  // a layout decision that changes (clui.js already moved to app/js/ once), and a contract test
+  // that hardcodes the paths fails on a move that broke nothing.
+  const html = await page.text();
+  const external = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(external.length >= 3, 'the page loads its scripts from files, not from inline text: ' + external.length);
+  for (const src of external) {
+    const r = await fetch(new URL(src, base));
+    assert.equal(r.status, 200, src + ' is served');
+    assert.match(r.headers.get('content-type') || '', /javascript/, src + ' is served as script');
+  }
+
+  // Every inline script that is not data (no type, no src) must be covered by a hash in the CSP,
+  // or the page boots to a blank screen with the policy blocking its own bootstrap.
+  const inline = [...html.matchAll(/<script(?![^>]*\b(?:type|src)\s*=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const crypto = require('crypto');
+  for (const body of inline) {
+    const hash = 'sha256-' + crypto.createHash('sha256').update(body, 'utf8').digest('base64');
+    assert.ok(csp.includes(hash), 'the policy carries the hash for an inline script of ' + body.length + ' bytes');
   }
 });
