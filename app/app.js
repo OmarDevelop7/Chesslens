@@ -1,4 +1,5 @@
 import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
+import { explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
@@ -12,7 +13,7 @@ import { D, L, setLang } from './js/i18n/index.js';
 const VERSION=(/** @type {HTMLElement} */ (document.querySelector('meta[name=cl-version]'))||{}).content||'';
 let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
-import { ic, pcs, sanT } from './js/ui/icons.js';
+import { ic, pcs } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat, losesMaterial } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
@@ -253,33 +254,10 @@ function evaluate(){
 }
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
 function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const tn=g.turn(),num=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push({san:m.san,color:tn,num:tn==='w'?num+'.':(o.length?'':num+'…')})}return o}
-const PN={p:['بيدق','pawn'],n:['حصان','knight'],b:['فيل','bishop'],r:['رخ','rook'],q:['وزير','queen'],k:['ملك','king']},pn=x=>PN[x][SET.lang==='ar'?0:1];
-/* A signed number in Arabic prose: the bidi algorithm otherwise puts the minus on the right of
-   the digits, which disagrees with the eval column on the same screen. The isolate pins it. */
-const numIso=t=>'\u2066'+t+'\u2069';
-function why(i){
- const r=R[i],m=r.m,sg=m.color==='w'?1:-1,o=[],bc=EV[i][0].cp*sg,ac=EV[i+1][0].cp*sg;
- if(bc>=9000&&ac<9000)o.push(L('أهدر كش مات إجباري.','Missed a forced checkmate.'));else if(ac<=-9000)o.push(L('هذه الحركة سمحت للخصم بكش مات.','This move allows checkmate.'));
- const rp=EV[i+1][0].pv[0];
- if(rp&&!o.length){const g=new Chess(P.fens[i+1]),x=g.move({from:rp.slice(0,2),to:rp.slice(2,4),promotion:rp[4]});
-  if(x&&x.captured&&losesMaterial(P.fens[i],g.fen(),m.color))o.push(L(`سيرد الخصم بـ ${sanT(x.san)} ويأخذ ${pn(x.captured)} دون تعويض.`,`${sanT(x.san)} wins a ${pn(x.captured)} for free.`))}
- if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
-  if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${sanT(x.san)}.`,`Missed ${sanT(x.san)}, winning a ${pn(x.captured)}.`));
-  else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${sanT(x.san)}.`,`There was a strong check: ${sanT(x.san)}.`))}
- // The sentence is the mover's story, and the eval column beside it is White's: two sign frames
- // side by side, with nothing on screen to say which is which. So the sentence carries no sign at
- // all. It says what the move cost the side that played it, in the same idiom as the eval card.
- // The chips above the sentence print the eval rounded to a tenth, and a player subtracts what he
- // sees. Rounding each chip on its own makes 2.9 and 5.3 sit over a sentence saying 2.5, so the
- // sentence is built from those same printed numbers, never from the raw centipawns.
- if(!o.length){const shown=c=>(c<0?-1:1)*Number((Math.abs(c)/100).toFixed(1)),b1=shown(bc),a1=shown(ac);
-  const side=m.color==='w'?L('الأبيض','White'):L('الأسود','Black');
-  if(Math.abs(bc)>=9000||Math.abs(ac)>=9000)o.push(L('تغيّر التقييم جوهريًا على هذه الحركة.','The evaluation swung sharply on that move.'));
-  else{const pts=Math.abs(b1-a1).toFixed(1),up=a1>b1;
-   if(pts==='0.0')o.push(L('لم تغيّر الحركة التقييم.','That move did not change the evaluation.'));
-   else o.push(up?L(`كسب ${side} ${pts} نقطة على هذه الحركة.`,`${side} gained ${pts} points on that move.`)
-                  :L(`خسر ${side} ${pts} نقطة على هذه الحركة.`,`${side} lost ${pts} points on that move.`))}}
- return o}
+/* The sentence beside a move, and the two moves the summary cards pick, are in
+   js/domain/explain.js: pure functions the test suite can reach. This page owns the state they
+   read and nothing else. */
+function why(i){return explainMove({row:R[i],i,ev:EV,fens:P.fens})}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
  const w=r==='1-0'?'w':r==='0-1'?'b':r==='1/2-1/2'?'d':g.in_checkmate()?(g.turn()==='w'?'b':'w'):null;
