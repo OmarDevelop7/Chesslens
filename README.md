@@ -222,34 +222,50 @@ In the game view:
 ## Project structure
 
 ```
-Chesslens/
+ChessLens/
 ├── app/
-│   ├── index.html          the page: markup and styles, and nothing else
-│   ├── app.js              the app logic (analysis, library, settings)
-│   ├── clui.js             the UI layer (board, panels, layout)
-│   ├── analysis.js         the judgement maths, on its own so it can be tested
+│   ├── index.html          the page: markup, the sprite sheet, and one module tag
+│   ├── app.js              the app logic that has not moved yet (board, game view,
+│   │                       analysis flow, screens, engine)
+│   ├── clui.js             the game screen's frame (rail, columns, panels)
+│   ├── css/                tokens, base, layout, one file per screen
+│   ├── js/
+│   │   ├── main.js         the bootstrap: the 400 ms layout tick, the opening book fetch
+│   │   ├── state/store.js  the page's state, with one owner per value
+│   │   ├── domain/         judge, pgn, fen, openings, stats - pure, no DOM
+│   │   ├── services/       api, library-store, engine-files, sound
+│   │   ├── ui/             dom helpers, icons, toast, avatar, chrome, engine note
+│   │   ├── i18n/           every user-facing string, and the language
+│   │   └── util/           the error describer
+│   ├── data/openings.json  the opening book, fetched after the first paint
+│   ├── vendor/chess.js     the vendored chess rules (unmodified)
 │   ├── engine/             the two Stockfish builds the page falls back to, fetched
 │   │                       only when the bundled engine cannot start
 │   ├── assets/             logo and favicon
 │   └── sounds/             move, capture, castle, check, promote, checkmate,
 │                           draw, stalemate, correct, wrong (.mp3)
-├── main.js                 Electron main process (window, permissions, engine path)
-├── server.js               the local HTTP server: routes, the token, the guards
-├── storage.js              the library on disk: one encrypted file per game, an index,
-│                           settings, the key, and the migration from the old single file
-├── engine.js               the Stockfish process, its protocol and the pool
-├── net.js                  the two allow-listed hosts, with the retry ladder
-├── web.js                  the page, its assets and the response headers
-├── implib.js               Chess.com / Lichess import logic, shared with the page
+├── main.js                 Electron main process
+├── src/
+│   ├── main/               window, lifecycle, engine path
+│   └── server/
+│       ├── index.js        start(), wiring
+│       ├── http/           router, static, csp, headers, auth, errors
+│       ├── routes/         analyze, library, settings, import, info
+│       ├── engine/         the UCI line reader, the pool, retries
+│       ├── store/          crypto primitives, the library on disk
+│       ├── net/            the two allow-listed hosts, with the retry ladder
+│       └── import/         normalize.js, served to the page as /implib.js
 ├── engine/                 native Stockfish binary goes here (downloaded at build time)
 ├── test/                   node:test suite - npm test
 ├── scripts/
 │   ├── bench.js            measures startup, save cost and memory on a library of any size
 │   ├── verify-library.js   checks a library folder without opening the app
+│   ├── smoke-packaged.js   opens the built app and analyses a game through it
 │   └── check-engine.js     confirms the bundled engine runs before packaging
 ├── build/                  installer icon
-├── docs/screenshots/       images used in this README
+├── docs/                   design system, UI migration notes, screenshots
 └── .github/workflows/
+    ├── ci.yml              lint, typecheck, tests, and the engine's checksum
     └── build.yml           tests, then builds Windows/macOS/Linux installers
 ```
 

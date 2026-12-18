@@ -39,3 +39,15 @@ test('the engine files the page fetches are packaged', () => {
 test('the server has no require that resolves outside the app folder', () => {
   assert.deepEqual([...need].filter(f => f.startsWith('..')), []);
 });
+
+// One source of truth for the version: package.json. The page is handed it in a meta tag by the
+// server, and the app reads it from there, so a release bumps one number and nothing else.
+test('the version the page shows comes from package.json', () => {
+  const { buildIndex } = require('../src/server/http/csp.js');
+  const { html } = buildIndex(path.join(root, 'app', 'index.html'), 'tok', pkg.version);
+  assert.match(html, new RegExp('name="cl-version" content="' + pkg.version.replace(/\./g, '\\.') + '"'),
+    'the page is served with the package version');
+  const app = fs.readFileSync(path.join(root, 'app', 'app.js'), 'utf8');
+  assert.ok(app.includes("meta[name=cl-version]"), 'the app reads the version from the page');
+  assert.ok(!/VERSION\s*=\s*['"]\d+\.\d+\.\d+/.test(app), 'the app has no version of its own');
+});

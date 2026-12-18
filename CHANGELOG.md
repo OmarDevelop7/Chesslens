@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased - the clean-code refactor
+
+Nothing a user sees changes. The work is structure, and every step was checked against the same
+screenshots and the same test suite.
+
+- The renderer is ES modules: one entry script, explicit imports, and no window properties. The
+  page loads one module tag instead of six scripts.
+- The page's strings and the language live in `app/js/i18n/`.
+- The judgement maths, the PGN parser, the position helpers, the opening lookup and the stats are
+  pure modules under `app/js/domain/`, tested as they ship.
+- The API layer, the library client, the engine files and the sound are services.
+- The page's state has one home, `app/js/state/store.js`, with explicit setters for the values that
+  are replaced.
+- The opening book is data fetched after the first paint, so it no longer holds up boot.
+- The server is `src/server/` (http, routes, engine, store, net, import) and the Electron main
+  process is `src/main/`.
+- CI runs the lint gate, the tests and the engine's checksum; the typecheck reports without
+  failing until its 596 open diagnostics are fixed.
+
 ## 4.0.0
 
 The design release: the interface is rebuilt in the language of a desktop app
