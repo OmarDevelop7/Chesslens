@@ -3,7 +3,7 @@ import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
 import {
-  SET, DB, AN, P, cur, VIEW, TAB, EV, R, RT, LN, vr, flip, MS, CF, DEPTH, ISITE, IG,
+  SET, DB, AN, ERRS, P, cur, VIEW, TAB, EV, R, RT, LN, vr, flip, MS, CF, DEPTH, ISITE, IG,
   setGame, setCur, setView, setTabValue, setEV, setRows, setRetry, setLine, setViewRow,
   setFlip, setMineSide, setConfirm, setDepth, setSite, setImportGames,
 } from './js/state/store.js';
