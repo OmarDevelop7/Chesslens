@@ -890,7 +890,11 @@ function pbHide(){const pb=$('#pbw');if(!pb)return;pb.style.overflow='hidden';
  a.onfinish=()=>{pb.hidden=true;pb.style.overflow=''}}
 async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
- let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
+ let p;try{p=parse(txt)}catch(e){
+  // The message belongs to the paste card, so the card is opened for it: the dialog closes before
+  // the analyse button is clicked, and a refusal inside a collapsed card is no message at all.
+  const card=$('#pgnc');if(card)card.hidden=false;
+  msg.className='err';msg.textContent=e.message;msg.scrollIntoView({block:'nearest'});return}
  p.meta=meta||{};
  busy=true;ERRS.length=0;$('#go').disabled=true;impLock(true);pbShow();document.body.classList.add('analysing');
  const tk=ABORT={stop:false},t0=Date.now();
@@ -1199,7 +1203,17 @@ async function doImport(more){
 const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
 function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
  return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
-function showPgnGames(list){setImportGames(list.map(cardFromPgn));IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} game${IG.length===1?'':'s'} — pick ${IG.length===1?'it':'the one'} to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
+// A file that holds more than one game is refused, not trimmed to its first or its last: the reader
+// cannot tell which game they are looking at. The message goes in the paste card's own error line
+// and in the import area the file came from, so it appears wherever the reader is looking.
+function refuseMultiGame(){
+ const t=L('هذا الملف يحتوي على أكثر من لعبة. افتح لعبة واحدة في كل مرة.','This file holds more than one game. Open one game at a time.');
+ // The message lives in the paste card, so the card is opened for it: a refusal the reader cannot
+ // see is the same as no message at all.
+ const card=$('#pgnc');if(card)card.hidden=false;
+ const msg=$('#msg');if(msg){msg.className='err';msg.textContent=t;msg.scrollIntoView({block:'nearest'})}
+ const gl=$('#gl');if(gl)gl.innerHTML='<div class="ro"><div class="fx"><div class="sm">'+esc(t)+'</div></div></div>';
+}
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
@@ -1539,7 +1553,7 @@ document.addEventListener('click',e=>{
   else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('متأكد؟ اضغط مرة أخرى','Sure? Click again');return}}
   store.set();if(k!=='lang')renderSet();return}
  if(b.id==='igo'){doImport();return}
- if(b.id==='go'){const t=$('#pgn').value,g=splitPgn(t);if(g.length>1)showPgnGames(g);else analyzeText(t);return}
+ if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
@@ -1586,7 +1600,7 @@ $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}
  if(f.size>8e6){toast(L('الملف أكبر من 8 ميجابايت. قسّمه أو الصق النص بدلًا من الملف.','That file is over 8 MB. Split it up, or paste the text instead.'));return}
  const r=new FileReader();
- r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;const dq=$('#dlgpgn');if(dq)dq.value=$('#pgn').value;if(g.length>1)showPgnGames(g)};
+ r.onload=()=>{const t=String(r.result).slice(0,8e6),g=splitPgn(t);$('#pgn').value=g.length>1?'':t;const dq=$('#dlgpgn');if(dq)dq.value=$('#pgn').value;if(g.length>1)refuseMultiGame()};
  r.onerror=()=>toast(L('تعذّرت قراءة هذا الملف.','Could not read that file.'));
  r.readAsText(f)});
 $('#iuser').addEventListener('keydown',e=>{if(e.key==='Enter')doImport()});
@@ -1685,7 +1699,7 @@ function dlgPaste(){
  const t=$('#pgn');
  dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('ألصق PGN أو ارفع ملف','Paste a PGN or upload a file')}</div>
   <textarea class="in" id="dlgpgn" aria-label="PGN" spellcheck="false" style="width:100%;height:110px;padding:10px 12px;resize:none;font:400 13px ui-monospace,Consolas,monospace;margin-top:8px">${t?esc(t.value):''}</textarea>
-  <div class="sm" style="margin-top:8px">${DLG_T('ملف فيه أكتر من لعبة؟ هتختار اللعبة اللي عايز تحلّلها.','A file with several games? You will pick the one to analyze.')}</div>
+  <div class="sm" style="margin-top:8px">${DLG_T('ملف فيه أكتر من لعبة هيترفض. افتح لعبة واحدة في كل مرة.','A file with more than one game is refused. Open one game at a time.')}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-up>${DLG_T('رفع ملف','Upload file')}</button><span class="fx"></span><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-analyze>${DLG_T('حلّل اللعبة','Analyze game')}</button></div>`,p=>{
   p.querySelector('[data-up]').addEventListener('click',()=>{const f=$('#pfile');if(f)f.click()});
   p.querySelector('[data-analyze]').addEventListener('click',()=>{

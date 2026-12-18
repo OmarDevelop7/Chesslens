@@ -20,6 +20,11 @@ export function parse(txt){
  const Chess = globalThis.Chess;
  // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
  txt=String(txt).replace(/\b0-0-0\b/gi,'O-O-O').replace(/\b0-0\b/gi,'O-O');
+ // One PGN, one game. chess.js keeps the last game of a file that holds several and drops the rest
+ // without a word, so a reader could end up analyzing a game they never chose. Refused instead,
+ // before anything is loaded, and nothing of the file is kept.
+ const games=(txt.match(/^[ \t]*\[Event\s+"/gmi)||[]).length;
+ if(games>1)throw new Error(L('هذا الملف يحتوي على أكثر من لعبة. افتح لعبة واحدة في كل مرة.','This file holds more than one game. Open one game at a time.'));
  const bad=()=>new Error(L('ملف PGN غير صالح أو فارغ. تأكد من نسخه كاملًا.','Invalid or empty PGN. Make sure you copied it completely.'));
  const g=new Chess();if(!g.load_pgn(txt,{sloppy:true})||!g.history().length)throw bad();
  const hd=g.header(),b=hd.FEN?new Chess(hd.FEN):new Chess(),fens=[b.fen()],moves=[];

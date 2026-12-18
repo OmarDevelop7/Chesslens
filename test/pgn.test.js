@@ -5,10 +5,10 @@
 // the cases the brief names: a game that starts from a [FEN] header, and a file holding more than
 // one game.
 //
-// The multi-game test asserts what the code does today, not what it should do. Today it keeps the
-// last game and silently drops the others, which is reported as a defect rather than fixed here:
-// a characterization test that quietly encodes a fix would hide the behaviour change it is
-// supposed to catch.
+// The multi-game test used to pin the old behaviour, which kept the last game and dropped the rest
+// without a word. He chose to refuse a file that holds more than one game, so the test now pins the
+// refusal. A single game still has to parse exactly as it did, and there is a test for that beside
+// it, so the fix cannot quietly become "refuse more".
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
@@ -52,14 +52,20 @@ test('a [FEN] game whose moves do not fit the position is refused, not half-read
   assert.throws(() => page.parse(pgn), /Invalid or empty PGN/);
 });
 
-test('a file holding two games gives back one game: the last one', () => {
+test('a file holding two games is refused, and says so', () => {
   const page = pageContext();
   const pgn = '[Event "A"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. d4 d5 2. c4 *';
+  assert.throws(() => page.parse(pgn), /more than one game/, 'the refusal names the problem');
+});
+
+test('one game on its own still parses exactly as before', () => {
+  const page = pageContext();
+  const pgn = '[Event "One"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 Nc6 *';
   const out = page.parse(pgn);
-  // Current behaviour, and it is wrong for the user: the first game is dropped without a word.
-  assert.equal(out.hd.Event, 'B', 'the header that survives is the second game\'s');
-  assert.deepEqual(out.moves.map(m => m.san), ['d4', 'd5', 'c4'], 'the moves are the second game\'s');
-  assert.equal(out.moves.length, 3, 'the first game\'s three moves are gone');
+  assert.equal(out.hd.Event, 'One', 'the header is read');
+  assert.deepEqual(out.moves.map(m => m.san), ['e4', 'e5', 'Nf3', 'Nc6'], 'every move, in order');
+  assert.equal(out.fens.length, 5, 'one position before each move, plus the end');
+  assert.equal(out.moves[0].color, 'w');
 });
 
 test('two games with no headers between them are refused rather than guessed at', () => {
