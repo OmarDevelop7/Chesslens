@@ -17,6 +17,7 @@ import { desc } from './js/util/errors.js';
 import { store } from './js/services/library-store.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
 import { hue, avatar } from './js/ui/avatar.js';
+import { sfText, mkURL, spawn } from './js/services/engine-files.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
 
@@ -67,22 +68,6 @@ const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+'
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 ;
 /* ---------- engine ---------- */
-const PRE="var __b=atob(__W),__u=new Uint8Array(__b.length);for(let i=0;i<__b.length;i++)__u[i]=__b.charCodeAt(i);globalThis.fetch=()=>Promise.resolve(new Response(__u,{status:200,headers:{'content-type':'application/wasm'}}));\n";
-/* The two Stockfish builds used to sit inline in this page as text blocks: 4MB the browser parsed
- on every start, for an engine that is only needed when the bundled one cannot start. They are
- files now, fetched the first time the fallback is actually used. */
-const SFT={};
-async function sfText(name){if(!SFT[name]){const r=await fetch('/engine/'+name);if(!r.ok)throw new Error('engine file '+name);SFT[name]=await r.text()}return SFT[name]}
-async function mkURL(kind){
- if(kind==='wasm'){const w=await sfText('sf19-wasm.b64'),j=await sfText('sf19.js');return URL.createObjectURL(new Blob(["var __W='"+w.trim()+"';"+PRE+j],{type:'text/javascript'}))}
- return URL.createObjectURL(new Blob([await sfText('sf10.js')],{type:'text/javascript'}))}
-function spawn(url){return new Promise((ok,no)=>{
- const w=new Worker(url);let fin=false,to,sec=0;
- const end=(f,v)=>{if(fin)return;fin=true;clearInterval(to);w.onerror=null;f(v)};
- to=setInterval(()=>{if(!document.hidden&&++sec>=30){w.terminate();end(no,new Error('timeout'))}},1000);
- w.onerror=e=>{w.terminate();end(no,e)};
- const wait=s=>new Promise(r=>{const h=e=>{if(typeof e.data==='string'&&e.data.includes(s)){w.removeEventListener('message',h);r()}};w.addEventListener('message',h)});
- (async()=>{w.postMessage('uci');await wait('uciok');w.postMessage('setoption name MultiPV value 2');w.postMessage('setoption name Hash value 16');w.postMessage('isready');await wait('readyok');end(ok,w)})().catch(e=>end(no,e))})}
 async function initInline(){
  const n=Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
  for(const kind of ['wasm','asm']){
