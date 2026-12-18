@@ -15,6 +15,7 @@ export const DB = { games: [] };
 
 export const AN = { ar: [], sq: new Set() };
 
+/** @type {null|import('../domain/pgn.js').Game} */
 export let P = null;        // the open game: positions, moves and header
 export let cur = 0;         // the move the board is showing
 export let VIEW = 'home';   // the view on screen

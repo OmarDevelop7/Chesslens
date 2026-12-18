@@ -8,6 +8,14 @@ import { L } from '../i18n/index.js';
 
 export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
+/**
+ * A parsed game: every position, every move, and the header the PGN carried.
+ * The page annotates the game it parsed with things the PGN did not carry: the library id it came
+ * from, its own PGN text, the opening it was recognised as, and the accuracy it was given. They are
+ * optional because a game pasted into the box has none of them.
+ * @typedef {{fens:string[], moves:{san:string,cap:string|undefined,from:string,to:string,color:string,uci:string}[], hd:Record<string,string>, meta:Record<string,any>, id?:string, pgn?:string, open?:string, winW?:number, acc?:{w:number,b:number}}} Game
+ */
+/** @returns {Game} */
 export function parse(txt){
  const Chess = globalThis.Chess;
  // Some exporters write castling with zeros; chess.js only accepts O-O. Normalise first.
