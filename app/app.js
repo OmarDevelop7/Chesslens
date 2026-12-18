@@ -1495,7 +1495,10 @@ document.addEventListener('click',e=>{
  // route the same way they do instead of falling through to nothing.
  // The design's segmented controls are <b> elements, not buttons (Settings > Language), so the
  // delegated handler has to accept [data-set] as well or those segments swallow their click.
- const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ // The paste card's heading is a div with role=button, so the handler accepts anything the page
+ // presents as a button, not only real <button> elements. Without this the heading swallowed its
+ // own click and the card could not be opened from it.
+ const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
