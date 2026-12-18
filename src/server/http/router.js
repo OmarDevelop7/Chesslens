@@ -33,18 +33,20 @@ function createRouter(ctx) {
       // The page's modules live under /js and import each other by relative path, so the folder is
       // served as a folder: a new module must not need a server change to be loadable. Nothing
       // outside /js, and nothing that walks up out of it.
-      if (u.pathname.startsWith('/js/') && u.pathname.endsWith('.js') && !u.pathname.includes('..')) {
-        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
-        return res.end(fs.readFileSync(path.join(ctx.root, u.pathname.slice(1))));
-      }
-      if (PAGE_SCRIPTS.has(u.pathname)) {
-        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME[path.extname(u.pathname)] || MIME['.js'], 'Cache-Control': 'no-cache' });
-        return res.end(fs.readFileSync(path.join(ctx.root, u.pathname.slice(1))));
-      }
-      if (u.pathname === '/implib.js') {   // one copy of the import logic, shared by server and page
-        secHeaders(res); res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache' });
-        return res.end(fs.readFileSync(IMPORT_LOGIC));
-      }
+      // Read the file before writing the head. A missing module used to send 200 first and then
+      // throw out of readFileSync, which left the response open for ever: the error path tried to
+      // write a 500 on headers that were already sent and the catch swallowed it. A 404 is the
+      // honest answer, and it arrives instead of a hang.
+      const sendFile = (file, type) => {
+        let body;
+        try { body = fs.readFileSync(file); }
+        catch (e) { secHeaders(res); res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
+        secHeaders(res); res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+        return res.end(body);
+      };
+      if (u.pathname.startsWith('/js/') && u.pathname.endsWith('.js') && !u.pathname.includes('..')) return sendFile(path.join(ctx.root, u.pathname.slice(1)), MIME['.js']);
+      if (PAGE_SCRIPTS.has(u.pathname)) return sendFile(path.join(ctx.root, u.pathname.slice(1)), MIME[path.extname(u.pathname)] || MIME['.js']);
+      if (u.pathname === '/implib.js') return sendFile(IMPORT_LOGIC, MIME['.js']);   // one copy of the import logic, shared by server and page
       if (serveAsset(ctx.root, u.pathname, res, secHeaders)) return;
       if (!u.pathname.startsWith('/api/')) { secHeaders(res); res.writeHead(404); return res.end('Not found'); }
       const sfs = req.headers['sec-fetch-site'];

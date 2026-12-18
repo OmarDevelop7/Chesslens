@@ -22,6 +22,19 @@ const call = (p, opt = {}) => fetch(base + p, {
 });
 const game = (id, pgn = '1. e4 e5 2. Nf3 *') => ({ id, pgn, ev: [[{ cp: 12, pv: ['e2e4'] }]], pm: [{}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
 
+test('a module the page asks for that is not there gets a 404, not a hung request', async () => {
+  // The head used to be written before the file was read, so a missing module sent 200 and then
+  // threw, leaving the socket open. A caller had to time out to find out. This fails in a few
+  // milliseconds if the response is closed, and fails the test if it is not.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const r = await fetch(base + '/js/does-not-exist.js', { signal: controller.signal });
+    assert.equal(r.status, 404, 'a missing module is a 404');
+    assert.match(await r.text(), /Not found/);
+  } finally { clearTimeout(timer); }
+});
+
 test('an API call without the token is refused', async () => {
   const r = await fetch(base + '/api/store');
   assert.equal(r.status, 401);
