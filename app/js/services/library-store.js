@@ -3,7 +3,7 @@
 // server refuses, so the screen never shows a game that was not saved.
 
 import { api } from './api.js';
-import { DB, SET } from '../state/store.js';
+import { DB, SET, ERRS } from '../state/store.js';
 import { L } from '../i18n/index.js';
 import { toast } from '../ui/toast.js';
 import { desc } from '../util/errors.js';

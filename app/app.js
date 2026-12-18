@@ -28,7 +28,7 @@ import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/s
 /* ---------- state ---------- */
 setLang(SET.lang);   // the first paint already has to be in the right language
 useSettings(SET);    // the sound module reads the volume and the on/off switch from here
-let ANST=null,POOL=[],KIND='',busy=false,ERRS=[],OLDAN=false,VOLT=0;
+let ANST=null,POOL=[],KIND='',busy=false,OLDAN=false,VOLT=0;
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
 // keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
 // memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
@@ -871,7 +871,7 @@ async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){msg.className='err';msg.textContent=e.message;return}
  p.meta=meta||{};
- busy=true;ERRS=[];$('#go').disabled=true;impLock(true);pbShow();document.body.classList.add('analysing');
+ busy=true;ERRS.length=0;$('#go').disabled=true;impLock(true);pbShow();document.body.classList.add('analysing');
  const tk=ABORT={stop:false},t0=Date.now();
  // The progress card answers the three questions a long wait raises: how far along,
  // what is being worked on right now, and how long is left.

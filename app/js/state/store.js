@@ -49,3 +49,7 @@ export const setConfirm = v => { CF = v; };
 export const setDepth = v => { DEPTH = v; };
 export const setSite = v => { ISITE = v; };
 export const setImportGames = v => { IG = v; };
+
+// What went wrong while the page was working. A list rather than a value: the page pushes to it
+// and clears it at the start of each analysis, and every layer reports into the same place.
+export const ERRS = [];
