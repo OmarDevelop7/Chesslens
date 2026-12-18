@@ -591,10 +591,6 @@ function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.cla
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
  e.innerHTML=`<div class="lb"><span>${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('اضغط على أي حركة','tap any move')}</span><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('اللعبة','Game')}</button></div><div class="ch">${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
-function setTheme(){
- // One theme: the design has a single dark palette, so there is nothing to switch.
- document.documentElement.dataset.theme='dark';
-}
 function graph(){
  const N=Math.max(1,EV.length-1);
  // White's winning chances at every position, so the area above the middle line is
@@ -1545,7 +1541,7 @@ document.addEventListener('click',e=>{
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
-  if(k==='lang'){SET.lang=v;applyLang()}else if(k==='theme'){SET.theme='dark';setTheme();if(P&&R)graph()}
+  if(k==='lang'){SET.lang=v;applyLang()}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
   else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
@@ -1649,7 +1645,7 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
  $('#pk').innerHTML=KN.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='O'?'#14161a':'#7fb13c'}"/>`).join('')).join('')}
-(async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';setSite('c');syncNavGame();
+(async()=>{drawSign();await store.load();setSite('c');syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

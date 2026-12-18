@@ -9,7 +9,10 @@
 export const sysLang = () =>
   /^ar\b/i.test(String((navigator.languages && navigator.languages[0]) || navigator.language || '')) ? 'ar' : 'en';
 
-export const SET = { lang: sysLang(), theme: 'light', board: 'green', snd: true, vol: 0.7, di: 1, me: { c: '', l: '' }, prof: null, recent: {}, acct: {} };
+// One theme, and it is the design's dark one: there is no light palette in 4.0 (design/PROMPT.md
+// item 2), so there is nothing here to persist or to switch. The page is drawn dark by the
+// data-theme attribute on <html> in index.html, which the legacy token layer reads.
+export const SET = { lang: sysLang(), board: 'green', snd: true, vol: 0.7, di: 1, me: { c: '', l: '' }, prof: null, recent: {}, acct: {} };
 
 /**
  * A game as the page holds it: the PGN, the engine lines, the judgements and the header. Everything

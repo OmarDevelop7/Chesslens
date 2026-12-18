@@ -1,5 +1,10 @@
 # ChessLens design system, 3.2
 
+> **This document describes the 3.2 skin.** 4.0 replaced it with the design in `design/`, which is
+> drawn in one dark theme only (`design/PROMPT.md`, item 2: "One theme only. Remove the light/dark
+> toggle and all light-theme CSS"). The two-theme guidance below, including rule 8.4, applied to
+> 3.2 and no longer describes the app.
+
 One language, written down before any screen is built from it. Every value here is a token in
 `app/index.html`; no screen invents its own number.
 
