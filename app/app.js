@@ -9,7 +9,7 @@ import {
 } from './js/state/store.js';
 import { D, L, setLang } from './js/i18n/index.js';
 
-const VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
+const VERSION=(/** @type {HTMLElement} */ (document.querySelector('meta[name=cl-version]'))||{}).content||'';
 let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
@@ -347,7 +347,7 @@ function promoLayer(el,promo,fl,ex){
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
  PROMO_KEY=key;document.addEventListener('keydown',key,true);
  box.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('button[data-promo]');
+  const b=/** @type {HTMLElement} */ (e.target).closest('button[data-promo]');
   e.preventDefault();e.stopPropagation();
   if(!b)return;
   dropKey();
@@ -558,7 +558,7 @@ function board(anim){
     // 761-960: one column that scrolls, so the column's own height says nothing about the window.
     // Hold the board to the window height as well, or it is sized from the width alone and runs past the nav.
     let hcap=1e9;
-    if(!wide&&innerWidth>860){const nv=$('#appnav'),sc=document.querySelector('.view.on'),top=a.top+(window.scrollY||0)+(sc?sc.scrollTop:0);
+    if(!wide&&innerWidth>860){const nv=$('#appnav'),sc=/** @type {HTMLElement} */ (document.querySelector('.view.on')),top=a.top+(window.scrollY||0)+(sc?sc.scrollTop:0);
      hcap=innerHeight-(nv&&nv.getBoundingClientRect().top>innerHeight/2?nv.getBoundingClientRect().height:0)-top-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-used-2}
     const max=Math.max(220,Math.min(wide?avail:Math.round(a.width)-33,room-used-2,hcap)),bw=Math.floor(max);
     if(Math.abs(bw-b.width)>1)col.style.setProperty('--bw',bw+'px');
@@ -792,14 +792,14 @@ function renderTools(){
 }
 
 document.addEventListener('click',e=>{
- const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
+ const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
  document.body.classList.toggle('sheet-open');
  b.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')});
 // The handle is a real button, so the browser gives it Enter and Space. Enter is left to the
 // browser; Space is claimed here and turned into the same click, so the one control has one
 // behaviour however it is operated.
 document.addEventListener('keydown',e=>{
- const b=e.target.closest&&e.target.closest('#sbar');if(!b)return;
+ const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
  if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
  e.preventDefault();b.click()});
 // The frame rebuild throws its old right column away, so a panel node can be detached while a
@@ -809,12 +809,12 @@ const panelEl=k=>{
  const held=CLUI&&CLUI.panels&&CLUI.panels[k];
  if(held&&held.isConnected)return held;
  let e=$('#p-'+k);
- if(!e){e=document.createElement('div');e.id='p-'+k;e.hidden=true;(document.querySelector('.fgRight')||document.querySelector('#v-game .gm>.card')||document.body).appendChild(e)}
+ if(!e){e=document.createElement('div');e.id='p-'+k;e.hidden=true;(/** @type {HTMLElement} */ (document.querySelector('.fgRight'))||/** @type {HTMLElement} */ (document.querySelector('#v-game .gm>.card'))||document.body).appendChild(e)}
  if(CLUI){CLUI.panels=CLUI.panels||{};CLUI.panels[k]=e}
  return e};
 // The tab strip is the design's segmented control (.sg b), so the click is delegated: the strip
 // is rebuilt with the screen, and the panel it switches is a different node every render.
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs [data-tab]');
+document.addEventListener('click',e=>{const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#tabs [data-tab]');
  if(!b)return;setTab(b.dataset.tab)});
 function setTab(n){setTabValue(n);$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
  ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none')});if(n==='mv')hl()}
@@ -823,7 +823,7 @@ function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();rend
 /* Narrow widths only: the screen is one scroll container, so its height is set to the gap between
    two cards instead of a fixed slice of the viewport. Nothing is cut in half at rest: the fold lands
    on empty space, and the next card starts whole below it. */
-function fitFold(){const v=document.querySelector('#v-game');if(!v)return;
+function fitFold(){const v=/** @type {HTMLElement} */ (document.querySelector('#v-game'));if(!v)return;
  if(innerWidth>960){v.style.maxHeight='';return}
  const avail=innerHeight-112,vTop=v.getBoundingClientRect().top,st=v.scrollTop;
  const rel=r=>r.top-vTop+st;
@@ -837,7 +837,7 @@ addEventListener('resize',()=>{try{fitFold()}catch(e){}});
 /* Page screens (settings, home, library, stats) scroll inside the frame. At the compact width
    the bottom bar floats over the page, so the frame's height is set to a gap between two cards
    instead of a fixed slice: the fold lands on empty space, never through a row. */
-function fitPage(){const w=document.querySelector('main.wrap'),v=document.querySelector('main > section.view:not([hidden])');
+function fitPage(){const w=/** @type {HTMLElement} */ (document.querySelector('main.wrap')),v=/** @type {HTMLElement} */ (document.querySelector('main > section.view:not([hidden])'));
  if(!w||!v)return;
  const compact=innerWidth<=759,avail=innerHeight-36-(compact?76:0),top=w.getBoundingClientRect().top+w.scrollTop;
  if(!compact&&v.scrollHeight<=avail+2){w.style.height='';return}
@@ -1023,7 +1023,7 @@ function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('
  if(CLUI.decoRecent)try{CLUI.decoRecent()}catch(e){}}
 // The 4.0.0 header carries its own game count. It used to be read once from a selector that
 // matches nothing, so it said "0 games" above six rows and never moved after an import.
-function syncLibCount(n){const c=document.querySelector('#v-lib .fgHead .c');if(!c)return;
+function syncLibCount(n){const c=/** @type {HTMLElement} */ (document.querySelector('#v-lib .fgHead .c'));if(!c)return;
  const en=n+' game'+(n===1?'':'s'), ar=CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة');
  c.setAttribute('data-en',en);c.setAttribute('data-ar',ar);c.setAttribute('data-cen',en);c.setAttribute('data-car',ar)}
 /* A library of a few thousand games used to draw a card for every one of them on every visit and
@@ -1256,7 +1256,7 @@ function renderStats(quiet){
   ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
  if(!quiet&&A&&!modes)refreshAcct('c');
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
+document.addEventListener('click',e=>{const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
 /* ---------- settings ---------- */
 function renderSet(){
  /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
@@ -1469,34 +1469,34 @@ const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
 function startExplore(){EX.note=L('جرّب حركاتك — يقيّم المحرك كل وضع.','Try your own moves — the engine evaluates each position.');setRetry(null);EX.start(curFen());setTab(TAB)}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- if(e.target.closest('.bd'))return;
+ if(/** @type {HTMLElement} */ (e.target).closest('.bd'))return;
  // The library card's overflow menu: one tap opens it, a tap anywhere else closes it, and the
  // delete inside it is the only thing in it. Only one card's menu is open at a time.
- {const ob=e.target.closest('#v-lib [data-ov]'),shut=()=>{$$('#v-lib .ovm').forEach(m=>{m.hidden=true});$$('#v-lib [data-ov]').forEach(b2=>b2.setAttribute('aria-expanded','false'))};
+ {const ob=/** @type {HTMLElement} */ (e.target).closest('#v-lib [data-ov]'),shut=()=>{$$('#v-lib .ovm').forEach(m=>{m.hidden=true});$$('#v-lib [data-ov]').forEach(b2=>b2.setAttribute('aria-expanded','false'))};
   if(ob){const m=ob.parentNode.querySelector('.ovm'),was=m&&!m.hidden;shut();if(m&&!was){m.hidden=false;ob.setAttribute('aria-expanded','true')}return}
-  if(!e.target.closest('#v-lib .ovm'))shut()}
- const tr=e.target.closest('#p-sum .cls .cr[data-cls]');
- if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
+  if(!/** @type {HTMLElement} */ (e.target).closest('#v-lib .ovm'))shut()}
+ const tr=/** @type {HTMLElement} */ (e.target).closest('#p-sum .cls .cr[data-cls]');
+ if(tr){const sp=/** @type {HTMLElement} */ (e.target).closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
  // The brand is a link, not a button, and it carries data-nav like the rail items: let it
  // route the same way they do instead of falling through to nothing.
  // The design's segmented controls are <b> elements, not buttons (Settings > Language), so the
  // delegated handler has to accept [data-set] as well or those segments swallow their click.
- const b=e.target.closest('button,a[data-nav],[data-set]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
- const st=e.target.closest('#ststop');
+ const st=/** @type {HTMLElement} */ (e.target).closest('#ststop');
  if(st){cancelAnalysis();return}
- const ag=e.target.closest('#impagain');
+ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(ag){doImport();return}
- const sg=e.target.closest('#stgo');
+ const sg=/** @type {HTMLElement} */ (e.target).closest('#stgo');
  if(sg){const u=$('#iuser');if(u){u.focus();u.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
- const pt=e.target.closest('#pgntog');
+ const pt=/** @type {HTMLElement} */ (e.target).closest('#pgntog');
  if(pt){const c=$('#pgnc');c.hidden=!c.hidden;if(!c.hidden){const t=$('#pgn');if(t)t.focus()}return}
- const ep=e.target.closest('[data-empty-pgn]');
+ const ep=/** @type {HTMLElement} */ (e.target).closest('[data-empty-pgn]');
  if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  if(d.s&&b.parentNode.id==='isite'){$$('#isite b').forEach(x=>x.classList.toggle('on',x===b));
   setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
@@ -1549,9 +1549,9 @@ document.addEventListener('click',e=>{
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.
 document.addEventListener('keydown',e=>{
- const t=e.target&&e.target.closest&&e.target.closest('.sg [role="radio"]');if(!t)return;
+ const t=e.target&&e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
  const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);
- const refocus=()=>{const s=document.querySelector('.sg [aria-checked="true"]');if(s&&s.focus)s.focus()};
+ const refocus=()=>{const s=/** @type {HTMLElement} */ (document.querySelector('.sg [aria-checked="true"]'));if(s&&s.focus)s.focus()};
  if(e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();t.click();refocus();return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault();const d=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
@@ -1564,18 +1564,18 @@ $('#dp').addEventListener('change',e=>{SET.di=e.target.selectedIndex;store.set()
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
 let TIP=null,TIPT=null,SRCHT=null;
 function tipEl(){if(!TIP){TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP)}return TIP}
-document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('[title]');clearTimeout(TIPT);if(!t)return;const txt=t.getAttribute('title');if(!txt)return;
+document.addEventListener('pointerover',e=>{const t=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[title]');clearTimeout(TIPT);if(!t)return;const txt=t.getAttribute('title');if(!txt)return;
  t.setAttribute('data-tip',txt);t.removeAttribute('title');
  TIPT=setTimeout(()=>{const el=tipEl();el.textContent=txt;el.dataset.show='1';const r=t.getBoundingClientRect();const w=el.offsetWidth;
   let x=Math.round(r.left+r.width/2-w/2);x=Math.max(8,Math.min(x,innerWidth-w-8));el.style.left=x+'px';el.style.top=Math.round(r.bottom+7)+'px'},420)});
-document.addEventListener('pointerout',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
+document.addEventListener('pointerout',e=>{const t=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  $$('#v-lib .ovm:not([hidden])').forEach(m=>{m.hidden=true;const b2=m.parentNode.querySelector('[data-ov]');if(b2)b2.setAttribute('aria-expanded','false')})});
 (function(){const b=$('#ddb');if(!b)return;
 b.addEventListener('click',e=>{e.stopPropagation();dlgDepth()});return;
 const d=$('#ddp'),m=$('#ddm');if(!d||!m)return;
 b.addEventListener('click',e=>{e.stopPropagation();const open=d.getAttribute('data-ddopen')==='1';if(open){closeDD();return}d.setAttribute('data-ddopen','1');m.hidden=false;b.setAttribute('aria-expanded','true');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(90deg)';const c=m.querySelector('[aria-selected="true"]');if(c)c.focus()});
-m.addEventListener('click',e=>{const t=e.target.closest('[data-di]');if(!t)return;const s=$('#dp');s.selectedIndex=+t.dataset.di;s.dispatchEvent(new Event('change'));closeDD();b.focus()});
+m.addEventListener('click',e=>{const t=/** @type {HTMLElement} */ (e.target).closest('[data-di]');if(!t)return;const s=$('#dp');s.selectedIndex=+t.dataset.di;s.dispatchEvent(new Event('change'));closeDD();b.focus()});
 m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('[data-di]')];const i=items.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?Math.min(items.length-1,i+1):Math.max(0,i-1);items[n].focus()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(document.activeElement.dataset&&document.activeElement.dataset.di!=null)document.activeElement.click()}});
 document.addEventListener('click',e=>{if(!d.contains(e.target))closeDD()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDD()});
@@ -1592,10 +1592,10 @@ $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 $('#iuser').addEventListener('keydown',e=>{if(e.key==='Enter')doImport()});
 // The graph is rebuilt with the summary panel, so the click is delegated: the node it lands on
 // is a different one after every render.
-document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#gr');if(!g||!EV)return;
+document.addEventListener('click',e=>{const g=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#gr');if(!g||!EV)return;
  const r=g.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
 const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)};
-const flipBtn=()=>document.querySelector('[data-a=f]');
+const flipBtn=()=>/** @type {HTMLElement} */ (document.querySelector('[data-a=f]'));
 document.addEventListener('keydown',e=>{
  const mod=e.ctrlKey||e.metaKey,k=e.key;
  if(k==='Escape'){if(busy&&ABORT){e.preventDefault();cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}return}
@@ -1627,7 +1627,7 @@ attachDrag($('#bd2'),{flip:()=>BV.flip,pieceAt:sq=>BV.mode==='play'?(fenGrid(EB.
  click:sq=>bdSq(sq),
  drop:(f,t)=>{if(BV.mode==='play'){if(t&&t!==f)return EB.tryMove(f,t);EB.sel=null;EB.render();return false}
   bdSnap();if(!t)delete BV.grid[f];else if(t!==f){BV.grid[t]=BV.grid[f];delete BV.grid[f]}BV.sel=null;BV.ep='-';BV.err='';renderBoard();return true}});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal button[data-pal]');if(!b||!b.dataset.pal)return;if(e.pointerType==='mouse'&&e.button!==0)return;
+document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (e.target).closest('.pal button[data-pal]');if(!b||!b.dataset.pal)return;if(e.pointerType==='mouse'&&e.button!==0)return;
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
  const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mvf);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(g)g.remove();hover(bd,null);
