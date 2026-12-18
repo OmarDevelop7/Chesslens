@@ -834,7 +834,12 @@ addEventListener('resize',()=>{try{fitFold()}catch(e){}});
    instead of a fixed slice: the fold lands on empty space, never through a row. */
 function fitPage(){const w=/** @type {HTMLElement} */ (document.querySelector('main.wrap')),v=/** @type {HTMLElement} */ (document.querySelector('main > section.view:not([hidden])'));
  if(!w||!v)return;
- const compact=innerWidth<=759,avail=innerHeight-36-(compact?76:0),top=w.getBoundingClientRect().top+w.scrollTop;
+ const compact=innerWidth<=759;
+ // At the compact width the wrap starts at the top of the window: the 36px title bar is not above
+ // it, so subtracting it here took 36px of page height that nothing occupied, and the game screen
+ // spent it on empty space while its transport sat under the fold. Only the floating bottom bar is
+ // reserved there, which the wrap's own padding already does.
+ const avail=compact?innerHeight-76:innerHeight-36,top=w.getBoundingClientRect().top+w.scrollTop;
  if(!compact&&v.scrollHeight<=avail+2){w.style.height='';return}
  // The free board is a board and a panel, not a stack of rows: a fold between two cards would
  // have to cut through the board, so the frame takes the whole gap instead.
