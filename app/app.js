@@ -16,6 +16,7 @@ import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
 import { store } from './js/services/library-store.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
+import { hue, avatar } from './js/ui/avatar.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
 
@@ -62,11 +63,6 @@ const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
 const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
 const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
-const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
-function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
- if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
- return `<span class="av${c}">${i}</span>`}
-document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 ;
