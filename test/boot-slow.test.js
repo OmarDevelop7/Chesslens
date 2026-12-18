@@ -80,7 +80,10 @@ test('the store, the page and an import answer while the engine is still booting
     assert.equal(info.v.status, 200, 'the engine is up by the time info answers');
     const body = await info.v.json();
     assert.equal(body.name, 'Slowfish', 'it is the engine we started');
-    assert.ok(info.ms >= SLOW_MS - 200, 'info really waited for the boot: ' + info.ms + ' ms');
+    // That info waited is proven by state, not by a stopwatch: the engine was not up when it was
+    // asked (asserted above), and the answer names the engine that only exists once the boot
+    // finished. A duration floor here measured how fast the three calls before it were - 1750ms
+    // on a macOS runner against a 2000ms stub - which is not what this file is about.
     assert.ok(srv.engine, 'and the pool exists once info has answered');
   } finally { srv.close(); }
 });
