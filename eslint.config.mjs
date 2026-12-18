@@ -50,10 +50,17 @@ export default [
     rules: SHARED_RULES,
   },
   {
-    // The renderer: classic scripts sharing one global scope, served to the page.
-    files: ['app/**/*.js', 'implib.js'],
+    // The renderer is ES modules now, so it is parsed as one. The two files that are still classic
+    // scripts are the vendor chess.js (ignored) and the page's own two: they keep the script mode.
+    files: ['app/app.js', 'app/clui.js', 'app/js/**/*.js'],
+    languageOptions: { sourceType: 'module', ecmaVersion: 2023, globals: { ...PAGE_GLOBALS, ...NODE_GLOBALS } },
+    rules: SHARED_RULES,
+  },
+  {
+    // implib is the import normalizer, served to the page as a classic script from src/.
+    files: ['implib.js'],
     languageOptions: { sourceType: 'script', globals: { ...PAGE_GLOBALS, ...NODE_GLOBALS } },
-    rules: { ...SHARED_RULES, 'no-undef': 'off' },   // every global the page scripts share would flood the report
+    rules: { ...SHARED_RULES, 'no-undef': 'off' },
   },
   {
     // This config file is an ES module; the app itself is not.

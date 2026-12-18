@@ -72,5 +72,8 @@
       "artifactName": "ChessLens-${version}.AppImage"
     }
   },
-  "homepage": "https://github.com/OmarDevelop7/Chesslens#readme"
+  "homepage": "https://github.com/OmarDevelop7/Chesslens#readme",
+  "engines": {
+    "node": ">=22 <23"
+  }
 }
