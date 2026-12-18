@@ -20,6 +20,7 @@ import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
 import { store } from './js/services/library-store.js';
+import { goodGames, restoreGames } from './js/services/backup.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
 import { hue, avatar } from './js/ui/avatar.js';
 import { sfText, mkURL, spawn } from './js/services/engine-files.js';
@@ -1335,19 +1336,12 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
  if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- let skipped=0;
- const good=arr.filter(g=>{if(!backupGameOk(g)){skipped++;return false}return true});
+ const {good}=goodGames(arr);
  if(!good.length){toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));return}
  dlgRestore(f.name,good.length,()=>applyRestore(good,arr.length))}
 /* The write half, run from the restore dialog once the file and its contents have been shown. */
 async function applyRestore(good,total){
- let n=0,failed=0;const want=new Set();
- // Batches of 100: one request per game was far too many, and one request for a 50MB file is a
- // spike. A batch that fails falls back to game-by-game so one bad entry cannot cost the rest.
- const BATCH=100;
- for(let i=0;i<good.length;i+=BATCH){const part=good.slice(i,i+BATCH);
-  try{await store.putMany(part);part.forEach(g=>want.add(g.id));n+=part.length}
-  catch(x){for(const g of part){try{await store.put(g);want.add(g.id);n++}catch(y){failed++}}}}
+ const {saved:n,failed,ids:want}=await restoreGames(good,store);
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
  // Report what is actually in the library, not how many writes returned 200: the two were
  // different numbers, and the message said the bigger one.
@@ -1356,17 +1350,6 @@ async function applyRestore(good,total){
  if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
  else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(total)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+total+', skipped '+bad));
  else toast(L(`تم استرجاع ${GAMES(kept)}.`,'Restored '+kept+' game'+(kept===1?'':'s')))}
-/* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
-   and one evaluation per position (a short ev array makes the board throw when you open it). */
-function backupGameOk(g){
- if(!g||typeof g.id!=='string'||!/^[a-z0-9]{1,16}$/.test(g.id))return false;
- if(typeof g.pgn!=='string'||!g.pgn.length||g.pgn.length>300000)return false;
- const acc=g.S,accOk=typeof acc==='number'?isFinite(acc):!!(acc&&typeof acc==='object'&&isFinite(acc.aw)&&isFinite(acc.ab));
- if(!accOk)return false;
- if(!Array.isArray(g.ev)||g.ev.length<2||g.ev.length>1000)return false;
- if(!g.ev.every(a=>Array.isArray(a)&&a.length&&a[0]&&typeof a[0].cp==='number'))return false;
- try{const c=new Chess();if(!c.load_pgn(g.pgn,{sloppy:true}))return false;return g.ev.length===c.history().length+1}catch(e){return false}
-}
 async function exportBackup(){
  let blob,skipped=0,n=0;
  try{const ex=await store.exportFile();blob=ex.blob;skipped=ex.skipped;n=ex.n}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
