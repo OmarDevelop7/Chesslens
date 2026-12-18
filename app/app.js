@@ -1255,7 +1255,11 @@ function renderSet(){
  const D2=depths(),DN=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];
  const di=Math.max(0,Math.min(SET.di|0,D2.length-1));
  const n=DB.games.length;
- const libLine=SECURE?L('محفوظة على جهازك، مشفّرة.','On your device, encrypted.'):L('محفوظة على جهازك في ملف دون تشفير (لا توجد خزنة مفاتيح في هذا النظام).','On your device in a file, unencrypted (this system has no OS keychain).');
+ // Every file is sealed with AES-256-GCM whether or not the machine has a credential store; what
+ // the store changes is whether the 32-byte key is protected by the OS or sits in a file. Saying
+ // "unencrypted" here was not true, and a security claim in the UI has to be literally true.
+ const libLine=SECURE?L('محفوظة على جهازك ومشفّرة، ومفتاحها محفوظ في خزنة مفاتيح النظام.','On your device, encrypted, with its key held by the system credential store.')
+  :L('محفوظة على جهازك ومشفّرة، لكن مفتاحها ملف على هذا الجهاز غير محمي بخزنة مفاتيح النظام.','On your device, encrypted; its key is a file on this machine, not protected by the system credential store.');
  // Board colours are the app's own four themes; the swatch shape is the design's 28px chip.
  const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
  const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
