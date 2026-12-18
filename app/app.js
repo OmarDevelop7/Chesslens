@@ -792,14 +792,14 @@ function renderTools(){
 }
 
 document.addEventListener('click',e=>{
- const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
+ const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
  document.body.classList.toggle('sheet-open');
  b.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')});
 // The handle is a real button, so the browser gives it Enter and Space. Enter is left to the
 // browser; Space is claimed here and turned into the same click, so the one control has one
 // behaviour however it is operated.
 document.addEventListener('keydown',e=>{
- const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
+ const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
  if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
  e.preventDefault();b.click()});
 // The frame rebuild throws its old right column away, so a panel node can be detached while a
@@ -814,7 +814,7 @@ const panelEl=k=>{
  return e};
 // The tab strip is the design's segmented control (.sg b), so the click is delegated: the strip
 // is rebuilt with the screen, and the panel it switches is a different node every render.
-document.addEventListener('click',e=>{const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#tabs [data-tab]');
+document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#tabs [data-tab]');
  if(!b)return;setTab(b.dataset.tab)});
 function setTab(n){setTabValue(n);$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
  ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none')});if(n==='mv')hl()}
@@ -1256,7 +1256,7 @@ function renderStats(quiet){
   ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
  if(!quiet&&A&&!modes)refreshAcct('c');
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
+document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
 /* ---------- settings ---------- */
 function renderSet(){
  /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
@@ -1549,7 +1549,7 @@ document.addEventListener('click',e=>{
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.
 document.addEventListener('keydown',e=>{
- const t=e.target&&e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
+ const t=e.target&&/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
  const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);
  const refocus=()=>{const s=/** @type {HTMLElement} */ (document.querySelector('.sg [aria-checked="true"]'));if(s&&s.focus)s.focus()};
  if(e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();t.click();refocus();return}
@@ -1557,18 +1557,18 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();const d=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
   const n=items[(i+d+items.length)%items.length];if(!n)return;n.click();refocus();return}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
+document.addEventListener('input',e=>{const t=/** @type {HTMLInputElement} */ (e.target);if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
  if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
  else if(t.id==='lsrch'){clearTimeout(SRCHT);SRCHT=setTimeout(renderLib,120)}});
-$('#dp').addEventListener('change',e=>{SET.di=e.target.selectedIndex;store.set();syncDD()});
+$('#dp').addEventListener('change',e=>{SET.di=/** @type {HTMLSelectElement} */ (e.target).selectedIndex;store.set();syncDD()});
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
 let TIP=null,TIPT=null,SRCHT=null;
 function tipEl(){if(!TIP){TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP)}return TIP}
-document.addEventListener('pointerover',e=>{const t=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[title]');clearTimeout(TIPT);if(!t)return;const txt=t.getAttribute('title');if(!txt)return;
+document.addEventListener('pointerover',e=>{const t=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[title]');clearTimeout(TIPT);if(!t)return;const txt=t.getAttribute('title');if(!txt)return;
  t.setAttribute('data-tip',txt);t.removeAttribute('title');
  TIPT=setTimeout(()=>{const el=tipEl();el.textContent=txt;el.dataset.show='1';const r=t.getBoundingClientRect();const w=el.offsetWidth;
   let x=Math.round(r.left+r.width/2-w/2);x=Math.max(8,Math.min(x,innerWidth-w-8));el.style.left=x+'px';el.style.top=Math.round(r.bottom+7)+'px'},420)});
-document.addEventListener('pointerout',e=>{const t=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
+document.addEventListener('pointerout',e=>{const t=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  $$('#v-lib .ovm:not([hidden])').forEach(m=>{m.hidden=true;const b2=m.parentNode.querySelector('[data-ov]');if(b2)b2.setAttribute('aria-expanded','false')})});
 (function(){const b=$('#ddb');if(!b)return;
@@ -1592,7 +1592,7 @@ $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 $('#iuser').addEventListener('keydown',e=>{if(e.key==='Enter')doImport()});
 // The graph is rebuilt with the summary panel, so the click is delegated: the node it lands on
 // is a different one after every render.
-document.addEventListener('click',e=>{const g=e.target.closest&&/** @type {HTMLElement} */ (e.target).closest('#gr');if(!g||!EV)return;
+document.addEventListener('click',e=>{const g=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#gr');if(!g||!EV)return;
  const r=g.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
 const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)};
 const flipBtn=()=>/** @type {HTMLElement} */ (document.querySelector('[data-a=f]'));
@@ -1655,7 +1655,7 @@ function dlgWire(p){
 }
 document.addEventListener('click',e=>{
  if(!DLGON)return;
- if(e.target&&e.target.hasAttribute&&e.target.hasAttribute('data-scrim'))dlgClose();
+ if(e.target&&/** @type {HTMLElement} */ (e.target).hasAttribute&&/** @type {HTMLElement} */ (e.target).hasAttribute('data-scrim'))dlgClose();
 },true);
 document.addEventListener('keydown',e=>{if(DLGON&&e.key==='Escape'){e.stopPropagation();dlgClose()}},true);
 
