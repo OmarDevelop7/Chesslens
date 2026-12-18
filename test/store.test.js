@@ -1,6 +1,11 @@
 'use strict';
 // The store is the only place games live, so its round-trip is worth a real test: what goes in
 // comes back, the index leaves the heavy parts out, and nothing is dropped for being old.
+// The page's store reads navigator for the first-run language. Node 22 has a global navigator and
+// Node 20 - which the Windows and macOS runners use - does not, so the module threw on import and
+// these tests failed for a reason that had nothing to do with what they test.
+if (typeof globalThis.navigator === 'undefined') globalThis.navigator = { language: 'en', languages: ['en'] };
+
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { makeStore } = require('../src/server/index.js');
@@ -167,7 +172,9 @@ test('the key is written whole or not at all, and leaves no temporary file behin
   makeStore(d).putGame(game('g1'));                       // first run mints the key
   const key = keyOf(d);
   assert.equal(key.length, 32, 'a 32-byte key');
-  assert.equal(fs.statSync(path.join(d, 'key.bin')).mode & 0o777, 0o600, 'and only the user can read it');
+  // POSIX modes do not exist on Windows, where the file is created in the user's own profile and
+  // inherits its access control; there is nothing for the assertion to read there.
+  if (process.platform !== 'win32') assert.equal(fs.statSync(path.join(d, 'key.bin')).mode & 0o777, 0o600, 'and only the user can read it');
   assert.deepEqual(fs.readdirSync(d).filter(f => /\.tmp$/.test(f)), [], 'no half-written key was left behind');
 });
 
@@ -175,12 +182,15 @@ test('deleting every game works even when the key cannot be read', () => {
   const d = dir();
   makeStore(d).putGame(game('g1'));
   const keyFile = path.join(d, 'key.bin');
-  fs.chmodSync(keyFile, 0o000);                            // the key is there and unreadable
+  const original = fs.readFileSync(keyFile);
+  // The key is there and cannot be used. Corrupting it says that on every platform; chmod 0o000
+  // said it only on Unix, and on Windows the file stayed readable and the test failed.
+  fs.writeFileSync(keyFile, 'not a key');
   const s = makeStore(d);
   assert.equal(s.writable(), false, 'the store knows it cannot save');
   assert.doesNotThrow(() => s.wipe(), 'clearing the library does not need the key');
   assert.deepEqual(fs.readdirSync(path.join(d, 'games')), [], 'the game files are gone');
-  fs.chmodSync(keyFile, 0o600);
+  fs.writeFileSync(keyFile, original);
   const after = makeStore(d);
   assert.equal(after.index().games.length, 0, 'and the next start comes up empty');
   assert.equal(after.writable(), true, 'and writable again once the key can be read');
