@@ -361,15 +361,33 @@ html[dir="rtl"] #v-set .segmented button {
 }
 
 /* ---------- the about block renderSetAbout appends ---------- */
+/* The block holds one thing now: the signature. The version lives in the design's own row above
+   it, so this is a line of small print, not a second labelled row - which is what the old
+   padding and divider were drawing around a 72px box that then clipped the credit. */
 #v-set #about {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  min-height: 50px;
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-row-divider);
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+  border-top: 0;
   color: var(--color-text-primary);
   font-size: var(--text-body);
+}
+
+#v-set #aboutsign {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* One line, at the size the app has always drawn it: the pixel knight keeps its 22px square
+   instead of being squashed into a 46x14 letterbox, and the credit never wraps. */
+#v-set #aboutsign #sign {
+  white-space: nowrap;
 }
 
 #v-set #about > label {
@@ -386,10 +404,17 @@ html[dir="rtl"] #v-set .segmented button {
 }
 
 #v-set #aboutsign svg {
-  width: 46px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   display: block;
   opacity: .8;
+}
+
+/* The signature block is a class="it" row, so the icon rule that gives every .it svg a 1.7px
+   currentColor stroke was painting over the knight's 1px pixel squares and turning the mark into
+   a grey blob. The knight is filled pixels, not an outline. */
+#v-set #aboutsign #sign rect {
+  stroke: none;
 }
 
 /* ---------- focus ---------- */
