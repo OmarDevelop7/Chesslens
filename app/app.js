@@ -1030,8 +1030,21 @@ function drawNotice(){const box=$('#libnotice');if(!box)return;
    library, not deleted, so nothing is lost if the machine that made them comes back. Two clicks,
    the same as deleting, because the app comes up empty afterwards. */
 async function askNewLibrary(btn){
- if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');return}
- try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+r.aside+' وبدأت مكتبة جديدة.','The old library is kept in '+r.aside+' and a new one has started.'));location.reload()}
+ const was=btn.parentNode&&btn.parentNode.querySelector('[data-newlibpath]');if(was)was.remove();
+ if(!btn.dataset.sure){
+  // The folder is asked for and named here, before the click that moves anything, and the server
+  // uses the same name when it comes: what the second click is about to do is on screen first.
+  let where='';
+  try{where=(await store.previewSetAside()).asidePath}catch(e){}
+  btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');
+  const line=document.createElement('div');line.dataset.newlibpath='1';line.className='mu';line.style.cssText='margin:8px 0 0;font-size:12px';
+  const ar=SET.lang==='ar';
+  line.append(document.createTextNode(ar?'ستُنقل المكتبة الحالية كلها إلى ':'Your whole library will be moved to '));
+  const path_=document.createElement('span');path_.dir='ltr';path_.style.cssText='unicode-bidi:isolate;font-family:ui-monospace,monospace';
+  path_.textContent=where||(ar?'مجلد بجانب المكتبة':'a folder beside the library');
+  line.append(path_,document.createTextNode(ar?' ولا يُحذف منها شيء.':' and nothing in it is deleted.'));
+  btn.insertAdjacentElement('afterend',line);return}
+ try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+(r.asidePath||r.aside)+' وبدأت مكتبة جديدة.','The old library is kept in '+(r.asidePath||r.aside)+' and a new one has started.'));location.reload()}
  catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
 /* ---------- the library ----------
    One row per saved game, grouped by the week it was played, the way the design lays the

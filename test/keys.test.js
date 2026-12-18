@@ -79,6 +79,21 @@ test('a file that is neither shape is still refused, and says why', () => {
   assert.equal(readKeyFile(Buffer.from('{"v":2,"form":"os"}')), null, 'a marked file with no key is not a key file');
 });
 
+test('the folder a set-aside is announced in is the folder it uses', () => {
+  const d = dir();
+  const s = makeStore(d, osStore());
+  s.putGame({ id: 'y1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }]], pm: [{}] });
+  const locked = makeStore(d, undefined);
+  const shown = locked.previewAside();
+  assert.equal(path.dirname(shown), d, 'the folder is beside the library it takes');
+  assert.equal(locked.previewAside(), shown, 'asking twice does not rename the folder');
+  assert.ok(!fs.existsSync(shown), 'asking does not move anything');
+  assert.equal(locked.setAside(), shown, 'the click uses the folder that was shown');
+  assert.ok(fs.existsSync(path.join(shown, 'key.bin')), 'and the old key is in it');
+  assert.ok(fs.existsSync(path.join(shown, 'games', 'y1.enc')), 'and so is the game');
+  assert.notEqual(locked.previewAside(), shown, 'a later set-aside is offered a new folder');
+});
+
 test('setting a locked library aside keeps it and starts an empty one', () => {
   const d = dir();
   const s = makeStore(d, osStore());

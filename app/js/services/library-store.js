@@ -19,7 +19,8 @@ export const store={
  async set(){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}},
  // The way forward when this machine cannot open the key: the library is moved into a folder
  // beside itself and an empty one starts here. Nothing is deleted.
- async setAside(){const j=await api('/api/library/set-aside',{method:'POST',body:'{}'});return {aside:j.aside||''}},
+ async previewSetAside(){const j=await api('/api/library/set-aside');return {aside:j.aside||'',asidePath:j.asidePath||''}},
+ async setAside(){const j=await api('/api/library/set-aside',{method:'POST',body:'{}'});return {aside:j.aside||'',asidePath:j.asidePath||''}},
  async wipe(){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
  // The backup goes straight from the socket into a Blob. Parsing it and stringifying it again held
  // the whole library in the page three times over (text, objects, text again), which at 5,000 games

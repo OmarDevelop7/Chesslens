@@ -36,6 +36,8 @@ function makeStore(dir, protect) {
   const settingsFile = path.join(dir, 'settings.enc');
   const gamesDir = path.join(dir, 'games');
   let key = null, index = [], settings = {}, storeErr = null, storeCode = null, storeN = 0, degraded = false;
+  /** @type {string|null} */
+  let pendingAside = null;
   // The page shows this: the sentence is for the log, the code is what the interface translates.
   const note = (code, msg, n) => { storeErr = msg; storeCode = code; storeN = n || 0; };
   const cache = new Map();
@@ -236,8 +238,15 @@ function makeStore(dir, protect) {
     remember(id, g); return g;
   };
 
+  // The folder a set-aside would move the library into. It is named once, when the page asks where
+  // the games will go, and that same name is used when the second click comes: the folder the user
+  // was shown is the folder the files land in, even if the two clicks are a minute apart.
+  const asideTarget = () => pendingAside
+    || (pendingAside = path.join(dir, 'library-set-aside-' + new Date().toISOString().replace(/[:.]/g, '-')));
+
   return {
     index: () => ({ settings, games: index }),
+    previewAside: asideTarget,
     game: readGame,
     // No cap: a library that quietly drops the oldest game to make room for a new one loses data
     // the user never agreed to lose. Growth is the user's call.
@@ -313,7 +322,7 @@ function makeStore(dir, protect) {
     // deleted, so the games are still there if the machine that made them comes back, and the app
     // is usable now instead of refusing to save anything for ever.
     setAside() {
-      const to = path.join(dir, 'library-set-aside-' + new Date().toISOString().replace(/[:.]/g, '-'));
+      const to = asideTarget();
       fs.mkdirSync(to, { recursive: true });
       for (const f of [keyFile, keyFile + '.tmp', indexFile, indexFile + '.bak', settingsFile, legacyFile, legacyFile + '.bak']) {
         try { if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f))); } catch (e) {}
@@ -323,6 +332,7 @@ function makeStore(dir, protect) {
       degraded = false; storeErr = null; storeCode = null; storeN = 0;
       getKey();                       // mints a fresh key.bin for the new, empty library
       flushIndex([]);
+      pendingAside = null;
       return to;
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
