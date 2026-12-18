@@ -26,6 +26,9 @@ const mapError = (res, e) => {
     if (e && e.code === 'too_large') { res.setHeader('Connection', 'close'); return json(res, 413, { error: 'too_large' }); }
     if (e instanceof SyntaxError) return json(res, 400, { error: 'bad json' });
     if (e && (e.code === 'bad_settings' || e.code === 'bad_game')) return json(res, 400, { error: e.code });
+    // The game file is still there, so the delete did not happen and the page must keep the row.
+    // 409 says "the state would not allow it" rather than "the app broke".
+    if (e && e.code === 'delete_failed') return json(res, 409, { error: e.code });
     json(res, 500, { error: String(e.message).slice(0, 80) });
   } catch (_) {}
 };

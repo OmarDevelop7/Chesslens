@@ -298,3 +298,36 @@ test('a save writes one game and the list, not the whole library', () => {
   assert.ok(bytes < 200000, 'one save wrote ' + bytes + ' bytes with 400 games in the library');
   assert.equal(fs.readdirSync(path.join(d, 'games')).filter(f => f.endsWith('.enc')).length, 401, 'and every game has its own file');
 });
+
+// A Windows indexer or an antivirus can hold a game file open for a moment, and the unlink then
+// fails with EPERM/EBUSY. The old order wrote the list first and swallowed that failure, so the
+// page dropped the row, the app answered 200, and the next start put the game back.
+test('a game whose file cannot be removed stays in the list, and the failure is reported', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('k1'));
+  s.putGame(game('k2'));
+  const real = fs.unlinkSync;
+  /** @type {any} */ (fs).unlinkSync = (p) => {
+    if (String(p).endsWith('k1.enc')) { const e = /** @type {any} */ (new Error('busy')); e.code = 'EPERM'; throw e; }
+    return real(p);
+  };
+  try {
+    assert.throws(() => s.delGame('k1'), /could not be removed/, 'the caller is told');
+  } finally { /** @type {any} */ (fs).unlinkSync = real; }
+  assert.deepEqual(s.index().games.map(g => g.id).sort(), ['k1', 'k2'], 'nothing left the list');
+  assert.ok(fs.existsSync(path.join(d, 'games', 'k1.enc')), 'the file is still on disk');
+  assert.deepEqual(makeStore(d).index().games.map(g => g.id).sort(), ['k1', 'k2'], 'and the next start still has both');
+});
+
+test('a game that is gone from the disk can still be deleted from the list', () => {
+  // Nothing to remove is the outcome that was asked for, not a failure: a stale list entry must not
+  // become undeletable.
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('k3'));
+  fs.rmSync(path.join(d, 'games', 'k3.enc'));
+  assert.doesNotThrow(() => s.delGame('k3'));
+  assert.deepEqual(s.index().games, [], 'the entry is gone');
+});
+
