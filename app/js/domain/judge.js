@@ -33,6 +33,11 @@ function lossPct(wBefore,wAfter,cpBest,cpPlayed){
 //  - a recapture of the piece that just took is capped at "good" unless it really loses.
 //  - "great" needs the move to be the only one that holds the position.
 //  - "brilliant" needs a real sacrifice that the opponent can accept, still good for the mover.
+/**
+ * What one move was: its verdict, how much win% it gave away, and the accuracy it earned.
+ * @typedef {{k:string, loss:number, acc:number, forced:boolean, exempt:string}} Verdict
+ */
+/** @returns {Verdict} */
 function judgeOne(o){
  const drop=o.uci===o.best?0:lossPct(o.wBefore,o.wAfter,o.cpBest,o.cpPlayed);
  if(o.forced||o.legalCount===1)return{k:'best',loss:0,acc:100,forced:true,exempt:'forced'};
@@ -65,6 +70,7 @@ function judgeOne(o){
 // position was around it (a quiet game should not be scored as if every move
 // were critical), then average the weighted mean with the harmonic mean so one
 // disaster cannot be hidden by fifty easy moves.
+/** @returns {{w:number,b:number}} */
 function gameAccuracy(winW,rows){
  const n=winW.length;if(n<3||!rows||!rows.length)return{w:100,b:100};
  const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};

@@ -21,10 +21,10 @@ jobs:
         # none is silenced to make this pass.
         run: npm run lint
       - name: Typecheck
-        # 596 diagnostics are open in this codebase. This runs and reports them; it does not fail
-        # the build until they are fixed, and nothing is excluded to make the number look better.
-        continue-on-error: true
-        run: npm run typecheck
+        # A ratchet, not a clean bill of health. 532 diagnostics are open in this codebase, and the
+        # step fails when the count goes above the number in typecheck-baseline.json. That blocks
+        # new drift today without pretending the old ones are gone. The number only comes down.
+        run: npm run typecheck:gate
       - name: Tests
         run: npm test
 
