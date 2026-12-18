@@ -181,8 +181,7 @@ const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
 function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
-/* ---------- fen helpers ---------- */
-/* ---------- game logic ---------- */
+/* ---------- the opening book and the judge ---------- */
 let OP,OPRE,BOOK=null;
 function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}
 // The book arrives after the first paint, so the state it feeds is set here rather than read off
