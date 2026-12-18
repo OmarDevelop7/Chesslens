@@ -9,7 +9,7 @@ const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 
 const have = fs.existsSync(EXE);
 const FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const children = () => {
-  try { return execSync('ps -o comm= --ppid ' + process.pid, { encoding: 'utf8' }).split('\n').filter(l => /stockfish/i.test(l)).length; }
+  try { return execSync('ps -o comm= --ppid ' + process.pid, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' }).split('\n').filter(l => /stockfish/i.test(l)).length; }
   catch (e) { return -1; }
 };
 

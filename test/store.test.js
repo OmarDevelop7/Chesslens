@@ -362,6 +362,9 @@ test('a backup of a large library does not hold the library in memory', () => {
   const N = 3000, SIZE = 22000;                     // 66MB of games, the size of a real analysis
   const payload = 'x'.repeat(SIZE);
   for (let i = 0; i < N; i++) s.putGame(game('m' + i, { pgn: payload }));
+  // Half the library, and a hard timeout: a cap this far below the library is what makes the
+  // measurement, and the timeout is so a child that thrashes instead of finishing fails the test
+  // in a minute with its own message instead of hanging the whole leg.
   const total = N * SIZE, cap = Math.floor(total / 1048576 / 2);
   const lib = require.resolve('../src/server/store/library-store.js');
   const script = path.join(d, 'export-under-a-cap.js');
@@ -369,7 +372,8 @@ test('a backup of a large library does not hold the library in memory', () => {
     'const s = makeStore(' + JSON.stringify(d) + ', null);\n' +
     'let got = 0;\n' +
     's.exportEach(async t => { got += t.length; }).then(o => process.stdout.write(JSON.stringify({ n: o.n, skipped: o.skipped, got })));\n');
-  const out = execFileSync(process.execPath, ['--max-old-space-size=' + cap, script], { encoding: 'utf8', maxBuffer: 1 << 20 });
+  const out = execFileSync(process.execPath, ['--max-old-space-size=' + cap, script],
+    { encoding: 'utf8', maxBuffer: 1 << 20, timeout: 90000, killSignal: 'SIGKILL' });
   const j = JSON.parse(out);
   assert.equal(j.n, N, 'every game is in the backup');
   assert.equal(j.skipped, 0, 'and none was left out');

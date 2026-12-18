@@ -25,7 +25,7 @@ test('every script the page runs parses, and none of them is inline', () => {
   // node --check reads app/package.json and parses the file as a module, imports and all.
   for (const f of ['js/domain/judge.js', 'js/domain/explain.js', 'js/domain/openings.js', 'js/domain/stats.js', 'clui.js', 'app.js', 'js/main.js']) {
     const file = path.join(__dirname, '..', 'app', f);
-    assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'pipe', 'pipe'] }), f + ' parses as a module');
+    assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, killSignal: 'SIGKILL' }), f + ' parses as a module');
   }
 });
 
