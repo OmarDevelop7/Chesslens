@@ -27,15 +27,18 @@ jobs:
         include:
           - os: windows-latest
             asset: stockfish-windows-x86-64-universal.zip
+            sha: 3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7
             exe: stockfish.exe
             flag: --win
           - os: ubuntu-latest
             asset: stockfish-linux-x86-64-universal.tar.gz
+            sha: 9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
             exe: stockfish
             flag: --linux
           # Intel hosted runner: the arm64 pool was cancelled twice for capacity
           - os: macos-15-intel
             asset: stockfish-macos-universal.tar.gz
+            sha: a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77
             exe: stockfish
             flag: --mac --universal
     runs-on: ${{ matrix.os }}
@@ -55,6 +58,10 @@ jobs:
           ext="${asset##*.}"
           # keep the real extension: Expand-Archive refuses a file whose name does not end in .zip
           curl -L --fail -o "sf.$ext" "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/$asset"
+          # The archive is checked against the pinned sha256 before anything is unpacked: a swapped
+          # or re-uploaded asset used to go straight into the installers. The same three hashes are
+          # in scripts/check-engine.js, which is what a developer runs; a test fails if they drift.
+          echo "${{ matrix.sha }}  sf.$ext" | sha256sum -c -
           if [[ "$ext" == "zip" ]]; then
             # the Windows runner's Git Bash has no unzip, so fall back to 7-Zip and then PowerShell
             if command -v unzip >/dev/null 2>&1; then unzip -q "sf.$ext" -d sfx
