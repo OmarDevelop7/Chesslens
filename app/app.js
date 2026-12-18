@@ -13,10 +13,12 @@ import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
+import { desc } from './js/util/errors.js';
+import { store } from './js/services/library-store.js';
+import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
 
-const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
 setLang(SET.lang);   // the first paint already has to be in the right language
 useSettings(SET);    // the sound module reads the volume and the on/off switch from here
@@ -67,16 +69,7 @@ function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCa
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
-const store={
- async load(){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}},
- async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
-  try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}},
- async putMany(list){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
-  try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){throw x}return list.length},
- async del(id){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}DB.games=DB.games.filter(x=>x.id!==id)},
- async set(){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}},
- async wipe(){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
- async exportAll(){const j=await api('/api/export');return {games:Array.isArray(j.games)?j.games:[],skipped:j.skipped||0}}};
+;
 /* ---------- engine ---------- */
 const PRE="var __b=atob(__W),__u=new Uint8Array(__b.length);for(let i=0;i<__b.length;i++)__u[i]=__b.charCodeAt(i);globalThis.fetch=()=>Promise.resolve(new Response(__u,{status:200,headers:{'content-type':'application/wasm'}}));\n";
 /* The two Stockfish builds used to sit inline in this page as text blocks: 4MB the browser parsed
@@ -111,20 +104,8 @@ const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
 // in-page engine and letting the analysis feel broken.
-let ENOTE=null;
 // The engine note is a state, not a string: it is re-drawn when the language changes, so an
 // Arabic sentence never survives into the English UI (and the raw server error never ships).
-function paintEngineNote(){
- if(!$('#engnote')){const n=document.createElement('div');n.id='engnote';const dp=$('#dp');if(dp&&dp.parentNode)dp.insertAdjacentElement('afterend',n)}
- const el=$('#engnote');if(!el)return;el.innerHTML='';
- if(!ENOTE){el.hidden=true;el.textContent='';return}
- el.hidden=false;
- el.style.cssText='font-size:12px;margin:4px 0 0;line-height:1.45;'+(ENOTE.kind==='fail'?'color:#e0463f':'color:var(--mute)');
- el.textContent=ENOTE.kind==='fail'?L('تعذّر تشغيل محرك سطح المكتب، لذا سنستخدم محرك المتصفح الأبطأ.','The desktop engine could not start, so the slower in-page engine is being used.'):ENOTE.text;
- // A dead engine is not the user's fault and it is fixable: offer the retry rather than
- // leaving them with a sentence telling them the app is slower than it should be.
- if(ENOTE.kind==='fail'){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('حاول مرة أخرى','Try again');el.appendChild(b)}}
-function setEngineNote(text,warn){ENOTE=text?(warn?{kind:'fail'}:{kind:'ok',text}):null;paintEngineNote()}
 async function initPool(){
  try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
