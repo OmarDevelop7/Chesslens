@@ -72,6 +72,15 @@ const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+'
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 ;
 /* ---------- engine ---------- */
+// NOT SPLIT, and this is the note that says why. Moving this section to js/services/engine-client.js
+// was tried twice on 18 December and reverted both times. The first attempt threw at runtime: a
+// line inside the moved code assigned to JUDGE_D, which becomes an imported binding once the state
+// lives in the store. The second attempt routed that through the store's setter and still changed
+// the render: the settings screen moved by roughly half a frame and the game screen by a third of
+// one, with no page error. Something in this section is read at a different moment once it lives
+// in its own module, and the pixel comparison cannot say which line. The section also has to move
+// together with the board, the explorer and the game view, because those four call each other.
+// That is a restructure rather than an extraction, and it needs its own pass with a bisect.
 async function initInline(){
  const n=Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
  for(const kind of ['wasm','asm']){
