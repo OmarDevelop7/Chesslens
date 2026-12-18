@@ -6,7 +6,11 @@
 
 import { L } from '../i18n/index.js';
 
-export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+// The king is worth nothing, and it has to be in here: mat() sums every piece on the board, so a
+// missing entry made the sum NaN for any position that has a king, which is every position. The
+// comparison that decides a sacrifice then read NaN <= NaN - 2, always false, and no move could
+// ever be called brilliant.
+export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 /**
  * A parsed game: every position, every move, and the header the PGN carried.
@@ -37,3 +41,10 @@ export function parse(txt){
 
 export function mat(fen,c){
  const Chess = globalThis.Chess;let s=0;for(const row of new Chess(fen).board())for(const p of row)if(p)s+=VAL[p.type]*(p.color===c?1:-1);return s}
+
+/**
+ * Did `color` come out of a move at least `by` points of material down? This is the test the page
+ * uses to decide a move was a sacrifice, kept here beside mat() so it can be tested on real
+ * positions rather than through a flag passed in by hand.
+ */
+export const losesMaterial = (beforeFen, afterFen, color, by = 2) => mat(afterFen, color) <= mat(beforeFen, color) - by;

@@ -14,7 +14,7 @@ let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
-import { parse, mat } from './js/domain/pgn.js';
+import { parse, mat, losesMaterial } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
@@ -232,7 +232,7 @@ function evaluate(){
   if(!reply||reply.slice(2,4)!==m.to)return false;  // nothing attacks the square it moved to
   const g=new Chess(P.fens[i+1]),r=g.move({from:reply.slice(0,2),to:reply.slice(2,4),promotion:reply[4]});
   if(!r||!r.captured)return false;
-  return mat(P.fens[i+1],m.color)<=mat(P.fens[i],m.color)-2;
+  return losesMaterial(P.fens[i],P.fens[i+1],m.color);
  };
  setRows(P.moves.map((m,i)=>{
   const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))}));
@@ -263,7 +263,7 @@ function why(i){
  if(bc>=9000&&ac<9000)o.push(L('أهدر كش مات إجباري.','Missed a forced checkmate.'));else if(ac<=-9000)o.push(L('هذه الحركة سمحت للخصم بكش مات.','This move allows checkmate.'));
  const rp=EV[i+1][0].pv[0];
  if(rp&&!o.length){const g=new Chess(P.fens[i+1]),x=g.move({from:rp.slice(0,2),to:rp.slice(2,4),promotion:rp[4]});
-  if(x&&x.captured&&mat(g.fen(),m.color)<=mat(P.fens[i],m.color)-2)o.push(L(`سيرد الخصم بـ ${sanT(x.san)} ويأخذ ${pn(x.captured)} دون تعويض.`,`${sanT(x.san)} wins a ${pn(x.captured)} for free.`))}
+  if(x&&x.captured&&losesMaterial(P.fens[i],g.fen(),m.color))o.push(L(`سيرد الخصم بـ ${sanT(x.san)} ويأخذ ${pn(x.captured)} دون تعويض.`,`${sanT(x.san)} wins a ${pn(x.captured)} for free.`))}
  if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
   if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${sanT(x.san)}.`,`Missed ${sanT(x.san)}, winning a ${pn(x.captured)}.`));
   else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${sanT(x.san)}.`,`There was a strong check: ${sanT(x.san)}.`))}

@@ -58,6 +58,34 @@ test('a file holding two games is refused, and says so', () => {
   assert.throws(() => page.parse(pgn), /more than one game/, 'the refusal names the problem');
 });
 
+test('material adds up to a number on a real position, and the king is in the table', () => {
+  const page = pageContext();
+  for (const t of ['p', 'n', 'b', 'r', 'q', 'k']) assert.equal(typeof page.VAL[t], 'number', 'VAL has an entry for ' + t);
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  assert.equal(page.mat(start, 'w'), 0, 'the starting position is level for white');
+  assert.equal(page.mat(start, 'b'), 0, 'and level for black');
+  const afterE4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+  assert.equal(page.mat(afterE4E5, 'w'), 0, 'two pawn moves leave it level');
+  for (const fen of [start, afterE4E5, '4k3/8/3p4/4N3/8/8/8/4K3 w - - 0 1']) {
+    assert.ok(Number.isFinite(page.mat(fen, 'w')) && Number.isFinite(page.mat(fen, 'b')), 'mat is a number on ' + fen);
+  }
+});
+
+test('a knight left hanging counts as losing material, which is how a sacrifice is judged', () => {
+  const page = pageContext();
+  // White's knight on e5 is attacked by the d6 pawn and defended by nothing.
+  const before = '4k3/8/3p4/4N3/8/8/8/4K3 w - - 0 1';
+  const after = '4k3/8/8/4p3/8/8/8/4K3 b - - 0 1';
+  // mat() is the balance for that colour, not that side's own total: white minus black.
+  assert.equal(page.mat(before, 'w'), 2, 'white is a knight up before the capture');
+  assert.equal(page.mat(after, 'w'), -1, 'and a pawn down after it');
+  assert.equal(page.losesMaterial(before, after, 'w'), true, 'losing the knight is losing material');
+  assert.equal(page.losesMaterial(before, after, 'b'), false, 'black gained it, so black lost nothing');
+  // A queen for a queen is not a sacrifice, and neither is a pawn for a pawn.
+  const queenTrade = ['4k3/8/8/3q4/3Q4/8/8/4K3 w - - 0 1', '4k3/8/8/3Q4/8/8/8/4K3 b - - 0 1'];
+  assert.equal(page.losesMaterial(queenTrade[0], queenTrade[1], 'w'), false, 'an even trade loses nothing');
+});
+
 test('one game on its own still parses exactly as before', () => {
   const page = pageContext();
   const pgn = '[Event "One"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 Nc6 *';
