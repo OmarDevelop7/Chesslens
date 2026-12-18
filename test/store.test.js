@@ -113,6 +113,32 @@ test('a library written before the split still gives up its settings', () => {
   assert.ok(fs.existsSync(path.join(d, 'settings.enc')), 'the first change writes the new file');
 });
 
+test('a migration that fails partway is retried on the next start, and the missing game comes back', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  makeStore(d).putGame(game('g1'));                        // creates key.bin
+  fs.rmSync(path.join(d, 'index.enc'), { force: true });
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1'), game('g2')], settings: {} }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'library.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+  // One game cannot be written: a directory sits where its file has to go. That is the part-failed
+  // migration the reviewer described, made deterministic.
+  fs.mkdirSync(path.join(d, 'games', 'g2.enc'), { recursive: true });
+
+  const first = makeStore(d);
+  assert.equal(first.index().games.length, 1, 'only the game that could be written reached the list');
+  assert.ok(fs.existsSync(path.join(d, 'library.enc')), 'the old file is kept while the migration is incomplete');
+
+  fs.rmSync(path.join(d, 'games', 'g2.enc'), { recursive: true, force: true });
+  const second = makeStore(d);
+  assert.equal(second.index().games.length, 2, 'the next start retries and the missing game comes back');
+  assert.match(second.game('g2').pgn, /e4/, 'with its moves intact');
+  assert.ok(!fs.existsSync(path.join(d, 'library.enc')), 'and only then is the old file moved aside');
+});
+
 test('each game is its own file, and the index holds no bodies', () => {
   const d = dir();
   const s = makeStore(d);

@@ -112,7 +112,11 @@ function makeStore(dir, protect) {
       g.id = id;
       try { writeEnc(gameFile(id), g); moved.push(g); } catch (e) { failed++; }
     });
-    index = moved.map(toIndex);
+    // The list is merged, not replaced: a retry after a part-failed run must not drop the games the
+    // first run already moved across, because they are no longer in the old file's list.
+    const byId = new Map(index.map(g => [g.id, g]));
+    for (const g of moved) byId.set(g.id, toIndex(g));
+    index = [...byId.values()];
     flushIndex();
     if (renamed) note('renamed', renamed + ' game(s) had an id this version cannot use and were given a new one', renamed);
     if (failed) note('partial', failed + ' game(s) could not be moved to the new layout; the old library file is untouched', failed);
@@ -157,6 +161,10 @@ function makeStore(dir, protect) {
           catch (_) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; note('index_unreadable', 'the library list could not be read'); }
         }
       }
+      // A migration that failed partway leaves the old file behind and an index that holds only the
+      // games that made it. Retrying here is what stops those games from being on disk and invisible
+      // for good: the rename-aside only happens when a whole migration succeeds.
+      if (fs.existsSync(legacyFile)) migrate();
     } else if (fs.existsSync(legacyFile)) {
       settings = migrate() || {};
     } else rebuildIndex();          // no index at all, but the game files may still be there
