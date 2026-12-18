@@ -133,7 +133,13 @@ let proc;
 
   console.log('SMOKE OK: page ' + info.version + ', token ' + info.token + ' chars, engine ' + eng + ', ' + info.games + ' games, analysed 2 moves (' + (a.open || 'no opening') + '), no errors');
   ws.close(); proc.kill('SIGKILL');
-  fs.rmSync(DATA, { recursive: true, force: true });
+  // Windows keeps the profile's leveldb files open for a moment after the process dies, so the
+  // delete throws EBUSY. The smoke has already passed at this point; cleaning up its temp folder
+  // must not turn a green run red. Retry briefly, then leave it to the runner.
+  for (let i = 0; i < 10; i++) {
+    try { fs.rmSync(DATA, { recursive: true, force: true }); break; }
+    catch (e) { await sleep(200); }
+  }
   await sleep(200);
   process.exit(0);
 })().catch(e => fail(e && e.stack || String(e)));
