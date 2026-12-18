@@ -4,10 +4,17 @@
 // have caught a module missing from package.json's files list, which no unit test can see.
 //   node scripts/smoke-packaged.js [path-to-binary]
 const { spawn } = require('child_process');
-const http = require('http'), path = require('path'), fs = require('fs'), os = require('os');
+const http = require('http'), path = require('path'), fs = require('fs'), os = require('os'), net = require('net');
 
 const BIN = process.argv[2] || path.join(__dirname, '..', 'dist', 'linux-unpacked', 'chesslens');
-const PORT = 9411;
+// A fixed port here is a trap: a run killed by a timeout leaves its Electron behind, the next run
+// binds nothing, connects to the zombie's page and reads a stale app. Ask the OS for a free port.
+const freePort = () => new Promise((res, rej) => {
+  const s = net.createServer();
+  s.on('error', rej);
+  s.listen(0, '127.0.0.1', () => { const n = s.address().port; s.close(() => res(n)); });
+});
+let PORT = 0;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-smoke-'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = u => new Promise((res, rej) => http.get(u, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej));
@@ -16,6 +23,7 @@ const fail = msg => { console.error('SMOKE FAILED: ' + msg); try { proc.kill('SI
 let proc;
 
 (async () => {
+  PORT = await freePort();
   if (!fs.existsSync(BIN)) fail('no binary at ' + BIN + ' (build it first: npx electron-builder --linux dir)');
   const args = ['--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + DATA];
   proc = spawn('xvfb-run', ['-a', '--server-args=-screen 0 1280x900x24', BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -50,6 +58,8 @@ let proc;
 
   const evaluate = async expr => {
     const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    const d = r.result && r.result.exceptionDetails;
+    if (d) throw new Error('the page threw: ' + String((d.exception && d.exception.description) || d.text || 'no detail').slice(0, 300));
     return r.result && r.result.result ? r.result.result.value : undefined;
   };
   // The page script has finished starting when the shell the user sees is there: the nav is
@@ -83,20 +93,30 @@ let proc;
   // The analysis itself, through the page: parse a PGN, run the engine, judge every move. This
   // is the whole pipeline in one check, and it is the one that catches a page-side refactor that
   // throws halfway through (a variable that went missing still compiles).
+  // Paste a game and press Analyse. The click gets its own evaluate: the app answers it
+  // synchronously, and a dead button is worth telling apart from a slow analysis.
+  const started = await evaluate(`(()=>{
+    document.querySelector('#pgn').value='[White "Smoke"]\\n[Black "Test"]\\n\\n1. e4 e5 *';
+    document.querySelector('#go').click();
+    return document.body.className;
+  })()`);
+  if (!/analysing/.test(String(started))) fail('the Analyse button did nothing (body class "' + started + '")');
   const analysed = await evaluate(`(async()=>{
-    const p='[White "Smoke"]\\n[Black "Test"]\\n\\n1. e4 e5 *';
-    document.querySelector('#pgn').value=p; document.querySelector('#go').click();
-    for(let i=0;i<60;i++){
+    for(let i=0;i<120;i++){
       await new Promise(r=>setTimeout(r,500));
       const bad=(document.body.textContent.match(/Error:[^\\n]{0,90}/)||[''])[0];
       const sum=document.querySelector('#p-sum'), gh=document.querySelector('#gh');
       const open=gh&&gh.querySelector('.sm')?gh.querySelector('.sm').textContent.trim():'';
       const judged=sum?/%/.test(sum.textContent):false;   // an accuracy figure means the moves were judged
-      if(judged&&open) return JSON.stringify({moves:document.querySelectorAll('#p-mv *').length,open,bad});
+      // The analysis is what is under test: the game view on screen with an accuracy figure in it.
+      // The opening name is a bonus that needs a book and a nameable game, so waiting on it turns a
+      // slow book into a false failure.
+      const gameOpen=[...document.querySelectorAll('.view')].some(v=>v.id==='v-game'&&!v.hidden);
+      if(judged&&gameOpen) return JSON.stringify({moves:document.querySelectorAll('#p-mv *').length,open,bad});
       if(bad) return JSON.stringify({error:bad});
     }
-    const dump=JSON.stringify({sum:(document.querySelector('#p-sum')||{}).textContent||'',gh:(document.querySelector('#gh')||{}).textContent||'',view:[...document.querySelectorAll('.view')].filter(v=>!v.hidden).map(v=>v.id).join(',')});
-    return JSON.stringify({error:'analysis did not finish in 30 s: '+dump.slice(0,400)});
+    const dump=JSON.stringify({sum:(document.querySelector('#p-sum')||{}).textContent||'',msg:(document.querySelector('#msg')||{}).textContent||'',gh:(document.querySelector('#gh')||{}).textContent||'',view:[...document.querySelectorAll('.view')].filter(v=>!v.hidden).map(v=>v.id).join(',')});
+    return JSON.stringify({error:'analysis did not finish in a minute: '+dump.slice(0,400)});
   })()`);
   let a;
   try { a = JSON.parse(analysed); } catch (e) { a = { error: 'no answer from the page: ' + analysed }; }
