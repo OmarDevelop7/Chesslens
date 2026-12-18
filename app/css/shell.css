@@ -95,25 +95,59 @@ html[dir="rtl"] body.fgA {
   gap: var(--space-3);
 }
 
-/* the signed-in account chip, when there is one */
+/* The signed-in account chip: a pill with the picture set into its start edge, then the name.
+   The avatar used to be the 30px default inside a 26px pill, so it was taller than the chip and
+   the chip's own clipping cut it top and bottom: the photo read as a block bigger than the frame
+   it sat in, with the pill's fill showing at its sides. The chip is 30 tall now and the picture is
+   22 with 4px of pill around it, so the frame is the frame at any photo shape; the name takes the
+   rest of the pill and ends in an ellipsis. */
 .tb #me {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding-inline: 8px 10px;
-  border-radius: 13px;
+  gap: 8px;
+  height: 30px;
+  padding-inline: 4px 12px;
+  border-radius: 15px;
   background: var(--color-control-fill);
   font-size: var(--text-label);
   color: var(--color-text-primary);
-  max-width: 180px;
+  max-width: 220px;
+  min-width: 0;
   overflow: hidden;
+}
+
+.tb #me .av {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  font-size: 11px;
 }
 
 .tb #me span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
+}
+
+/* At the compact width the chip shares the bar with the mark and the settings button, so the
+   name gives way first and the picture keeps its frame. */
+@media (max-width: 560px) {
+  .tb #me {
+    max-width: 132px;
+    gap: 6px;
+    padding-inline: 3px 9px;
+  }
+
+  .tb #me .av {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+  }
 }
 
 /* window controls: 46x36 hit areas, close turns red on hover */

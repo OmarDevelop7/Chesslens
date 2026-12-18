@@ -63,7 +63,7 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 **The app itself**
 
-- Arabic and English interface, right-to-left layout included, with a light and dark theme.
+- Arabic and English interface, right-to-left layout included, drawn in the design's single dark theme.
 - Four board colour schemes, move sounds (replaceable with your own files), and volume control.
 - Native window with no browser chrome; the UI is the same on any desktop size.
 
@@ -73,10 +73,10 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 The design release. Every screen was rebuilt in the language of a desktop app rather than a web page, and drawn from one set of tokens.
 
-- **One window, drawn by the app.** A slim header carrying the mark, the five destinations, the language switch and the window buttons; the board, the moves, the evaluation and the settings arranged as regions of one canvas instead of a stack of cards. Light theme by default, dark theme from the same tokens.
+- **One window, drawn by the app.** A slim header carrying the mark, the five destinations, the language switch and the window buttons; the board, the moves, the evaluation and the settings arranged as regions of one canvas instead of a stack of cards. One dark theme, drawn from the design's tokens.
 - **Arabic is a real layout, not a mirror.** Right-to-left across every screen, with the board keeping its own orientation and the window buttons staying on the physical right in both languages.
 - **420x560 is supported.** The board, the transport controls and the result strip all survive at the window minimum in both languages; the analysis panel becomes a sheet that scrolls inside itself.
-- **Board coordinates back on the board**, above the squares and readable on both square colours, in both themes and both orientations.
+- **Board coordinates back on the board**, above the squares and readable on both square colours, in both orientations.
 - **Import survives a dead month.** chess.com answers 404 for single months of large accounts; that month is skipped and the rest of the account imports instead of the whole import failing as "not found".
 - **The native engine gets a real budget.** A cold Stockfish 19 can take more than seven seconds to answer; the engine now boots in the background and the window never waits for it, so a slow first launch no longer falls back to the slower in-page engine.
 - **The library header counts the library**, and a build without the engine now fails instead of shipping an installer that cannot run it.

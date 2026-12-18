@@ -101,8 +101,13 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 #v-lib .rs.w{background:none;color:#30D158;font-weight:600}
 #v-lib .rs.l{background:none;color:#FF6961;font-weight:600}
 #v-lib .rs.d{background:none;color:#C7D0CA;font-weight:600}
-#v-lib .fx{display:flex;flex-direction:column;gap:2px;min-width:0}
-#v-lib .lgo{width:300px;flex:none}
+#v-lib .fx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+#v-lib .lgo{width:300px;max-width:300px;flex:0 1 auto;min-width:0}
+/* The opening was a fixed 300px column at every width, so at 900 it kept its 300 while the name
+   and meta column beside it was squeezed to 95px and the date ended in an ellipsis. The opening is
+   the column that gives way now: it truncates cleanly on its own, and the names keep their room. */
+@media (max-width:1100px){#v-lib .lgo{width:180px;max-width:180px}}
+@media (max-width:860px){#v-lib .lgo{width:140px;max-width:140px}}
 #v-lib .acw{display:flex;align-items:center;gap:8px;width:116px;flex:none}
 #v-lib .acw .n{font-size:13px;font-variant-numeric:tabular-nums}
 #v-lib .cv{flex:none;line-height:1}
