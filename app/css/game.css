@@ -100,6 +100,11 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
  /* The panel is the tall column here, so it scrolls inside the frame and the board stays put. */
  #v-game .gvside{max-height:calc(100vh - 174px);overflow-y:auto;padding-inline-end:2px;overscroll-behavior:contain}
  #v-game .gvbody{min-height:0}
+ /* The header holds the players and the result. On a wide desktop the result sits at the far end
+    of the row, as the design draws it; on a 732px row that same gap leaves the result alone in the
+    corner, 400px away from the names in Arabic, so here the two blocks sit together at the start. */
+ body.fgB #v-game #gh{justify-content:flex-start}
+ body.fgB #v-game #gh>div{min-width:0}
 }
 @media (max-width:760px){
  /* Narrow: the screen is one scroll container that ends above the bottom nav, so nothing is
