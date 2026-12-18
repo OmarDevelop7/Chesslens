@@ -140,6 +140,11 @@ body.fgB #v-stats .card {
 .stcard{padding:22px 24px;border-radius:var(--radius-card);background:var(--color-surface);
   box-shadow:inset 0 0 0 1px var(--color-surface-border)}
 .stcard h4{margin:0 0 16px;font:600 15px/1.3 var(--font-ui);color:var(--color-text-primary)}
+/* The account a site tab shows: who it is, the site, and the Refresh that asks the site again. */
+.stacct{display:flex;align-items:center;gap:14px;margin-bottom:var(--space-4)}
+.stacct .row{flex:1;min-width:0}
+.stacct b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stacct .btn{flex:none;margin-inline-start:auto}
 .sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-4)}
 .stheroa{position:relative;width:120px;height:120px;flex:none;display:grid;place-items:center}
 .sting{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}

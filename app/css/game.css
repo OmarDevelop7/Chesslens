@@ -56,6 +56,10 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
 #v-game .cd{padding:12px 14px}
 /* The two accuracies and the curve are one card, as in the design. */
 #v-game .accrow{display:flex;justify-content:space-around;text-align:center;padding-bottom:10px}
+/* The verdict tally is every verdict the judge can produce, so the row adds up to the side's move
+   count. Nine tiles do not fit one 380px row: they wrap into three columns that stay aligned
+   instead of squeezing the labels into each other. */
+#v-game .vrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;text-align:center}
 #v-game .cd.grg{padding:16px 16px 10px}
 #v-game .grbox{position:relative}
 #v-game #gr{display:block;width:100%;height:64px}

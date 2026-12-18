@@ -52,6 +52,9 @@ const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().v
 // four, so every counted string names all four forms.
 const CNTn=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10)?few.replace('#',n):many.replace('#',n);
 const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة'),n+' game'+(n===1?'':'s'));
+// "Show 60 more of 200". The counted noun agrees with the number, so it goes through CNTn like
+// every other counted string instead of standing a bare numeral in front of it.
+const moreOf=(n,total)=>L('اعرض '+CNTn(n,'لعبة أخرى','لعبتين أخريين','# ألعاب أخرى','# لعبة أخرى')+' من '+total,'Show '+n+' more of '+total);
 const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
 $('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
@@ -264,7 +267,7 @@ function outcome(){
  let k=g.in_checkmate()?'mate':/استسلام|resign/.test(t)?'resign':/انسحاب|abandon/.test(t)?'abandon':/وقت|time/.test(t)?'time':null;
  if(w==='d'||!k){if(w==='d')k=g.in_stalemate()||/stalemate|جمود/.test(t)?'stale':/repetition|تكرار/.test(t)||g.in_threefold_repetition()?'rep':/insufficient|نقص|كفاية/.test(t)||g.insufficient_material()?'insuf':/50|خمسين/.test(t)?'fifty':'agree';else k='end'}
  return{w,k}}
-const REASON={mate:['بالكش مات','by checkmate'],resign:['بالاستسلام','by resignation'],time:['على الوقت','on time'],abandon:['بالانسحاب','by abandonment'],stale:['بالجمود','by stalemate'],rep:['بالتكرار','by repetition'],insuf:['بنقص القوة','by insufficient material'],fifty:['بقاعدة الـ50 نقلة','by the 50-move rule'],agree:['بالاتفاق','by agreement'],end:['','']};
+const REASON={mate:['بالكش مات','by checkmate'],resign:['بالاستسلام','by resignation'],time:['على الوقت','on time'],abandon:['بالانسحاب','by abandonment'],stale:['بالجمود','by stalemate'],rep:['بالتكرار','by repetition'],insuf:['بنقص القوة','by insufficient material'],fifty:['بقاعدة 50 نقلة','by the 50-move rule'],agree:['بالاتفاق','by agreement'],end:['','']};
 function resultText(){const o=outcome(),h=P.hd,wn=h.White||L('الأبيض','White'),bn=h.Black||L('الأسود','Black'),r=REASON[o.k][SET.lang==='ar'?0:1];
  if(o.w==='d')return L(`تعادل ${r}`,`Draw ${r}`.trim());if(!o.w)return L('انتهت اللعبة','Game over');
  const n=o.w==='w'?wn:bn;return L(`فاز ${n} ${r}`.trim(),`${n} won ${r}`.trim())}
@@ -438,10 +441,15 @@ Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v
 /* ---------- game view ---------- */
 const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
+// A player's name and the rating that belongs to it are one unit, the way a SAN is one unit. In an
+// Arabic sentence they are two separate runs, and the bidi algorithm puts the isolated number in
+// front of the name: "1771 thibault 1802". A bdi isolates the pair and takes its direction from the
+// name, so a Latin name and an Arabic one both read name first, then rating.
+const nameRating=(name,rating,cls)=>`<bdi>${esc(name)}${rating?` <span class="${cls||'mu n'}">${esc(rating)}</span>`:''}</bdi>`;
 function gameHeader(){
  // The design's header: who played whom, the game's own facts, the result inline-end.
  const ms=mySide(),h=P.hd||{};
- const who=c=>`<span>${esc(nm(c))}</span>${rtg(c)?` <span class="mu n">${esc(rtg(c))}</span>`:''}`;
+ const who=c=>nameRating(nm(c),rtg(c));
  const side=c=>ms===c?` <span class="sm">${L(c==='w'?'بالأبيض':'بالأسود',c==='w'?'as White':'as Black')}</span>`:'';
  const tc=h.TimeControl?`<span class="n">${esc(h.TimeControl)}</span>`:'';
  const dt=h.Date?`<span class="n">${esc(String(h.Date).replace(/\./g,'-'))}</span>`:'';
@@ -514,11 +522,7 @@ function board(anim){
    // and the info line, so nothing else on this screen can push the page past the window.
    if(getComputedStyle(col).display==='flex'){
     const cs=getComputedStyle(col);
-    // The summary bar is fixed, so the column does not know it is there. It is part of the room
-    // the board cannot have: subtract it, or the board grows into the bar and the dock goes under
-    // the nav at the window's minimum height.
-    const sbe=$('#sbar'),sbr=sbe&&getComputedStyle(sbe).display!=='none'?sbe.getBoundingClientRect().height:0;
-    const room=a.height-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0)-sbr;
+    const room=a.height-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0);
     let used=0;
     for(const e of col.children){if(e===sl||e.classList.contains('bw'))continue;
      const r=e.getBoundingClientRect();if(!r.height)continue;
@@ -553,18 +557,7 @@ function board(anim){
   CLUI.fitBoard=fit;
   if(!CLUI.fitOn){CLUI.fitOn=1;addEventListener('resize',()=>{try{window.CLUI.fitBoard()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
- nameRows();graph();chips();hl();renderSbar()}
-function renderSbar(){
- // The one line of analysis that belongs on the board screen at a narrow width: who is playing
- // how well, and the verdict on the move you are on. Same sources as the panel, so they cannot
- // disagree with it.
- const e=$('#sbar');if(!e||!P||!R)return;
- const av=(P.meta||{}).av||{},r=cur?R[cur-1]:null;
- e.innerHTML=`<span class="grab"></span>`+
-  ['w','b'].map(c=>`<span class="sba">${avatar(nm(c),av[c],0,c)}<b>${OLDAN?'\u2014':accOf(c)+'%'}</b></span>`).join('')+
-  (r?`<span class="sbv">${bdg(r.k)}<span>${cln(r.k)}</span></span>`:`<span class="sbv">${L('الوضع الابتدائي','Starting position')}</span>`);
- e.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false');
- e.setAttribute('aria-label',L('لوحة التحليل','Analysis panel'))}
+ nameRows();graph();chips();hl()}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
@@ -672,8 +665,9 @@ function renderSum(){
  if(tpi>=0&&km.indexOf(tpi)<0)km.push(tpi);
  km.sort((a,b)=>a===tpi?-1:b===tpi?1:R[b].loss-R[a].loss);
  const acc=['w','b'].map(c=>`<div><div class="num n">${stale?dash:accOf(c).toFixed(1)+'%'}</div><div class="sm">${esc(nm(c))} · ${L('الدقة','Accuracy')}</div></div>`).join('');
- const KEYS=['best','excellent','good','inacc','mistake','blunder'];
- const counts=KEYS.map(k=>`<div><div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
+ // Every verdict the judge can produce, in the app's own order: a tally that leaves one out is a
+ // row that does not add up to the number of moves the side played.
+ const counts=ORDER.map(k=>`<div><div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
@@ -697,7 +691,7 @@ function renderSum(){
  const bestWorst=(bw.best<0||bw.best===bw.worst)?'':`<div class="gr">${bwRow(bw.best,L('أفضل نقلة','Best move'),'')}${bwRow(bw.worst,L('أسوأ نقلة','Worst move'),'')}</div>`;
  $('#p-sum').innerHTML=oldNote()+
   `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
-  `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div style="display:flex;justify-content:space-between;text-align:center">${counts}</div></div>`+
+  `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div class="vrow">${counts}</div></div>`+
   evalCard+bestWorst+
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
   `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;
@@ -762,17 +756,6 @@ function renderTools(){
   `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('تُحذف اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
 }
 
-document.addEventListener('click',e=>{
- const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
- document.body.classList.toggle('sheet-open');
- b.setAttribute('aria-expanded',document.body.classList.contains('sheet-open')?'true':'false')});
-// The handle is a real button, so the browser gives it Enter and Space. Enter is left to the
-// browser; Space is claimed here and turned into the same click, so the one control has one
-// behaviour however it is operated.
-document.addEventListener('keydown',e=>{
- const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#sbar');if(!b)return;
- if(e.key!==' '&&e.key!=='Spacebar'&&e.code!=='Space')return;
- e.preventDefault();b.click()});
 // The frame rebuild throws its old right column away, so a panel node can be detached while a
 // render is in flight. Hold the node, and if it is ever lost, put a fresh one back in the column:
 // a render must never throw because of where the frame put it.
@@ -1111,7 +1094,7 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
   lg.innerHTML=keys.map(k=>{
    const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week'):fmtDate(k);
    return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
-   +(left>0?`<button class="btn sm libmore" data-libmore="1">${L('اعرض '+Math.min(60,left)+' أيضًا من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'');
+   +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
  }else{
   lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
    :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
@@ -1147,7 +1130,7 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
  return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
-  <span class="fx"><span class="nm el">${esc((opp&&opp.n)||'?')} <span class="sm n">${esc((opp&&opp.r)||'')}</span></span>
+  <span class="fx"><span class="nm el">${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
    <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
   <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
   ${bar}<span class="cv">\u203a</span></div>`}
@@ -1159,7 +1142,7 @@ function renderGames(head){
  const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
  $('#gl').innerHTML=(head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<div class="hd">${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></div><div class="gr">`+shown.map(gameCard).join('')
-  +(left>0?`<div class="showmore" data-impmore="1">${L('اعرض '+Math.min(40,left)+' أيضًا من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</div>`:'')
+  +(left>0?`<div class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</div>`:'')
   +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>'}
 async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
@@ -1192,7 +1175,6 @@ function refuseMultiGame(){
 }
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
-const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
 const SITEN={c:'Chess.com',l:'Lichess'};
 async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
  try{const j=await fetchAccount(site,u);
@@ -1206,21 +1188,23 @@ async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;const A
 // are said in the language the rest of the screen is in, not printed raw.
 const MODEN={bullet:['بوليت','Bullet'],blitz:['بليتز','Blitz'],rapid:['رابيد','Rapid'],classical:['كلاسيك','Classical'],daily:['يومي','Daily']};
 const modeL=k=>{const m=MODEN[k];return m?L(m[0],m[1]):k};
-function acctCard(site){const u=SET.me[site],A=SET.acct[site],R2=(SET.recent||{})[site]||[];
- const head=`<div class="row" style="margin-bottom:14px;gap:14px"><div class="row">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`;
- if(!A||A.u!==u)return {head,left:`<div class="empty"><span class="dlgsp"></span></div>`,right:''};
- const T=A.stats.total,tot=T.w+T.d+T.l,modes=Object.entries(A.stats.modes);
- const rtiles=modes.map(([k,m])=>`<div><strong>${esc(m.rating||'—')}</strong><span class="mu">${L('تصنيف '+modeL(k),modeL(k)+' rating')}</span></div>`).join('');
- const figs=`<div class="st4 k3">${rtiles}<div><strong>${T.games}</strong><span class="mu">${L('ألعاب مصنّفة','Rated games')} · ${SITEN[site]}</span></div><div><strong>${tot?Math.round(T.w/tot*100)+'%':'—'}</strong><span class="mu">${L('نسبة الفوز','Win rate')}</span></div></div>`;
- const wdl=tot?`<div class="wdls"><p class="mu" style="font-size:12px;margin:0 0 6px">${L('حصيلة ألعابك المصنّفة على '+SITEN[site]+'.','Your rated '+SITEN[site]+' results.')}</p><div class="wdlrow"><span><i style="background:#5d8a2e"></i><b>${T.w}</b> ${L('فوز','won')}</span><span><i style="background:#8b8f96"></i><b>${T.d}</b> ${L('تعادل','drawn')}</span><span><i style="background:#ca3431"></i><b>${T.l}</b> ${L('خسارة','lost')}</span></div>${WDLB(T.w,T.d,T.l)}</div>`:'';
- let rec='';if(R2.length){let w=0,d=0,l=0;R2.forEach(g=>{if(!g.me||g.res==='*')return;if(g.res==='1/2-1/2')d++;else if((g.res==='1-0')===(g.me==='w'))w++;else l++});const nt=(w+d+l)||1,row=(c,lb,col)=>`<span class="k"><i style="background:${col}"></i>${lb}</span><b>${c}</b><span class="bar"><i style="width:${c/nt*100}%;background:${col}"></i></span>`;
- rec=`<div class="blk recb"><h4>${L('آخر الألعاب المستوردة','Your last import')} (${w+d+l})</h4><div class="imr">${row(w,L('فوز','won'),'#5d8a2e')}${row(d,L('تعادل','drawn'),'#8b8f96')}${row(l,L('خسارة','lost'),'#ca3431')}</div><p class="mu" style="font-size:12px;margin:0">${L('هذه الألعاب هي آخر ما تم سحبه، وليست إجمالي حسابك.','These are the games you pulled in last time, not your whole account.')}</p></div>`}
- return {head,left:figs+wdl+rec,right:''}}
+function acctHead(site){
+ // The account a site tab is showing: who it is, which site it is on, and the Refresh that asks
+ // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
+ // a Lichess account has the same card as a Chess.com one.
+ const u=SET.me[site],A=SET.acct[site];
+ return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
+// The tabs are the accounts that are set up, then the games analysed here. A site with no username
+// has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
+const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
 let STTAB='c';
 function renderStats(quiet){
  const el=$('#stc');if(!el)return;
  const S=CLStats.statsFrom(DB.games,[SET.me.c,SET.me.l].filter(Boolean));
- const A=(SET.acct&&SET.acct.c)||null,modes=(A&&A.stats&&A.stats.modes)||null;
+ const SITES=acctSites();
+ if(STTAB!=='here'&&!SITES.includes(STTAB))STTAB=SITES[0]||'here';
+ const site=STTAB==='here'?null:STTAB;
+ const A=(site&&SET.acct&&SET.acct[site])||null,modes=(A&&A.stats&&A.stats.modes)||null;
  const acc=Math.round(S.avgAcc||0);
  const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
  const lastAcc=lastG?Math.round((CLStats.accuracyOf(lastG)||[0,0])[0]||0):0;
@@ -1229,8 +1213,8 @@ function renderStats(quiet){
  const hero=`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
   <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
   ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
-   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${STTAB==='c'?L('حساب '+SITEN[ISITE],SITEN[ISITE]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`;
- const resT=(STTAB==='c'&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
+   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`;
+ const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
  const rt=(resT.w+resT.d+resT.l)||1;
  const results=`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
   <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`;
@@ -1241,12 +1225,15 @@ function renderStats(quiet){
  const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<p class="stquiet">${L('لا توجد أخطاء مسجّلة في الألعاب الموجودة هنا.','No mistakes recorded in the games here yet.')}</p>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
  const open=`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.length?ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join(''):`<p class="stquiet">${L('لا توجد افتتاحيات مسجّلة بعد.','No openings recorded yet.')}</p>`}</div>`;
- const tabs=`<div class="sttabs" role="tablist"><button type="button" data-sttab="c" class="${STTAB==='c'?'on':''}" role="tab">${L('حسابي على Chess.com','My Chess.com account')}</button><button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
+ const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
  el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}
-  ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
- if(!quiet&&A&&!modes)refreshAcct('c');
+  ${site?acctHead(site):''}${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
+ if(!quiet&&site&&!modes)refreshAcct(site);
 }
-document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
+document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true);
+ // Switching to an account tab asks that site, the same as opening the screen on it does: the tab
+ // is the whole way to a Lichess account's numbers, so it must not sit on an empty card.
+ if(b.dataset.sttab!=='here')refreshAcct(b.dataset.sttab)});
 /* ---------- settings ---------- */
 function renderSet(){
  /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
@@ -1284,10 +1271,10 @@ function renderSet(){
      row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
-       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جاري التشغيل','Starting')}</span>`,'t2')))}
+       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2')))}
 
    ${grp(L('حساباتي','My accounts'),
-     row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليعرف ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
+     row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
       <div class="acct2"><label>Chess.com<input class="in" id="sme-c" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.c)}" maxlength="40"></label><label>Lichess<input class="in" id="sme-l" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.l)}" maxlength="40"></label></div></div>`,'t2'))}
 
   </div>
