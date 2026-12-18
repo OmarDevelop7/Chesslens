@@ -189,7 +189,6 @@ const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in
 const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
 function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
-function closeDD(){const d=$('#ddp');if(!d)return;d.setAttribute('data-ddopen','0');const m=$('#ddm');if(m)m.hidden=true;const b=$('#ddb');if(b){b.setAttribute('aria-expanded','false');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(-90deg)'}}
 /* ---------- the opening book and the judge ---------- */
 let OP,OPRE,BOOK=null;
 function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}
@@ -1588,14 +1587,11 @@ document.addEventListener('pointerover',e=>{const t=/** @type {HTMLElement} */ (
 document.addEventListener('pointerout',e=>{const t=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-tip]');if(!t)return;clearTimeout(TIPT);if(TIP)TIP.dataset.show='0';t.setAttribute('title',t.getAttribute('data-tip'));t.removeAttribute('data-tip')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
  $$('#v-lib .ovm:not([hidden])').forEach(m=>{m.hidden=true;const b2=m.parentNode.querySelector('[data-ov]');if(b2)b2.setAttribute('aria-expanded','false')})});
+// The depth control opens a dialog, not a listbox. It used to be a dropdown with a second copy of
+// the same click handler behind an early return, so none of that listbox code could ever run: the
+// markup it drove is gone with it, and the button says what it actually does.
 (function(){const b=$('#ddb');if(!b)return;
-b.addEventListener('click',e=>{e.stopPropagation();dlgDepth()});return;
-const d=$('#ddp'),m=$('#ddm');if(!d||!m)return;
-b.addEventListener('click',e=>{e.stopPropagation();const open=d.getAttribute('data-ddopen')==='1';if(open){closeDD();return}d.setAttribute('data-ddopen','1');m.hidden=false;b.setAttribute('aria-expanded','true');const ch=b.querySelector('.ddc');if(ch)ch.style.transform='rotate(90deg)';const c=m.querySelector('[aria-selected="true"]');if(c)c.focus()});
-m.addEventListener('click',e=>{const t=/** @type {HTMLElement} */ (e.target).closest('[data-di]');if(!t)return;const s=$('#dp');s.selectedIndex=+t.dataset.di;s.dispatchEvent(new Event('change'));closeDD();b.focus()});
-m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('[data-di]')];const i=items.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?Math.min(items.length-1,i+1):Math.max(0,i-1);items[n].focus()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(document.activeElement.dataset&&document.activeElement.dataset.di!=null)document.activeElement.click()}});
-document.addEventListener('click',e=>{if(!d.contains(e.target))closeDD()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDD()});
+ b.addEventListener('click',e=>{e.stopPropagation();dlgDepth()});
 })();
 function impLock(b){const u=$('#pup');if(u)u.disabled=b;document.querySelectorAll('[data-ig]').forEach(x=>x.disabled=b)}
 $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';
