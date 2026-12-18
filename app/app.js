@@ -2,7 +2,11 @@ import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/j
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
-import { SET, DB, AN, P, cur, VIEW, TAB, setGame, setCur, setView, setTabValue } from './js/state/store.js';
+import {
+  SET, DB, AN, P, cur, VIEW, TAB, EV, R, RT, LN, vr, flip, MS, CF, DEPTH, ISITE, IG,
+  setGame, setCur, setView, setTabValue, setEV, setRows, setRetry, setLine, setViewRow,
+  setFlip, setMineSide, setConfirm, setDepth, setSite, setImportGames,
+} from './js/state/store.js';
 import { D, L, setLang } from './js/i18n/index.js';
 
 const VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
@@ -24,7 +28,7 @@ import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/s
 /* ---------- state ---------- */
 setLang(SET.lang);   // the first paint already has to be in the right language
 useSettings(SET);    // the sound module reads the volume and the on/off switch from here
-let ANST=null,EV,R,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',IG=[],ISITE='c',RT=null,OLDAN=false,VOLT=0;
+let ANST=null,POOL=[],KIND='',busy=false,ERRS=[],OLDAN=false,VOLT=0;
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
 // keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
 // memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
@@ -222,7 +226,7 @@ function evaluate(){
   if(!r||!r.captured)return false;
   return mat(P.fens[i+1],m.color)<=mat(P.fens[i],m.color)-2;
  };
- R=P.moves.map((m,i)=>{
+ setRows(P.moves.map((m,i)=>{
   const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))}));
   const prev=i?P.moves[i-1]:null;
   const ac=afterCp(i),cpBest=line(i)[0].cp*sg(i),cpPlayed=(ac==null?line(i)[0].cp:ac)*sg(i);
@@ -235,7 +239,7 @@ function evaluate(){
   // test lossPct makes, applied before the mask instead of after it.
   const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
   return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
- });
+ }));
  // White's win% at every position, which is what the accuracy calculation reads.
  P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp));
  P.acc=gameAccuracy(P.winW,R);
@@ -643,7 +647,7 @@ function graphHover(i){const hv=document.getElementById('grhv'),hd=document.getE
  if(!l){tip.hidden=true;return}
  const r=document.getElementById('gr').getBoundingClientRect();
  const w=r.width;tip.hidden=false;tip.style.left=Math.max(34,Math.min(w-34,p[0]/600*w))+'px';tip.textContent=moveNo(i)+'  '+evTxt(l.cp)}
-function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}clearAN();const o=cur;setCur(Math.max(0,Math.min(P.moves.length,i)));vr=null;LN=lineInfo();
+function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;setRetry(null);EX.note=''}clearAN();const o=cur;setCur(Math.max(0,Math.min(P.moves.length,i)));setViewRow(null);setLine(lineInfo());
  if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph();dockState()}
 /* The transport tells the truth about where you are: nothing to go back to at the start,
    nothing to go on to at the end. */
@@ -817,9 +821,9 @@ function fitPage(){const w=document.querySelector('main.wrap'),v=document.queryS
  w.style.height=avail+'px'}
 addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}});
 /* retry */
-function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
-function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
- const i=RT.L[RT.k],r=R[i];setCur(i);vr=null;flip=r.m.color==='b';EX.start(P.fens[i]);
+function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}setRetry({L:list,k:-1,verdict:null});nextRetry()}
+function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){setRetry(null);EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
+ const i=RT.L[RT.k],r=R[i];setCur(i);setViewRow(null);setFlip(r.m.color==='b');EX.start(P.fens[i]);
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
@@ -875,7 +879,7 @@ async function analyzeText(txt,meta){
   pi.style.width=(tot?n/tot*100:0)+'%'};
  try{msg.innerHTML=`<span class="dlgsp"></span> ${L('يتم تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
-  const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);DEPTH=d;JUDGE_D=0;
+  const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);setDepth(d);JUDGE_D=0;
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
   // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
   // searches each position for less time rather than the analysis being cut off half way.
@@ -888,7 +892,7 @@ async function analyzeText(txt,meta){
   // about the move, so every verdict that lands near a boundary, and every candidate for
   // "great", is searched again at a fixed deeper depth before it is shown.
   const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
-  setGame(p);EV=ev;evaluate();                      // provisional, used only to pick what to re-check
+  setGame(p);setEV(ev);evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
    const t2=$('#ptitle'),m2=$('#pmeta');
@@ -898,7 +902,7 @@ async function analyzeText(txt,meta){
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
     pi.style.width=(n/tot*100)+'%'},vBudget(),vCap());
    if(tk.stop)throw CANC()}
-  setGame(p);P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
+  setGame(p);P.pgn=txt;setEV(ev);evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حدث خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
@@ -926,13 +930,13 @@ function setLastGame(id){try{localStorage.setItem('cl.last',id)}catch(e){}syncNa
 function openLastGame(){const id=lastGameId(),e=id&&DB.games&&DB.games.find(x=>x.id===id);
  if(!e){toast(L('افتح لعبة من المكتبة أولًا.','Open a game from your library first.'));return}
  openEntry(e.id)}
-function openGameView(){setCur(0);vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';setTabValue('sum');route('game');renderGameAll();mv(0)}
+function openGameView(){setCur(0);setViewRow(null);setLine(null);setConfirm(null);EX.on=false;setRetry(null);EX.note='';const s=mySide();setMineSide(s||'both');setFlip(s==='b');setTabValue('sum');route('game');renderGameAll();mv(0)}
 async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
  if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
- try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
+ try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};setEV(e.ev);if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});setDepth(e.d||DEPTH);evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
 // without this the card you just analysed lands at the bottom of the library.
@@ -1152,10 +1156,10 @@ async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username'));return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){IG=[];IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
+ if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);
-  IG=more?IG.concat(j.games||[]):(j.games||[]);IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more};
+  setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more};
   SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();renderMe();
   pf.innerHTML=profileCard(j.profile);
@@ -1166,7 +1170,7 @@ async function doImport(more){
 const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
 function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
  return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
-function showPgnGames(list){IG=list.map(cardFromPgn);IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} game${IG.length===1?'':'s'} — pick ${IG.length===1?'it':'the one'} to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
+function showPgnGames(list){setImportGames(list.map(cardFromPgn));IMPST={more:false};renderGames(L(CNTn(IG.length,'وجدت لعبة واحدة — اختر اللعبة التي تريد تحليلها','وجدت لعبتين — اختر اللعبة التي تريد تحليلها','وجدت # ألعاب — اختر اللعبة التي تريد تحليلها','وجدت # لعبة — اختر اللعبة التي تريد تحليلها'),`Found ${IG.length} game${IG.length===1?'':'s'} — pick ${IG.length===1?'it':'the one'} to analyze`));$('#gl').scrollIntoView({behavior:'smooth',block:'center'})}
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
 const WDLB=(w,d,l)=>{const t=(w+d+l)||1;return `<div class="wdl"><i style="width:${w/t*100}%;background:#5d8a2e"></i><i style="width:${d/t*100}%;background:#8b8f96"></i><i style="width:${l/t*100}%;background:#ca3431"></i></div>`};
@@ -1395,7 +1399,7 @@ function route(v){setView(v);if(v==='home')syncHomeState();document.body.classLi
  const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
 function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board'){renderBoard();try{fitPage()}catch(e){}}}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
-function startExplore(){EX.note=L('جرّب حركاتك — يقيّم المحرك كل وضع.','Try your own moves — the engine evaluates each position.');RT=null;EX.start(curFen());setTab(TAB)}
+function startExplore(){EX.note=L('جرّب حركاتك — يقيّم المحرك كل وضع.','Try your own moves — the engine evaluates each position.');setRetry(null);EX.start(curFen());setTab(TAB)}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  if(e.target.closest('.bd'))return;
@@ -1405,7 +1409,7 @@ document.addEventListener('click',e=>{
   if(ob){const m=ob.parentNode.querySelector('.ovm'),was=m&&!m.hidden;shut();if(m&&!was){m.hidden=false;ob.setAttribute('aria-expanded','true')}return}
   if(!e.target.closest('#v-lib .ovm'))shut()}
  const tr=e.target.closest('#p-sum .cls .cr[data-cls]');
- if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;CF=CF&&CF.k===k&&CF.s===s?null:{k,s};$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
+ if(tr){const sp=e.target.closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
  // The brand is a link, not a button, and it carries data-nav like the rail items: let it
  // route the same way they do instead of falling through to nothing.
  const b=e.target.closest('button,a[data-nav]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
@@ -1426,14 +1430,14 @@ document.addEventListener('click',e=>{
  const ep=e.target.closest('[data-empty-pgn]');
  if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  if(d.s&&b.parentNode.id==='isite'){$$('#isite b').forEach(x=>x.classList.toggle('on',x===b));
-  ISITE=d.s;$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
+  setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
  if(d.open){openEntry(d.open);return}
  if(d.del){dlgDelete(d.del);return}
  if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
- if(d.var!==undefined){const k=+d.var;vr=k&&LN?{...LN,k}:null;board();return}
- if(d.ms){MS=d.ms;renderMis();return}
- if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;RT=null;EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
+ if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
+ if(d.ms){setMineSide(d.ms);renderMis();return}
+ if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;setRetry(null);EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
   if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('لا يوجد PGN محفوظ','No saved PGN'));return}
   if(a==='new'){route('home')}else if(a==='train')startRetry(misList());else if(a==='retry1')startRetry([+d.i]);
@@ -1441,7 +1445,7 @@ document.addEventListener('click',e=>{
   else if(a==='cpgn')copyTxt(annotated());else if(a==='cfen')copyTxt(curFen());
   else if(a==='tobd'){const f=curFen();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.ep=f.split(' ')[3]||'-';BV.mode='play';EB.on=true;EB.note='';EB.start(f);route('board')}
   return}
- if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){flip=!flip;board()}
+ if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){setFlip(!flip);board()}
   return}
  if(d.b){const a=d.b;
   if(a==='undo'){if(BV.mode==='play')EB.undo();else bdUndo(true)}
@@ -1551,7 +1555,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pal butto
 /* ---------- init ---------- */
 function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
  $('#pk').innerHTML=KN.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='O'?'#14161a':'#7fb13c'}"/>`).join('')).join('')}
-(async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';ISITE='c';syncNavGame();
+(async()=>{drawSign();await store.load();document.documentElement.dataset.theme='dark';setSite('c');syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

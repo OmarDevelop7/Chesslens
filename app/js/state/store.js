@@ -24,3 +24,28 @@ export const setGame = g => { P = g; };
 export const setCur = n => { cur = n; };
 export const setView = v => { VIEW = v; };
 export const setTabValue = n => { TAB = n; };
+
+// The game on screen: its judgements, the line the board is on, and the panel's own switches.
+export let EV = null;          // the engine's lines, one array per position
+export let R = null;           // one judgement per move
+export let RT = null;          // the retry-the-mistakes run
+export let LN = null;          // the line the arrow overlay is showing
+export let vr = null;          // the variation the reader is browsing
+export let flip = false;       // is the board turned round
+export let MS = 'both';        // whose mistakes the panel lists
+export let CF = null;          // the confirmation the panel is asking for
+export let DEPTH = 16;         // the search depth the user picked
+export let ISITE = 'c';        // which import site the panel is on
+export let IG = [];            // the games an import brought back
+
+export const setEV = v => { EV = v; };
+export const setRows = v => { R = v; };
+export const setRetry = v => { RT = v; };
+export const setLine = v => { LN = v; };
+export const setViewRow = v => { vr = v; };
+export const setFlip = v => { flip = v; };
+export const setMineSide = v => { MS = v; };
+export const setConfirm = v => { CF = v; };
+export const setDepth = v => { DEPTH = v; };
+export const setSite = v => { ISITE = v; };
+export const setImportGames = v => { IG = v; };
