@@ -9,7 +9,7 @@
 body.fgB #v-game[hidden]{display:none!important}
 body.fgB #v-game{--bw:440px;display:flex!important;flex-direction:column;gap:14px;min-height:0;height:auto!important;overflow:visible!important}
 body.fgB #v-game .bw{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:0!important;
- width:calc(var(--bw) + 20px)!important;margin:0!important;justify-content:flex-start!important}
+ width:calc(var(--bw) + 35px)!important;margin:0!important;justify-content:flex-start!important}
 
 /* The header: players and ratings on one line, the game's meta under it, the result inline-end.
    #gh carried the old skin's card, so the box is reset to the design's plain row. */
@@ -19,12 +19,17 @@ body.fgB #v-game #gh{background:none!important;border:0!important;box-shadow:non
 #v-game .gvh .gvp{font-size:20px;font-weight:700}
 
 #v-game .gvbody{display:flex;gap:24px;align-items:flex-start;min-width:0}
-#v-game .gvleft{display:flex;flex-direction:column;align-items:center;width:calc(var(--bw) + 20px);flex:none;direction:ltr}
+#v-game .gvleft{display:flex;flex-direction:column;align-items:center;width:calc(var(--bw) + 35px);flex:none;direction:ltr}
 #v-game .gvside{max-width:none}
 
-/* The design's board is 440 wide and carries no coordinates, so the wrap is the board itself. */
-body.fgB #v-game .bwrap{width:var(--bw)!important;padding:0!important;margin:0!important}
-body.fgB #v-game .crd{display:none!important}
+/* The design's mock-up draws the board without coordinates, but the app has printed rank and file
+   labels since 3.2.2 and they belong to the board, not to the design's frame. They live in the
+   wrap's own gutter (15px left and bottom, the same as every other board in the app), so the
+   squares keep the design's 440 and the labels sit just outside them. */
+body.fgB #v-game .bwrap{width:calc(var(--bw) + 15px)!important;padding:0 0 15px 15px!important;margin:0!important}
+#v-game .crd{display:grid!important;font-size:10px;opacity:.6}
+#v-game .crd-r{left:0;top:0;bottom:15px;width:15px}
+#v-game .crd-f{left:15px;right:0;bottom:0;height:15px}
 
 /* The evaluation bar, as the design draws it: 12px, radius 6, two flat tones. */
 body.fgB #v-game .eb{width:12px!important;height:var(--bw)!important;align-self:flex-start;border:0!important;border-radius:6px!important;
