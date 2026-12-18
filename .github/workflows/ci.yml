@@ -16,6 +16,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Fetch and verify the Stockfish build the release uses
+        # The suite below has a test that needs the native engine, so this job gets the same
+        # download-and-checksum the engine job uses. A test that is skipped in every job is not a test.
+        run: npm run check-engine
       - name: Lint
         # Errors fail this step. Warnings are counted and left visible: 831 of them are open, and
         # none is silenced to make this pass.
@@ -40,7 +44,9 @@ jobs:
         # all check the same build, instead of three copies of a curl that only one of them checks.
         run: npm run check-engine
       - name: It must say what it is
-        run: ./engine/stockfish <<< "uci" | head -1 | grep -q "id name Stockfish"
+        # The engine's first line is its banner ("Stockfish 17 by the Stockfish developers"), so the
+        # id line is matched wherever it appears rather than on line one.
+        run: printf 'uci\nquit\n' | ./engine/stockfish | grep -q "id name Stockfish"
       - name: The whole suite, with the engine in place
         # Eleven tests skip themselves when there is no engine binary, and this job is the only place
         # in CI where there is one. Without this step they had never run anywhere but a laptop.

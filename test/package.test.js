@@ -7,13 +7,17 @@ const root = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const seen = new Set(), need = new Set();
+// electron-builder's files list is written with forward slashes on every platform, and path.join
+// hands back backslashes on Windows: comparing the two without normalising reported every module
+// as unpackaged on the Windows runner and nowhere else.
+const posix = f => f.split(path.sep).join('/');
 const walk = f => {
   if (seen.has(f)) return; seen.add(f);
   const src = fs.readFileSync(path.join(root, f), 'utf8');
   for (const m of src.matchAll(/require\((['"])(\.\/[^'"]+)\1\)/g)) {
     let target = path.normalize(path.join(path.dirname(f), m[2]));
     if (!path.extname(target) && fs.existsSync(path.join(root, target + '.js'))) target += '.js';
-    need.add(target);
+    need.add(posix(target));
     if (fs.existsSync(path.join(root, target))) walk(target);
   }
 };

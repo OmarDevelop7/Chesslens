@@ -2,7 +2,7 @@
 // The store is the only place games live, so its round-trip is worth a real test: what goes in
 // comes back, the index leaves the heavy parts out, and nothing is dropped for being old.
 const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-store-'));
@@ -340,23 +340,30 @@ test('a game that is gone from the disk can still be deleted from the list', () 
 //
 // The threshold is a third of the library. Streaming cannot approach it - one game and whatever
 // garbage has not been collected yet - and collecting them all cannot stay under it.
-test('a backup of a large library does not hold the library in memory', async () => {
+// The claim is that the backup streams: it walks the library a game at a time instead of
+// building the whole thing in memory. Measuring the heap in this process measured the collector
+// as much as the code - the CI runner reported 30MB of not-yet-collected garbage for a 66MB
+// library, which streaming cannot approach and which says nothing about the export. The claim is
+// decided where it can be: the export runs in a child process whose heap is smaller than half
+// the library, so a backup that held the library would run out of memory.
+test('a backup of a large library does not hold the library in memory', () => {
   const d = dir();
   const s = makeStore(d);
   const N = 3000, SIZE = 22000;                     // 66MB of games, the size of a real analysis
   const payload = 'x'.repeat(SIZE);
   for (let i = 0; i < N; i++) s.putGame(game('m' + i, { pgn: payload }));
-  const total = N * SIZE;
-  let peak = 0, got = 0;
-  const base = process.memoryUsage().heapUsed;
-  const out = await s.exportEach(async (text) => {
-    got += text.length;
-    peak = Math.max(peak, process.memoryUsage().heapUsed - base);
-  });
-  assert.equal(out.n, N, 'every game is in the backup');
-  assert.equal(out.skipped, 0, 'and none was left out');
-  assert.ok(got > total, 'the games really are in the output');
-  assert.ok(peak < total / 3, 'the backup grew the heap by ' + Math.round(peak / 1048576) + 'MB for a ' + Math.round(total / 1048576) + 'MB library');
+  const total = N * SIZE, cap = Math.floor(total / 1048576 / 2);
+  const lib = require.resolve('../src/server/store/library-store.js');
+  const script = path.join(d, 'export-under-a-cap.js');
+  fs.writeFileSync(script, 'const { makeStore } = require(' + JSON.stringify(lib) + ');\n' +
+    'const s = makeStore(' + JSON.stringify(d) + ', null);\n' +
+    'let got = 0;\n' +
+    's.exportEach(async t => { got += t.length; }).then(o => process.stdout.write(JSON.stringify({ n: o.n, skipped: o.skipped, got })));\n');
+  const out = execFileSync(process.execPath, ['--max-old-space-size=' + cap, script], { encoding: 'utf8', maxBuffer: 1 << 20 });
+  const j = JSON.parse(out);
+  assert.equal(j.n, N, 'every game is in the backup');
+  assert.equal(j.skipped, 0, 'and none was left out');
+  assert.ok(j.got > total, 'the games really are in the output, under a ' + cap + 'MB heap for a ' + Math.round(total / 1048576) + 'MB library');
 });
 
 // The backup file is the games array, as it has always been: an older app has to be able to restore

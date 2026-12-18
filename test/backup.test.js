@@ -6,6 +6,11 @@
 // entries are renderable, and writing them back in batches of 100. This drives the page's modules
 // against a real HTTP server, then restores the file it produced into a second, empty library and
 // checks the games came back whole.
+// The page's store reads navigator for the first-run language. Node 22 has a global navigator,
+// Node 20 - which the Windows and macOS CI runners use - does not, so the module threw on import
+// there and the backup tests failed for a reason that had nothing to do with backups.
+if (typeof globalThis.navigator === 'undefined') globalThis.navigator = { language: 'en', languages: ['en'] };
+
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { start } = require('../src/server/index.js');

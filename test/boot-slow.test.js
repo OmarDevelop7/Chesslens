@@ -16,8 +16,9 @@ const SLOW_MS = 2000;
 
 // A stockfish-shaped stub: silent until asked, slow to answer `uci`, then it behaves.
 function slowEngine() {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cl-slow-')), 'slow-engine');
-  fs.writeFileSync(file, `#!/usr/bin/env node
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-slow-'));
+  const js = path.join(dir, 'slow-engine.js');
+  fs.writeFileSync(js, `
 const readline = require('readline');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 readline.createInterface({ input: process.stdin }).on('line', async line => {
@@ -27,8 +28,17 @@ readline.createInterface({ input: process.stdin }).on('line', async line => {
   else if (line.startsWith('go')) process.stdout.write('bestmove e2e4\\n');
 });
 `);
-  fs.chmodSync(file, 0o755);
-  return file;
+  // A shebang script is not executable on Windows, and spawning it there failed the boot, which
+  // made these two tests fail for a reason they were not testing. Windows gets a .cmd wrapper.
+  if (process.platform === 'win32') {
+    const cmd = path.join(dir, 'slow-engine.cmd');
+    fs.writeFileSync(cmd, '@echo off\r\n"' + process.execPath + '" "' + js + '" %*\r\n');
+    return cmd;
+  }
+  const sh = path.join(dir, 'slow-engine');
+  fs.writeFileSync(sh, '#!/usr/bin/env node\n' + fs.readFileSync(js, 'utf8'));
+  fs.chmodSync(sh, 0o755);
+  return sh;
 }
 
 // Every upstream call the import makes answers 404, so the import finishes by itself.
@@ -46,12 +56,10 @@ test('the store, the page and an import answer while the engine is still booting
   const base = `http://127.0.0.1:${srv.port}`;
   const call = (p, opt = {}) => fetch(base + p, { ...opt, headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) } });
   try {
-    // The boot has just started. Nothing below may wait for it.
-    const booting = await Promise.race([
-      srv.engineReady.then(() => 'finished'),
-      new Promise(r => setTimeout(() => r('still booting'), 100)),
-    ]);
-    assert.equal(booting, 'still booting', 'the engine is genuinely still starting for this test to mean anything');
+    // The boot has just started and the pool does not exist until it finishes. That is the state
+    // this file is about, and it is read directly instead of racing a timer: a slow runner and a
+    // fast runner both see the same thing.
+    assert.equal(srv.engine, null, 'the engine is genuinely still starting for this test to mean anything');
 
     const store = await ms(() => call('/api/store'));
     assert.equal(store.v.status, 200, 'the store answers');
@@ -66,11 +74,13 @@ test('the store, the page and an import answer while the engine is still booting
     assert.ok(imp.ms < 1500, 'the import did not wait for the engine: ' + imp.ms + ' ms');
 
     // /api/info is the one route that does wait, and it must then report a working engine.
+    assert.equal(srv.engine, null, 'and it is still not up after the store, the page and the import answered');
     const info = await ms(() => call('/api/info'));
     assert.equal(info.v.status, 200, 'the engine is up by the time info answers');
     const body = await info.v.json();
     assert.equal(body.name, 'Slowfish', 'it is the engine we started');
     assert.ok(info.ms >= SLOW_MS - 200, 'info really waited for the boot: ' + info.ms + ' ms');
+    assert.ok(srv.engine, 'and the pool exists once info has answered');
   } finally { srv.close(); }
 });
 
