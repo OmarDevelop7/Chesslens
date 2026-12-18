@@ -3,7 +3,7 @@
 // cannot show a game that was not saved. del, set and wipe change the copy only after the server
 // has accepted, so there is nothing to put back.
 
-import { api } from './api.js';
+import { api, apiRaw } from './api.js';
 import { DB, SET, ERRS } from '../state/store.js';
 import { L } from '../i18n/index.js';
 import { toast } from '../ui/toast.js';
@@ -18,4 +18,30 @@ export const store={
  async del(id){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}DB.games=DB.games.filter(x=>x.id!==id)},
  async set(){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}},
  async wipe(){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
- async exportAll(){const j=await api('/api/export');return {games:Array.isArray(j.games)?j.games:[],skipped:j.skipped||0}}}
+ // The backup goes straight from the socket into a Blob. Parsing it and stringifying it again held
+ // the whole library in the page three times over (text, objects, text again), which at 5,000 games
+ // was most of a weak PC's memory; this holds it once, and only the last few bytes are read, for
+ // the number of games the server could not read.
+ async exportFile(){
+  const r=await apiRaw('/api/export'),parts=[],reader=r.body&&r.body.getReader();
+  if(!reader)throw new Error('the backup came back with no body');
+  let bytes=0,tail=new Uint8Array(0);
+  for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);bytes+=value.length;
+   // Keep only the end of what has arrived: the count is the last field, and reading the rest of
+   // the body as text here would undo what streaming it was for.
+   tail=value.length>=TAIL?value.slice(value.length-TAIL):join(tail,value).slice(-TAIL)}
+  // The file holds the games array and nothing else, exactly as it did when the whole backup was
+  // built in one piece: the server says where the array starts, and it ends at the last ] in the
+  // body (nothing after it is an array).
+  const start=Number(r.headers.get('x-cl-export-start')||0);
+  let end=-1;for(let i=tail.length-1;i>=0;i--)if(tail[i]===0x5d){end=bytes-tail.length+i;break}
+  if(!(start>=0&&end>=start))throw new Error('the backup came back incomplete');
+  const m=/"skipped":(\d+)\}/.exec(new TextDecoder().decode(tail)),skipped=m?Number(m[1]):0;
+  return{blob:new Blob(parts,{type:'application/json'}).slice(start,end+1),skipped,n:DB.games.length-skipped}}}
+
+// How much of the end of the body is kept for the count: far more than the field needs, and far
+// less than the body.
+const TAIL=512;
+
+// The two pieces of the tail window, in the order they arrived.
+function join(a,b){const out=new Uint8Array(a.length+b.length);out.set(a);out.set(b,a.length);return out}

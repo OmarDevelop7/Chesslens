@@ -292,12 +292,19 @@ function makeStore(dir, protect) {
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
     // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.
-    exportAll() {
-      const games = []; let skipped = 0;
-      for (const m of index) { const g = readGame(m.id); if (g) games.push(g); else skipped++; }
-      const out = { v: 1, at: new Date().toISOString(), settings, games };
-      if (skipped) out.skipped = skipped;
-      return out;
+    // It is handed out one game at a time instead of collected into an array: at 5,000 games the
+    // array held every decrypted game at once (about 110MB), the route stringified it into a second
+    // copy, and a weak PC felt it. `write` is awaited, so the caller can wait for the socket before
+    // the next game is read. The count of games that could not be read comes back at the end.
+    async exportEach(write) {
+      let n = 0, skipped = 0;
+      for (const m of index) {
+        const g = readGame(m.id);
+        if (!g) { skipped++; continue; }
+        await write(JSON.stringify(g));
+        n++;
+      }
+      return { n, skipped };
     },
     error: () => storeErr,
     code: () => storeCode,

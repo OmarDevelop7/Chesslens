@@ -125,6 +125,17 @@ test('a backup round-trips through export and the bulk restore', async () => {
   assert.ok(exp.games.every(g => typeof g.pgn === 'string' && g.pgn.length), 'with their moves, not just the index');
 });
 
+// The page writes the games array to the backup file and nothing else, so it needs to know where
+// the array starts inside the envelope the body carries.
+test('the export says where its games array starts', async () => {
+  const r = await call('/api/export');
+  const start = Number(r.headers.get('x-cl-export-start'));
+  const raw = await r.text();
+  assert.ok(Number.isInteger(start) && start > 0, 'the header is a byte offset');
+  assert.ok(raw.slice(start).startsWith('['), 'and it points at the array');
+  assert.ok(raw.endsWith('}'), 'the envelope is closed after the games');
+});
+
 test('settings are saved and read back', async () => {
   assert.equal((await call('/api/settings', { method: 'PUT', body: JSON.stringify({ theme: 'dark', lang: 'ar' }) })).status, 200);
   const s = await (await call('/api/store')).json();
