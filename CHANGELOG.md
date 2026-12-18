@@ -19,6 +19,18 @@ screenshots and the same test suite.
 - CI runs the lint gate, the tests and the engine's checksum; the typecheck reports without
   failing until its 596 open diagnostics are fixed.
 
+### Fixed since the second review
+
+- A PGN saved with a byte-order mark, or with no blank line between its headers and its moves, opens
+  instead of being refused as invalid.
+- Deleting a game whose file the system will not let go of (an antivirus or the Windows indexer
+  holding it open) is reported and the game stays, instead of vanishing from the list and coming
+  back on the next start.
+- The backup is written a game at a time. Exporting a 5,000-game library peaked at 22MB of heap
+  instead of 222MB, and the page streams it into the file instead of parsing and rebuilding it.
+- The Stockfish build the installers carry is pinned by sha256 in the build workflow, and
+  `npm run check-engine` fetches and verifies it rather than only looking for the file.
+
 ## 4.0.0
 
 The design release: the interface is rebuilt in the language of a desktop app
