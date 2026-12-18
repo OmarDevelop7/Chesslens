@@ -53,7 +53,7 @@ const CNTn=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10)?few.replace('
 const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة'),n+' game'+(n===1?'':'s'));
 const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
-$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();renderView()};
+$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
 /* ---------- icons / pieces ---------- */
 // SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
 // move is isolated, so every move printed inside a sentence goes through here.
@@ -1401,13 +1401,49 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.tu
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){setView(v);if(v==='home')syncHomeState();document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');document.body.classList.toggle('page-scroll',v==='set'||v==='home'||v==='lib'||v==='board'||v==='stats');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#appnav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
- // the arriving view fades in once; the class is dropped on its last frame so the
- // same view can fade in again the next time it is opened
- {const sec=$('#v-'+v);if(sec){sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');
-  sec.addEventListener('animationend',()=>sec.classList.remove('enter'),{once:true})}}
- const el=$('#v-'+v);el.style.animation='none';void el.offsetWidth;el.style.animation='';scrollTo(0,0);renderView()}
-function renderView(){if(VIEW==='lib')renderLib();else if(VIEW==='stats')renderStats();else if(VIEW==='set'){renderSet();renderSetAbout()}else if(VIEW==='board'){renderBoard();try{fitPage()}catch(e){}}}
+// The screens, in one table. Each entry says what shell the screen wears while it is on, and what
+// it draws. A screen with nothing to draw (the game view draws itself when a game is opened) has no
+// render, and the table is the only place that knows any of this: before, the shell classes were a
+// chain of toggles in route() and the drawing was a second chain of ifs, so the two halves of one
+// screen's definition sat apart and could drift.
+const SCREENS = {
+  home:  {shell:'page-scroll', render(){syncHomeState();renderImportHint()}},
+  lib:   {shell:'page-scroll', render:renderLib},
+  game:  {shell:'game-open'},
+  stats: {shell:'page-scroll', render(){renderStats()}},
+  set:   {shell:'page-scroll', render(){renderSet();renderSetAbout()}},
+  board: {shell:'page-scroll bd-open', render(){renderBoard();try{fitPage()}catch(e){}}},
+};
+const SHELL_CLASSES = ['game-open', 'bd-open', 'page-scroll'];
+
+// The one entry point. It reads the current view from the store, puts the shell in the state that
+// view needs, and asks the view to draw itself. Redrawing the screen you are already on is this
+// function and nothing else: no screen toggles its own visibility or the body classes.
+function render(){
+  const v = VIEW, screen = SCREENS[v];
+  if (!screen) return;
+  const shell = screen.shell ? screen.shell.split(' ') : [];
+  SHELL_CLASSES.forEach(c => document.body.classList.toggle(c, shell.includes(c)));
+  $$('main > section').forEach(sec => { sec.hidden = sec.id !== 'v-' + v });
+  $$('#appnav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v));
+  if (screen.render) screen.render();
+}
+
+// Moving to a screen is more than drawing it: the arriving view fades in once, the page scrolls to
+// the top, and only then does it draw. Those belong to the move, not to a redraw, which is why they
+// are here and not in render().
+function route(v){
+  setView(v);
+  const sec = $('#v-' + v);
+  if (sec){
+    // the class is dropped on the last frame so the same view can fade in again next time
+    sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
+    sec.addEventListener('animationend', () => sec.classList.remove('enter'), {once:true});
+    sec.style.animation = 'none'; void sec.offsetWidth; sec.style.animation = '';
+  }
+  scrollTo(0, 0);
+  render();
+}
 const curFen=()=>vr?vr.fens[vr.k]:P.fens[cur];
 function startExplore(){EX.note=L('جرّب حركاتك — يقيّم المحرك كل وضع.','Try your own moves — the engine evaluates each position.');setRetry(null);EX.start(curFen());setTab(TAB)}
 /* ---------- events ---------- */
@@ -1473,7 +1509,7 @@ document.addEventListener('click',e=>{
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}else if(k==='theme'){SET.theme='dark';setTheme();if(P&&R)graph()}
-  else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else renderView()}
+  else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
   else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
