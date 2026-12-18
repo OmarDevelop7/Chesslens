@@ -4,7 +4,9 @@
 // The page's store reads navigator for the first-run language. Node 22 has a global navigator and
 // Node 20 - which the Windows and macOS runners use - does not, so the module threw on import and
 // these tests failed for a reason that had nothing to do with what they test.
-if (typeof globalThis.navigator === 'undefined') globalThis.navigator = { language: 'en', languages: ['en'] };
+if (typeof globalThis.navigator === 'undefined') {
+  Object.defineProperty(globalThis, 'navigator', { value: { language: 'en', languages: ['en'] }, configurable: true, writable: true });
+}
 
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
