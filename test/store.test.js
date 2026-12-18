@@ -186,14 +186,14 @@ test('deleting every game works even when the key cannot be read', () => {
 test('a restore the server refuses leaves the page list exactly as it was', async () => {
   // The page keeps its own copy of the library, and a restore that fails used to leave the new games
   // sitting in that copy: on screen, never saved, gone at the next start.
-  global.document = { querySelector: sel => (String(sel).includes('cl-token') ? { content: 'x'.repeat(48) } : { textContent: '', className: '', style: {}, dataset: {} }) };
-  global.fetch = async () => ({ ok: false, status: 500, json: async () => ({ error: 'store_failed', message: 'the store refused' }) });
+  global.document = /** @type {any} */ ({ querySelector: sel => (String(sel).includes('cl-token') ? { content: 'x'.repeat(48) } : { textContent: '', className: '', style: {}, dataset: {} }) });
+  global.fetch = /** @type {any} */ (async () => ({ ok: false, status: 500, json: async () => ({ error: 'store_failed', message: 'the store refused' }) }));
   const { store } = await import('../app/js/services/library-store.js');
   const { DB } = await import('../app/js/state/store.js');
-  DB.games = [{ id: 'keep', pgn: '1. e4 *' }];
+  DB.games = /** @type {any} */ ([{ id: 'keep', pgn: '1. e4 *' }]);
   await assert.rejects(store.putMany([{ id: 'never', pgn: '1. d4 *' }]));
   assert.deepEqual(DB.games.map(g => g.id), ['keep'], 'the list is back to what was actually saved');
-  delete global.fetch; delete global.document;
+  /** @type {any} */ (global).fetch = undefined; /** @type {any} */ (global).document = undefined;
 });
 
 test('each game is its own file, and the index holds no bodies', () => {

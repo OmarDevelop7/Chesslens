@@ -11,6 +11,12 @@ export const sysLang = () =>
 
 export const SET = { lang: sysLang(), theme: 'light', board: 'green', snd: true, vol: 0.7, di: 1, me: { c: '', l: '' }, prof: null, recent: {}, acct: {} };
 
+/**
+ * A game as the page holds it: the PGN, the engine lines, the judgements and the header. Everything
+ * here comes from JSON, so the fields the page reads are named and the rest is left open.
+ * @typedef {{id:string, pgn:string, ev:any[][], pm:any[], meta?:Record<string,any>, [k:string]:any}} SavedGame
+ */
+/** @type {{games: SavedGame[], notice?:any, writable?:boolean}} */
 export const DB = { games: [] };
 
 export const AN = { ar: [], sq: new Set() };

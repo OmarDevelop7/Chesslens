@@ -115,7 +115,7 @@ test('a malformed opening URL costs one label, not the whole chess.com import', 
   const { ctx: c } = ctx({ months: { '2025/11': [{ pgn: bad, rules: 'chess', url: 'u/1', end_time: 1, white: { username: 'U', result: 'win', rating: 1500 }, black: { username: 'B', result: 'checkmated', rating: 1400 }, time_control: '180', time_class: 'blitz' }, { pgn: good, rules: 'chess', url: 'u/2', end_time: 2, white: { username: 'U', result: 'checkmated', rating: 1500 }, black: { username: 'C', result: 'win', rating: 1400 }, time_control: '180', time_class: 'blitz' }] } });
   const out = await IMP.mk(c).importChesscom('u', 0);
   assert.equal(out.games.length, 2, 'both games still arrive');
-  const broken = out.games.find(g => g.url === 'u/1'), fine = out.games.find(g => g.url === 'u/2');
+  const broken = /** @type {any} */ (out.games.find(g => g.url === 'u/1')), fine = /** @type {any} */ (out.games.find(g => g.url === 'u/2'));
   assert.equal(broken.open, '', 'the broken one has no opening name');
   assert.match(fine.open, /Sicilian/, 'and the good one keeps its own');
 });
