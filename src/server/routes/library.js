@@ -1,6 +1,7 @@
 'use strict';
 /* The library on disk, over HTTP: the list, the backup, one game at a time, a bulk restore, and the
  * wipe. Every size cap here is the cap the page already lives within. */
+const path = require('path');
 const { json, readBody } = require('../http/errors.js');
 const { secHeaders } = require('../http/headers.js');
 
@@ -73,6 +74,9 @@ async function library(ctx, req, res, u) {
   }
   if (P === '/api/games' && M === 'PUT') { const n = store.putGames(JSON.parse(await readBody(req, MAX_GAMES_BODY))); json(res, 200, { ok: 1, n }); return true; }
   if (P === '/api/wipe' && M === 'POST') { store.wipe(); json(res, 200, { ok: 1 }); return true; }
+  // The way forward when the key cannot be opened here: keep the whole library in a folder beside
+  // itself and start an empty one, instead of leaving the app read-only for ever.
+  if (P === '/api/library/set-aside' && M === 'POST') { const to = store.setAside(); json(res, 200, { ok: 1, aside: path.basename(to) }); return true; }
   return false;
 }
 

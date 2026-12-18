@@ -148,7 +148,12 @@ function makeStore(dir, protect) {
   // decrypted, and treating that as "the list is corrupt" would move files aside and leave the
   // app thinking it can still save. It is settled before any file is touched.
   let keyOk = true;
-  try { getKey(); } catch (e) { keyOk = false; degraded = true; note('key_unreadable', 'the key file could not be read, so the library was left untouched and changes will not be saved'); }
+  try { getKey(); } catch (e) {
+    keyOk = false; degraded = true;
+    // Two different dead ends, and the page offers a different way out of each: a key this machine
+    // cannot read at all, and a key that belongs to another machine's credential store.
+    note(e && e.code === 'key_os_locked' ? 'key_os_locked' : 'key_unreadable', String((e && e.message) || 'the key file could not be read'));
+  }
   try {
     if (!keyOk) { /* nothing to read: the library stays as it is on disk */ }
     else if (fs.existsSync(indexFile)) {
@@ -202,7 +207,20 @@ function makeStore(dir, protect) {
     try { flushIndex(); } catch (e) {}
     note('adopted', extra.length + ' game(s) found on disk were added back to the list', extra.length);
   };
-  if (keyOk) adoptOrphans();
+  // The other direction: a row in the list whose game file is not there. A delete writes the index
+  // and then removes the file, so a delete whose index write failed leaves one behind, and so does
+  // a file removed outside the app. The list is a cache of what is in games/, so the row goes; it
+  // answered 404 when opened and could never be repaired. Counted, so the page can say it happened.
+  const pruneMissing = () => {
+    if (!index.length) return;
+    const keep = index.filter(m => m && typeof m.id === 'string' && GAME_RE.test(m.id) && fs.existsSync(gameFile(m.id)));
+    const gone = index.length - keep.length;
+    if (!gone) return;
+    index = keep;
+    try { flushIndex(); } catch (e) {}
+    if (!storeCode) note('pruned', gone + ' row(s) in the list had no game file and were removed', gone);
+  };
+  if (keyOk) { adoptOrphans(); pruneMissing(); }
 
   // A game is spread into other objects all over the page (the card, the index, the open game), and
   // a "__proto__" key travels with it: settings were checked for that, games were not. Both are now.
@@ -289,6 +307,23 @@ function makeStore(dir, protect) {
       try { for (const f of fs.readdirSync(gamesDir)) if (/\.enc(\.bak)?$/.test(f)) { try { fs.unlinkSync(path.join(gamesDir, f)); } catch (e) {} } } catch (e) {}
       for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) { try { fs.unlinkSync(f); } catch (e) {} }
       if (!degraded) { try { flushIndex([]); } catch (e) {} }
+    },
+    // The way out of a library this machine cannot open: put every file that makes it up into a
+    // folder beside it, untouched, and start an empty library in the folder itself. Nothing is
+    // deleted, so the games are still there if the machine that made them comes back, and the app
+    // is usable now instead of refusing to save anything for ever.
+    setAside() {
+      const to = path.join(dir, 'library-set-aside-' + new Date().toISOString().replace(/[:.]/g, '-'));
+      fs.mkdirSync(to, { recursive: true });
+      for (const f of [keyFile, keyFile + '.tmp', indexFile, indexFile + '.bak', settingsFile, legacyFile, legacyFile + '.bak']) {
+        try { if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f))); } catch (e) {}
+      }
+      try { if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games')); } catch (e) {}
+      key = null; index = []; settings = {}; cache.clear();
+      degraded = false; storeErr = null; storeCode = null; storeN = 0;
+      getKey();                       // mints a fresh key.bin for the new, empty library
+      flushIndex([]);
+      return to;
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
     // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.

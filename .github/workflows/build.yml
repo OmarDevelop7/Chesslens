@@ -94,6 +94,22 @@ jobs:
       - name: Package installer
         run: npx electron-builder ${{ matrix.flag }} --publish never
 
+      # The exe is what most people install, and nothing ever opened it. This runs the same smoke the
+      # Linux leg runs: the window loads, the page script starts, the server answers with a token, the
+      # bundled engine replies, and a pasted game is analysed. A failure here fails the leg, which is
+      # the point: a packaged app that cannot start must not reach a release.
+      - name: Node 22 for the smoke
+        if: runner.os == 'Windows'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Open the packaged app
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -e
+          node scripts/smoke-packaged.js "dist/win-unpacked/ChessLens.exe"
+
       - uses: actions/upload-artifact@v4
         with:
           name: chesslens-${{ matrix.os }}

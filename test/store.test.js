@@ -6,6 +6,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-store-'));
+// The key file says how the key is stored (crypto.js), so a test that needs the bytes to build an
+// old library by hand reads them out of it rather than treating the file as the key.
+const keyOf = d => Buffer.from(JSON.parse(fs.readFileSync(path.join(d, 'key.bin'), 'utf8')).key, 'base64');
 const game = (id, extra = {}) => ({
   id, pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 20, pv: ['e2e4'] }]],
   pm: [{}], meta: { w: 'White', b: 'Black', av: { w: 'data:image/png;base64,AAA', b: '' } }, ...extra
@@ -102,7 +105,7 @@ test('a library written before the split still gives up its settings', () => {
   makeStore(d).putGame(game('g1'));          // creates key.bin
   fs.rmSync(path.join(d, 'index.enc'), { force: true });   // an install from before the split has neither
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1')], settings: { lang: 'ar', theme: 'light' } }), 'utf8'), c.final()]);
@@ -119,7 +122,7 @@ test('a migration that fails partway is retried on the next start, and the missi
   makeStore(d).putGame(game('g1'));                        // creates key.bin
   fs.rmSync(path.join(d, 'index.enc'), { force: true });
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1'), game('g2')], settings: {} }), 'utf8'), c.final()]);
@@ -147,7 +150,7 @@ test('a game file left behind by a restore that died is added back on the next s
   a.putGame(game('g2'));
   // The index loses g2, the way a restore killed between the last file write and the index write
   // would leave it: the file is on disk, the list does not know it.
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const list = a.index().games.filter(g => g.id !== 'g2');
@@ -162,7 +165,7 @@ test('a game file left behind by a restore that died is added back on the next s
 test('the key is written whole or not at all, and leaves no temporary file behind', () => {
   const d = dir();
   makeStore(d).putGame(game('g1'));                       // first run mints the key
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   assert.equal(key.length, 32, 'a 32-byte key');
   assert.equal(fs.statSync(path.join(d, 'key.bin')).mode & 0o777, 0o600, 'and only the user can read it');
   assert.deepEqual(fs.readdirSync(d).filter(f => /\.tmp$/.test(f)), [], 'no half-written key was left behind');
@@ -213,7 +216,7 @@ test('an old single-file library is migrated and the old file kept', () => {
   makeStore(d).putGame(game('g1'));
   fs.rmSync(path.join(d, 'index.enc'), { force: true });
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1'), game('g2')], settings: {} }), 'utf8'), c.final()]);
@@ -254,7 +257,7 @@ test('a migration keeps every game, even one whose id this version cannot addres
   makeStore(d).putGame(game('g1'));
   fs.rmSync(path.join(d, 'index.enc'), { force: true });
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const legacy = [game('ABC'), game('x.y'), game('same'), game('SAME')];
@@ -276,7 +279,7 @@ test('the settings in an old library survive the next start, not just the migrat
   fs.rmSync(path.join(d, 'index.enc'), { force: true });
   fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
   fs.rmSync(path.join(d, 'settings.enc'), { force: true });
-  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const key = keyOf(d);
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(Buffer.from('chesslens-v1'));
   const ct = Buffer.concat([c.update(JSON.stringify({ games: [game('g1')], settings: { lang: 'ar', theme: 'dark', vol: 0.4 } }), 'utf8'), c.final()]);
@@ -381,4 +384,20 @@ test('the page turns a streamed backup into a file holding the games array', asy
     assert.equal(out.skipped, 2, 'the games the server could not read are counted');
     assert.equal(out.n, 2, 'and the toast counts the ones that are in it');
   } finally { /** @type {any} */ (global).fetch = undefined; /** @type {any} */ (global).document = undefined; }
+});
+
+// A delete writes the index and then removes the file, so a delete whose index write failed leaves a
+// row with nothing behind it: the library shows a game that answers 404 when it is opened, and
+// nothing ever repaired it.
+test('a row whose game file is gone is dropped on the next start, and the drop is reported', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('p1'));
+  s.putGame(game('p2'));
+  fs.rmSync(path.join(d, 'games', 'p1.enc'));
+  const again = makeStore(d);
+  assert.deepEqual(again.index().games.map(g => g.id), ['p2'], 'only the game that is really there is listed');
+  assert.equal(again.code(), 'pruned', 'and the page is told it happened');
+  assert.equal(again.count(), 1);
+  assert.equal(makeStore(d).index().games.length, 1, 'the repair is written, not repeated every start');
 });

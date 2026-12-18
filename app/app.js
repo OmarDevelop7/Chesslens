@@ -20,6 +20,7 @@ import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
 import { store } from './js/services/library-store.js';
+import { goodGames, restoreGames } from './js/services/backup.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
 import { hue, avatar } from './js/ui/avatar.js';
 import { sfText, mkURL, spawn } from './js/services/engine-files.js';
@@ -997,6 +998,8 @@ let LIBWIN=60,LIBQ='';
 // Silence here reads as "my games are gone", so every one of these says what happened.
 const STORE_NOTICE={
  key_unreadable:['تعذّر على البرنامج قراءة مفتاح المكتبة. الألعاب كما هي، لكن لن يُحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
+ key_os_locked:['مفتاح المكتبة محمي بخزنة مفاتيح جهاز آخر، فلا يمكن فتحه هنا. الألعاب كما هي ولن يُحفظ أي تغيير جديد.','The library key is protected by another machine\'s credential store, so it cannot be opened here. The games are untouched, but nothing new will be saved.'],
+ pruned:n=>CNTn(n,'حُذف صف واحد من القائمة لأن ملفه غير موجود.','حُذف صفان من القائمة لأن ملفيهما غير موجودين.','حُذفت # صفوف من القائمة لأن ملفاتها غير موجودة.','حُذف # صف من القائمة لأن ملفه غير موجود.'),
  moved_aside:['تعذّر فكّ تشفير المكتبة فنُقلت جانبًا. الألعاب القديمة لا تزال موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
  restored_backup:['استُعيدت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
  index_rebuilt:['أُعيد بناء قائمة المكتبة من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
@@ -1011,15 +1014,25 @@ const STORE_NOTICE={
   'تعذّر نقل لعبة واحدة إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل لعبتين إلى الشكل الجديد، والملف القديم كما هو.',
   'تعذّر نقل # ألعاب إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل # لعبة إلى الشكل الجديد، والملف القديم كما هو.')};
 // A count in the notice has to be said the way the language says it: one, two, 3-10, 11+.
-const STORE_EN={renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
+const STORE_EN={pruned:n=>n===1?'1 row in the library list had no game file behind it and was removed.':n+' rows in the library list had no game file behind them and were removed.',
+ renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
  partial:n=>n===1?'1 game could not be moved to the new layout; the old file is untouched.':n+' games could not be moved to the new layout; the old file is untouched.'};
 function drawNotice(){const box=$('#libnotice');if(!box)return;
  const n=DB.notice, t=n&&STORE_NOTICE[n.code];
  if(!t){box.hidden=true;box.innerHTML='';return}
  const ar=typeof t==='function'?t(n.n||0):t[0];
  const en=typeof t==='function'?(STORE_EN[n.code]||t)(n.n||0):t[1];
- box.innerHTML=`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`;
- box.hidden=false}
+ box.innerHTML=`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`
+  +(DB.writable===false?`<button type="button" class="btn sm" data-newlib="1">${L('ابدأ مكتبة جديدة','Start a new library')}</button>`:'');
+ box.hidden=false;
+ const nb=box.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
+/* The way out of a library this machine cannot open. The files are moved into a folder beside the
+   library, not deleted, so nothing is lost if the machine that made them comes back. Two clicks,
+   the same as deleting, because the app comes up empty afterwards. */
+async function askNewLibrary(btn){
+ if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');return}
+ try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+r.aside+' وبدأت مكتبة جديدة.','The old library is kept in '+r.aside+' and a new one has started.'));location.reload()}
+ catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
 /* ---------- the library ----------
    One row per saved game, grouped by the week it was played, the way the design lays the
    library out. Every value on the row is one the app already stores: the two names and their
@@ -1097,12 +1110,13 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
    +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
  }else{
   lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
-   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
+   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالقديمة','Start a new library and keep the old one')}</button>`)
    :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
  }
  const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
- const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()})}
+ const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()});
+ const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
@@ -1242,7 +1256,11 @@ function renderSet(){
  const D2=depths(),DN=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];
  const di=Math.max(0,Math.min(SET.di|0,D2.length-1));
  const n=DB.games.length;
- const libLine=SECURE?L('محفوظة على جهازك، مشفّرة.','On your device, encrypted.'):L('محفوظة على جهازك في ملف دون تشفير (لا توجد خزنة مفاتيح في هذا النظام).','On your device in a file, unencrypted (this system has no OS keychain).');
+ // Every file is sealed with AES-256-GCM whether or not the machine has a credential store; what
+ // the store changes is whether the 32-byte key is protected by the OS or sits in a file. Saying
+ // "unencrypted" here was not true, and a security claim in the UI has to be literally true.
+ const libLine=SECURE?L('محفوظة على جهازك ومشفّرة، ومفتاحها محفوظ في خزنة مفاتيح النظام.','On your device, encrypted, with its key held by the system credential store.')
+  :L('محفوظة على جهازك ومشفّرة، لكن مفتاحها ملف على هذا الجهاز غير محمي بخزنة مفاتيح النظام.','On your device, encrypted; its key is a file on this machine, not protected by the system credential store.');
  // Board colours are the app's own four themes; the swatch shape is the design's 28px chip.
  const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
  const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
@@ -1305,19 +1323,12 @@ async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
  if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- let skipped=0;
- const good=arr.filter(g=>{if(!backupGameOk(g)){skipped++;return false}return true});
+ const {good}=goodGames(arr);
  if(!good.length){toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));return}
  dlgRestore(f.name,good.length,()=>applyRestore(good,arr.length))}
 /* The write half, run from the restore dialog once the file and its contents have been shown. */
 async function applyRestore(good,total){
- let n=0,failed=0;const want=new Set();
- // Batches of 100: one request per game was far too many, and one request for a 50MB file is a
- // spike. A batch that fails falls back to game-by-game so one bad entry cannot cost the rest.
- const BATCH=100;
- for(let i=0;i<good.length;i+=BATCH){const part=good.slice(i,i+BATCH);
-  try{await store.putMany(part);part.forEach(g=>want.add(g.id));n+=part.length}
-  catch(x){for(const g of part){try{await store.put(g);want.add(g.id);n++}catch(y){failed++}}}}
+ const {saved:n,failed,ids:want}=await restoreGames(good,store);
  renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
  // Report what is actually in the library, not how many writes returned 200: the two were
  // different numbers, and the message said the bigger one.
@@ -1326,17 +1337,6 @@ async function applyRestore(good,total){
  if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
  else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(total)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+total+', skipped '+bad));
  else toast(L(`تم استرجاع ${GAMES(kept)}.`,'Restored '+kept+' game'+(kept===1?'':'s')))}
-/* A backup entry is only accepted if the app can render it: an id, a PGN, a numeric accuracy,
-   and one evaluation per position (a short ev array makes the board throw when you open it). */
-function backupGameOk(g){
- if(!g||typeof g.id!=='string'||!/^[a-z0-9]{1,16}$/.test(g.id))return false;
- if(typeof g.pgn!=='string'||!g.pgn.length||g.pgn.length>300000)return false;
- const acc=g.S,accOk=typeof acc==='number'?isFinite(acc):!!(acc&&typeof acc==='object'&&isFinite(acc.aw)&&isFinite(acc.ab));
- if(!accOk)return false;
- if(!Array.isArray(g.ev)||g.ev.length<2||g.ev.length>1000)return false;
- if(!g.ev.every(a=>Array.isArray(a)&&a.length&&a[0]&&typeof a[0].cp==='number'))return false;
- try{const c=new Chess();if(!c.load_pgn(g.pgn,{sloppy:true}))return false;return g.ev.length===c.history().length+1}catch(e){return false}
-}
 async function exportBackup(){
  let blob,skipped=0,n=0;
  try{const ex=await store.exportFile();blob=ex.blob;skipped=ex.skipped;n=ex.n}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
