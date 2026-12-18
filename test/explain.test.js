@@ -120,3 +120,31 @@ test('the picker clamps an ordinary score the way the accuracy code does', () =>
   assert.equal(pick.worst, 2, 'the real loss, not the giveaway in the won position');
   assert.equal(pick.best, 1);
 });
+
+test('the mistake text carries the direction wrapper and no visible markup', () => {
+  const { Chess, explain, i18n } = pageContext();
+  const fens = [BEFORE], g = new Chess(BEFORE);
+  g.move({ from: 'f3', to: 'e5' });
+  fens.push(g.fen());
+  const reply = g.move({ from: 'c6', to: 'e5' });
+  const ev = [[{ cp: 20, pv: [] }], [{ cp: -280, pv: [reply.from + reply.to] }]];
+  const row = { m: { san: 'Nxe5', color: 'w', uci: 'f3e5', cap: 'p' }, best: 'f3e5' };
+  for (const lang of ['en', 'ar']) {
+    i18n.setLang(lang);
+    const html = explain.explainMove({ row, i: 0, ev, fens })[0];
+    assert.match(html, /<bdi dir="ltr">Nxe5<\/bdi>/, lang + ': the SAN keeps its direction');
+    const text = visible(html);
+    assert.ok(!/[<>]/.test(text), lang + ': no tag left visible: ' + text);
+    assert.ok(!/&lt;|&gt;|&quot;|&#39;|&amp;lt;/.test(text), lang + ': nothing is escaped into view: ' + text);
+  }
+  i18n.setLang('en');
+});
+
+test('the page inserts the sentence as markup at every place it prints one', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'app', 'app.js'), 'utf8');
+  assert.ok(!/esc\(\s*why\(/.test(app), 'no call site escapes the sentence builder');
+  const sites = app.match(/\$\{why\(i\)\[0\]\}/g) || [];
+  assert.equal(sites.length, 3, 'the summary, the mistakes tab and the exercise hint all print it');
+  // The builder is not in the page any more: it lives where a test can reach it.
+  assert.match(app, /^import \{[^}]*explainMove[^}]*\} from '\.\/js\/domain\/explain\.js';$/m);
+});

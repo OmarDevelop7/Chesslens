@@ -743,7 +743,7 @@ function renderMis(){
  // into exercises. Both sides, or one side, from the segmented control above the list.
  const Ls=misList();
  const rows=Ls.length?Ls.map(i=>{const r=R[i],m=r.m;
-   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${esc(why(i)[0])}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
+   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
   :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</div></div></div>`;
  panelEl('mis').innerHTML=
   `<div class="sg" style="align-self:flex-start" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<b data-ms="${v}" class="${MS===v?'s':''}">${esc(t)}</b>`).join('')}</div>`+
@@ -837,7 +837,7 @@ async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotio
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
 function retryAgain(){if(!RT)return;const i=RT.L[RT.k],r=R[i];RT.verdict=null;EX.lock=false;EX.hist=[];EX.fen=EX.fen0;EX.lm=null;EX.sel=null;EX.lines=null;EX.cp=null;EX.status='';
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render();EX.analyze()}
-function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${esc(why(i)[0])}</span>`;EX.render()}
+function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${why(i)[0]}</span>`;EX.render()}
 /* export */
 function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(h[k]).replace(/"/g,"'")}"]\n`;s+='\n';const SY={brilliant:'!!',great:'!',inacc:'?!',mistake:'?',blunder:'??'};
  R.forEach((r,i)=>{if(i%2===0)s+=`${i/2+1}. `;const cp=(EV[i+1][0]||{}).cp||0;s+=r.m.san+(SY[r.k]||'')+` {[%eval ${Math.abs(cp)>=9000?(cp>0?'#':'#-')+(1e4-Math.abs(cp)):(cp/100).toFixed(2)}] ${cln(r.k)}${r.loss>=5?'. Best: '+sanOf(i,r.best):''}} `});return s+(h.Result||'*')}
