@@ -6,7 +6,10 @@
 const { spawn } = require('child_process');
 const http = require('http'), path = require('path'), fs = require('fs'), os = require('os'), net = require('net');
 
-const BIN = process.argv[2] || path.join(__dirname, '..', 'dist', 'linux-unpacked', 'chesslens');
+// The artifact people install is the Windows exe, so this runs on both: the unpacked folder has the
+// same shape on each, and only the name inside it differs.
+const WIN = process.platform === 'win32';
+const BIN = process.argv[2] || path.join(__dirname, '..', 'dist', WIN ? 'win-unpacked' : 'linux-unpacked', WIN ? 'ChessLens.exe' : 'chesslens');
 // A fixed port here is a trap: a run killed by a timeout leaves its Electron behind, the next run
 // binds nothing, connects to the zombie's page and reads a stale app. Ask the OS for a free port.
 const freePort = () => new Promise((res, rej) => {
@@ -26,7 +29,11 @@ let proc;
   PORT = await freePort();
   if (!fs.existsSync(BIN)) fail('no binary at ' + BIN + ' (build it first: npx electron-builder --linux dir)');
   const args = ['--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + DATA];
-  proc = spawn('xvfb-run', ['-a', '--server-args=-screen 0 1280x900x24', BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // Linux CI has no display; Windows and macOS runners have a desktop session, so the app starts
+  // directly there.
+  proc = process.platform === 'linux'
+    ? spawn('xvfb-run', ['-a', '--server-args=-screen 0 1280x900x24', BIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+    : spawn(BIN, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   proc.stdout.on('data', c => log += c);
   proc.stderr.on('data', c => log += c);
