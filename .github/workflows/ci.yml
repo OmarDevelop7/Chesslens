@@ -47,3 +47,10 @@ jobs:
           echo "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19  engine/stockfish" | sha256sum -c -
       - name: It must say what it is
         run: ./engine/stockfish <<< "uci" | head -1 | grep -q "id name Stockfish"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: The whole suite, with the engine in place
+        # Eleven tests skip themselves when there is no engine binary, and this job is the only place
+        # in CI where there is one. Without this step they had never run anywhere but a laptop.
+        run: npm test
