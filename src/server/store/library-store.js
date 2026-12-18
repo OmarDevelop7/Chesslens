@@ -241,8 +241,16 @@ function makeStore(dir, protect) {
   // The folder a set-aside would move the library into. It is named once, when the page asks where
   // the games will go, and that same name is used when the second click comes: the folder the user
   // was shown is the folder the files land in, even if the two clicks are a minute apart.
-  const asideTarget = () => pendingAside
-    || (pendingAside = path.join(dir, 'library-set-aside-' + new Date().toISOString().replace(/[:.]/g, '-')));
+  const asideTarget = () => {
+    if (pendingAside) return pendingAside;
+    const base = path.join(dir, 'library-set-aside-' + new Date().toISOString().replace(/[:.]/g, '-'));
+    // Two set-asides in the same millisecond would otherwise be handed the same folder, and the
+    // second would move the new library's files in on top of the first one's.
+    let to = base;
+    for (let i = 2; fs.existsSync(to); i++) to = base + '-' + i;
+    pendingAside = to;
+    return to;
+  };
 
   return {
     index: () => ({ settings, games: index }),

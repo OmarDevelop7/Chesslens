@@ -57,6 +57,19 @@ const get = u => new Promise((res, rej) => http.get(u, r => { let d = ''; r.on('
 /** @type {Session|null} */
 let app = null;
 
+/**
+ * Wait, bounded to 15 seconds, for the document the app actually serves. The target is found by
+ * URL, but the window can still be showing the document it opened with, and the port and the token
+ * are read from that document.
+ * @param {(expr: string) => Promise<any>} ev
+ * @returns {Promise<boolean>}
+ */
+async function pageIsUp(ev) {
+  const ok = async () => (await ev("(location.port !== '' && !!(document.querySelector('meta[name=cl-token]')||{}).content)")) === true;
+  for (let i = 0; i < 60; i++) { if (await ok()) return true; await sleep(250); }
+  return false;
+}
+
 /** @returns {Promise<Session>} */
 async function boot() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-flow-'));
@@ -107,6 +120,11 @@ async function boot() {
     while (Date.now() < until) { if (await ev(expr)) return true; await sleep(200); }
     throw new Error('timed out waiting for ' + what);
   };
+  // The target is found by URL, but the document behind it can still be the one the window opened
+  // with. The port and the token are read from the page, and an empty read there is what made this
+  // suite flaky: an empty token answered 401 "unauthorized", an empty port answered ECONNREFUSED on
+  // 127.0.0.1:80. So the session starts on the page the app actually serves, or not at all.
+  if (!await pageIsUp(ev)) { kill(); throw new Error('the page never reached the app\n' + log.slice(-800)); }
   const serverPort = await ev('location.port');
   return {
     ev, waitFor,
@@ -123,8 +141,12 @@ async function boot() {
     // has at that moment, so the call reads the library the app is writing rather than a stale key.
     api: async p => {
       const tokenNow = async () => String(await ev("(document.querySelector('meta[name=cl-token]')||{}).content||''"));
+      // The port is read per call as well, and an empty one is an error with a name rather than a
+      // request to whatever port an empty string defaults to.
+      const portNow = async () => { const n = Number(await ev('location.port')); if (!n) throw new Error(p + ': the page has no server port'); return n; };
       const once = tok => new Promise((res, rej) => {
-        const req = http.get({ host: '127.0.0.1', port: serverPort, path: p, headers: { 'x-cl-token': tok } }, r => {
+        const apiPort = Number(serverPort);
+        const req = http.get({ host: '127.0.0.1', port: apiPort || 80, path: p, headers: { 'x-cl-token': tok } }, r => {
           let d = '';
           r.on('data', c => d += c);
           r.on('end', () => {
@@ -134,6 +156,7 @@ async function boot() {
         });
         req.on('error', rej);
       });
+      await portNow();
       const first = await tokenNow();
       try { return await once(first); }
       catch (e) {
