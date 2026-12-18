@@ -748,7 +748,7 @@ function renderMoves(){
   `<div class="cd" style="display:flex;align-items:center;gap:18px;padding:14px 20px"><div><div class="sm">${L('التقييم','Evaluation')}</div><div class="num n" style="font-size:34px">${evTxt(ev)}</div></div>`+
   `<div class="fx sm" style="line-height:1.7">${esc(ENGT||'Stockfish')} · ${L('عمق','depth')} <span class="n">${JUDGE_D||DEPTH}</span><br>${L('أفضل نقلة','Best move')}: <b class="n" style="color:#F2F6F3">${esc(best||'—')}</b></div></div>`+
   `<div class="gr">${rows}</div>`+
-  `<div class="sm" style="text-align:center">${L('اضغط أي نقلة عشان تروحلها · الأسهم ← → للتنقل','Click any move to jump · arrow keys step')}</div>`;
+  `<div class="sm" style="text-align:center">${L('اضغط أي نقلة للانتقال إليها · السهمان ← → للتنقل','Click any move to jump · arrow keys step')}</div>`;
  markMove();
 }
 
@@ -776,14 +776,14 @@ function renderTools(){
  // on its own so it never sits beside a button you meant to press.
  panelEl('tl').innerHTML=
   `<div class="cd"><div class="tl" style="font-size:17px">${L('تمرّن على أخطائك','Train on your mistakes')}</div>`+
-  `<div class="sm" style="margin:4px 0 14px"><span class="n">${misList().length}</span> ${L('تمارين من لعبتك دي. الأخطاء بتتحوّل لأسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
+  `<div class="sm" style="margin:4px 0 14px"><span class="n">${misList().length}</span> ${L('تمارين من لعبتك هذه. تتحوّل الأخطاء إلى أسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
   `<button type="button" class="bt pb" data-act="train">${L('ابدأ التمرين','Start training')}</button></div>`+
   `<div class="gr">`+
   `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('استكشف الموضع','Explore the position')}</div><div class="sm">${L('العب نقلات ضد المحرك من الموضع الحالي','Play moves against the engine from here')}</div></div><span class="cv">‹</span></div>`+
   `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">‹</span></div>`+
   `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">‹</span></div>`+
   `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">‹</span></div></div>`+
-  `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('بتتمسح اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
+  `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('تُحذف اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
 }
 
 document.addEventListener('click',e=>{
@@ -1008,16 +1008,16 @@ function stateEmpty(title,line,action){return `<div class="cd st-card"><div clas
    design's empty card. Nothing here is a picture of a state the app is not in. */
 function syncHomeState(){const g=$('#gl');if(!g)return;
  if(busy){const n=ANST?ANST.n:0,tot=ANST?ANST.tot:0,pc=tot?Math.round(n/tot*100):0;
-  const head=tot?L('بحلّل النقلة <span class="n">'+n+'</span> من <span class="n">'+tot+'</span>','Analyzing move <span class="n">'+n+'</span> of <span class="n">'+tot+'</span>'):L('بحلّل اللعبة…','Analyzing the game…');
-  g.innerHTML=`<div class="cd st-card"><div class="st-in st-left"><div class="tl">${head}</div><div class="st-bar"><i style="width:${pc}%"></i></div><div class="sm">${L('عمق','Depth')} <span class="n">${DEPTH}</span></div><div class="sm st-gap">${L('تقدر تتصفح النقلات اللي خلصت دلوقتي.','You can look through the moves that are done so far.')}</div><button type="button" class="bt" id="ststop">${L('إيقاف التحليل','Stop the analysis')}</button></div></div>`;return}
+  const head=tot?L('جارٍ تحليل النقلة <span class="n">'+n+'</span> من <span class="n">'+tot+'</span>','Analyzing move <span class="n">'+n+'</span> of <span class="n">'+tot+'</span>'):L('جارٍ تحليل اللعبة…','Analyzing the game…');
+  g.innerHTML=`<div class="cd st-card"><div class="st-in st-left"><div class="tl">${head}</div><div class="st-bar"><i style="width:${pc}%"></i></div><div class="sm">${L('عمق','Depth')} <span class="n">${DEPTH}</span></div><div class="sm st-gap">${L('يمكنك تصفّح النقلات المكتملة الآن.','You can look through the moves that are done so far.')}</div><button type="button" class="bt" id="ststop">${L('إيقاف التحليل','Stop the analysis')}</button></div></div>`;return}
  if(IG.length){renderGames();return}
  renderImportHint()}
 function renderImportHint(){const g=$('#gl');if(!g||IG.length||busy)return;
  // Saved analyses are the screen's content: with any in the library the "nothing analyzed yet"
  // card is a lie, so it is only drawn when the library really is empty.
  if(DB.games&&DB.games.length){if(g.querySelector('.st-card'))g.innerHTML='';return}
- g.innerHTML=stateEmpty(L('لسه ما حلّلتش أي لعبة','Nothing analyzed yet'),
-  L('استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وتحليلها هيظهر هنا.','Pull your games from Chess.com or Lichess, or paste a PGN, and the analysis shows up here.'),
+ g.innerHTML=stateEmpty(L('لم تحلّل أي لعبة بعد','Nothing analyzed yet'),
+  L('استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وسيظهر تحليلها هنا.','Pull your games from Chess.com or Lichess, or paste a PGN, and the analysis shows up here.'),
   `<button type="button" class="bt pb" id="stgo">${L('استورد ألعابك','Import your games')}</button>`)}
 const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('#recent'),bx=w&&w.parentElement;
@@ -1037,20 +1037,20 @@ let LIBWIN=60,LIBQ='';
 // What the library had to do to itself to open (rebuilt list, moved-aside file, unreadable key).
 // Silence here reads as "my games are gone", so every one of these says what happened.
 const STORE_NOTICE={
- key_unreadable:['البرنامج مش قادر يقرأ مفتاح المكتبة. الألعاب زي ما هي، بس مش هيتحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
- moved_aside:['المكتبة مش قابلة للفك فاتنقلت جانبًا. الألعاب القديمة لسه موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
- restored_backup:['اترجعت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
- index_rebuilt:['قائمة المكتبة اتعملت من جديد من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
- index_backup:['قائمة المكتبة اترجعت من النسخة الاحتياطية.','The library list was restored from its backup.'],
- index_unreadable:['قائمة المكتبة مش مقروءة.','The library list could not be read.'],
- read_failed:['المكتبة مش مقروءة، فمش هيتحفظ أي تغيير.','The library could not be read, so nothing new will be saved.'],
- settings_unreadable:['الإعدادات مش مقروءة، فرجعت للقيم الافتراضية.','The settings could not be read, so they are back at their defaults.'],
+ key_unreadable:['تعذّر على البرنامج قراءة مفتاح المكتبة. الألعاب كما هي، لكن لن يُحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
+ moved_aside:['تعذّر فكّ تشفير المكتبة فنُقلت جانبًا. الألعاب القديمة لا تزال موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
+ restored_backup:['استُعيدت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
+ index_rebuilt:['أُعيد بناء قائمة المكتبة من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
+ index_backup:['استُعيدت قائمة المكتبة من النسخة الاحتياطية.','The library list was restored from its backup.'],
+ index_unreadable:['قائمة المكتبة غير مقروءة.','The library list could not be read.'],
+ read_failed:['المكتبة غير مقروءة، فلن يُحفظ أي تغيير.','The library could not be read, so nothing new will be saved.'],
+ settings_unreadable:['الإعدادات غير مقروءة، فأُعيدت القيم الافتراضية.','The settings could not be read, so they are back at their defaults.'],
  renamed:n=>CNTn(n,
-  'لعبة واحدة كان معرّفها مش صالح واتغيّر.','لعبتين كان معرّفهم مش صالح واتغيّر.',
-  '# ألعاب كان معرّفهم مش صالح واتغيّر.','# لعبة كان معرّفهم مش صالح واتغيّر.'),
+  'لعبة واحدة كان معرّفها غير صالح فتم تغييره.','لعبتان كان معرّفهما غير صالح فتم تغييره.',
+  '# ألعاب كانت معرّفاتها غير صالحة فتم تغييرها.','# لعبة كانت معرّفاتها غير صالحة فتم تغييرها.'),
  partial:n=>CNTn(n,
-  'لعبة واحدة مش اتقدرت تنقل للشكل الجديد، والملف القديم زي ما هو.','لعبتين مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.',
-  '# ألعاب مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.','# لعبة مش اتقدروا ينقلوا للشكل الجديد، والملف القديم زي ما هو.')};
+  'تعذّر نقل لعبة واحدة إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل لعبتين إلى الشكل الجديد، والملف القديم كما هو.',
+  'تعذّر نقل # ألعاب إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل # لعبة إلى الشكل الجديد، والملف القديم كما هو.')};
 // A count in the notice has to be said the way the language says it: one, two, 3-10, 11+.
 const STORE_EN={renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
  partial:n=>n===1?'1 game could not be moved to the new layout; the old file is untouched.':n+' games could not be moved to the new layout; the old file is untouched.'};
@@ -1135,10 +1135,10 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
   lg.innerHTML=keys.map(k=>{
    const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week'):fmtDate(k);
    return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
-   +(left>0?`<button class="btn sm libmore" data-libmore="1">${L('اعرض '+Math.min(60,left)+' كمان من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'');
+   +(left>0?`<button class="btn sm libmore" data-libmore="1">${L('اعرض '+Math.min(60,left)+' أيضًا من '+a.length,'Show '+Math.min(60,left)+' more of '+a.length)}</button>`:'');
  }else{
   lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
-   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('مش قادرين نقرأ المكتبة','The library could not be read'),L('ألعابك على الجهاز، بس البرنامج مش قادر يوصلها. أي تحليل دلوقتي مش هيتحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
+   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),'')
    :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
  }
  const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
@@ -1147,7 +1147,7 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
-const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('الاستيراد ما كمّلش','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
+const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
 let IMPORTER=null,IMPST={page:0,before:0,more:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
  const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
@@ -1183,7 +1183,7 @@ function renderGames(head){
  const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
  $('#gl').innerHTML=(head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<div class="hd">${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></div><div class="gr">`+shown.map(gameCard).join('')
-  +(left>0?`<div class="showmore" data-impmore="1">${L('اعرض '+Math.min(40,left)+' كمان من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</div>`:'')
+  +(left>0?`<div class="showmore" data-impmore="1">${L('اعرض '+Math.min(40,left)+' أيضًا من '+IG.length,'Show '+Math.min(40,left)+' more of '+IG.length)}</div>`:'')
   +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>'}
 async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
@@ -1259,12 +1259,12 @@ function renderStats(quiet){
  const results=`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
   <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`;
  const tr=S.trend.slice(-7),dates=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7).map(g=>String(g.date||'').slice(5));
- const accCard=S.n<2?`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><p class="stquiet">${L('حلّل لعبة تانية عشان تشوف اتجاهك هنا.','Analyse one more game to see your trend here.')}</p></div>`
+ const accCard=S.n<2?`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><p class="stquiet">${L('حلّل لعبة أخرى لترى اتجاهك هنا.','Analyse one more game to see your trend here.')}</p></div>`
   :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${i===tr.length-1?Math.round(v)+'%':''}</span><i style="height:${Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
- const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<p class="stquiet">${L('مفيش أخطاء متسجّلة في الألعاب اللي هنا.','No mistakes recorded in the games here yet.')}</p>`}</div>`;
+ const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<p class="stquiet">${L('لا توجد أخطاء مسجّلة في الألعاب الموجودة هنا.','No mistakes recorded in the games here yet.')}</p>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
- const open=`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.length?ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join(''):`<p class="stquiet">${L('لسه مفيش افتتاحيات متسجّلة.','No openings recorded yet.')}</p>`}</div>`;
+ const open=`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.length?ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join(''):`<p class="stquiet">${L('لا توجد افتتاحيات مسجّلة بعد.','No openings recorded yet.')}</p>`}</div>`;
  const tabs=`<div class="sttabs" role="tablist"><button type="button" data-sttab="c" class="${STTAB==='c'?'on':''}" role="tab">${L('حسابي على Chess.com','My Chess.com account')}</button><button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
  el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}
   ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
@@ -1308,7 +1308,7 @@ function renderSet(){
      row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
-       :row(`<span class="fx"><span class="st-dot"></span>${L('المحرك بيبدأ…','The engine is starting…')}</span><span class="mu">${L('جاري التشغيل','Starting')}</span>`,'t2')))}
+       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جاري التشغيل','Starting')}</span>`,'t2')))}
 
    ${grp(L('حساباتي','My accounts'),
      row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليعرف ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
@@ -1501,7 +1501,7 @@ document.addEventListener('click',e=>{
  const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
- if(d.act==='retryeng'){setEngineNote(L('يتم تجربة المحرك مرة أخرى…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
+ if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
@@ -1553,7 +1553,7 @@ document.addEventListener('click',e=>{
   else if(k==='restore'){$('#rfile').click();return}
   else if(k==='depthdlg'){dlgDepth();return}
   else if(k==='export'){exportBackup();return}
-  else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('متأكد؟ اضغط مرة أخرى','Sure? Click again');return}}
+  else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Click again');return}}
   store.set();if(k!=='lang')renderSet();return}
  if(b.id==='igo'){doImport();return}
  if(b.id==='go'){analyzeText($('#pgn').value);return}
@@ -1699,7 +1699,7 @@ function dlgPaste(){
  const t=$('#pgn');
  dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('ألصق PGN أو ارفع ملف','Paste a PGN or upload a file')}</div>
   <textarea class="in" id="dlgpgn" aria-label="PGN" spellcheck="false" style="width:100%;height:110px;padding:10px 12px;resize:none;font:400 13px ui-monospace,Consolas,monospace;margin-top:8px">${t?esc(t.value):''}</textarea>
-  <div class="sm" style="margin-top:8px">${DLG_T('ملف فيه أكتر من لعبة هيترفض. افتح لعبة واحدة في كل مرة.','A file with more than one game is refused. Open one game at a time.')}</div>
+  <div class="sm" style="margin-top:8px">${DLG_T('ملف يحتوي على أكثر من لعبة سيُرفض. افتح لعبة واحدة في كل مرة.','A file with more than one game is refused. Open one game at a time.')}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-up>${DLG_T('رفع ملف','Upload file')}</button><span class="fx"></span><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-analyze>${DLG_T('حلّل اللعبة','Analyze game')}</button></div>`,p=>{
   p.querySelector('[data-up]').addEventListener('click',()=>{const f=$('#pfile');if(f)f.click()});
   p.querySelector('[data-analyze]').addEventListener('click',()=>{
@@ -1712,8 +1712,8 @@ function dlgPaste(){
 
 function dlgDelete(id){
  const g=(DB.games||[]).find(x=>x.id===id);
- dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('تحذف اللعبة دي؟','Delete this game?')}</div>
-  <div class="sm" style="line-height:1.7">${DLG_T('اللعبة وتحليلها هيتمسحوا من جهازك ومش هتقدر ترجّعهم. لو عايز نسخة، اعمل نسخة احتياطية الأول.','The game and its analysis will be removed from your device and cannot be recovered. If you want a copy, make a backup first.')}</div>
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('أتحذف هذه اللعبة؟','Delete this game?')}</div>
+  <div class="sm" style="line-height:1.7">${DLG_T('ستُحذف اللعبة وتحليلها من جهازك ولن تتمكّن من استرجاعهما. إن أردت نسخة، فأنشئ نسخة احتياطية أولًا.','The game and its analysis will be removed from your device and cannot be recovered. If you want a copy, make a backup first.')}</div>
   ${g?`<div class="gr" style="margin-top:10px"><div class="ro" style="min-height:46px;border-bottom:0"><div class="fx"><div class="nm"><span class="n">${esc(g.w)}</span> ${DLG_T('ضد','vs')} <span class="n">${esc(g.b)}</span></div></div></div></div>`:''}
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok>${DLG_T('احذف','Delete')}</button></div>`,p=>{
   p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{renderLib();renderRecent()})});
@@ -1724,7 +1724,7 @@ function dlgDelete(id){
 function dlgRestore(name,count,run){
  dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('استعادة من نسخة احتياطية','Restore from a backup')}</div>
   <div class="gr" style="margin-top:8px"><div class="ro" style="min-height:52px"><div class="fx"><div class="nm n">${esc(name)}</div><div class="sm"><span class="n">${count}</span> ${DLG_T(count===1?'لعبة بتحليلاتها':'ألعاب بتحليلاتها',count===1?'game with its analysis':'games with their analysis')}</div></div></div></div>
-  <div class="sm" style="margin-top:10px">${DLG_T('الألعاب دي هتتضاف لمكتبتك.','These games will be added to your library.')}</div>
+  <div class="sm" style="margin-top:10px">${DLG_T('ستُضاف هذه الألعاب إلى مكتبتك.','These games will be added to your library.')}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-ok>${DLG_T('استعادة','Restore')}</button></div>`,p=>{
   p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();run()});
   dlgWire(p);
