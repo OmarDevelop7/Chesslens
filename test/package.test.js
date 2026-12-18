@@ -51,3 +51,21 @@ test('the version the page shows comes from package.json', () => {
   assert.ok(app.includes("meta[name=cl-version]"), 'the app reads the version from the page');
   assert.ok(!/VERSION\s*=\s*['"]\d+\.\d+\.\d+/.test(app), 'the app has no version of its own');
 });
+
+// The Stockfish build is pinned in two places - the workflow that downloads it for the installers,
+// and the script a developer runs - and a pin that drifts is a pin that stops meaning anything.
+test('the Stockfish archives are pinned to the same sha256 in the workflow and the check script', () => {
+  const script = fs.readFileSync(path.join(root, 'scripts', 'check-engine.js'), 'utf8');
+  const flow = fs.readFileSync(path.join(root, '.github', 'workflows', 'build.yml'), 'utf8');
+  const pinned = new Map([...script.matchAll(/asset: '([^']+)', assetSha: '([0-9a-f]{64})'/g)].map(m => [m[1], m[2]]));
+  assert.equal(pinned.size, 3, 'three builds are pinned in scripts/check-engine.js');
+  const inFlow = new Map();
+  const lines = flow.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const a = /^\s*asset: (\S+)\s*$/.exec(lines[i]);
+    if (!a) continue;
+    const s = /^\s*sha: ([0-9a-f]{64})\s*$/.exec(lines[i + 1] || '');
+    if (s) inFlow.set(a[1], s[1]);
+  }
+  for (const [asset, sha] of pinned) assert.equal(inFlow.get(asset), sha, asset + ' is pinned the same way in build.yml');
+});

@@ -107,3 +107,46 @@ test('an empty or whitespace-only PGN is refused with the message the page shows
     assert.throws(() => page.parse(bad), /Invalid or empty PGN/, JSON.stringify(bad) + ' is refused');
   }
 });
+
+// Notepad writes a byte-order mark in front of a UTF-8 file, and Windows users save their PGNs
+// with it. chess.js read the mark as part of the first tag and refused the whole file, so the
+// reader was told their own game was invalid. The mark is not part of the game: it goes first.
+test('a PGN saved with a UTF-8 BOM reads exactly like the same file without one', () => {
+  const page = pageContext();
+  const pgn = '[Event "Saved in Notepad"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 Nc6 *';
+  const plain = page.parse(pgn);
+  const marked = page.parse('\uFEFF' + pgn);
+  assert.deepEqual(marked.moves.map(m => m.san), plain.moves.map(m => m.san), 'the same moves');
+  assert.deepEqual(marked.fens, plain.fens, 'the same positions');
+  assert.equal(marked.hd.Event, 'Saved in Notepad', 'and the header is read, not swallowed by the mark');
+});
+
+test('a BOM does not hide a second game from the check that refuses one', () => {
+  const page = pageContext();
+  const two = '\uFEFF[Event "A"]\n\n1. e4 e5 *\n\n[Event "B"]\n\n1. d4 d5 *';
+  assert.throws(() => page.parse(two), /more than one game/, 'still refused, with the reason');
+});
+
+// chess.js only reads the header block when an empty line ends it. Hand-written PGNs and a few
+// exporters leave that line out, and the whole game came back as "invalid or empty".
+test('a PGN with no blank line between the headers and the moves is read, not refused', () => {
+  const page = pageContext();
+  const pgn = '[Event "No blank line"]\n[White "A"]\n[Black "B"]\n1. e4 e5 2. Nf3 Nc6 *';
+  const out = page.parse(pgn);
+  assert.deepEqual(out.moves.map(m => m.san), ['e4', 'e5', 'Nf3', 'Nc6'], 'every move is read');
+  assert.equal(out.hd.Event, 'No blank line', 'and so is the header');
+  assert.equal(out.fens.length, 5, 'one position before each move, plus the end');
+});
+
+test('the blank line a good file already has is left exactly as it was', () => {
+  const page = pageContext();
+  // Two blank lines, a comment line before the moves, and CRLF endings: none of them is a reason
+  // to rewrite the file, and the moves still have to come out the same.
+  for (const pgn of [
+    '[Event "Two blanks"]\n\n\n1. e4 e5 *',
+    '[Event "Comment first"]\n\n{ a note }\n1. e4 e5 *',
+    '[Event "CRLF"]\r\n\r\n1. e4 e5 *',
+  ]) {
+    assert.deepEqual(page.parse(pgn).moves.map(m => m.san), ['e4', 'e5'], pgn.replace(/\r?\n/g, '|'));
+  }
+});

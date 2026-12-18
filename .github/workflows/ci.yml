@@ -32,24 +32,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch the Stockfish build the release uses
-        run: |
-          curl -fsSL -o sf.tar.gz \
-            https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz
-          tar -xf sf.tar.gz
-          mkdir -p engine
-          bin=$(find . -maxdepth 3 -type f -name 'stockfish*' ! -name '*.tar.gz' | head -1)
-          test -n "$bin"
-          cp "$bin" engine/stockfish
-          chmod +x engine/stockfish
-      - name: It must be the exact binary this repository expects
-        run: |
-          echo "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19  engine/stockfish" | sha256sum -c -
-      - name: It must say what it is
-        run: ./engine/stockfish <<< "uci" | head -1 | grep -q "id name Stockfish"
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+      - name: Fetch and verify the Stockfish build the release uses
+        # The pinned hashes live in the script: the runner, the release workflow and a developer
+        # all check the same build, instead of three copies of a curl that only one of them checks.
+        run: npm run check-engine
+      - name: It must say what it is
+        run: ./engine/stockfish <<< "uci" | head -1 | grep -q "id name Stockfish"
       - name: The whole suite, with the engine in place
         # Eleven tests skip themselves when there is no engine binary, and this job is the only place
         # in CI where there is one. Without this step they had never run anywhere but a laptop.

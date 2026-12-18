@@ -2,10 +2,47 @@
 /* The library on disk, over HTTP: the list, the backup, one game at a time, a bulk restore, and the
  * wipe. Every size cap here is the cap the page already lives within. */
 const { json, readBody } = require('../http/errors.js');
+const { secHeaders } = require('../http/headers.js');
 
 const GAME_ID_RE = /^[a-z0-9]{1,16}$/;
 const MAX_GAME_BODY = 600000;
 const MAX_GAMES_BODY = 24000000;
+
+/* The backup, streamed. It is the one response that is as big as the whole library, so it is
+ * written a game at a time: one game is read, handed to the socket and dropped before the next one
+ * is touched. Collecting them first held every decrypted game plus a second copy of them as JSON
+ * text in the server's memory at once, which is about 300MB at 5,000 games. */
+async function sendExport(store, res) {
+  const { settings } = store.index();
+  const head = '{"v":1,"at":' + JSON.stringify(new Date().toISOString()) + ',"settings":' + JSON.stringify(settings) + ',"games":';
+  let gone = false, first = true;
+  secHeaders(res);
+  // The page writes the games array to the file and nothing else, so it is told where the array
+  // starts: the head is a fixed shape but its length depends on the settings it carries.
+  res.writeHead(200, { 'Content-Type': 'application/json', 'x-cl-export-start': String(Buffer.byteLength(head)) });
+  res.on('close', () => { gone = true; });
+  /** @type {(s: string) => Promise<void>} */
+  const put = (s) => new Promise((ok, no) => {
+    if (gone || res.destroyed) return no(new Error('the page went away'));
+    if (res.write(s)) return ok();
+    // The socket is full. Waiting for it to drain before the next game is read is what keeps the
+    // rest of the backup out of the server's memory.
+    const drain = () => { res.off('close', close); ok(); };
+    const close = () => { res.off('drain', drain); no(new Error('the page went away')); };
+    res.once('drain', drain); res.once('close', close);
+  });
+  try {
+    await put(head + '[');
+    // The count of games that could not be read is only known at the end, so it is written last;
+    // it is left out when it is zero, which is the shape this answer has always had.
+    const { skipped } = await store.exportEach(async (text) => { await put((first ? '' : ',') + text); first = false; });
+    res.end(']' + (skipped ? ',"skipped":' + skipped : '') + '}');
+  } catch (e) {
+    // Half a backup in the page's hands would look like a whole one, so the connection is dropped
+    // and the page says the backup could not be made.
+    res.destroy();
+  }
+}
 
 async function library(ctx, req, res, u) {
   const P = u.pathname, M = req.method, store = ctx.store;
@@ -18,7 +55,7 @@ async function library(ctx, req, res, u) {
     json(res, 200, out);
     return true;
   }
-  if (P === '/api/export' && M === 'GET') { json(res, 200, store.exportAll()); return true; }
+  if (P === '/api/export' && M === 'GET') { await sendExport(store, res); return true; }
   if (P === '/api/game' && M === 'GET') {
     const id = u.searchParams.get('id') || '';
     if (!GAME_ID_RE.test(id)) { json(res, 400, { error: 'bad id' }); return true; }

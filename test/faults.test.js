@@ -92,7 +92,7 @@ test('settings that cannot be read fall back to defaults instead of breaking the
   assert.match(again.error() || '', /settings/i, 'and it says so: ' + again.error());
 });
 
-test('a game file that is garbage does not poison the library', () => {
+test('a game file that is garbage does not poison the library', async () => {
   const d = dir();
   const s = makeStore(d);
   s.putGame(game('e1'));
@@ -102,7 +102,8 @@ test('a game file that is garbage does not poison the library', () => {
   assert.equal(again.index().games.length, 2, 'the list still has both');
   assert.equal(again.game('e1'), null, 'the unreadable one cannot be opened');
   assert.ok(again.game('e2'), 'and the other one still can');
-  const exp = again.exportAll();
-  assert.equal(exp.games.length, 1);
-  assert.equal(exp.skipped, 1, 'a backup says one was left out');
+  const got = [];
+  const out = await again.exportEach((t) => { got.push(JSON.parse(t)); });
+  assert.equal(got.length, 1);
+  assert.equal(out.skipped, 1, 'a backup says one was left out');
 });

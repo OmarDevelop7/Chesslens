@@ -249,12 +249,26 @@ function makeStore(dir, protect) {
       for (const g of list) remember(g.id, g);
       return list.length;
     },
+    // The game file goes first and the list second. The other way round the page was told the game
+    // was gone and dropped the row while the file was still on disk, and the next start put it
+    // back: a delete that quietly undid itself. A file that cannot be removed now (EPERM/EBUSY from
+    // an antivirus or the Windows indexer holding it open) is a failure the caller has to hear
+    // about, so the list keeps the game and the page keeps the row.
     delGame(id) {
+      if (GAME_RE.test(String(id))) {
+        try { fs.unlinkSync(gameFile(id)); }
+        catch (e) {
+          // Nothing to remove is the outcome that was asked for. Anything else is not.
+          if (e.code !== 'ENOENT') throw Object.assign(new Error('the game file could not be removed: ' + (e.code || e.message)), { code: 'delete_failed' });
+        }
+        // The previous copy is not read by anything (the game file itself is the record), so a
+        // stale one left behind costs nothing and is not a reason to fail the delete.
+        try { fs.unlinkSync(gameFile(id) + '.bak'); } catch (e) {}
+      }
       const next = index.filter(x => x.id !== id);
       flushIndex(next);
       index = next;
       cache.delete(id);
-      if (GAME_RE.test(String(id))) { try { fs.unlinkSync(gameFile(id)); } catch (e) {} try { fs.unlinkSync(gameFile(id) + '.bak'); } catch (e) {} }
     },
     setSettings(s) {
       // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
@@ -278,12 +292,19 @@ function makeStore(dir, protect) {
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
     // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.
-    exportAll() {
-      const games = []; let skipped = 0;
-      for (const m of index) { const g = readGame(m.id); if (g) games.push(g); else skipped++; }
-      const out = { v: 1, at: new Date().toISOString(), settings, games };
-      if (skipped) out.skipped = skipped;
-      return out;
+    // It is handed out one game at a time instead of collected into an array: at 5,000 games the
+    // array held every decrypted game at once (about 110MB), the route stringified it into a second
+    // copy, and a weak PC felt it. `write` is awaited, so the caller can wait for the socket before
+    // the next game is read. The count of games that could not be read comes back at the end.
+    async exportEach(write) {
+      let n = 0, skipped = 0;
+      for (const m of index) {
+        const g = readGame(m.id);
+        if (!g) { skipped++; continue; }
+        await write(JSON.stringify(g));
+        n++;
+      }
+      return { n, skipped };
     },
     error: () => storeErr,
     code: () => storeCode,

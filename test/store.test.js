@@ -298,3 +298,87 @@ test('a save writes one game and the list, not the whole library', () => {
   assert.ok(bytes < 200000, 'one save wrote ' + bytes + ' bytes with 400 games in the library');
   assert.equal(fs.readdirSync(path.join(d, 'games')).filter(f => f.endsWith('.enc')).length, 401, 'and every game has its own file');
 });
+
+// A Windows indexer or an antivirus can hold a game file open for a moment, and the unlink then
+// fails with EPERM/EBUSY. The old order wrote the list first and swallowed that failure, so the
+// page dropped the row, the app answered 200, and the next start put the game back.
+test('a game whose file cannot be removed stays in the list, and the failure is reported', () => {
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('k1'));
+  s.putGame(game('k2'));
+  const real = fs.unlinkSync;
+  /** @type {any} */ (fs).unlinkSync = (p) => {
+    if (String(p).endsWith('k1.enc')) { const e = /** @type {any} */ (new Error('busy')); e.code = 'EPERM'; throw e; }
+    return real(p);
+  };
+  try {
+    assert.throws(() => s.delGame('k1'), /could not be removed/, 'the caller is told');
+  } finally { /** @type {any} */ (fs).unlinkSync = real; }
+  assert.deepEqual(s.index().games.map(g => g.id).sort(), ['k1', 'k2'], 'nothing left the list');
+  assert.ok(fs.existsSync(path.join(d, 'games', 'k1.enc')), 'the file is still on disk');
+  assert.deepEqual(makeStore(d).index().games.map(g => g.id).sort(), ['k1', 'k2'], 'and the next start still has both');
+});
+
+test('a game that is gone from the disk can still be deleted from the list', () => {
+  // Nothing to remove is the outcome that was asked for, not a failure: a stale list entry must not
+  // become undeletable.
+  const d = dir();
+  const s = makeStore(d);
+  s.putGame(game('k3'));
+  fs.rmSync(path.join(d, 'games', 'k3.enc'));
+  assert.doesNotThrow(() => s.delGame('k3'));
+  assert.deepEqual(s.index().games, [], 'the entry is gone');
+});
+
+// The backup is streamed, one game at a time. Collecting it first held every decrypted game plus a
+// second copy of them as JSON text, which is the spike a 5,000-game library made on a weak PC: the
+// library's whole size, twice, before a byte of it was sent.
+//
+// The threshold is a third of the library. Streaming cannot approach it - one game and whatever
+// garbage has not been collected yet - and collecting them all cannot stay under it.
+test('a backup of a large library does not hold the library in memory', async () => {
+  const d = dir();
+  const s = makeStore(d);
+  const N = 3000, SIZE = 22000;                     // 66MB of games, the size of a real analysis
+  const payload = 'x'.repeat(SIZE);
+  for (let i = 0; i < N; i++) s.putGame(game('m' + i, { pgn: payload }));
+  const total = N * SIZE;
+  let peak = 0, got = 0;
+  const base = process.memoryUsage().heapUsed;
+  const out = await s.exportEach(async (text) => {
+    got += text.length;
+    peak = Math.max(peak, process.memoryUsage().heapUsed - base);
+  });
+  assert.equal(out.n, N, 'every game is in the backup');
+  assert.equal(out.skipped, 0, 'and none was left out');
+  assert.ok(got > total, 'the games really are in the output');
+  assert.ok(peak < total / 3, 'the backup grew the heap by ' + Math.round(peak / 1048576) + 'MB for a ' + Math.round(total / 1048576) + 'MB library');
+});
+
+// The backup file is the games array, as it has always been: an older app has to be able to restore
+// it. The body carries it inside a small envelope, so the page has to hand over the array and not
+// the envelope, from a body that arrives in pieces.
+test('the page turns a streamed backup into a file holding the games array', async () => {
+  global.document = /** @type {any} */ ({ querySelector: sel => (String(sel).includes('cl-token') ? { content: 'x'.repeat(48) } : { textContent: '', className: '', style: {}, dataset: {} }) });
+  const games = [{ id: 'a1', pgn: '1. e4 *' }, { id: 'a2', pgn: '1. d4 *' }];
+  const body = JSON.stringify({ v: 1, at: 'now', settings: { lang: 'ar' }, games, skipped: 2 });
+  const enc = new TextEncoder();
+  // the offset the server sends: the envelope up to the array, so it points at the '[' itself
+  const head = body.slice(0, body.indexOf('"games":') + '"games":'.length);
+  // A body that arrives in small pieces, the way a socket delivers one.
+  const all = enc.encode(body), size = 17;
+  const stream = new ReadableStream({
+    start(c) { for (let i = 0; i < all.length; i += size) c.enqueue(all.slice(i, i + size)); c.close(); },
+  });
+  /** @type {any} */ (global).fetch = async () => new Response(stream, { status: 200, headers: { 'x-cl-export-start': String(enc.encode(head).length) } });
+  const { store } = await import('../app/js/services/library-store.js');
+  const { DB } = await import('../app/js/state/store.js');
+  DB.games = /** @type {any} */ (['a1', 'a2', 'gone1', 'gone2'].map(id => ({ id })));
+  try {
+    const out = await store.exportFile();
+    assert.equal(await out.blob.text(), JSON.stringify(games), 'the file is the array, not the envelope around it');
+    assert.equal(out.skipped, 2, 'the games the server could not read are counted');
+    assert.equal(out.n, 2, 'and the toast counts the ones that are in it');
+  } finally { /** @type {any} */ (global).fetch = undefined; /** @type {any} */ (global).document = undefined; }
+});

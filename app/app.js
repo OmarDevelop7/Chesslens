@@ -1374,14 +1374,17 @@ function backupGameOk(g){
  try{const c=new Chess();if(!c.load_pgn(g.pgn,{sloppy:true}))return false;return g.ev.length===c.history().length+1}catch(e){return false}
 }
 async function exportBackup(){
- let games,skipped=0;
- try{const ex=await store.exportAll();games=ex.games;skipped=ex.skipped||0}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
- const t=JSON.stringify(games);
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='chesslens-backup.json';a.click();
+ let blob,skipped=0,n=0;
+ try{const ex=await store.exportFile();blob=ex.blob;skipped=ex.skipped;n=ex.n}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
+ const url=URL.createObjectURL(blob);
+ try{const a=document.createElement('a');a.href=url;a.download='chesslens-backup.json';a.click();
   // A backup that quietly leaves games out is worse than one that says so.
-  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(games.length,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`+(skipped?` تعذّر قراءة ${CNTn(skipped,'لعبة واحدة','لعبتين','# ألعاب','# لعبة')} فلم تُضَف.`:''),
-    'Backup has '+games.length+' game'+(games.length===1?'':'s')+' with '+(games.length===1?'its':'their')+' analysis.'+(skipped?' '+skipped+' could not be read and are not in it.':'')))}
- catch(x){copyTxt(t)}}
+  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(n,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`+(skipped?` تعذّر قراءة ${CNTn(skipped,'لعبة واحدة','لعبتين','# ألعاب','# لعبة')} فلم تُضَف.`:''),
+    'Backup has '+n+' game'+(n===1?'':'s')+' with '+(n===1?'its':'their')+' analysis.'+(skipped?' '+skipped+' could not be read and are not in it.':'')))}
+ catch(x){toast(L('تعذّر إنشاء الملف','Could not create the file'))}
+ // The blob is the whole library, so the link is released once the download has taken it: it used
+ // to be kept for the rest of the session, which pinned all of it in memory for nothing.
+ setTimeout(()=>URL.revokeObjectURL(url),60000)}
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:'',hist:[],fut:[]};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});

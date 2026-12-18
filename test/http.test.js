@@ -71,6 +71,27 @@ test('a game goes in, comes back whole, and leaves when deleted', async () => {
   assert.equal((await call('/api/game?id=abc123')).status, 404, 'and it is gone');
 });
 
+// A file the system will not let go of (antivirus, the Windows indexer) used to be swallowed: the
+// API answered 200, the page dropped the row, and the next start brought the game back.
+test('a delete whose file cannot be removed answers 409 and keeps the game', async () => {
+  assert.equal((await call('/api/game', { method: 'PUT', body: JSON.stringify(game('lock1')) })).status, 200);
+  const real = fs.unlinkSync;
+  /** @type {any} */ (fs).unlinkSync = (p) => {
+    if (String(p).endsWith('lock1.enc')) { const e = /** @type {any} */ (new Error('busy')); e.code = 'EBUSY'; throw e; }
+    return real(p);
+  };
+  try {
+    const r = await call('/api/game?id=lock1', { method: 'DELETE' });
+    assert.equal(r.status, 409, 'not a 200 for a delete that did not happen');
+    assert.deepEqual(await r.json(), { error: 'delete_failed' });
+  } finally { /** @type {any} */ (fs).unlinkSync = real; }
+  assert.equal((await call('/api/game?id=lock1')).status, 200, 'the game is still there');
+  // The retry the user makes once the file is free has to work, and this test leaves no game behind
+  // for the ones after it that count the library.
+  assert.equal((await call('/api/game?id=lock1', { method: 'DELETE' })).status, 200);
+  assert.equal((await call('/api/game?id=lock1')).status, 404, 'and it is gone for good');
+});
+
 test('an id that is not an id is refused before it reaches the disk', async () => {
   for (const id of ['../../etc/passwd', 'a/b', 'ABCDEF', 'x'.repeat(40), ''])
     assert.equal((await call('/api/game?id=' + encodeURIComponent(id))).status, 400, 'id: ' + id);
@@ -102,6 +123,17 @@ test('a backup round-trips through export and the bulk restore', async () => {
   const exp = await (await call('/api/export')).json();
   assert.equal(exp.games.length, 3, 'the export carries every game');
   assert.ok(exp.games.every(g => typeof g.pgn === 'string' && g.pgn.length), 'with their moves, not just the index');
+});
+
+// The page writes the games array to the backup file and nothing else, so it needs to know where
+// the array starts inside the envelope the body carries.
+test('the export says where its games array starts', async () => {
+  const r = await call('/api/export');
+  const start = Number(r.headers.get('x-cl-export-start'));
+  const raw = await r.text();
+  assert.ok(Number.isInteger(start) && start > 0, 'the header is a byte offset');
+  assert.ok(raw.slice(start).startsWith('['), 'and it points at the array');
+  assert.ok(raw.endsWith('}'), 'the envelope is closed after the games');
 });
 
 test('settings are saved and read back', async () => {
