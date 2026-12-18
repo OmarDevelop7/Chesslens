@@ -23,7 +23,7 @@ test('every script the page runs parses, and none of them is inline', () => {
   assert.doesNotThrow(() => new vm.Script(CHESS_SRC, { filename: 'app/vendor/chess.js' }), 'the vendored chess.js parses');
   // The renderer is ES modules now, so each one is compiled the way the browser will compile it:
   // node --check reads app/package.json and parses the file as a module, imports and all.
-  for (const f of ['js/domain/judge.js', 'js/domain/openings.js', 'js/domain/stats.js', 'clui.js', 'app.js', 'js/main.js']) {
+  for (const f of ['js/domain/judge.js', 'js/domain/explain.js', 'js/domain/openings.js', 'js/domain/stats.js', 'clui.js', 'app.js', 'js/main.js']) {
     const file = path.join(__dirname, '..', 'app', f);
     assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'pipe', 'pipe'] }), f + ' parses as a module');
   }

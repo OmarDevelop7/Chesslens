@@ -1,4 +1,5 @@
 import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
+import { pickBestWorst, explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
@@ -12,7 +13,7 @@ import { D, L, setLang } from './js/i18n/index.js';
 const VERSION=(/** @type {HTMLElement} */ (document.querySelector('meta[name=cl-version]'))||{}).content||'';
 let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
-import { ic, pcs, sanT } from './js/ui/icons.js';
+import { ic, pcs } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat, losesMaterial } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
@@ -253,33 +254,10 @@ function evaluate(){
 }
 function sanOf(i,u){const m=new Chess(P.fens[i]).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});return m?m.san:u}
 function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0,n)){const tn=g.turn(),num=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;o.push({san:m.san,color:tn,num:tn==='w'?num+'.':(o.length?'':num+'…')})}return o}
-const PN={p:['بيدق','pawn'],n:['حصان','knight'],b:['فيل','bishop'],r:['رخ','rook'],q:['وزير','queen'],k:['ملك','king']},pn=x=>PN[x][SET.lang==='ar'?0:1];
-/* A signed number in Arabic prose: the bidi algorithm otherwise puts the minus on the right of
-   the digits, which disagrees with the eval column on the same screen. The isolate pins it. */
-const numIso=t=>'\u2066'+t+'\u2069';
-function why(i){
- const r=R[i],m=r.m,sg=m.color==='w'?1:-1,o=[],bc=EV[i][0].cp*sg,ac=EV[i+1][0].cp*sg;
- if(bc>=9000&&ac<9000)o.push(L('أهدر كش مات إجباري.','Missed a forced checkmate.'));else if(ac<=-9000)o.push(L('هذه الحركة سمحت للخصم بكش مات.','This move allows checkmate.'));
- const rp=EV[i+1][0].pv[0];
- if(rp&&!o.length){const g=new Chess(P.fens[i+1]),x=g.move({from:rp.slice(0,2),to:rp.slice(2,4),promotion:rp[4]});
-  if(x&&x.captured&&losesMaterial(P.fens[i],g.fen(),m.color))o.push(L(`سيرد الخصم بـ ${sanT(x.san)} ويأخذ ${pn(x.captured)} دون تعويض.`,`${sanT(x.san)} wins a ${pn(x.captured)} for free.`))}
- if(r.best&&r.best!==m.uci&&!o.length){const g=new Chess(P.fens[i]),x=g.move({from:r.best.slice(0,2),to:r.best.slice(2,4),promotion:r.best[4]});
-  if(x&&x.captured&&!m.cap&&x.captured!=='p')o.push(L(`أهدر فرصة أخذ ${pn(x.captured)} بـ ${sanT(x.san)}.`,`Missed ${sanT(x.san)}, winning a ${pn(x.captured)}.`));
-  else if(x&&/[+#]/.test(x.san)&&!/[+#]/.test(m.san))o.push(L(`كان هناك كش قوي: ${sanT(x.san)}.`,`There was a strong check: ${sanT(x.san)}.`))}
- // The sentence is the mover's story, and the eval column beside it is White's: two sign frames
- // side by side, with nothing on screen to say which is which. So the sentence carries no sign at
- // all. It says what the move cost the side that played it, in the same idiom as the eval card.
- // The chips above the sentence print the eval rounded to a tenth, and a player subtracts what he
- // sees. Rounding each chip on its own makes 2.9 and 5.3 sit over a sentence saying 2.5, so the
- // sentence is built from those same printed numbers, never from the raw centipawns.
- if(!o.length){const shown=c=>(c<0?-1:1)*Number((Math.abs(c)/100).toFixed(1)),b1=shown(bc),a1=shown(ac);
-  const side=m.color==='w'?L('الأبيض','White'):L('الأسود','Black');
-  if(Math.abs(bc)>=9000||Math.abs(ac)>=9000)o.push(L('تغيّر التقييم جوهريًا على هذه الحركة.','The evaluation swung sharply on that move.'));
-  else{const pts=Math.abs(b1-a1).toFixed(1),up=a1>b1;
-   if(pts==='0.0')o.push(L('لم تغيّر الحركة التقييم.','That move did not change the evaluation.'));
-   else o.push(up?L(`كسب ${side} ${pts} نقطة على هذه الحركة.`,`${side} gained ${pts} points on that move.`)
-                  :L(`خسر ${side} ${pts} نقطة على هذه الحركة.`,`${side} lost ${pts} points on that move.`))}}
- return o}
+/* The sentence beside a move, and the two moves the summary cards pick, are in
+   js/domain/explain.js: pure functions the test suite can reach. This page owns the state they
+   read and nothing else. */
+function why(i){return explainMove({row:R[i],i,ev:EV,fens:P.fens})}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
  const w=r==='1-0'?'w':r==='0-1'?'b':r==='1/2-1/2'?'d':g.in_checkmate()?(g.turn()==='w'?'b':'w'):null;
@@ -714,15 +692,13 @@ function renderSum(){
   `<div class="fx"><div class="nm op">${cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>`:L('تقييم الموضع','Position evaluation')}</div>`+
   `<div class="sm">${rr?cln(rr.k):''}${bst?` · ${L('أفضل نقلة','best')} <b class="n" style="color:#F2F6F3"><bdi dir="ltr">${esc(bst)}</bdi></b>`:''}</div></div>`+
   `<div class="num n" style="font-size:26px">${evTxt(cpNow)}</div></div>`;
- // The two moves that decided it, picked from the same numbers the table uses.
- const gains=R.map((r,i)=>{const sg=r.m.color==='w'?1:-1;
-   const c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
-   return [i,c1-c0]});
- const bi=gains.reduce((a,x)=>x[1]>a[1]?x:a,gains[0]||[0,0]),wi=gains.reduce((a,x)=>x[1]<a[1]?x:a,gains[0]||[0,0]);
+ // The two moves that decided it, picked from the same numbers the table uses, but read the way
+ // the accuracy code reads a score: clamped, with a mate worth more than any centipawn gain.
+ const bw=pickBestWorst(EV,R);
  const bwRow=(i,t,lab)=>{const r=R[i];if(!r)return '';const sg=r.m.color==='w'?1:-1;
   const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
   return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${t} · ${esc(nm(r.m.color))}</span></div></div><span class="cv">‹</span></div>`};
- const bestWorst=(bi[0]===wi[0])?'':`<div class="gr">${bwRow(bi[0],L('أفضل نقلة','Best move'),'')}${bwRow(wi[0],L('أسوأ نقلة','Worst move'),'')}</div>`;
+ const bestWorst=(bw.best<0||bw.best===bw.worst)?'':`<div class="gr">${bwRow(bw.best,L('أفضل نقلة','Best move'),'')}${bwRow(bw.worst,L('أسوأ نقلة','Worst move'),'')}</div>`;
  $('#p-sum').innerHTML=oldNote()+
   `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
   `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div style="display:flex;justify-content:space-between;text-align:center">${counts}</div></div>`+
@@ -767,7 +743,7 @@ function renderMis(){
  // into exercises. Both sides, or one side, from the segmented control above the list.
  const Ls=misList();
  const rows=Ls.length?Ls.map(i=>{const r=R[i],m=r.m;
-   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${esc(why(i)[0])}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
+   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
   :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</div></div></div>`;
  panelEl('mis').innerHTML=
   `<div class="sg" style="align-self:flex-start" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<b data-ms="${v}" class="${MS===v?'s':''}">${esc(t)}</b>`).join('')}</div>`+
@@ -861,7 +837,7 @@ async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotio
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
 function retryAgain(){if(!RT)return;const i=RT.L[RT.k],r=R[i];RT.verdict=null;EX.lock=false;EX.hist=[];EX.fen=EX.fen0;EX.lm=null;EX.sel=null;EX.lines=null;EX.cp=null;EX.status='';
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render();EX.analyze()}
-function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${esc(why(i)[0])}</span>`;EX.render()}
+function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الحل','Solution')}: ${fig(sanOf(i,R[i].best),R[i].m.color)}<br><span class="mu">${why(i)[0]}</span>`;EX.render()}
 /* export */
 function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(h[k]).replace(/"/g,"'")}"]\n`;s+='\n';const SY={brilliant:'!!',great:'!',inacc:'?!',mistake:'?',blunder:'??'};
  R.forEach((r,i)=>{if(i%2===0)s+=`${i/2+1}. `;const cp=(EV[i+1][0]||{}).cp||0;s+=r.m.san+(SY[r.k]||'')+` {[%eval ${Math.abs(cp)>=9000?(cp>0?'#':'#-')+(1e4-Math.abs(cp)):(cp/100).toFixed(2)}] ${cln(r.k)}${r.loss>=5?'. Best: '+sanOf(i,r.best):''}} `});return s+(h.Result||'*')}
