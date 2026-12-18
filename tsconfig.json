@@ -13,6 +13,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["*.js", "app/*.js", "scripts/*.js", "test/*.js"],
+  "include": ["*.js", "app/*.js", "scripts/*.js", "test/*.js", "types/*.d.ts"],
   "exclude": ["node_modules", "dist", "engine", "app/engine", "app/vendor"]
 }
