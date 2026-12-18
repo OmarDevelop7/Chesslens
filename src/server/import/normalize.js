@@ -62,7 +62,11 @@
       const list = games.map(g => {
         const wn = g.white.username, bn = g.black.username;
         const res = hdrOf(g.pgn, 'Result') || (g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2');
-        const eco = hdrOf(g.pgn, 'ECOUrl'), open = eco ? decodeURIComponent(eco.split('/openings/')[1] || '').replace(/-/g, ' ').replace(/\s+\d+\..*$/, '').slice(0, 60) : '';
+        // A single malformed opening URL used to throw out of here and fail the whole import. The
+        // opening name is a label on the card; it is not worth losing thirty games over.
+        const eco = hdrOf(g.pgn, 'ECOUrl');
+        let open = '';
+        if (eco) { try { open = decodeURIComponent(eco.split('/openings/')[1] || '').replace(/-/g, ' ').replace(/\s+\d+\..*$/, '').slice(0, 60); } catch (e) { open = ''; } }
         return { id: g.url, url: g.url, t: (g.end_time || 0) * 1000, pgn: g.pgn, w: { n: wn, r: g.white.rating, a: av[wn.toLowerCase()] || '' }, b: { n: bn, r: g.black.rating, a: av[bn.toLowerCase()] || '' },
           res, date: hdrOf(g.pgn, 'Date').replace(/\./g, '-'), tc: fmtTC(g.time_control), cls: g.time_class || '', open, me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null };
       });

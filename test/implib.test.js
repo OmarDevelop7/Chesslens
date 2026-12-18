@@ -94,6 +94,17 @@ test('lichess: aborted games and variants are skipped, and the side is right', a
   assert.equal(out.games[1].b.n, 'Stockfish 3', 'an engine opponent still has a name');
 });
 
+test('a malformed opening URL costs one label, not the whole chess.com import', async () => {
+  const bad = pgn('U', 'B', '1-0', '[ECOUrl "https://www.chess.com/openings/%E0%A4%A"]');
+  const good = pgn('U', 'C', '0-1', '[ECOUrl "https://www.chess.com/openings/Sicilian-Defense"]');
+  const { ctx: c } = ctx({ months: { '2025/11': [{ pgn: bad, rules: 'chess', url: 'u/1', end_time: 1, white: { username: 'U', result: 'win', rating: 1500 }, black: { username: 'B', result: 'checkmated', rating: 1400 }, time_control: '180', time_class: 'blitz' }, { pgn: good, rules: 'chess', url: 'u/2', end_time: 2, white: { username: 'U', result: 'checkmated', rating: 1500 }, black: { username: 'C', result: 'win', rating: 1400 }, time_control: '180', time_class: 'blitz' }] } });
+  const out = await IMP.mk(c).importChesscom('u', 0);
+  assert.equal(out.games.length, 2, 'both games still arrive');
+  const broken = out.games.find(g => g.url === 'u/1'), fine = out.games.find(g => g.url === 'u/2');
+  assert.equal(broken.open, '', 'the broken one has no opening name');
+  assert.match(fine.open, /Sicilian/, 'and the good one keeps its own');
+});
+
 test('avatar lookups stay inside the politeness budget', async () => {
   const names = Array.from({ length: 40 }, (_, i) => 'p' + i);
   const { ctx: c, seen } = ctx();
