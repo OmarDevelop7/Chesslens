@@ -32,7 +32,7 @@ test('every script the page runs parses, and none of them is inline', () => {
 test('the judgement maths is a separate module the page script imports', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   assert.match(app, /^import \{[^}]*\} from '\.\/js\/domain\/judge\.js';$/m, 'app.js imports the judgement maths');
-  assert.ok(app.includes("const MODE='app'"), 'the page script is in app.js');
+  assert.ok(!/\bMODE\b/.test(app), 'the dead MODE branches are gone');
   assert.ok(html.includes('<script type="module" src="/js/main.js"></script>'), 'the page has one module entry and nothing else to boot');
   assert.ok(app.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
   const a = require('../app/js/domain/judge.js');

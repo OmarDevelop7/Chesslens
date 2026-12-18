@@ -4,8 +4,8 @@ import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
 import { D, L, setLang } from './js/i18n/index.js';
 
-const MODE='app',TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
-var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights   // MODE: app (desktop) | site (self-hosted) | web (claude.ai artifact)
+const TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
+var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
@@ -71,19 +71,17 @@ async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'
  // keep the server's own explanation: a bare "api 503" tells the user nothing
  let c='',m='';try{const j=await r.json();c=j.error||'';m=j.message||''}catch(_){}
  const e=new Error(m||('api '+r.status));e.code=c;e.status=r.status;throw e}return r.json()}
-const ls={g(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 const store={
- async load(){if(MODE==='app'){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}}
-  else{DB.games=ls.g('cl_games',[]);Object.assign(SET,ls.g('cl_set',{}))}},
+ async load(){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}},
  async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
-  if(MODE==='app'){try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}}else ls.s('cl_games',DB.games)},
+  try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}},
  async putMany(list){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
-  if(MODE==='app'){try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){throw x}}else ls.s('cl_games',DB.games);return list.length},
- async del(id){if(MODE==='app'){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}}DB.games=DB.games.filter(x=>x.id!==id);if(MODE!=='app')ls.s('cl_games',DB.games)},
- async set(){if(MODE==='app'){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}}else ls.s('cl_set',SET)},
- async wipe(){const before=DB.games;if(MODE==='app'){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}}DB.games=[];if(MODE!=='app')ls.s('cl_games',[])},
- async exportAll(){if(MODE==='app'){const j=await api('/api/export');return {games:Array.isArray(j.games)?j.games:[],skipped:j.skipped||0}}return {games:DB.games,skipped:0}}};
+  try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){throw x}return list.length},
+ async del(id){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}DB.games=DB.games.filter(x=>x.id!==id)},
+ async set(){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}},
+ async wipe(){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
+ async exportAll(){const j=await api('/api/export');return {games:Array.isArray(j.games)?j.games:[],skipped:j.skipped||0}}};
 /* ---------- engine ---------- */
 const PRE="var __b=atob(__W),__u=new Uint8Array(__b.length);for(let i=0;i<__b.length;i++)__u[i]=__b.charCodeAt(i);globalThis.fetch=()=>Promise.resolve(new Response(__u,{status:200,headers:{'content-type':'application/wasm'}}));\n";
 /* The two Stockfish builds used to sit inline in this page as text blocks: 4MB the browser parsed
@@ -133,13 +131,13 @@ function paintEngineNote(){
  if(ENOTE.kind==='fail'){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('حاول مرة أخرى','Try again');el.appendChild(b)}}
 function setEngineNote(text,warn){ENOTE=text?(warn?{kind:'fail'}:{kind:'ok',text}):null;paintEngineNote()}
 async function initPool(){
- if(MODE==='app'){try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
+ try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
   POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
   const th=n=>n+(n===1?' thread':' threads');
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
   setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
-   setEngineNote('',true)}}
+   setEngineNote('',true)}
  await initInline()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
@@ -976,7 +974,7 @@ async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
- if(!e.pgn&&MODE==='app'){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
+ if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
  try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
@@ -1164,8 +1162,8 @@ function siteImporter(){if(IMPORTER)return IMPORTER;
    if(!r.ok){const e=new Error('upstream '+r.status);e.code=r.status===404?'not_found':r.status===403?'blocked':r.status===429?'rate_limited':'upstream';throw e}return r.text()}
   catch(e){if(!e.code)e.code=e.name==='AbortError'?'timeout':'network';throw e}finally{clearTimeout(to)}};
  return IMPORTER=CLIMP.mk({UP,getText,getJSON:async u=>JSON.parse(await getText(u))})}
-const fetchImport=(site,user,page,before)=>MODE==='app'?api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`):(site==='c'?siteImporter().importChesscom(user,page):siteImporter().importLichess(user,before));
-const fetchAccount=(site,user)=>MODE==='app'?api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`):(site==='c'?siteImporter().accountChesscom(user):siteImporter().accountLichess(user));
+const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
+const fetchAccount=(site,user)=>api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`);
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${p.rating?esc(p.rating)+' · ':''}${esc(p.country||'')}${p.title?' · '+esc(p.title):''}</div></div></div>`:'';
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
@@ -1277,9 +1275,7 @@ function renderSet(){
  const D2=depths(),DN=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];
  const di=Math.max(0,Math.min(SET.di|0,D2.length-1));
  const n=DB.games.length;
- const libLine=MODE==='app'
-   ?(SECURE?L('محفوظة على جهازك، مشفّرة.','On your device, encrypted.'):L('محفوظة على جهازك في ملف دون تشفير (لا توجد خزنة مفاتيح في هذا النظام).','On your device in a file, unencrypted (this system has no OS keychain).'))
-   :L('محفوظة في المتصفح.','Kept in this browser.');
+ const libLine=SECURE?L('محفوظة على جهازك، مشفّرة.','On your device, encrypted.'):L('محفوظة على جهازك في ملف دون تشفير (لا توجد خزنة مفاتيح في هذا النظام).','On your device in a file, unencrypted (this system has no OS keychain).');
  // Board colours are the app's own four themes; the swatch shape is the design's 28px chip.
  const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
  const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
