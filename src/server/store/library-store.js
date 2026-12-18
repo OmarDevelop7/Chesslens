@@ -266,10 +266,15 @@ function makeStore(dir, protect) {
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
       settings = s; writeEnc(settingsFile, { settings });
     },
+    // Deleting does not need the key: it removes files. That matters most in the one state where
+    // the library cannot be read at all, because clearing it is then the only recovery a user has.
+    // The index write is attempted for a healthy store and skipped when the key is unreadable; the
+    // next start finds no games and no list, and comes up empty rather than degraded.
     wipe() {
-      flushIndex([]);
       index = []; cache.clear();
       try { for (const f of fs.readdirSync(gamesDir)) if (/\.enc(\.bak)?$/.test(f)) { try { fs.unlinkSync(path.join(gamesDir, f)); } catch (e) {} } } catch (e) {}
+      for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) { try { fs.unlinkSync(f); } catch (e) {} }
+      if (!degraded) { try { flushIndex([]); } catch (e) {} }
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
     // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.

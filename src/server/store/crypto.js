@@ -20,7 +20,12 @@ function loadKey(keyFile, protect) {
   catch (e) {
     if (e.code !== 'ENOENT') throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
     const fresh = crypto.randomBytes(KEY_BYTES);
-    fs.writeFileSync(keyFile, protect ? protect.enc(fresh) : fresh, { mode: MODE_PRIVATE });
+    // Written to a temporary file and renamed into place. A torn write here is the one unrecoverable
+    // state this app has: the key would be half a key, every game would be undecryptable, and there
+    // is nothing in the UI that could mend it. A rename either lands whole or leaves the old file.
+    const tmp = keyFile + '.tmp';
+    fs.writeFileSync(tmp, protect ? protect.enc(fresh) : fresh, { mode: MODE_PRIVATE });
+    fs.renameSync(tmp, keyFile);
     return fresh;
   }
   const k = protect ? protect.dec(raw) : raw;

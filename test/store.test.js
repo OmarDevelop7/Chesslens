@@ -159,6 +159,30 @@ test('a game file left behind by a restore that died is added back on the next s
   assert.match(b.game('g2').pgn, /e4/, 'and it is the whole game, not a stub');
 });
 
+test('the key is written whole or not at all, and leaves no temporary file behind', () => {
+  const d = dir();
+  makeStore(d).putGame(game('g1'));                       // first run mints the key
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  assert.equal(key.length, 32, 'a 32-byte key');
+  assert.equal(fs.statSync(path.join(d, 'key.bin')).mode & 0o777, 0o600, 'and only the user can read it');
+  assert.deepEqual(fs.readdirSync(d).filter(f => /\.tmp$/.test(f)), [], 'no half-written key was left behind');
+});
+
+test('deleting every game works even when the key cannot be read', () => {
+  const d = dir();
+  makeStore(d).putGame(game('g1'));
+  const keyFile = path.join(d, 'key.bin');
+  fs.chmodSync(keyFile, 0o000);                            // the key is there and unreadable
+  const s = makeStore(d);
+  assert.equal(s.writable(), false, 'the store knows it cannot save');
+  assert.doesNotThrow(() => s.wipe(), 'clearing the library does not need the key');
+  assert.deepEqual(fs.readdirSync(path.join(d, 'games')), [], 'the game files are gone');
+  fs.chmodSync(keyFile, 0o600);
+  const after = makeStore(d);
+  assert.equal(after.index().games.length, 0, 'and the next start comes up empty');
+  assert.equal(after.writable(), true, 'and writable again once the key can be read');
+});
+
 test('each game is its own file, and the index holds no bodies', () => {
   const d = dir();
   const s = makeStore(d);
