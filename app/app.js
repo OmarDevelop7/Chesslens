@@ -1,5 +1,5 @@
 import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
-import { explainMove } from './js/domain/explain.js';
+import { pickBestWorst, explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
@@ -692,15 +692,13 @@ function renderSum(){
   `<div class="fx"><div class="nm op">${cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>`:L('تقييم الموضع','Position evaluation')}</div>`+
   `<div class="sm">${rr?cln(rr.k):''}${bst?` · ${L('أفضل نقلة','best')} <b class="n" style="color:#F2F6F3"><bdi dir="ltr">${esc(bst)}</bdi></b>`:''}</div></div>`+
   `<div class="num n" style="font-size:26px">${evTxt(cpNow)}</div></div>`;
- // The two moves that decided it, picked from the same numbers the table uses.
- const gains=R.map((r,i)=>{const sg=r.m.color==='w'?1:-1;
-   const c0=(EV[i]&&EV[i][0]?EV[i][0].cp:0)*sg,c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
-   return [i,c1-c0]});
- const bi=gains.reduce((a,x)=>x[1]>a[1]?x:a,gains[0]||[0,0]),wi=gains.reduce((a,x)=>x[1]<a[1]?x:a,gains[0]||[0,0]);
+ // The two moves that decided it, picked from the same numbers the table uses, but read the way
+ // the accuracy code reads a score: clamped, with a mate worth more than any centipawn gain.
+ const bw=pickBestWorst(EV,R);
  const bwRow=(i,t,lab)=>{const r=R[i];if(!r)return '';const sg=r.m.color==='w'?1:-1;
   const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
   return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${t} · ${esc(nm(r.m.color))}</span></div></div><span class="cv">‹</span></div>`};
- const bestWorst=(bi[0]===wi[0])?'':`<div class="gr">${bwRow(bi[0],L('أفضل نقلة','Best move'),'')}${bwRow(wi[0],L('أسوأ نقلة','Worst move'),'')}</div>`;
+ const bestWorst=(bw.best<0||bw.best===bw.worst)?'':`<div class="gr">${bwRow(bw.best,L('أفضل نقلة','Best move'),'')}${bwRow(bw.worst,L('أسوأ نقلة','Worst move'),'')}</div>`;
  $('#p-sum').innerHTML=oldNote()+
   `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
   `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div style="display:flex;justify-content:space-between;text-align:center">${counts}</div></div>`+

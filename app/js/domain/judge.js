@@ -19,6 +19,11 @@ const accFromDrop=d=>accPct(50,50-d);
 // centipawns and throwing a mate away would cost nothing; cpEq spreads mate scores out
 // so every move of distance is worth 25 and any mate beats any ordinary score.
 function cpEq(cp){const a=Math.abs(cp||0);if(a<9000)return cp||0;const d=Math.max(1,1e4-a);return Math.sign(cp)*(1500+Math.max(0,40-d)*25)}
+// The score two moves are ranked against each other on, rather than against a win% curve.
+// Ordinary scores are clamped to the same ±1500 the win% curve reads, so a position already won
+// by twenty pawns cannot outrank a real swing by raw arithmetic, and a mate is spread by cpEq so
+// that any mate beats any centipawn score in both directions.
+function cpRank(cp){const c=cp||0;return Math.abs(c)>=9000?cpEq(c):Math.max(-1500,Math.min(1500,c))}
 function lossPct(wBefore,wAfter,cpBest,cpPlayed){
  const drop=Math.max(0,wBefore-wAfter);
  if(cpPlayed!=null&&cpPlayed<=-9000&&!(cpBest<=-9000))return Math.max(drop,60);   // walked into mate where the best move did not
@@ -99,4 +104,4 @@ function gameAccuracy(winW,rows){
  return out;
 }
 
-export { CLS, winPct, wpf, accPct, accFromDrop, cpEq, lossPct, judgeOne, gameAccuracy };
+export { CLS, winPct, wpf, accPct, accFromDrop, cpEq, cpRank, lossPct, judgeOne, gameAccuracy };

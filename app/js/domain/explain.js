@@ -1,9 +1,10 @@
-// What the app says about one move.
+// What the app says about one move, and which two moves the summary cards pick.
 //
-// This used to be a closure inside app.js, where no test could reach it, and it was wrong in a way
-// only a rendered screen showed: the sentence that describes the opponent's reply named the move
-// but never the opponent, so beside a move labelled blunder it read as praise for the player who
-// played it. Nothing here touches the DOM or the app's state: the page passes in the rows and the
+// Both used to be closures inside app.js, where no test could reach them, and both were wrong in
+// ways only a rendered screen showed: the sentence that describes the opponent's reply named the
+// move but never the opponent, so beside a move labelled blunder it read as praise for the player
+// who played it; and the picker compared raw centipawn gains, so an ordinary book move outranked a
+// mate in one. Nothing here touches the DOM or the app's state: the page passes in the rows and the
 // scores it already has and gets back a sentence to insert.
 //
 // The sentences are HTML. Every move named inside one goes through sanT, which wraps the SAN in a
@@ -13,11 +14,36 @@
 import { L } from '../i18n/index.js';
 import { sanT } from '../ui/icons.js';
 import { losesMaterial } from './pgn.js';
+import { cpRank } from './judge.js';
 
 // A mate is stored as 10000 - distance, so anything at or past this is a mate score.
 const MATE = 9000;
 const PN = { p: ['بيدق', 'pawn'], n: ['حصان', 'knight'], b: ['فيل', 'bishop'], r: ['رخ', 'rook'], q: ['وزير', 'queen'], k: ['ملك', 'king'] };
 const pn = x => L(PN[x][0], PN[x][1]);
+
+/**
+ * How much each move changed the mover's own score, and the two moves that changed it most.
+ * The scores arrive from White's side and are flipped into the mover's frame here, then read
+ * through cpRank: ordinary scores clamped the way the accuracy code clamps them, mate spread so
+ * a mate in one is worth more than any centipawn gain.
+ * @param {any[]} ev the engine's lines: ev[i] is the position before move i, in White's frame
+ * @param {{m:{color:string}}[]} rows one row per move, in the order they were played
+ * @returns {{gains:number[], best:number, worst:number}} indices into rows, -1 when there is no move
+ */
+export function pickBestWorst(ev, rows) {
+  const cp = j => { const l = ev && ev[j] && ev[j][0]; return l && typeof l.cp === 'number' ? l.cp : 0; };
+  const gains = (rows || []).map((r, i) => {
+    const sg = r.m.color === 'w' ? 1 : -1;
+    return cpRank(cp(i + 1) * sg) - cpRank(cp(i) * sg);
+  });
+  if (!gains.length) return { gains, best: -1, worst: -1 };
+  let best = 0, worst = 0;
+  for (let i = 1; i < gains.length; i++) {
+    if (gains[i] > gains[best]) best = i;
+    if (gains[i] < gains[worst]) worst = i;
+  }
+  return { gains, best, worst };
+}
 
 /**
  * The sentence printed beside one move: what the move did, in the mover's own frame.

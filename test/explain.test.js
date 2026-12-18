@@ -78,3 +78,45 @@ test('every branch of the sentence builder has a subject', () => {
   const swing = explain.explainMove({ row, i: 0, ev: [[{ cp: 20, pv: [] }], [{ cp: -280, pv: [] }]], fens });
   assert.match(visible(swing[0]), /^White lost 3\.0 points/, 'the side is the subject: ' + swing[0]);
 });
+
+test('a mate in one is picked over an ordinary book move', () => {
+  const { explain } = pageContext();
+  // 1.e4 gains a fifth of a pawn, 1...e5 walks into mate in two, 2.Nd5# closes the mate.
+  const ev = [[{ cp: 0 }], [{ cp: 20 }], [{ cp: 9998 }], [{ cp: 9999 }]];
+  const rows = [{ m: { color: 'w' } }, { m: { color: 'b' } }, { m: { color: 'w' } }];
+  const pick = explain.pickBestWorst(ev, rows);
+  assert.equal(pick.best, 2, 'the mate, not the book move: gains ' + JSON.stringify(pick.gains));
+  assert.equal(pick.worst, 1, 'walking into mate is the worst move of the three');
+  // The raw centipawn difference this replaces: +20 for the book move, +1 for the mate.
+  assert.equal(ev[1][0].cp - ev[0][0].cp, 20);
+  assert.equal(ev[3][0].cp - ev[2][0].cp, 1);
+});
+
+test('being mated is the worst move of the game', () => {
+  const { explain } = pageContext();
+  // White drops a queen; Black then walks into mate instead of taking the queen.
+  const ev = [[{ cp: 0 }], [{ cp: -900 }], [{ cp: 9999 }]];
+  const rows = [{ m: { color: 'w' } }, { m: { color: 'b' } }];
+  const pick = explain.pickBestWorst(ev, rows);
+  assert.equal(pick.worst, 1, 'the mate is the worst move: gains ' + JSON.stringify(pick.gains));
+  assert.ok(pick.gains[1] < -2000, 'a mate score is not a centipawn score: ' + pick.gains[1]);
+});
+
+test('the picker clamps an ordinary score the way the accuracy code does', () => {
+  const { explain } = pageContext();
+  const judge = require('../app/js/domain/judge.js');
+  assert.equal(judge.cpRank(120), 120, 'a normal score is its own value');
+  assert.equal(judge.cpRank(2000), 1500, 'a won position is clamped where the win% curve clamps');
+  assert.equal(judge.cpRank(-2000), -1500);
+  assert.ok(judge.cpRank(9999) > 1500, 'a mate is worth more than any clamped score');
+  assert.ok(judge.cpRank(-9999) < -1500);
+  // White is 22 points up and gives 12 of them back, then later loses 7 in a position still being
+  // played. Raw centipawns make the giveaway in the won position the worst move of the game at
+  // -12.0 against -7.0; clamped it is worth -5.0 and the real loss is worse.
+  const ev = [[{ cp: 2200 }], [{ cp: 1000 }], [{ cp: 1000 }], [{ cp: 300 }]];
+  const rows = [{ m: { color: 'w' } }, { m: { color: 'b' } }, { m: { color: 'w' } }];
+  const pick = explain.pickBestWorst(ev, rows);
+  assert.deepEqual(pick.gains, [-500, 0, -700], 'clamped gains');
+  assert.equal(pick.worst, 2, 'the real loss, not the giveaway in the won position');
+  assert.equal(pick.best, 1);
+});
