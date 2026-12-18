@@ -34,7 +34,8 @@ test('the judgement maths is a separate module the page script imports', () => {
   assert.match(app, /^import \{[^}]*\} from '\.\/js\/domain\/judge\.js';$/m, 'app.js imports the judgement maths');
   assert.ok(!/\bMODE\b/.test(app), 'the dead MODE branches are gone');
   assert.ok(html.includes('<script type="module" src="/js/main.js"></script>'), 'the page has one module entry and nothing else to boot');
-  assert.ok(app.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
+  const apiLayer = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'services', 'api.js'), 'utf8');
+  assert.ok(apiLayer.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
   const a = require('../app/js/domain/judge.js');
   for (const k of ['winPct', 'accPct', 'lossPct', 'judgeOne', 'gameAccuracy', 'cpEq'])
     assert.equal(typeof a[k], 'function', k + ' is exported');

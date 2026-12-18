@@ -1,0 +1,10 @@
+// The one place the page talks to its own server: the token comes from the page the server sent,
+// every call is JSON, and a failure keeps the server's own error code and message instead of
+// turning into a bare "api 503".
+
+const TOKEN = (document.querySelector('meta[name=cl-token]') || {}).content || '';
+
+export async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'application/json','x-cl-token':TOKEN,...(o.headers||{})}});if(!r.ok){
+ // keep the server's own explanation: a bare "api 503" tells the user nothing
+ let c='',m='';try{const j=await r.json();c=j.error||'';m=j.message||''}catch(_){}
+ const e=new Error(m||('api '+r.status));e.code=c;e.status=r.status;throw e}return r.json()}

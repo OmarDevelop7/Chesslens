@@ -2,25 +2,25 @@ import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/j
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
+import { SET, DB, AN, P, cur, VIEW, TAB, setGame, setCur, setView, setTabValue } from './js/state/store.js';
 import { D, L, setLang } from './js/i18n/index.js';
 
-const TOKEN=(document.querySelector('meta[name=cl-token]')||{}).content||'',VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
-var AN={ar:[],sq:new Set()},ANR=null;   // board annotations: arrows and square highlights
+const VERSION=(document.querySelector('meta[name=cl-version]')||{}).content||'';
+let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
 import { ic, pcs, sanT } from './js/ui/icons.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat } from './js/domain/pgn.js';
+import { api } from './js/services/api.js';
+import { toast } from './js/ui/toast.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
 
 const desc=e=>(e&&(e.message||e.type)||String(e))+(e&&e.filename?' ('+String(e.filename).split('/').pop()+':'+e.lineno+')':'');
 /* ---------- state ---------- */
-const sysLang=()=>/^ar\b/i.test(String((navigator.languages&&navigator.languages[0])||navigator.language||''))?'ar':'en';   // first run follows the system language; a saved choice always wins
-let SET={lang:sysLang(),theme:'light',board:'green',snd:true,vol:.7,di:1,me:{c:'',l:''},prof:null,recent:{},acct:{}};
 setLang(SET.lang);   // the first paint already has to be in the right language
 useSettings(SET);    // the sound module reads the volume and the on/off switch from here
-const DB={games:[]};
-let ANST=null,P,EV,R,cur=0,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',TAB='sum',IG=[],ISITE='c',VIEW='home',RT=null,OLDAN=false,VOLT=0;
+let ANST=null,EV,R,flip=false,vr=null,LN=null,POOL=[],KIND='',busy=false,DEPTH=16,ERRS=[],CF=null,MS='both',IG=[],ISITE='c',RT=null,OLDAN=false,VOLT=0;
 // Analysis results are cached by position so re-opening a game is instant, but the cache is
 // keyed by fen+depth+movetime and nothing ever removed an entry: a long session walked the
 // memory up for as long as it ran. Oldest-first eviction keeps the recent games hot.
@@ -60,17 +60,12 @@ const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
 const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
 const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
-function toast(s){const e=$('#toast');e.textContent=s;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2000)}
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
 function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
  if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
  return `<span class="av${c}">${i}</span>`}
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
 /* ---------- storage ---------- */
-async function api(p,o={}){const r=await fetch(p,{...o,headers:{'content-type':'application/json','x-cl-token':TOKEN,...(o.headers||{})}});if(!r.ok){
- // keep the server's own explanation: a bare "api 503" tells the user nothing
- let c='',m='';try{const j=await r.json();c=j.error||'';m=j.message||''}catch(_){}
- const e=new Error(m||('api '+r.status));e.code=c;e.status=r.status;throw e}return r.json()}
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 const store={
  async load(){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}},
@@ -686,7 +681,7 @@ function graphHover(i){const hv=document.getElementById('grhv'),hd=document.getE
  if(!l){tip.hidden=true;return}
  const r=document.getElementById('gr').getBoundingClientRect();
  const w=r.width;tip.hidden=false;tip.style.left=Math.max(34,Math.min(w-34,p[0]/600*w))+'px';tip.textContent=moveNo(i)+'  '+evTxt(l.cp)}
-function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}clearAN();const o=cur;cur=Math.max(0,Math.min(P.moves.length,i));vr=null;LN=lineInfo();
+function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;RT=null;EX.note=''}clearAN();const o=cur;setCur(Math.max(0,Math.min(P.moves.length,i)));vr=null;LN=lineInfo();
  if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph();dockState()}
 /* The transport tells the truth about where you are: nothing to go back to at the start,
    nothing to go on to at the end. */
@@ -826,7 +821,7 @@ const panelEl=k=>{
 // is rebuilt with the screen, and the panel it switches is a different node every render.
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs [data-tab]');
  if(!b)return;setTab(b.dataset.tab)});
-function setTab(n){TAB=n;$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
+function setTab(n){setTabValue(n);$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
  ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none')});if(n==='mv')hl()}
 
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board();fitFold()}
@@ -862,7 +857,7 @@ addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='und
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}RT={L:list,k:-1,verdict:null};nextRetry()}
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){RT=null;EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
- const i=RT.L[RT.k],r=R[i];cur=i;vr=null;flip=r.m.color==='b';EX.start(P.fens[i]);
+ const i=RT.L[RT.k],r=R[i];setCur(i);vr=null;flip=r.m.color==='b';EX.start(P.fens[i]);
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
 async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
@@ -931,7 +926,7 @@ async function analyzeText(txt,meta){
   // about the move, so every verdict that lands near a boundary, and every candidate for
   // "great", is searched again at a fixed deeper depth before it is shown.
   const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
-  P=p;EV=ev;evaluate();                      // provisional, used only to pick what to re-check
+  setGame(p);EV=ev;evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
    const t2=$('#ptitle'),m2=$('#pmeta');
@@ -941,7 +936,7 @@ async function analyzeText(txt,meta){
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
     pi.style.width=(n/tot*100)+'%'},vBudget(),vCap());
    if(tk.stop)throw CANC()}
-  P=p;P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
+  setGame(p);P.pgn=txt;EV=ev;evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حدث خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
@@ -969,13 +964,13 @@ function setLastGame(id){try{localStorage.setItem('cl.last',id)}catch(e){}syncNa
 function openLastGame(){const id=lastGameId(),e=id&&DB.games&&DB.games.find(x=>x.id===id);
  if(!e){toast(L('افتح لعبة من المكتبة أولًا.','Open a game from your library first.'));return}
  openEntry(e.id)}
-function openGameView(){cur=0;vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';TAB='sum';route('game');renderGameAll();mv(0)}
+function openGameView(){setCur(0);vr=null;LN=null;CF=null;EX.on=false;RT=null;EX.note='';const s=mySide();MS=s||'both';flip=s==='b';setTabValue('sum');route('game');renderGameAll();mv(0)}
 async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
  if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
- try{P=parse(e.pgn);P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
+ try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};EV=e.ev;if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});DEPTH=e.d||DEPTH;evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
 // without this the card you just analysed lands at the bottom of the library.
@@ -1266,7 +1261,7 @@ function renderStats(quiet){
   ${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
  if(!quiet&&A&&!modes)refreshAcct('c');
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sttab]');if(!b)return;STTAB=b.dataset.sttab;renderStats(true)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true)});
 /* ---------- settings ---------- */
 function renderSet(){
  /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
@@ -1430,7 +1425,7 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.tu
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
-function route(v){VIEW=v;if(v==='home')syncHomeState();document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');document.body.classList.toggle('page-scroll',v==='set'||v==='home'||v==='lib'||v==='board'||v==='stats');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#appnav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
+function route(v){setView(v);if(v==='home')syncHomeState();document.body.classList.toggle('game-open',v==='game');document.body.classList.toggle('bd-open',v==='board');document.body.classList.toggle('page-scroll',v==='set'||v==='home'||v==='lib'||v==='board'||v==='stats');if(v==='home')renderImportHint();$$('main > section').forEach(s=>s.hidden=s.id!=='v-'+v);$$('#appnav [data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
  // the arriving view fades in once; the class is dropped on its last frame so the
  // same view can fade in again the next time it is opened
  {const sec=$('#v-'+v);if(sec){sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');
