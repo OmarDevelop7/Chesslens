@@ -94,6 +94,21 @@ test('lichess: aborted games and variants are skipped, and the side is right', a
   assert.equal(out.games[1].b.n, 'Stockfish 3', 'an engine opponent still has a name');
 });
 
+test('a full lichess page still says there is more, even when some games are filtered out', async () => {
+  // Thirty games arrive, four of them variants or aborted, so twenty-six survive. The page was full,
+  // and the older games behind it have to stay reachable.
+  const rows = Array.from({ length: 30 }, (_, i) => ({
+    id: 'g' + i, variant: i < 4 ? 'chess960' : 'standard', status: i === 4 ? 'aborted' : 'resign', pgn: '1. e4 *',
+    createdAt: 1700000000000 + i, winner: 'white', speed: 'blitz',
+    players: { white: { user: { name: 'U' }, rating: 1500 }, black: { user: { name: 'B' }, rating: 1400 } }
+  }));
+  const { ctx: c } = ctx();
+  c.getText = async () => rows.map(o => JSON.stringify(o)).join('\n');
+  const out = await IMP.mk(c).importLichess('u', 0);
+  assert.equal(out.games.length, 25, 'the filtered games are gone');
+  assert.equal(out.more, true, 'but the page was full, so there is more behind it');
+});
+
 test('a malformed opening URL costs one label, not the whole chess.com import', async () => {
   const bad = pgn('U', 'B', '1-0', '[ECOUrl "https://www.chess.com/openings/%E0%A4%A"]');
   const good = pgn('U', 'C', '0-1', '[ECOUrl "https://www.chess.com/openings/Sicilian-Defense"]');

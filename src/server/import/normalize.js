@@ -83,8 +83,13 @@
       const url = `${UP.lichess}/api/games/user/${enc}?max=30&pgnInJson=true&opening=true&clocks=false&evals=false${b > 0 ? '&until=' + (b - 1) : ''}`;
       const [nd, prof] = await Promise.all([getText(url, 'application/x-ndjson'), getJSON(`${UP.lichess}/api/user/${enc}`).catch(() => ({ username: user }))]);
       const u = user.toLowerCase(), list = [];
+      // How many games the page actually carried, before the filters below drop the variants and the
+      // aborted ones. "more" has to answer that question: a page of thirty with three variants in it
+      // is still a full page, and saying there is nothing older made those games unreachable.
+      let raw = 0;
       for (const line of nd.split('\n')) {
         if (!line.trim()) continue; let g; try { g = JSON.parse(line); } catch (e) { continue; }
+        raw++;
         if (g.variant !== 'standard' || g.status === 'aborted' || !g.pgn) continue;
         const nameOf = p => (p && p.user && p.user.name) || (p && p.aiLevel ? 'Stockfish ' + p.aiLevel : 'Anonymous');
         const W = g.players.white, B = g.players.black, wn = nameOf(W), bn = nameOf(B);
@@ -94,7 +99,7 @@
           me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null });
       }
       const pf = prof.perfs || {}, r = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
-      return { profile: { name: prof.username || user, avatar: '', country: (prof.profile && prof.profile.country) || '', title: prof.title || '', rating: r }, games: list, more: list.length >= 30 };
+      return { profile: { name: prof.username || user, avatar: '', country: (prof.profile && prof.profile.country) || '', title: prof.title || '', rating: r }, games: list, more: raw >= 30 };
     }
 
     async function accountChesscom(user) {
