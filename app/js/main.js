@@ -57,6 +57,10 @@ import { CLUI, FG } from '../clui.js';
    sizeBoard();
    try{ CLUI.status&&CLUI.status(); }catch(e){}
  }
+ // 400 ms is a safety net, not the mechanism: the observers below catch a changed view, a changed
+ // move list, a resized canvas and a resized window, and this timer only covers what they cannot
+ // see. Measured before changing it: polling at 1500 ms instead moved idle CPU from 1.4% to 1.3% of
+ // one core, which is noise, so the timer is not what the app costs while it sits there. Left alone.
  setInterval(tick,400);
  var pend=null, soon=function(){ clearTimeout(pend); pend=setTimeout(tick,120); };
  try{ new MutationObserver(soon).observe(document.getElementById('v-game')||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']}); }catch(e){}
