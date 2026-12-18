@@ -178,6 +178,32 @@ function makeStore(dir, protect) {
     if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings; }
   } catch (e) { if (!storeCode) note('settings_unreadable', 'the settings could not be read, so the saved preferences were left at their defaults'); }
 
+  // A restore writes every game file and then one index. Killed in between, those files are on disk
+  // and the list has never heard of them: present, invisible, and never shown again. The index is
+  // only a cache of what is in games/, which is the order the rest of this file already trusts, so
+  // the missing ones are added back rather than the files being thrown away. Writing the index first
+  // would be the other repair, and it would advertise games that were never written.
+  const adoptOrphans = () => {
+    let names = [];
+    try { names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f)); } catch (e) { return; }
+    const known = new Set(index.map(g => g.id));
+    const extra = [];
+    for (const f of names) {
+      const id = f.slice(0, -4);
+      if (known.has(id)) continue;
+      try {
+        const g = decrypt(fs.readFileSync(path.join(gamesDir, f), 'utf8'));
+        // The id inside has to be the id on the file, or the list would point at the wrong game.
+        if (g && typeof g.id === 'string' && g.id === id && typeof g.pgn === 'string' && g.pgn.length < 300000 && Array.isArray(g.ev)) extra.push(toIndex(g));
+      } catch (e) {}
+    }
+    if (!extra.length) return;
+    index = [...extra, ...index];
+    try { flushIndex(); } catch (e) {}
+    note('adopted', extra.length + ' game(s) found on disk were added back to the list', extra.length);
+  };
+  if (keyOk) adoptOrphans();
+
   // A game is spread into other objects all over the page (the card, the index, the open game), and
   // a "__proto__" key travels with it: settings were checked for that, games were not. Both are now.
   const okGame = g => g && typeof g.id === 'string' && GAME_RE.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000

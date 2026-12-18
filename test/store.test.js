@@ -139,6 +139,26 @@ test('a migration that fails partway is retried on the next start, and the missi
   assert.ok(!fs.existsSync(path.join(d, 'library.enc')), 'and only then is the old file moved aside');
 });
 
+test('a game file left behind by a restore that died is added back on the next start', () => {
+  const crypto = require('crypto');
+  const d = dir();
+  const a = makeStore(d);
+  a.putGame(game('g1'));
+  a.putGame(game('g2'));
+  // The index loses g2, the way a restore killed between the last file write and the index write
+  // would leave it: the file is on disk, the list does not know it.
+  const key = fs.readFileSync(path.join(d, 'key.bin'));
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(Buffer.from('chesslens-v1'));
+  const list = a.index().games.filter(g => g.id !== 'g2');
+  const ct = Buffer.concat([c.update(JSON.stringify({ v: 2, games: list }), 'utf8'), c.final()]);
+  fs.writeFileSync(path.join(d, 'index.enc'), JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') }));
+
+  const b = makeStore(d);
+  assert.deepEqual(b.index().games.map(g => g.id).sort(), ['g1', 'g2'], 'the orphan came back into the list');
+  assert.match(b.game('g2').pgn, /e4/, 'and it is the whole game, not a stub');
+});
+
 test('each game is its own file, and the index holds no bodies', () => {
   const d = dir();
   const s = makeStore(d);
