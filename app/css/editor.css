@@ -23,10 +23,13 @@
   font-size: var(--text-secondary);
 }
 
-/* the design's row: board column 512, panel column 340, 32px between them */
+/* The design's row: board column 512, panel column 340, 32px between them. The board column is
+   the one that gives way, because the editor has to hold at every width from 420 up and not only
+   at the widths it was drawn for: the panel keeps a 240px floor before its cards stop reading, and
+   the board takes what is left. From 868 up both columns sit at their design size. */
 #v-board .edgrid {
   display: grid;
-  grid-template-columns: 496px 340px;
+  grid-template-columns: minmax(0, 496px) minmax(240px, 340px);
   align-items: start;
   gap: 32px;
 }
@@ -37,12 +40,14 @@
   direction: ltr;
 }
 
+/* The column is its grid track, not a fixed 496: the board inside it is square and sized from the
+   column, so the track width is the only number the editor needs. */
 #v-board .edleft {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 496px;
-  max-width: 100%;
+  width: auto;
+  max-width: 496px;
   min-width: 0;
 }
 
