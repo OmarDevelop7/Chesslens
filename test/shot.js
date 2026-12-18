@@ -1,7 +1,28 @@
 // usage: node cl-shot.js plan.json
 // plan: {port, data, steps:[{eval|nav|click|tab|theme|lang|wait|shot}]}
 const {spawn}=require('child_process');const http=require('http');const fs=require('fs');
-const ROOT=process.env.CL_ROOT||(process.env.HOME+'/chesslens');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const path=require('path'),{execSync}=require('child_process');
+// The repo this script lives in, never a hardcoded home path. A capture tool that can silently
+// photograph a different checkout is worse than no tool: this one printed nothing and happily
+// captured another clone. CL_ROOT still overrides, CL_EXPECT_TIP makes a wrong tip fatal, and the
+// tree, its tip and its dirty state are printed before the app starts and on every shot.
+const ROOT=path.resolve(process.env.CL_ROOT||path.join(__dirname,'..'));
+const EXPECT=process.env.CL_EXPECT_TIP||'';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function treeProof(){
+  const git=c=>execSync('git -C '+JSON.stringify(ROOT)+' '+c,{encoding:'utf8'}).trim();
+  let tip,dirty;
+  try{ tip=git('rev-parse HEAD'); dirty=git('status --porcelain').split('\n').filter(Boolean).length; }
+  catch(e){ console.error('shot.js: '+ROOT+' is not a git checkout. Set CL_ROOT to the ChessLens repo.'); process.exit(2); }
+  const page=path.join(ROOT,'app','index.html');
+  if(!fs.existsSync(page)){ console.error('shot.js: '+ROOT+' has no app/index.html. That is not a ChessLens checkout.'); process.exit(2); }
+  const theme=(fs.readFileSync(page,'utf8').match(/data-theme="([a-z]+)"/)||[])[1]||'none';
+  if(EXPECT&&!tip.startsWith(EXPECT)){ console.error('shot.js: refusing to capture. HEAD is '+tip.slice(0,7)+', expected '+EXPECT); process.exit(2); }
+  console.log('capture tree: '+ROOT);
+  console.log('  HEAD '+tip.slice(0,7)+(EXPECT?' (expected '+EXPECT+')':'')+'  dirty files: '+dirty+'  data-theme in app/index.html: '+theme);
+  return {tip:tip.slice(0,7),dirty,theme};
+}
+const TREE=treeProof();
 const get=u=>new Promise((res,rej)=>http.get(u,r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>res(d))}).on('error',rej));
 const PLAN=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const PORT=PLAN.port||9340, DATA=PLAN.data||'/tmp/cl-gd', OUT=PLAN.out||'/tmp/sweep';
@@ -17,7 +38,7 @@ const PORT=PLAN.port||9340, DATA=PLAN.data||'/tmp/cl-gd', OUT=PLAN.out||'/tmp/sw
   const call=(method,params)=>new Promise(res=>{const id=idc++;const h=e=>{const m=JSON.parse(e.data);if(m.id===id){ws.removeEventListener('message',h);res(m)}};ws.addEventListener('message',h);ws.send(JSON.stringify({id,method,params}))});
   await call('Runtime.enable',{});await call('Page.enable',{});
   const ev=async(expr)=>{const r=await call('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true});if(r.result&&r.result.exceptionDetails)console.log('EX',JSON.stringify(r.result.exceptionDetails.exception&&r.result.exceptionDetails.exception.description||'').slice(0,300));return r.result&&r.result.result&&r.result.result.value};
-  const shot=async(name,clip)=>{const prm={format:'png'};if(clip)prm.clip={x:0,y:0,width:clip[0],height:clip[1],scale:1};const s=await call('Page.captureScreenshot',prm);fs.writeFileSync(OUT+'/'+name+'.png',Buffer.from(s.result.data,'base64'));console.log('shot',name)};
+  const shot=async(name,clip)=>{console.log('shot '+name+' @ '+TREE.tip+' dirty='+TREE.dirty+' theme='+TREE.theme);const prm={format:'png'};if(clip)prm.clip={x:0,y:0,width:clip[0],height:clip[1],scale:1};const s=await call('Page.captureScreenshot',prm);fs.writeFileSync(OUT+'/'+name+'.png',Buffer.from(s.result.data,'base64'));console.log('shot',name)};
   for(let i=0;i<40;i++){const r=await call('Runtime.evaluate',{expression:"typeof setTheme==='function'&&typeof DB!=='undefined'",returnByValue:true});if(r.result&&r.result.result&&r.result.result.value)break;await sleep(250);}
   if(PLAN.win){const w=await call('Browser.getWindowForTarget',{});if(w.result&&w.result.windowId)await call('Browser.setWindowBounds',{windowId:w.result.windowId,bounds:{width:PLAN.win[0],height:PLAN.win[1],windowState:'normal'}});await sleep(1200);}
   if(PLAN.viewport)await call('Emulation.setDeviceMetricsOverride',{width:PLAN.viewport[0],height:PLAN.viewport[1],deviceScaleFactor:1,mobile:false});

@@ -1,13 +1,13 @@
 {
   "name": "chesslens",
-  "version": "4.0.2",
+  "version": "4.1.0",
   "description": "Free and open-source chess game analysis desktop app, powered by the native Stockfish 19 engine.",
   "main": "main.js",
   "author": "Omar",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
-    "serve": "node server.js",
+    "serve": "node src/server/index.js",
     "check-engine": "node scripts/check-engine.js",
     "predist": "node scripts/check-engine.js --no-fetch",
     "dist": "electron-builder --publish never",

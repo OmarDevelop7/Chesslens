@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased - the clean-code refactor
+## 4.1.0
+
+The code moved, the layout held, and the Arabic was rewritten. This release also rolls up 4.0.1
+and 4.0.2, which shipped without entries of their own.
+
+### 4.0.2 - the layout, at every width
+
+- The board keeps its coordinates at every width, and the game screen holds together from the
+  window's 420px minimum to the widest window: the dock sits under the board, the panels stack,
+  and the board is sized from its own column rather than the window.
+- The evaluation bar paints at 10px on its own track, and the panels survive a resize.
+- The board editor's palette stays on screen at every width, and the empty tool drags.
+- The header carries his own mark at every size.
+- The game view's summary, mistakes and tools panels are reachable again.
+
+### 4.0.1 - the README
+
+- The macOS dmg is linked from the release again, and the download links point at the current
+  release.
+
+### The code, in modules
 
 Nothing a user sees changes. The work is structure, and every step was checked against the same
 screenshots and the same test suite.
@@ -17,7 +37,7 @@ screenshots and the same test suite.
 - The server is `src/server/` (http, routes, engine, store, net, import) and the Electron main
   process is `src/main/`.
 - CI runs the lint gate, the tests and the engine's checksum; the typecheck reports without
-  failing until its 596 open diagnostics are fixed.
+  failing until its 449 open diagnostics are fixed.
 
 ### Fixed since the second review
 
@@ -46,8 +66,8 @@ rather than a web page, and every screen is drawn from the same tokens.
   orientation, the panels swap sides, and the window buttons stay on the
   physical right in both.
 - **420x560 is a supported size.** The board, the transport dock and the
-  result strip all survive at the window minimum in both languages; the
-  analysis panel becomes a sheet that scrolls inside itself.
+  result strip all survive at the window minimum in both languages, and the
+  analysis panel scrolls inside its own column.
 - **Board coordinates back on the board.** Rank and file labels sit inside the
   board's edge, above the squares, in the square's opposite tone, so they read
   in both orientations.

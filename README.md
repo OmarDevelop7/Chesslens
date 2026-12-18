@@ -63,11 +63,25 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 **The app itself**
 
-- Arabic and English interface, right-to-left layout included, drawn in the design's single dark theme.
+- Arabic and English interface, right-to-left layout included, drawn from one set of design tokens in both a light and a dark theme.
 - Four board colour schemes, move sounds (replaceable with your own files), and volume control.
 - Native window with no browser chrome; the UI is the same on any desktop size.
 
 ![ChessLens home screen](docs/screenshots/home.png)
+
+## What's new in 4.1.0
+
+The code moved, the layout held at every width, and the Arabic was rewritten. This release also rolls up **4.0.1** and **4.0.2**, which shipped without notes of their own.
+
+- **The app is modules.** The page's logic is split into named files under `app/js/` - the judgement maths, the PGN parser, the position helpers, the opening lookup and the statistics as pure domain modules, plus services for the API, the library, the engine files and the sound - and the server into `src/server/` (http, routes, engine, store, net, import) with the Electron main process in `src/main/`. Nothing a user sees was meant to change, and every step was checked against the same screenshots and the same test suite.
+- **The layout holds at every width.** The board keeps its coordinates from the 420px minimum to the widest window, the dock sits under the board when there is no room beside it, the panels stack instead of clipping, and the board is sized from its own column. The board editor's palette stays on screen at every width.
+- **Modern Standard Arabic.** Forty-two Arabic strings were rewritten across the screens and the move verdicts: most were Egyptian colloquial brought to Modern Standard Arabic, and the rest were clarity, such as the new-library button naming the library instead of saying "the old one". Eight places where the Arabic and the English said different things now say the same thing.
+- **The Arabic layout, on the board screen.** The board keeps its own orientation, the panels swap sides, and the window buttons stay on the physical right in both languages.
+
+![ChessLens in Arabic](docs/screenshots/analysis-ar.png)
+
+- **Since the second review.** A PGN saved with a byte-order mark, or with no blank line between its headers and its moves, opens instead of being refused. Deleting a game whose file the system will not let go of is reported and the game stays. The backup is written a game at a time, so exporting a 5,000-game library peaks at 22MB of heap instead of 222MB. The Stockfish build the installers carry is pinned by sha256 in the build workflow.
+- **Everything from 4.0.2 and 4.0.1**, which this release supersedes.
 
 ## What's new in 4.0.0
 
@@ -75,7 +89,7 @@ The design release. Every screen was rebuilt in the language of a desktop app ra
 
 - **One window, drawn by the app.** A slim header carrying the mark, the five destinations, the language switch and the window buttons; the board, the moves, the evaluation and the settings arranged as regions of one canvas instead of a stack of cards. One dark theme, drawn from the design's tokens.
 - **Arabic is a real layout, not a mirror.** Right-to-left across every screen, with the board keeping its own orientation and the window buttons staying on the physical right in both languages.
-- **420x560 is supported.** The board, the transport controls and the result strip all survive at the window minimum in both languages; the analysis panel becomes a sheet that scrolls inside itself.
+- **420x560 is supported.** The board, the transport controls and the result strip all survive at the window minimum in both languages, and the analysis panel scrolls inside its own column.
 - **Board coordinates back on the board**, above the squares and readable on both square colours, in both orientations.
 - **Import survives a dead month.** chess.com answers 404 for single months of large accounts; that month is skipped and the rest of the account imports instead of the whole import failing as "not found".
 - **The native engine gets a real budget.** A cold Stockfish 19 can take more than seven seconds to answer; the engine now boots in the background and the window never waits for it, so a slow first launch no longer falls back to the slower in-page engine.
@@ -130,19 +144,19 @@ Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Noth
 
 ## Download and install
 
-The current version is **4.0.0**, published as [v4.0.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v4.0.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **4.1.0**, published as [v4.1.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v4.1.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.4.0.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens.Setup.4.0.0.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-4.0.0.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0.dmg) |
-| Linux (x64) | [`ChessLens-4.0.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.0.0/ChessLens-4.0.0.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.4.1.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens.Setup.4.1.0.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-4.1.0.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens-4.1.0.dmg) |
+| Linux (x64) | [`ChessLens-4.1.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens-4.1.0.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-4.0.0.AppImage
-./ChessLens-4.0.0.AppImage
+chmod +x ChessLens-4.1.0.AppImage
+./ChessLens-4.1.0.AppImage
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
@@ -159,7 +173,7 @@ Builds are produced by the **Build desktop app** workflow, which runs on every `
 
 ## Run from source
 
-Requires [Node.js](https://nodejs.org/) 18 or newer.
+Requires [Node.js](https://nodejs.org/) 22 or newer.
 
 ```bash
 git clone https://github.com/OmarDevelop7/Chesslens.git
@@ -183,17 +197,17 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v3.0.1` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v4.1.0` and the installers are attached to a GitHub Release as well.
 
-The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/`, smoke-tests that it starts, and packages it next to the app.
+The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/` and packages it next to the app. A separate job then opens the packaged build and analyses a game through it, so an installer that cannot start its own engine fails the build instead of reaching a download page.
 
 ## How it works
 
 The desktop app is a thin Electron shell around a local web app:
 
-1. `main.js` starts an HTTP server bound to `127.0.0.1` and opens a sandboxed window pointed at it.
-2. `server.js` serves the UI, keeps an encrypted library on disk, and drives a native Stockfish process over UCI, handing the engine's analysis back to the page.
-3. `implib.js` turns Chess.com and Lichess API responses into a common game list, so the UI does not care where a game came from.
+1. `main.js` (the Electron main process, in `src/main/`) starts an HTTP server bound to `127.0.0.1` and opens a sandboxed window pointed at it.
+2. `src/server/index.js` serves the UI, keeps an encrypted library on disk, and drives native Stockfish processes over UCI, handing the engine's analysis back to the page. The routes, the engine pool, the store and the network live beside it under `src/server/`.
+3. `src/server/import/normalize.js` turns Chess.com and Lichess API responses into a common game list, so the UI does not care where a game came from. The page loads the same file as `/implib.js`.
 
 The renderer has no Node access: it talks to the server over HTTP with a token generated at every launch.
 
@@ -241,10 +255,14 @@ ChessLens/
 │   ├── vendor/chess.js     the vendored chess rules (unmodified)
 │   ├── engine/             the two Stockfish builds the page falls back to, fetched
 │   │                       only when the bundled engine cannot start
+│   ├── fonts/              Cairo, bundled, so the app never reaches for a font
 │   ├── assets/             logo and favicon
 │   └── sounds/             move, capture, castle, check, promote, checkmate,
 │                           draw, stalemate, correct, wrong (.mp3)
 ├── main.js                 Electron main process
+├── eslint.config.mjs       the lint gate CI runs
+├── tsconfig.json           the typecheck, a ratchet over typecheck-baseline.json
+├── types/                  the one global declaration the page needs
 ├── src/
 │   ├── main/               window, lifecycle, engine path
 │   └── server/
@@ -261,7 +279,8 @@ ChessLens/
 │   ├── bench.js            measures startup, save cost and memory on a library of any size
 │   ├── verify-library.js   checks a library folder without opening the app
 │   ├── smoke-packaged.js   opens the built app and analyses a game through it
-│   └── check-engine.js     confirms the bundled engine runs before packaging
+│   ├── check-engine.js     fetches the engine and verifies its sha256 before packaging
+│   └── typecheck-gate.js   fails when the typecheck count goes up
 ├── build/                  installer icon
 ├── docs/                   design system, UI migration notes, screenshots
 └── .github/workflows/
@@ -292,7 +311,7 @@ The local server reads a few environment variables, which is handy when running 
 
 ## Data and privacy
 
-- Your library is a single file in the app's data folder, encrypted with AES-256-GCM and a key held by the operating system's credential store. On a Linux system with no credential store available the file is still written, but it is **not** encrypted; Settings says which of the two you have instead of assuming.
+- Your library is a folder in the app's data folder: `index.enc` (the list the app opens with), `games/<id>.enc` (one game each, so a save writes one game and never the whole library) and `settings.enc`, all encrypted with AES-256-GCM. `key.bin` holds the key beside them, encrypted by the operating system's credential store where there is one. On a Linux system with no credential store the key is written unencrypted; Settings says which of the two you have instead of assuming.
 - The local server listens only on `127.0.0.1`, requires a per-launch secret token on every API call, rejects requests whose `Host` or `Origin` do not match, and will only talk to Chess.com and Lichess.
 - The renderer runs sandboxed with context isolation, a strict Content-Security-Policy, no Node integration, and all permission requests denied.
 - Imports call the public Chess.com and Lichess APIs from your machine. Nothing is sent anywhere else.
