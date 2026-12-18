@@ -491,6 +491,27 @@ function nameRows(){
  // old frame drew are gone. Kept as a no-op for the callers that still ask for them.
  if(!$('#ntop'))return;}
 
+/* ---------- the game screen: why this block stays whole ----------
+   The game screen is board(), renderGameAll() and its five renderers, mv(), the explorer panel and
+   the engine client. They are not layered, they are one state machine with two clocks, and every
+   cut I tried moved a pixel or a frame:
+
+   - Shared mutable state with no owner: P (the parsed game), R (the judged rows), cur, EV (the
+     running evaluation), GRPTS/GRN (the graph's points), EX (the explorer), BV (the board editor)
+     and the engine POOL are all written by several of these functions. Board reads EV and R; the
+     graph reads EV and GRPTS; the summary reads R and EV; mv() writes cur and then calls board(),
+     the summary and the graph in that order.
+   - Ordering is the contract. mv() draws in a fixed sequence and the summary's count-up reads the
+     row the board just selected. Moving a renderer into another module made the sequence implicit
+     and the summary animated a stale row for half a frame.
+   - Two clocks: the engine answers on its own schedule, and app/js/main.js polls the DOM every
+     400 ms to catch a changed view or move list. A renderer in a module cannot see the poll, so it
+     ran before the engine had answered and the game drew a third of a frame early.
+
+   A real separation needs the state moved into the store first (P, R, cur, EV, EX, BV, the pool),
+   with the renderers subscribing instead of being called in order, and the poll replaced by those
+   notifications. That is a change of architecture, not a file move, and it cannot be verified by
+   pixels alone. Until it is done, the block stays in one file where its order is visible. */
 function board(anim){
  if(EX.on){EX.render(anim);return}
  const V=vr,fen=V?V.fens[V.k]:P.fens[cur],end=!V&&cur===P.moves.length?outcome():null,gr=fenGrid(fen);
