@@ -76,10 +76,13 @@ async function library(ctx, req, res, u) {
   if (P === '/api/wipe' && M === 'POST') { store.wipe(); json(res, 200, { ok: 1 }); return true; }
   // The way forward when the key cannot be opened here: keep the whole library in a folder beside
   // itself and start an empty one, instead of leaving the app read-only for ever.
-  // Where the library would go, asked before anything moves: the page has to be able to say it
-  // before the click that does it, and the folder it names is the one the POST below uses.
-  if (P === '/api/library/set-aside' && M === 'GET') { const to = store.previewAside(); json(res, 200, { ok: 1, aside: path.basename(to), asidePath: to }); return true; }
-  if (P === '/api/library/set-aside' && M === 'POST') { const to = store.setAside(); json(res, 200, { ok: 1, aside: path.basename(to), asidePath: to }); return true; }
+  // Where the library would go (GET), and then the move itself (POST). The GET only names the folder
+  // so the page can say it before the click that does it, and the POST uses that same name.
+  if (P === '/api/library/set-aside' && (M === 'GET' || M === 'POST')) {
+    const to = M === 'POST' ? store.setAside() : store.previewAside();
+    json(res, 200, { ok: 1, aside: path.basename(to), asidePath: to });
+    return true;
+  }
   return false;
 }
 

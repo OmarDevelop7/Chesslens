@@ -107,20 +107,42 @@ async function boot() {
     while (Date.now() < until) { if (await ev(expr)) return true; await sleep(200); }
     throw new Error('timed out waiting for ' + what);
   };
-  const token = await ev("(document.querySelector('meta[name=cl-token]')||{}).content||''");
   const serverPort = await ev('location.port');
   return {
     ev, waitFor,
     close: async () => { try { ws.close(); } catch (e) { /* already gone */ } kill(); },
     // The library, read from the server the page writes to: this is what "stored" means.
-    api: p => new Promise((res, rej) => {
-      const req = http.get({ host: '127.0.0.1', port: serverPort, path: p, headers: { 'x-cl-token': token } }, r => {
-        let d = '';
-        r.on('data', c => d += c);
-        r.on('end', () => { try { res(JSON.parse(d)); } catch (e) { rej(new Error(p + ' returned ' + d.slice(0, 200))); } });
+    // A failed call says what came back, not just that parsing failed: an answer with no body of
+    // the shape the test asked for used to surface as "cannot read properties of undefined" two
+    // lines later, which names neither the status nor the server's own words.
+    //
+    // The token is not carried from boot in a variable any more. Under a full suite on a slow box
+    // this read came back 401 "unauthorized" in roughly one run in three while the page itself kept
+    // working, which means the token the test was holding was not the one the server was checking.
+    // Each call asks the page for its token now, and a 401 is retried once with the token the page
+    // has at that moment, so the call reads the library the app is writing rather than a stale key.
+    api: async p => {
+      const tokenNow = async () => String(await ev("(document.querySelector('meta[name=cl-token]')||{}).content||''"));
+      const once = tok => new Promise((res, rej) => {
+        const req = http.get({ host: '127.0.0.1', port: serverPort, path: p, headers: { 'x-cl-token': tok } }, r => {
+          let d = '';
+          r.on('data', c => d += c);
+          r.on('end', () => {
+            if (r.statusCode !== 200) { const e = new Error(p + ' answered ' + r.statusCode + ': ' + d.slice(0, 300)); /** @type {any} */ (e).status = r.statusCode; return rej(e); }
+            try { res(JSON.parse(d)); } catch (e) { rej(new Error(p + ' returned ' + d.slice(0, 200))); }
+          });
+        });
+        req.on('error', rej);
       });
-      req.on('error', rej);
-    }),
+      const first = await tokenNow();
+      try { return await once(first); }
+      catch (e) {
+        if (/** @type {any} */ (e).status !== 401) throw e;
+        const again = await tokenNow();
+        console.log('# ' + p + ' answered 401 with the boot token; the page now holds ' + (again === first ? 'the same token' : 'a different one') + ' (' + again.length + ' chars)');
+        return once(again);
+      }
+    },
   };
 }
 

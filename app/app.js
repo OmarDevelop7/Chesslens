@@ -1029,21 +1029,34 @@ function drawNotice(){const box=$('#libnotice');if(!box)return;
 /* The way out of a library this machine cannot open. The files are moved into a folder beside the
    library, not deleted, so nothing is lost if the machine that made them comes back. Two clicks,
    the same as deleting, because the app comes up empty afterwards. */
+// The sentence that says where the games are about to go. The path is its own element, isolated
+// left-to-right, because a folder path inside an Arabic sentence scrambles its slashes otherwise.
+function newLibWhere(where){
+ const ar=SET.lang==='ar';
+ // Its own row, whatever the box around it lays out with: the notice is a flex row, so the sentence
+ // takes a full-width basis instead of squeezing in beside the button.
+ const line=document.createElement('div');line.dataset.newlibpath='1';line.className='mu';
+ line.style.cssText='flex-basis:100%;width:100%;margin:8px 0 0;font-size:12px;line-height:1.5';
+ line.append(document.createTextNode(ar?'ستُنقل المكتبة الحالية كلها إلى ':'Your whole library will be moved to '));
+ // The path is one left-to-right block of its own inside the sentence: inline-block so it can wrap
+ // at 420px, and isolated so an Arabic sentence around it cannot reorder the segments of the path.
+ const path_=document.createElement('span');path_.dir='ltr';
+ path_.style.cssText='display:inline-block;max-width:100%;unicode-bidi:isolate;font-family:ui-monospace,monospace;overflow-wrap:anywhere';
+ path_.textContent=where||(ar?'مجلد بجانب المكتبة':'a folder beside the library');
+ line.append(path_,document.createTextNode(ar?' ولا يُحذف منها شيء.':' and nothing in it is deleted.'));
+ return line}
 async function askNewLibrary(btn){
  const was=btn.parentNode&&btn.parentNode.querySelector('[data-newlibpath]');if(was)was.remove();
  if(!btn.dataset.sure){
   // The folder is asked for and named here, before the click that moves anything, and the server
   // uses the same name when it comes: what the second click is about to do is on screen first.
   let where='';
-  try{where=(await store.previewSetAside()).asidePath}catch(e){}
+  try{where=(await store.previewSetAside()).asidePath}catch(e){/* the sentence still names a folder */}
   btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');
-  const line=document.createElement('div');line.dataset.newlibpath='1';line.className='mu';line.style.cssText='margin:8px 0 0;font-size:12px';
-  const ar=SET.lang==='ar';
-  line.append(document.createTextNode(ar?'ستُنقل المكتبة الحالية كلها إلى ':'Your whole library will be moved to '));
-  const path_=document.createElement('span');path_.dir='ltr';path_.style.cssText='unicode-bidi:isolate;font-family:ui-monospace,monospace';
-  path_.textContent=where||(ar?'مجلد بجانب المكتبة':'a folder beside the library');
-  line.append(path_,document.createTextNode(ar?' ولا يُحذف منها شيء.':' and nothing in it is deleted.'));
-  btn.insertAdjacentElement('afterend',line);return}
+  // Below the whole notice rather than inside it: the notice is a narrow row at 420px, and a folder
+  // path in a column that narrow comes out as five fragments.
+  const holder=btn.closest('#libnotice')||btn;
+  holder.insertAdjacentElement('afterend',newLibWhere(where));return}
  try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+(r.asidePath||r.aside)+' وبدأت مكتبة جديدة.','The old library is kept in '+(r.asidePath||r.aside)+' and a new one has started.'));location.reload()}
  catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
 /* ---------- the library ----------
