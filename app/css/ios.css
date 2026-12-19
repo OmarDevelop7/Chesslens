@@ -170,3 +170,40 @@ html[dir="rtl"] #v-stats .pghead{padding-inline-start:18px!important}
   font-size: 0;
   line-height: 0;
 }
+
+/* ---------- the title and the line under it ----------
+   A row's text is a title block and a description block, and the gap between them was whatever
+   leading the two line boxes happened to carry: measured 0px in English and 4px in Arabic, with
+   the description's own lines set at 1.45, which Arabic fills with ascenders and descenders. The
+   pair gets a real gap now, and Arabic gets the leading its script needs at these sizes. */
+#v-set .ro .fx,
+#v-lib .rok .fx,
+#v-game .gvside .ro .fx {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#v-set .ro .fx > div:first-child,
+#v-game .gvside .ro .fx > .nm,
+#v-lib .rok .nm {
+  line-height: 1.4;
+}
+
+#v-set .ro .fx .sm,
+#v-game .gvside .ro .fx .sm,
+#v-lib .rok .sm.el {
+  line-height: 1.5;
+}
+
+html[dir="rtl"] #v-set .ro .fx > div:first-child,
+html[dir="rtl"] #v-game .gvside .ro .fx > .nm,
+html[dir="rtl"] #v-lib .rok .nm {
+  line-height: 1.55;
+}
+
+html[dir="rtl"] #v-set .ro .fx .sm,
+html[dir="rtl"] #v-game .gvside .ro .fx .sm,
+html[dir="rtl"] #v-lib .rok .sm.el {
+  line-height: 1.75;
+}

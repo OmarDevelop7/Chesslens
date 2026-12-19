@@ -1147,7 +1147,7 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
 const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
-let IMPORTER=null,IMPST={page:0,before:0,more:false};
+let IMPORTER=null,IMPST={page:0,before:0,more:false,fold:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
  const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
  const getText=async(url,accept)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
@@ -1158,7 +1158,10 @@ function siteImporter(){if(IMPORTER)return IMPORTER;
 const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
 const fetchAccount=(site,user)=>api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`);
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
-const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${p.rating?esc(p.rating)+' · ':''}${esc(p.country||'')}${p.title?' · '+esc(p.title):''}</div></div></div>`:'';
+// The line under a player's name is the rating, said as a rating: "280 · ELO". The country
+// code that used to sit there read as part of the number.
+const eloLine=p=>{const bits=[];if(p&&p.rating)bits.push(`<span class="n">${esc(p.rating)}</span> · ELO`);if(p&&p.title)bits.push(esc(p.title));return bits.join(' · ')};
+const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
  // One row per game: result, the opponent and their rating, then mode, date and opening,
@@ -1181,7 +1184,7 @@ let IMPWIN=40;
 function renderGames(head){
  const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
  $('#gl').innerHTML=(head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
-  +`<div class="hd">${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></div><div class="gr">`+shown.map(gameCard).join('')
+  +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
   +(left>0?`<div class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</div>`:'')
   +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>'}
 async function doImport(more){
@@ -1233,7 +1236,7 @@ function acctHead(site){
  // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
  // a Lichess account has the same card as a Chess.com one.
  const u=SET.me[site],A=SET.acct[site];
- return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
+ return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${eloLine(A&&A.profile)?' · '+eloLine(A.profile):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
 // The tabs are the accounts that are set up, then the games analysed here. A site with no username
 // has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
 const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
@@ -1551,6 +1554,7 @@ document.addEventListener('click',e=>{
  if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
+ if(b.dataset&&b.dataset.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
@@ -1640,8 +1644,51 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
   if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
-function drawSign(){const KN=['..XX......','..XXXX....','.XXXXXX...','.XXOXXXX..','XXXXXX.XX.','XXXXX..XX.','..XXXX.XX.','..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX'];
- $('#pk').innerHTML=KN.map((r,y)=>[...r].map((c,x)=>c==='.'?'':`<rect x="${x}" y="${y}" width="1" height="1" fill="${c==='O'?'#14161a':'#7fb13c'}"/>`).join('')).join('')}
+/* The knight in the credit is the board's own knight, drawn as a vector with depth: a gradient
+   body, a highlight where the light falls, a shadow where it does not, and no stroke anywhere.
+   Three treatments are kept here because he chooses the mark, not me: 'A' polished, 'B' faceted,
+   'C' glossy with a gold edge. They share one palette (the logo's greens, with the credit's gold
+   as the accent) and one silhouette, so switching is the constant below and nothing else. */
+const KNIGHT='A';
+const KN_HEAD='M25.192 23.015c-.1654 6.9672-11.758 5.2189-11.516 18.104l22.86.1184c-2.094-6.442 9.69-25.16-11.931-32.258v-.0001s-2.4381-2.601-5.9655-2.8237l.2227 3.5347-4.5583 4.5816c-2.6294 3.1455-8.7347 8.3784-7.7513 9.6111 3.1158 5.3041 6.3306 4.4316 6.3306 4.4316 4.2418-4.5433 5.8193-2.0894 12.309-5.2997z';
+const KN_BASE='M25 36.457s-9.1309.048-11.691 1.6192c-1.7273 1.0602-2.1348 3.6514-1.8998 6.3237h27.182c.235-2.6723-.1725-5.2636-1.8999-6.3237-2.5597-1.5711-11.691-1.6192-11.691-1.6192z';
+const KN_ART={
+ A:`<defs>
+ <linearGradient id="kg" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#A6EC7E"/><stop offset=".42" stop-color="#54BA45"/><stop offset="1" stop-color="#124F26"/></linearGradient>
+ <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
+ <ellipse cx="19" cy="11" rx="13" ry="9" fill="url(#kh)"/>
+ <ellipse cx="30" cy="30" rx="14" ry="12" fill="#0B2416" opacity=".22"/>
+ <rect y="41" width="50" height="9" fill="#0B2416" opacity=".45"/>
+ <rect y="40.4" width="50" height="1" fill="#C8F5A6" opacity=".5"/></g>`,
+ B:`<defs>
+ <linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6F79B"/><stop offset="1" stop-color="#5AC24A"/></linearGradient>
+ <linearGradient id="kg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FB43F"/><stop offset="1" stop-color="#227F32"/></linearGradient>
+ <linearGradient id="kg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6B2C"/><stop offset="1" stop-color="#0C3A18"/></linearGradient>
+ <linearGradient id="kg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E9A3C"/><stop offset="1" stop-color="#0B2C13"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg2)"/>
+ <polygon points="0,0 31,0 24,25 0,33" fill="url(#kg)"/>
+ <polygon points="31,0 50,0 50,28 31,21 24,25" fill="url(#kg2)"/>
+ <polygon points="0,33 24,25 31,39 0,50" fill="url(#kg3)"/>
+ <polygon points="31,21 50,28 50,50 31,39" fill="url(#kg4)"/>
+ <polygon points="11,5 25,1 21,13 13,15" fill="#fff" opacity=".34"/>
+ <polygon points="0,33 24,25 26,29 2,37" fill="#E6D26A" opacity=".28"/>
+ <rect y="41" width="50" height="9" fill="#08200F" opacity=".55"/></g>`,
+ C:`<defs>
+ <radialGradient id="kg" cx=".34" cy=".22" r=".92"><stop offset="0" stop-color="#D6FFB0"/><stop offset=".38" stop-color="#63C851"/><stop offset=".78" stop-color="#1E7A31"/><stop offset="1" stop-color="#0A3A1A"/></radialGradient>
+ <linearGradient id="kgo" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#FFF3B0" stop-opacity="0"/><stop offset=".55" stop-color="#E6D26A" stop-opacity=".85"/><stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
+ <ellipse cx="18" cy="9" rx="11" ry="6.5" fill="#fff" opacity=".55"/>
+ <ellipse cx="16" cy="7.5" rx="5" ry="3" fill="#fff" opacity=".8"/>
+ <path d="M8 25s.6 1.1-1.1-1.6c.6-2 8.3-9.1 12.4-13.5" fill="none" stroke="url(#kgo)" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+ <ellipse cx="33" cy="33" rx="15" ry="13" fill="#06200F" opacity=".3"/>
+ <rect y="41" width="50" height="9" fill="#061E0D" opacity=".55"/>
+ <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
+function drawSign(){const svg=$('#pk');
+ if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
 (async()=>{drawSign();await store.load();setSite('c');syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
