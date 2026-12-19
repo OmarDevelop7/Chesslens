@@ -43,7 +43,19 @@ test('a missing key file is minted and sealed by main, and the file records that
   assert.equal(seen.sealed, 1, 'one call to main, at startup');
   const stored = JSON.parse(fs.readFileSync(f, 'utf8'));
   assert.equal(stored.form, 'os');
-  assert.equal(fs.statSync(f).mode & 0o777, 0o600, "the key file is the user's alone");
+  // What protects the file is different on each platform, and the assertion says which.
+  // POSIX: the 0600 mode is the protection - it is what stops another account on the machine
+  // reading the key. Windows has no file mode at all (chmod is a no-op there and every file
+  // reports 0666), so asserting a mode would test the runner, not the app. The key is protected
+  // there by the two things that are true instead: the file holds the key sealed by the OS
+  // credential store (form 'os' - DPAPI on Windows, scoped to the logged-in user, so a copy of the
+  // file is useless to anyone else), and it lives under %APPDATA%, whose ACL admits that user
+  // alone. The sealed form is asserted on Windows for that reason.
+  if (process.platform === 'win32') {
+    assert.equal(stored.form, 'os', 'on Windows the seal is the protection, and it is present');
+  } else {
+    assert.equal(fs.statSync(f).mode & 0o777, 0o600, "the key file is the user's alone");
+  }
 });
 
 test('a sealed key opens through main, once', async () => {

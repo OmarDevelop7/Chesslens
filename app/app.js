@@ -420,6 +420,34 @@ function nameRows(){
    with the renderers subscribing instead of being called in order, and the poll replaced by those
    notifications. That is a change of architecture, not a file move, and it cannot be verified by
    pixels alone. Until it is done, the block stays in one file where its order is visible. */
+/* The compact game screen: the board, the evaluation line and the transport row are one stack that
+   has to end above the floating bottom bar, and the board is the only part of it that can give.
+   The stylesheet sizes the board from the window height with a fixed reserve, which was right for
+   the header's English height and wrong for the Arabic one: a second line pushed first/prev/next/
+   last under the bar, where stepping through a game meant scrolling first. The reserve is measured
+   here instead of assumed, so the whole transport row sits above the bar at rest in either
+   language, and the board gives up whatever the difference costs. */
+function fitCompact(){
+ const v=$('#v-game'),bwEl=v?/** @type {HTMLElement} */ (v.querySelector('.bw')):null;
+ if(!v||!bwEl||getComputedStyle(bwEl).display!=='flex')return;
+ if(document.documentElement.clientWidth>760){v.style.removeProperty('--bw');return}
+ const ctl=$('#ctl');
+ if(ctl)shrinkBoardToBar(v,ctl)}
+/* Take the overflow off the board, and nothing else. The size is measured at the stylesheet's own
+   size first, so the answer depends on the window and not on the last answer, and it is read off
+   the board itself: a custom property comes back as its declared text (a clamp() call), not as the
+   pixels the browser resolved it to. */
+function shrinkBoardToBar(v,ctl){
+ const vh=document.documentElement.clientHeight,nv=$('#appnav'),nr=nv?nv.getBoundingClientRect():{top:0};
+ // The bar floats 8px above the window edge, and the stack keeps the same 8px above the bar's top:
+ // content is never closer to the bar than the bar is to the edge, so a header that grows takes the
+ // room from the board rather than from that gap.
+ const floor=nr.top>vh/2?nr.top-8:vh;
+ v.style.removeProperty('--bw');
+ const bd=v.querySelector('#bd1')||v,bsz=bd.getBoundingClientRect().width;
+ const over=ctl.getBoundingClientRect().bottom-floor;
+ if(over>0.5)v.style.setProperty('--bw',Math.max(200,Math.floor(bsz-over))+'px')}
+
 function board(anim){
  if(EX.on){EX.render(anim);return}
  const V=vr,fen=V?V.fens[V.k]:P.fens[cur],end=!V&&cur===P.moves.length?outcome():null,gr=fenGrid(fen);
@@ -471,6 +499,7 @@ function board(anim){
     if(gm){const gh=$('#gh');
      if(wide){gm.style.gridTemplateColumns=bw+'px 404px';if(gh)gh.style.width=(bw+432)+'px'}
      else{gm.style.removeProperty('grid-template-columns');if(gh)gh.style.removeProperty('width')}}}};
+  fitCompact();
   // The panel card and the dock share one bottom edge, whatever the window height.
   {const cardEl=$('#v-game .gm>.card'),ctl=$('#ctl');
    if(cardEl&&ctl){

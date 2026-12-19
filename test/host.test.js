@@ -112,7 +112,14 @@ test('an unexpected exit forks again and reloads against the new port and token'
   });
   assert.equal(h.port, 5000);
   made[0].emitExit(1);
-  await new Promise(r => setTimeout(r, 30));
+  // Wait for the observable result, not for a fixed number of milliseconds: the fork, the ready
+  // handshake and the reload are three asynchronous steps, and 30ms of wall clock was enough on
+  // Linux and not on the macOS runner, where the test failed on the machine instead of the code.
+  // The bound is generous; the assertions afterwards are the same ones.
+  const deadline = Date.now() + 2000;
+  while (!reloaded.length && Date.now() < deadline) await new Promise(r => setTimeout(r, 5));
+  assert.ok(reloaded.length, 'the window is told to reload');
+  await new Promise(r => setTimeout(r, 20));
   assert.equal(reloaded.length, 1, 'the window is told to reload once');
   assert.deepEqual(reloaded[0], { port: 5001, token: 'tok-1' });
   h.close();

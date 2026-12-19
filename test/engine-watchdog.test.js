@@ -11,23 +11,36 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path');
 
-const FAKE =
-  '#!/bin/sh\n' +
-  'while read line; do\n' +
-  '  case "$line" in\n' +
-  '    uci) echo "id name Quiet Engine"; echo "uciok" ;;\n' +
-  '    isready) echo "readyok" ;;\n' +
-  '    go*) : ;;\n' +
-  '    quit) exit 0 ;;\n' +
-  '  esac\n' +
-  'done\n';
+// A node script, not a shell script: Windows cannot execute one, and a stub that only starts on
+// POSIX turns a product test into a test of the runner. The engine spawns node with this file, so
+// the protocol, the queue and the watchdog under test are the same code on all three platforms.
+const FAKE = [
+  "let buf = '';",
+  "const out = s => process.stdout.write(s + '\\n');",
+  "process.stdin.on('data', d => {",
+  "  buf += d;",
+  "  let i;",
+  "  while ((i = buf.indexOf('\\n')) >= 0) {",
+  "    const line = buf.slice(0, i); buf = buf.slice(i + 1);",
+  "    if (line === 'uci') { out('id name Quiet Engine'); out('uciok'); }",
+  "    else if (line === 'isready') out('readyok');",
+  "    else if (line.indexOf('go') === 0) { /* a search that never answers */ }",
+  "    else if (line === 'quit') process.exit(0);",
+  "  }",
+  "});",
+  "process.stdin.on('end', () => process.exit(0));"
+].join('\n');
 
 function fakeEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-quiet-'));
-  const exe = path.join(dir, 'quiet');
-  fs.writeFileSync(exe, FAKE, { mode: 0o755 });
-  return exe;
+  const script = path.join(dir, 'quiet.js');
+  fs.writeFileSync(script, FAKE);
+  return script;
 }
+
+// The seam the Engine already has for exactly this (F16): the program it runs is node, and the
+// argument is the stub. Nothing else about the spawn changes.
+const spawnNode = (exe, args, opts) => require('child_process').spawn(process.execPath, [exe], opts);
 
 const load = () => {
   delete require.cache[require.resolve('../src/server/engine/uci.js')];
@@ -37,7 +50,7 @@ const load = () => {
 test('a search that never answers is stopped, not left running for ever', async () => {
   process.env.CL_SEARCH_WATCHDOG_MS = '150';
   const Engine = load();
-  const e = new Engine(fakeEngine(), 1, 16);
+  const e = new Engine(fakeEngine(), 1, 16, spawnNode);
   try {
     await e.init();
     const started = Date.now();
@@ -56,7 +69,7 @@ test('a search that never answers is stopped, not left running for ever', async 
 test('a search with a movetime is left to the engine, which has its own deadline', async () => {
   process.env.CL_SEARCH_WATCHDOG_MS = '150';
   const Engine = load();
-  const e = new Engine(fakeEngine(), 1, 16);
+  const e = new Engine(fakeEngine(), 1, 16, spawnNode);
   try {
     await e.init();
     const p = e.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 30, 50);
