@@ -51,6 +51,20 @@ if (!isFinite(line)) {
   process.exit(1);
 }
 
+// How many lines the number is a percentage of, and what the floor leaves in lines. A bare
+// percentage hides how close a run is to the floor; one line of timing noise in a flaky test is
+// enough to move it, so the margin is printed with it.
+const PERCENT = 100;
+const uncoveredIn = text =>
+  text
+    .split('\n')
+    .filter(l => /^#\s+\S.*\|/.test(l) && !/all files|start of|end of|\bfile\s+\|/.test(l))
+    .reduce((n, l) => {
+      const last = l.split('|').pop() || '';
+      const hits = last.match(/\d+(?:-\d+)?/g) || [];
+      return n + hits.reduce((m, t) => { const [a, b] = t.split('-'); return m + (b ? Number(b) - Number(a) + 1 : 1); }, 0);
+    }, 0);
+
 // The per-file table, kept for the failure path only: a total that moved by a hundredth names no
 // file, and the file is what has to be found. A green run stays as quiet as it was.
 const tableOf = text => {
@@ -59,6 +73,11 @@ const tableOf = text => {
   const b = lines.findIndex(l => l.includes('# end of coverage report'));
   return a >= 0 && b > a ? lines.slice(a, b + 1).join('\n') : '';
 };
+
+const measured = uncoveredIn(out);
+const totalLines = measured ? Math.round(measured / (1 - line / PERCENT)) : 0;
+const linesFor = gap => (totalLines ? Math.round((gap * totalLines) / PERCENT) : 0);
+const size = totalLines ? ' (' + totalLines + ' lines measured)' : '';
 
 const load = () => {
   try {
@@ -90,9 +109,15 @@ if (!base) {
   process.exit(0);
 }
 if (line + 0.005 < base.line) {
-  console.error('COVERAGE GATE FAILED: ' + line + '% lines on node ' + NODE + ', floor is ' + base.line + '%.');
+  console.error(
+    'COVERAGE GATE FAILED: ' + line + '% lines on node ' + NODE + ', floor is ' + base.line + '%, ' +
+      linesFor(base.line - line) + ' lines short of it' + size + '.'
+  );
   const table = tableOf(out);
   if (table) console.error(table);
   process.exit(1);
 }
-console.log('coverage gate: ' + line + '% lines on node ' + NODE + ', floor ' + base.line + '%' + (line > base.line ? ' - raise it with --set' : ''));
+console.log(
+  'coverage gate: ' + line + '% lines on node ' + NODE + ', floor ' + base.line + '%, margin ' +
+    linesFor(line - base.line) + ' lines' + size + (line > base.line ? ' - raise it with --set' : '')
+);
