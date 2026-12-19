@@ -67,15 +67,15 @@
 <div id="iprof"></div>
 <div id="gl"></div>
 
-<div class="gr" style="margin-top:14px"><div class="ro a k" id="pgntog" role="button" tabindex="0"><span data-l="pgn_t"></span></div></div>
+<div class="gr" style="margin-top:14px"><div class="ro a k" id="pgntog" role="button" tabindex="0" aria-expanded="false"><span class="fx" data-l="pgn_t"></span><svg class="i pgtogcv" aria-hidden="true"><use href="#i-chevron-down"/></svg></div></div>
 <div class="pgncard" id="pgnc" hidden>
 <textarea id="pgn" data-lp="pgn_ph" spellcheck="false" aria-label="PGN"></textarea>
+<div id="msg" class="mu" style="margin:6px 0 0" role="status" aria-live="polite"></div>
 <p class="mu" style="margin:6px 0 0" data-l="pgn_hint"></p>
 <div class="row">
 <div class="dd" id="ddp" data-ddopen="0"><button type="button" class="ddb" id="ddb" aria-haspopup="dialog"><span id="ddlab"></span><svg class="i ddc" style="transform:rotate(-90deg)"><use href="#i-chevron-left"/></svg></button><div class="ddm" id="ddm" role="listbox" hidden></div><select id="dp" aria-hidden="true" tabindex="-1"></select></div>
 <button type="button" class="btn pri" id="go"><svg class="i"><use href="#i-zap"/></svg><span data-l="go"></span></button>
 </div>
-<div id="msg" class="mu" style="margin-top:8px"></div>
 </div>
 
 <div style="margin-top:24px"><div class="hd"><span data-l="recent"></span></div><div id="recent" class="reccards"></div></div>

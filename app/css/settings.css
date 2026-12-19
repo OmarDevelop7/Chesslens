@@ -544,8 +544,13 @@ html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
 #v-set #setc{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
 
 /* The design's two-column group grid, as a class so the compact layout can stack it. */
-#v-set .setgrid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:960px;width:100%;align-items:start}
+#v-set .setgrid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:960px;width:100%;align-items:stretch}
+/* The two columns end together: the groups do not divide evenly (four on the left, two on the
+   right), and the shorter column used to stop 85px above the taller one. The last group's card
+   takes the remainder, so the two edges are one line. */
 #v-set .setcol2{display:flex;flex-direction:column;gap:14px;min-width:0}
+#v-set .setcol2 > div:last-child{flex:1;display:flex;flex-direction:column;min-height:0}
+#v-set .setcol2 > div:last-child > .gr{flex:1}
 @media (max-width:860px){
   #v-set .setgrid2{grid-template-columns:1fr;gap:14px}
   /* the last card clears the bottom bar instead of running under it */

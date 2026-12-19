@@ -450,14 +450,15 @@
 #v-home .acc-del{position:absolute;top:8px;inset-inline-end:8px}
 #v-home .acc-open:hover{background:rgba(255,255,255,.04);border-radius:22px}
 
-/* Below the compact breakpoint the import bar stacks: platform switch, then the two actions,
-   then the username on its own line, so nothing collapses to a sliver. */
+/* Below the compact breakpoint the import bar stacks: platform switch, then the username on its
+   own line, then the two actions. The field has to come before the button that submits it - the
+   order was switch, buttons, field, so "Fetch games" sat above the box it fetches for. */
 @media (max-width:759px){
   #v-home .impbar{flex-wrap:wrap;gap:8px;padding:12px}
   #v-home .impbar .sg{flex:1 1 100%;order:1;justify-content:center}
-  #v-home .impbar #igo{order:2;flex:1 1 60%}
-  #v-home .impbar #pup{order:2;flex:1 1 34%}
-  #v-home .impbar .in{order:3;flex:1 1 100%;width:100%}
+  #v-home .impbar .in{order:2;flex:1 1 100%;width:100%}
+  #v-home .impbar #igo{order:3;flex:1 1 60%}
+  #v-home .impbar #pup{order:3;flex:1 1 34%}
   #v-home .acc-card{flex:1 1 100%}
 }
 
@@ -477,7 +478,7 @@
 
 /* The ring card must never stretch: a legacy rule sized it to the page, which pushed the whole
    screen past the window and sliced it at rest. */
-#v-home .reccards > *{flex:0 1 340px;max-width:340px;height:auto!important;min-height:0!important}
+#v-home .reccards > *{flex:1 1 300px;max-width:420px;height:auto!important;min-height:0!important}
 #v-home .acc-card svg{width:64px;height:64px;flex:none;display:block}
 
 /* The legacy skin lays this block out as a grid whose cell the ring card stretches to fill;
@@ -550,3 +551,14 @@
 #v-home #gl:has(.accthd) {
   min-height: 0;
 }
+
+/* The paste bar opens a card, so it says so: a chevron that turns over when the card is open, and
+   the pointer cursor the whole row answers to. */
+#v-home #pgntog{cursor:pointer;justify-content:space-between;gap:10px}
+#v-home #pgntog:hover{background:rgba(255,255,255,.05)}
+#v-home #pgntog .pgtogcv{width:16px;height:16px;color:var(--color-text-secondary);flex:none;
+  transition:transform var(--duration) var(--ease-fade)}
+#v-home #pgntog[aria-expanded="true"] .pgtogcv{transform:rotate(180deg)}
+/* The paste card's own error line sits under the field it belongs to, not below the engine row. */
+#v-home #msg{min-height:0;font-size:12px}
+#v-home #msg.err{color:var(--color-danger)}

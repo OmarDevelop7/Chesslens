@@ -102,12 +102,12 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 #v-lib .rs.l{background:none;color:#FF6961;font-weight:600}
 #v-lib .rs.d{background:none;color:#C7D0CA;font-weight:600}
 #v-lib .fx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
-#v-lib .lgo{width:300px;max-width:300px;flex:0 1 auto;min-width:0}
+#v-lib .lgo{width:340px;max-width:340px;flex:0 1 auto;min-width:0}
 /* The opening was a fixed 300px column at every width, so at 900 it kept its 300 while the name
    and meta column beside it was squeezed to 95px and the date ended in an ellipsis. The opening is
    the column that gives way now: it truncates cleanly on its own, and the names keep their room. */
-@media (max-width:1100px){#v-lib .lgo{width:180px;max-width:180px}}
-@media (max-width:860px){#v-lib .lgo{width:140px;max-width:140px}}
+@media (max-width:1100px){#v-lib .lgo{width:220px;max-width:220px}}
+@media (max-width:860px){#v-lib .lgo{width:150px;max-width:150px}}
 #v-lib .acw{display:flex;align-items:center;gap:8px;width:116px;flex:none}
 #v-lib .acw .n{font-size:13px;font-variant-numeric:tabular-nums}
 #v-lib .cv{flex:none;line-height:1}
@@ -116,7 +116,21 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 #v-lib .lpx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #v-lib .wk .hd{font:400 13px/1.3 inherit;color:#9AA89F;padding:0 16px 6px;margin:0 0 6px}
 #v-lib #libadd .btn{height:36px;padding:0 16px;border-radius:13px;background:rgba(255,255,255,.09);color:#F2F6F3;font:500 14px inherit;display:inline-flex;align-items:center;gap:6px;box-shadow:none}
-@media (max-width:560px){#v-lib .lgo{display:none}#v-lib .lpx{display:none}}
+/* Phone width: the row is a two-line grid instead of a squeezed line. The opponent is the one fact
+   the row exists for, so it keeps its room and the opening - which used to be dropped here - takes
+   a line of its own underneath, where it costs nothing. */
+@media (max-width:560px){
+  #v-lib .rok{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:3px;
+    align-items:center;padding:10px 12px;min-height:0}
+  #v-lib .rok>.rs{grid-area:1/1/2/2;align-self:center}
+  #v-lib .rok>.fx{grid-area:1/2/2/3}
+  #v-lib .rok>.acw{grid-area:1/3/2/4;justify-self:end;width:auto;gap:0}
+  #v-lib .rok>.acw .bar{display:none}
+  #v-lib .rok>.lgo{grid-area:2/1/3/4;display:block;width:auto;max-width:none;font-size:12px;
+    color:var(--color-text-secondary)}
+  #v-lib .rok>.cv{display:none}
+  #v-lib .lpx{display:none}
+}
 /* The library list is laid out in the page's own direction (design: .app{direction:rtl});
    the row order, the group heading and the accuracy block all read from the start edge. */
 #v-lib{direction:rtl}
@@ -206,4 +220,39 @@ html[dir="rtl"] #v-set .ro .fx .sm,
 html[dir="rtl"] #v-game .gvside .ro .fx .sm,
 html[dir="rtl"] #v-lib .rok .sm.el {
   line-height: 1.75;
+}
+
+/* ---------- the type scale has a floor ----------
+   Nothing the reader has to read is set below 12px. The legacy skin's quiet text (10.5px), the
+   dock labels (11px) and the signature (9.5px, at 1.13:1 against the card) were all under it; the
+   signature keeps its tracking and gets the secondary ink, which measures 6.16:1 on the card's
+   lightest end. */
+body.fgB p.mu,
+body.fgB .mu,
+body.fgB .sm,
+#v-set .mu,
+#v-lib .mu,
+#v-stats .mu { font-size: 12px; }
+
+.navitem,
+#nav button,
+.it { font-size: 12px; }
+
+#sign { font-size: 12px; }
+#sign span { letter-spacing: .1em; color: var(--color-text-secondary);
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+#sign span b, #sign b { color: var(--color-accent); }
+
+/* ---------- a Latin name in an Arabic page keeps its front ----------
+   With the row's direction in charge, a Latin name or opening that overflows is cut at its own
+   start: "...ar Bendary" on the home cards, "...ch Defense: Winawer" in the game header. Plaintext
+   takes the direction from the text itself, so the ellipsis lands at the end of the string it is
+   shortening, whichever script it is in. */
+html[dir="rtl"] #v-lib .rok .nmt,
+html[dir="rtl"] #v-lib .rok .lgo,
+html[dir="rtl"] #v-home .acc-open .nm,
+html[dir="rtl"] #v-game #gh .gvp,
+html[dir="rtl"] #v-game .vpn .nm,
+html[dir="rtl"] #v-game #gh .sm {
+  unicode-bidi: plaintext;
 }

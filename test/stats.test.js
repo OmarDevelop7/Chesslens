@@ -82,3 +82,20 @@ test('games that are not yours are not counted', () => {
   assert.equal(s.n, 0, 'a game you are not in is left out');
   assert.equal(s.avgAcc, 0);
 });
+
+test('with no username set, each game says which side was yours', () => {
+  const games = [
+    g({ id: '1', me: 'w', res: '1-0' }),
+    g({ id: '2', me: 'b', w: 'Karim', b: 'Omar', res: '1-0' }),   // black, lost
+    g({ id: '3', res: '1-0' })                                     // no side recorded
+  ];
+  const s = statsFrom(games, [], undefined, true);
+  assert.equal(s.n, 2, 'the game with no recorded side is not counted');
+  assert.equal(s.W, 1);
+  assert.equal(s.Lo, 1);
+});
+
+test('a username still wins over the recorded side', () => {
+  const s = statsFrom([g({ id: '1', me: 'b', res: '1-0' })], NAMES, undefined, true);
+  assert.equal(s.W, 1, 'Omar is White in that game, whatever the entry says');
+});

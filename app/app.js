@@ -73,8 +73,17 @@ const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:[
  // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
  none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};
 const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
+// A row's chevron points the way the page reads. The markup carried a literal '\u2039' in both
+// languages, so English showed a back-arrow on every row and Arabic showed a forward one.
+const chev=()=>SET.lang==='ar'?'\u2039':'\u203a';
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
-const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
+// The mark is a coloured disc with the verdict's own glyph. White ink on the lighter verdict
+// colours (teal, blue, yellow) measured 2.4 to 3.3:1 - the mark read as a bullet, not a verdict -
+// so the ink is chosen per colour: dark on every verdict light enough to carry it, white only on
+// the blunder red, which is too dark for it.
+const lumOf=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const inkOf=k=>lumOf(CL[k].c)>0.2?'#04200E':'#FFFFFF';
+const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c};color:${inkOf(k)}">${clg(k)}</span>`;
 const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
 /* ---------- storage ---------- */
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
@@ -360,9 +369,10 @@ function promoLayer(el,promo,fl,ex){
 function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt'),h=wpf(cp);
  b.style.height=h+'%';b.style.setProperty('--h',h+'%');eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
  const gv=document.getElementById('ghev');if(gv&&w&&w.id==='bw1')gv.textContent=evTxt(cp);
- // The number rides at the level it describes rather than at the end of the bar, which is what
- // turns a strip of two colours into a gauge you can read at a glance.
- t.style.top='calc('+(fl?h:100-h)+'% - 9px)';t.style.bottom='auto'}
+ // The number is a caption for the whole bar, set in the header's whitespace above it. It used to
+ // ride at the fill's boundary inside a 12px column, where it could not be drawn at all (the label
+ // measured 0px wide), so the bar carried no figure and read as a scrollbar.
+ if(t){t.style.top='';t.style.bottom=''}}
 function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
  const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
  // a short eased slide with a small lift, so the piece reads as picked up and set down
@@ -484,8 +494,13 @@ function gameHeader(){
   if(res==='1/2-1/2'){v=L('تعادل','Draw');k='d';g='='}
   else if(won){v=L('فزت','Won');k='w';g='✓'}
   else{v=L('خسرت','Lost');k='l';g='✕'}}
- $('#gh').innerHTML=`<div><div class="gvp">${who('w')}${side('w')} · ${who('b')}${side('b')}</div>${meta?`<div class="sm">${meta}</div>`:''}</div>`+
-  `<span style="font-size:15px">${v?`<span class="${k}">${g} ${v}</span> · `:''}<span class="n">${esc(res)}</span></span>`;
+ // White is named first and the pair reads left to right in both languages: it is the board's own
+ // order, and in an Arabic paragraph the two isolated names swapped and put White second. The meta
+ // line is a set of values for the same reason, and the result sits at the end of the names line
+ // instead of alone at the far edge of the row.
+ $('#gh').innerHTML=`<div><div class="gvp"><span dir="ltr">${who('w')}${side('w')} · ${who('b')}${side('b')}</span>`+
+  `<span class="ghres" style="font-size:15px">${v?`<span class="${k}">${g} ${v}</span> · `:''}<span class="n">${esc(res)}</span></span></div>`+
+  `${meta?`<div class="sm" dir="ltr">${meta}</div>`:''}</div>`;
 }
 
 function bestTail(c){
@@ -600,17 +615,26 @@ function graph(){
  if(g&&!g._h){g._h=1;const idx=e=>{const r=g.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*GRN)};
   g.addEventListener('mousemove',e=>graphHover(idx(e)));
   g.addEventListener('mouseleave',()=>graphHover(-1))}
+ // The moves that decided the game are marked on the curve: swings() has always built them and
+ // its markup was dropped on the floor, so the chart was a bare line with no way to see where the
+ // game turned. They go in with the curve, under the read-out.
+ const marks=swings(pts);
  // Colours come from the theme tokens rather than being baked in here, so a theme
  // switch repaints the graph with the rest of the screen instead of leaving a fill
  // from the other theme sitting on the card.
  $('#gr').innerHTML=
   `<path d="M0 ${M}H600" stroke="rgba(255,255,255,.10)" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
   `<polyline fill="none" stroke="#30D158" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`+
+  marks+
   `<circle cx="${now[0]}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
   (cur>0?`<text x="${now[0]}" y="${Math.max(12,now[1]-9)}" font-size="10" fill="#9AA89F" text-anchor="middle">${Math.ceil(cur/2)}</text>`:'')+
   `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#30D158" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
   `<circle id="grhd" cx="0" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
- swings(pts)}
+ // The axis: the two ends of the scale at the side of the plot and the move numbers under it, so
+ // the reader knows which way is White and where in the game they are.
+ const xa=$('#grx'),ya=$('#gry');
+ if(xa){const tot=Math.max(1,R.length);xa.innerHTML=[0,1,2,3,4].map(i=>`<span>${i?Math.round(tot*i/4)||1:L('البداية','start')}</span>`).join('')}
+ if(ya)ya.innerHTML=`<span>${L('أبيض','White')}</span><span class="mid">0</span><span>${L('أسود','Black')}</span>`}
 // ---- the signature: the turning point is an object, not a row in a list ----
 // Every swing is marked on the spine; the biggest one is named at rest with the alternative it
 // cost, and the same strip carries the control that takes you to that move.
@@ -708,13 +732,13 @@ function renderSum(){
  // measured at 6.16:1 against the card's lightest end, against 13.99:1 for the bright one.
  const counts=`<div class="vhead">${who('w')}<span class="vlab"></span>${who('b')}</div>`
   +ORDER.map(k=>{const w=stale?dash:cnt('w',k),b=stale?dash:cnt('b',k);
-    return `<div class="vline" title="${esc(cln(k))}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}</span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
+    return `<div class="vline" data-cls="${k}" title="${esc(cln(k))} · ${L('اضغط للتصفية','click to filter')}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}</span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
   +ORDER.map(k=>`<div class="vline" title="${esc(cln(k))}" aria-label="${esc(cln(k))}"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}</span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
   +ORDER.map(k=>`<div class="vline"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}<span class="sm">${cln(k)}</span></span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
-    return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${why(i)[0]}</span></div></div><span class="cv">‹</span></div>`}).join('')
+    return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${why(i)[0]}</span></div></div><span class="cv">${chev()}</span></div>`}).join('')
    :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</div></div></div>`);
  // The move you are on, said the way the design's evaluation card says it: the move, its
  // verdict, and the engine's own choice for that position.
@@ -730,10 +754,10 @@ function renderSum(){
  const bw=pickBestWorst(EV,R);
  const bwRow=(i,t,lab)=>{const r=R[i];if(!r)return '';const sg=r.m.color==='w'?1:-1;
   const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
-  return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${t} · ${esc(nm(r.m.color))}</span></div></div><span class="cv">‹</span></div>`};
+  return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${t} · ${esc(nm(r.m.color))}</span></div></div><span class="cv">${chev()}</span></div>`};
  const bestWorst=(bw.best<0||bw.best===bw.worst)?'':`<div class="gr">${bwRow(bw.best,L('أفضل نقلة','Best move'),'')}${bwRow(bw.worst,L('أسوأ نقلة','Worst move'),'')}</div>`;
  $('#p-sum').innerHTML=oldNote()+
-  `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
+  `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grwrap"><div class="gry" id="gry"></div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div><div class="grx" id="grx"></div></div></div><div id="swing"></div></div>`+
   `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')}</div><div class="vrow">${counts}</div></div>`+
   evalCard+bestWorst+
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
@@ -776,26 +800,38 @@ function renderMis(){
  // into exercises. Both sides, or one side, from the segmented control above the list.
  const Ls=misList();
  const rows=Ls.length?Ls.map(i=>{const r=R[i],m=r.m;
-   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">‹</span></div>`}).join('')
-  :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة هنا.','No big mistakes here.')}</div></div></div>`;
+   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">${chev()}</span></div>`}).join('')
+  :`<div class="st-in st-left"><div class="tl">${L('لا أخطاء في هذه اللعبة','No mistakes in this game')}</div><div class="sm" style="margin:6px 0 0">${L('لم تخسر أي نقلة ما يكفي ليُحسب خطأً. اللعبة النظيفة نتيجة، لا فراغ.','No move lost enough to count as a mistake. A clean game is a result, not an empty screen.')}</div></div>`;
+ // With nothing to train, the card is not a green button with a zero in it: it says so and offers
+ // the one thing that would fill it, another game.
+ const trainCard=Ls.length
+  ? `<button type="button" class="bt pb" data-act="train" style="width:100%;height:44px">${L('تمرّن على أخطائك','Train on your mistakes')} · <span class="n">${Ls.length}</span> ${L('تمارين','exercises')}</button>`
+  : `<div class="st-in st-left" style="padding:0"><div class="tl">${L('لا توجد تمارين في هذه اللعبة','No exercises in this game')}</div><div class="sm" style="margin:6px 0 12px">${L('لا توجد نقلة هنا خسرت ما يكفي لتُصبح تمرينًا. حلّل لعبة أخرى وستتحوّل أخطاؤها إلى تمارين.','No move here gave away enough to become an exercise. Analyse another game and its mistakes turn into exercises.')}</div><button type="button" class="bt" data-nav="lib">${ic('library')} ${L('افتح المكتبة','Open the library')}</button></div>`;
  panelEl('mis').innerHTML=
   `<div class="sg" style="align-self:flex-start" id="msseg">${[['both',L('كلاهما','Both')],['w',nm('w')],['b',nm('b')]].map(([v,t])=>`<b data-ms="${v}" class="${MS===v?'s':''}">${esc(t)}</b>`).join('')}</div>`+
-  `<div class="gr">${rows}</div>`+
-  `<button type="button" class="bt pb" data-act="train" style="width:100%;height:44px"${Ls.length?'':' disabled'}>${L('تمرّن على أخطائك','Train on your mistakes')} · <span class="n">${Ls.length}</span> ${L('تمارين','exercises')}</button>`;
+  `<div class="gr">${rows}</div>`+trainCard;
 }
 
 function renderTools(){
  // The design's tools tab: training first, then the utilities as rows, then the destructive one
  // on its own so it never sits beside a button you meant to press.
+ // Training is only offered when this game has exercises: the same dead call to action the
+ // mistakes tab used to carry ("Start training", nothing behind it) is gone.
+ const nEx=misList().length;
+ const trainCard=nEx
+  ? `<div class="cd"><div class="tl" style="font-size:17px">${L('تمرّن على أخطائك','Train on your mistakes')}</div>`+
+    `<div class="sm" style="margin:4px 0 14px"><span class="n">${nEx}</span> ${L('تمارين من لعبتك هذه. تتحوّل الأخطاء إلى أسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
+    `<button type="button" class="bt pb" data-act="train">${L('ابدأ التمرين','Start training')}</button></div>`
+  : `<div class="cd"><div class="tl" style="font-size:17px">${L('التمرين','Training')}</div>`+
+    `<div class="sm" style="margin:4px 0 12px">${L('هذه اللعبة لا تحتوي على نقلة تستحق التمرين. حلّل لعبة أخرى لتجد تمارين هنا.','This game has no move worth practising. Analyse another game and its exercises appear here.')}</div>`+
+    `<button type="button" class="bt" data-nav="lib">${ic('library')} ${L('افتح المكتبة','Open the library')}</button></div>`;
  panelEl('tl').innerHTML=
-  `<div class="cd"><div class="tl" style="font-size:17px">${L('تمرّن على أخطائك','Train on your mistakes')}</div>`+
-  `<div class="sm" style="margin:4px 0 14px"><span class="n">${misList().length}</span> ${L('تمارين من لعبتك هذه. تتحوّل الأخطاء إلى أسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
-  `<button type="button" class="bt pb" data-act="train">${L('ابدأ التمرين','Start training')}</button></div>`+
+  trainCard+
   `<div class="gr">`+
-  `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('استكشف الموضع','Explore the position')}</div><div class="sm">${L('العب نقلات ضد المحرك من الموضع الحالي','Play moves against the engine from here')}</div></div><span class="cv">‹</span></div>`+
-  `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">‹</span></div>`+
-  `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">‹</span></div>`+
-  `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">‹</span></div></div>`+
+  `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('استكشف الموضع','Explore the position')}</div><div class="sm">${L('العب نقلات ضد المحرك من الموضع الحالي','Play moves against the engine from here')}</div></div><span class="cv">${chev()}</span></div>`+
+  `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">${chev()}</span></div>`+
+  `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">${chev()}</span></div>`+
+  `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">${chev()}</span></div></div>`+
   `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('تُحذف اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
 }
 
@@ -1002,7 +1038,11 @@ const entryCard=(e,del)=>{
  let r='d';if(e.res==='1-0')r=side==='w'?'w':'l';else if(e.res==='0-1')r=side==='b'?'w':'l';
  const bd=RESBADGE[r],v=pct==null?null:Math.round(pct*10)/10,C=2*Math.PI*25.6,dash=(v==null?0:v/100*C).toFixed(1);
  const ring=`<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25.6" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="7"/><circle cx="32" cy="32" r="25.6" fill="none" stroke="${accColor(v)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#F2F6F3">${v==null?'—':Math.round(v)}</text></svg>`;
- return `<div class="cd acc-card${del?' hasdel':''}"><button type="button" class="acc-open" data-open="${esc(e.id)}">${ring}<span class="fx"><span class="nm">${esc(opp||'?')}</span><span class="sm">${L('دقتك','Your accuracy')} <span class="n">${v==null?'—':v+'%'}</span></span></span><span class="rs ${r}">${bd[0]} ${L(bd[1],bd[2])}</span></button>${del?`<button type="button" class="btn sm ic acc-del" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`};
+ // The ring carries the number and the line under the name says which game it was: the card used
+ // to repeat "Your accuracy" and the same percentage a second time, an inch under the first.
+ const dt=fmtDate(e.date,true);
+ const sub=[side==='w'?L('بالأبيض','as White'):L('بالأسود','as Black'),dt].filter(Boolean).join(' · ');
+ return `<div class="cd acc-card${del?' hasdel':''}"><button type="button" class="acc-open" data-open="${esc(e.id)}">${ring}<span class="fx"><span class="nm">${esc(opp||'?')}</span><span class="sm">${esc(sub)}</span></span><span class="rs ${r}">${bd[0]} ${L(bd[1],bd[2])}</span></button>${del?`<button type="button" class="btn sm ic acc-del" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`};
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 /* The design's empty state (screens/States.png, "فاضي"): a card with a headline, one line, and
@@ -1122,7 +1162,10 @@ function libWeek(e){
 }
 const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
 function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
- if(me.includes(w))return 'w';if(me.includes(b))return 'b';return null}
+ if(me.includes(w))return 'w';if(me.includes(b))return 'b';
+ // With no username set the row still knows which side was yours: the game was saved with it.
+ if(e.me==='w'||e.me==='b')return e.me;
+ return null}
 // The saved meta does not always carry the time control; the PGN header always does.
 function tcOf(e){
  const m=/\[TimeControl "([^"]+)"\]/.exec(e.pgn||'');
@@ -1156,7 +1199,7 @@ function libRow(e){
   +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
   +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
   +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
-  +`<span class="cv">‹</span></button>`
+  +`<span class="cv">${chev()}</span></button>`
   +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
 }
 function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
@@ -1175,7 +1218,11 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
   const now=Date.now(),thisK=libWeek({t:now}),lastK=libWeek({t:now-7*864e5});
   const keys=[...groups.keys()].sort().reverse();
   lg.innerHTML=keys.map(k=>{
-   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week'):fmtDate(k);
+   // One system for every heading: they are all weeks. The two nearest are said the way a person
+   // says them, and every older one is "Week of <date>" - the list used to mix "This week" with a
+   // bare date, which read as a day rather than a week.
+   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week')
+    :L('أسبوع '+fmtDate(k),'Week of '+fmtDate(k));
    return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
    +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
  }else{
@@ -1290,33 +1337,49 @@ const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
 let STTAB='c';
 function renderStats(quiet){
  const el=$('#stc');if(!el)return;
- const S=CLStats.statsFrom(DB.games,[SET.me.c,SET.me.l].filter(Boolean));
+ // A screen with no username used to count nothing and then print that nothing as results: 0%
+ // average, "Games analysed 0", 0/0/0 results. The library records which side was yours, so the
+ // figures are counted from that; and where there is genuinely nothing to count the screen says so
+ // and asks for the one thing that fills it, the username, instead of showing zeros.
+ const names=[SET.me.c,SET.me.l].filter(Boolean);
+ const S=CLStats.statsFrom(DB.games,names,undefined,true);
  const SITES=acctSites();
  if(STTAB!=='here'&&!SITES.includes(STTAB))STTAB=SITES[0]||'here';
  const site=STTAB==='here'?null:STTAB;
  const A=(site&&SET.acct&&SET.acct[site])||null,modes=(A&&A.stats&&A.stats.modes)||null;
+ const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
+ const total=resT.w+resT.d+resT.l;
  const acc=Math.round(S.avgAcc||0);
  const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
  const lastAcc=lastG?Math.round((CLStats.accuracyOf(lastG)||[0,0])[0]||0):0;
  const delta=S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0;
+ const importBtn=`<button type="button" class="btn pri" data-nav="home">${ic('plus')} ${L('حلّل لعبة','Analyse a game')}</button>`;
+ // One shape for every empty card: what is missing, one line of why, and the action that fills it.
+ const emptyCard=(h,line,act)=>`<div class="stcard"><h4>${h}</h4><div class="stempty"><p class="stquiet">${line}</p>${act||''}</div></div>`;
  const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(acc*3.267).toFixed(1)} 327"/></svg>`;
- const hero=`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
+ const hero=(S.n||total)?`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
   <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
   ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
-   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`;
- const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
- const rt=(resT.w+resT.d+resT.l)||1;
- const results=`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
-  <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`;
+   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`
+  :`<div class="stcard sthero stheroempty"><div><div class="tl">${L('لا توجد أرقام بعد','No figures yet')}</div><p class="stquiet">${L('حلّل لعبة واحدة على الأقل، وستجد هنا متوسط دقتك ونتائجك وافتتاحياتك.','Analyse at least one game and your average accuracy, results and openings appear here.')}</p>${importBtn}</div></div>`;
+ const rt=total||1;
+ const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
+  <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`
+  :emptyCard(L('النتائج','Results'),L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),importBtn);
  const tr=S.trend.slice(-7),dates=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7).map(g=>String(g.date||'').slice(5));
- const accCard=S.n<2?`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><p class="stquiet">${L('حلّل لعبة أخرى لترى اتجاهك هنا.','Analyse one more game to see your trend here.')}</p></div>`
+ const accCard=S.n<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
   :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${i===tr.length-1?Math.round(v)+'%':''}</span><i style="height:${Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
- const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<p class="stquiet">${L('لا توجد أخطاء مسجّلة في الألعاب الموجودة هنا.','No mistakes recorded in the games here yet.')}</p>`}</div>`;
+ const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${importBtn}</div>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
- const open=`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.length?ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join(''):`<p class="stquiet">${L('لا توجد افتتاحيات مسجّلة بعد.','No openings recorded yet.')}</p>`}</div>`;
+ const open=ops.length?`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join('')}</div>`
+  :emptyCard(L('الافتتاحيات · نسبة الفوز','Openings · win rate'),L('تُقرأ الافتتاحية من اللعبة نفسها، فحلّل لعبة لتظهر هنا.','The opening is read from the game itself, so analyse one and it appears here.'),importBtn);
  const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
- el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}
+ // No username on either site: the figures above are then counted from the side each saved game
+ // records, and this card is the one thing on the screen that asks for the username itself.
+ const ask=names.length?'':`<div class="stcard stask"><div class="tl">${L('أضف اسمك على الموقع','Add your username')}</div><p class="stquiet">${L('نتائجك وافتتاحياتك تُحسب باسمك على Chess.com أو Lichess. اكتب الاسم مرة واحدة.','Your results and openings are counted against your name on Chess.com or Lichess. Type it once.')}</p>
+  <div class="staskrow"><span class="sg" id="stsite" role="tablist"><b data-stsite="c" class="s" role="tab">Chess.com</b><b data-stsite="l" role="tab">Lichess</b></span><input class="in fx" id="stuser" placeholder="${L('اسم المستخدم','username')}" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="btn pri" data-stuser="1">${L('احفظ','Save')}</button></div></div>`;
+ el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}${ask}
   ${site?acctHead(site):''}${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
  if(!quiet&&site&&!modes)refreshAcct(site);
 }
@@ -1324,6 +1387,18 @@ document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.targ
  // Switching to an account tab asks that site, the same as opening the screen on it does: the tab
  // is the whole way to a Lichess account's numbers, so it must not sit on an empty card.
  if(b.dataset.sttab!=='here')refreshAcct(b.dataset.sttab)});
+// The username the statistics screen asks for when none is set. Saving it is the same write the
+// home screen makes, so the account tab and the figures appear from one place.
+let STASK_SITE='c';
+function saveStUser(){const i=$('#stuser');if(!i)return;const u=String(i.value||'').trim();if(!u){i.focus();return}
+ SET.me[STASK_SITE]=u.toLowerCase();store.set();renderMe();renderStats(true);refreshAcct(STASK_SITE,true);
+ toast(L('حُفظ الاسم','Username saved'))}
+document.addEventListener('click',e=>{
+ const s=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-stsite]');
+ if(s){STASK_SITE=s.dataset.stsite;$$('#stsite b').forEach(b2=>b2.classList.toggle('s',b2===s));const i=$('#stuser');if(i){i.placeholder=L(STASK_SITE==='c'?'اسم المستخدم على Chess.com':'اسم المستخدم على Lichess',STASK_SITE==='c'?'Your Chess.com username':'Your Lichess username');i.focus()}return}
+ const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-stuser]');
+ if(b)saveStUser()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(/** @type {HTMLElement} */ (e.target).id==='stuser'){e.preventDefault();saveStUser()}});
 /* ---------- settings ---------- */
 function renderSet(){
  /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
@@ -1362,7 +1437,7 @@ function renderSet(){
      row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><span class="ctl"><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n volpct" id="volpct">${Math.round(SET.vol*100)}%</span></span>`))}
 
    ${grp(L('المحرك','Engine'),
-     row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
+     row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">${chev()}</span>`,'k')+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
        :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
@@ -1378,9 +1453,11 @@ function renderSet(){
   <div class="setcol2">
 
    ${grp(L('بياناتك','Data'),
-     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${libLine}</div></div>`,'t2')+
+     // What this row says is what a reader needs before pressing the red button: how much is there
+     // and where it lives. The key store and the cipher belong in About, not beside a delete.
+     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</div></div>`,'t2')+
      row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
-     row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt" data-set="wipe:1">${L('حذف','Delete')}</button>`))}
+     row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt danger" data-set="wipe:1">${L('احذف الكل','Delete all')}</button>`))}
 
    ${grp(L('عن التطبيق','About'),
      row(`<span class="fx">${L('الإصدار','Version')}</span><span class="mu n">${VERSION}</span>`)+
@@ -1389,6 +1466,7 @@ function renderSet(){
       <details class="ro disc"><summary>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</summary>
        <div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></details>`+
      row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
+     row(`<span class="sm">${libLine}</span>`,'t2')+
      `<div class="ro t2" id="aboutgrp"></div>`)}
 
   </div>
@@ -1448,9 +1526,9 @@ function bdUndo(isUndo){
  BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
 // The 8 palette keys are the only way to put a piece on the board or empty a square. They sit
 // in the design's own rows: one above the board, one below it, eight keys of 48px each.
-function palRow(c){return `<button type="button" class="pl t${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span></button>`
+function palRow(c){return `<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`
  +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c}${p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
- +`<button type="button" class="pl t${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span></button>`}
+ +`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=860;
  $('#v-board .edgrid').classList.toggle('play',!ed);
@@ -1459,9 +1537,15 @@ function renderBoard(){
   :L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل.','Click a piece, then a square. The engine evaluates every position and shows the best lines.');
  const tools=`<button type="button" class="bt ib" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button type="button" class="bt ib" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button>`;
  const turnRow=`<div class="gr"><div class="ro"><span class="fx">${L('الدور على','Turn')}</span><div class="sg"><button type="button" data-turn="w"${BV.turn==='w'?' class="s"':''}>${L('الأبيض','White')}</button><button type="button" data-turn="b"${BV.turn==='b'?' class="s"':''}>${L('الأسود','Black')}</button></div><div class="edtools">${tools}</div></div></div>`;
- const edRows=`<div class="gr"><button type="button" class="ro a k" data-b="start">${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="ro a k" data-b="empty">${L('رقعة فارغة','Empty board')}</button><button type="button" class="ro a k" data-b="flip">${L('اقلب الرقعة','Flip board')}</button>${ed?'':`<div class="ro edtrow"><div class="edtools">${tools}</div></div>`}</div>`;
+ // Three buttons, not three rows of text: as .ro rows they read as labels for something else.
+ const edRows=`<div class="edacts"><button type="button" class="bt" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="bt" data-b="empty">${ic('grid-2x2')} ${L('رقعة فارغة','Empty board')}</button><button type="button" class="bt" data-b="flip">${ic('arrow-up-down')} ${L('اقلب الرقعة','Flip board')}</button>${ed?'':`<div class="edtrow"><div class="edtools">${tools}</div></div>`}</div>`;
  const fenRow=`<div><div class="hd">FEN</div><div class="cd"><textarea class="in edfen" id="fen" dir="ltr" spellcheck="false" aria-label="FEN"${ed?'':' readonly'}>${esc(ed?gridFen(BV.grid,BV.turn,BV.ep):EB.fen)}</textarea><div class="edbtns"><button type="button" class="bt fx" data-b="cfen">${L('نسخ','Copy')}</button><button type="button" class="bt fx" data-b="fen"${ed?'':' disabled'}>${L('حمّل FEN','Load FEN')}</button></div></div></div>`;
- const foot=`<button type="button" class="bt pb edgo" data-b="${ed?'go':'edit'}">${ed?L('العب ضد المحرك','Play against the engine'):L('تعديل الوضع','Edit position')}</button>`;
+ // The analysis is what this screen is for, so it is the primary action; playing against the
+ // engine is the same view with the engine answering your moves, and it sits beside it.
+ const foot=ed
+  ? `<div class="edfoot"><button type="button" class="bt pb edgo" data-b="an">${ic('chart-column')} ${L('حلّل هذا الوضع','Analyse this position')}</button>`+
+    `<button type="button" class="bt edgo" data-b="go">${ic('swords')} ${L('العب ضد المحرك','Play against the engine')}</button></div>`
+  : `<div class="edfoot"><button type="button" class="bt pb edgo" data-b="edit">${ic('pencil')} ${L('تعديل الوضع','Edit position')}</button></div>`;
  el.innerHTML=(ed?turnRow:'')+edRows+fenRow+foot+`<p class="sm edhint">${edHint}</p>`+(BV.err?`<p class="err">${esc(BV.err)}</p>`:'');
  const bp=$('#bpal'),bp2=$('#bpal2');
  if(bp){bp.hidden=!ed;bp.innerHTML=ed?palRow('b'):''}
@@ -1477,9 +1561,15 @@ function gridErr(g,turn){const ks={w:0,b:0};let pawn=false;for(const s in g){if(
  if(ks.w!==1||ks.b!==1||pawn)return L('الوضع غير صالح: يجب ملك واحد لكل لون، ولا بيادق في الصف الأول أو الأخير.','Invalid position: each side needs exactly one king, and no pawns on the first or last rank.');
  try{if(new Chess(gridFen(g,turn==='w'?'b':'w')).in_check())return L('الوضع غير قانوني: الملك الذي ليس دوره تحت كش.','Illegal position: the side not to move is in check.')}catch(e){return L('الوضع غير صالح.','Invalid position.')}
  return''}
+/* "Analyse this position" and "Play against the engine" are the same board with the engine on it;
+   what differs is what the panel says the reader is doing. The analysis is the default because it
+   is what the screen is for. */
+function bdAnalyse(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
+ if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
+ BV.err='';BV.mode='play';EB.on=true;EB.note=L('يحلّل المحرك هذا الوضع ويعرض أفضل الخطوط. العب نقلة لترى ما بعدها.','The engine evaluates this position and shows the best lines. Play a move to see what follows.');EB.start(fen);renderBoard()}
 function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
- BV.err='';BV.mode='play';EB.on=true;EB.note='';EB.start(fen);renderBoard()}
+ BV.err='';BV.mode='play';EB.on=true;EB.note=L('العب ضد المحرك من هذا الوضع.','Play against the engine from this position.');EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
 // The screens, in one table. Each entry says what shell the screen wears while it is on, and what
 // it draws. A screen with nothing to draw (the game view draws itself when a game is opened) has no
@@ -1489,7 +1579,7 @@ function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.tu
 const SCREENS = {
   home:  {shell:'page-scroll', render(){syncHomeState();renderImportHint()}},
   lib:   {shell:'page-scroll', render:renderLib},
-  game:  {shell:'game-open'},
+  game:  {shell:'game-open page-scroll'},
   stats: {shell:'page-scroll', render(){renderStats()}},
   set:   {shell:'page-scroll', render(){renderSet();renderSetAbout()}},
   board: {shell:'page-scroll bd-open', render(){renderBoard();try{fitPage()}catch(e){}}},
@@ -1543,8 +1633,12 @@ document.addEventListener('click',e=>{
  {const ob=/** @type {HTMLElement} */ (e.target).closest('#v-lib [data-ov]'),shut=()=>{$$('#v-lib .ovm').forEach(m=>{m.hidden=true});$$('#v-lib [data-ov]').forEach(b2=>b2.setAttribute('aria-expanded','false'))};
   if(ob){const m=ob.parentNode.querySelector('.ovm'),was=m&&!m.hidden;shut();if(m&&!was){m.hidden=false;ob.setAttribute('aria-expanded','true')}return}
   if(!/** @type {HTMLElement} */ (e.target).closest('#v-lib .ovm'))shut()}
- const tr=/** @type {HTMLElement} */ (e.target).closest('#p-sum .cls .cr[data-cls]');
- if(tr){const sp=/** @type {HTMLElement} */ (e.target).closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .cls .cr[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
+ // The verdict table is the filter: a row filters by that verdict, and the count on either side
+ // filters to that player's verdicts. The handler still looked for the shape the old table emitted
+ // (.cls .cr[data-cls]) long after the scoreline replaced it, so the table looked clickable and
+ // was not.
+ const tr=/** @type {HTMLElement} */ (e.target).closest('#p-sum .vrow .vline[data-cls]');
+ if(tr){const sp=/** @type {HTMLElement} */ (e.target).closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .vrow .vline[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
  // The brand is a link, not a button, and it carries data-nav like the rail items: let it
  // route the same way they do instead of falling through to nothing.
  // The design's segmented controls are <b> elements, not buttons (Settings > Language), so the
@@ -1552,7 +1646,10 @@ document.addEventListener('click',e=>{
  // The paste card's heading is a div with role=button, so the handler accepts anything the page
  // presents as a button, not only real <button> elements. Without this the heading swallowed its
  // own click and the card could not be opened from it.
- const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ // The move cells, the mistake rows and the tools rows are divs too: [data-i] and [data-act] are
+ // what they carry, and a selector that only took button/a/[role=button] left every one of them
+ // dead to the mouse while the arrow keys and the transport buttons still worked.
+ const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
@@ -1566,12 +1663,13 @@ document.addEventListener('click',e=>{
  const sg=/** @type {HTMLElement} */ (e.target).closest('#stgo');
  if(sg){const u=$('#iuser');if(u){u.focus();u.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  const pt=/** @type {HTMLElement} */ (e.target).closest('#pgntog');
- if(pt){const c=$('#pgnc');c.hidden=!c.hidden;if(!c.hidden){const t=$('#pgn');if(t)t.focus()}return}
+ if(pt){const c=$('#pgnc');c.hidden=!c.hidden;pt.setAttribute('aria-expanded',String(!c.hidden));if(!c.hidden){const t=$('#pgn');if(t)t.focus()}return}
  const ep=/** @type {HTMLElement} */ (e.target).closest('[data-empty-pgn]');
  if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  if(d.s&&b.parentNode.id==='isite'){$$('#isite b').forEach(x=>x.classList.toggle('on',x===b));
   setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
  if(d.open){openEntry(d.open);return}
+ if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}
  if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
@@ -1594,7 +1692,7 @@ document.addEventListener('click',e=>{
   else if(a==='start'){bdSnap();BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
   else if(a==='empty'){bdSnap();BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
   else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.sel=null;EB.on=false;BV.fut=[];renderBoard()}
-  else if(a==='go')bdGo();else if(a==='cfen')copyTxt(($('#fen').value||'').trim()||EB.fen);
+  else if(a==='go')bdGo();else if(a==='an')bdAnalyse();else if(a==='cfen')copyTxt(($('#fen').value||'').trim()||EB.fen);
   else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
   return}
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}

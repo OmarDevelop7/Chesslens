@@ -477,6 +477,19 @@ html body.fgB #v-stats {
   }
 }
 
+/* The card screens scroll themselves (the legacy skin gives each section its own overflow), so the
+   wrap's bottom reserve never reached them: the last row of Statistics and the username inputs in
+   Settings ran under the floating bar. Each screen reserves the bar's height plus its own gap. */
+@media (max-width: 759px) {
+  body.fgB #v-home,
+  body.fgB #v-lib,
+  body.fgB #v-stats,
+  body.fgB #v-set,
+  body.fgB #v-board {
+    padding-bottom: calc(60px + 16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* At the compact width the bottom bar floats over the page, so the page's scroll area stops
    above it: the last card ends at the bar's top edge instead of running under it. */
 @media (max-width: 759px) {

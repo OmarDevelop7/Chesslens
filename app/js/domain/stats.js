@@ -15,14 +15,19 @@ function accuracyOf(g) {
 }
 
 // games: the library entries for this user. names: the usernames that are "me", any case.
-function statsFrom(games, names, noOpening) {
+// ownSide: no username is set, so each game says which side was yours (the library records it when
+// the game is saved). Without it a screen with no username counted nothing and printed zeros as
+// if they were the user's results.
+function statsFrom(games, names, noOpening, ownSide) {
   const set = new Set((names || []).filter(Boolean).map(n => String(n).toLowerCase()));
-  const inGame = g => set.has(String(g.w).toLowerCase()) || set.has(String(g.b).toLowerCase());
+  const byMe = !set.size && !!ownSide;
+  const sideOf = e => (e.me === 'w' || e.me === 'b') ? e.me : null;
+  const inGame = g => byMe ? !!sideOf(g) : set.has(String(g.w).toLowerCase()) || set.has(String(g.b).toLowerCase());
   games = games.filter(inGame);                   // a game you are not in is not your statistic
   let W = 0, Dr = 0, Lo = 0, U = 0, acc = 0, bm = 0;
   const ph = [0, 0, 0], op = {}, tr = [];
   for (const e of games.slice().reverse()) {
-    const mine = set.has(String(e.w).toLowerCase());
+    const mine = byMe ? sideOf(e) === 'w' : set.has(String(e.w).toLowerCase());
     const PA = accuracyOf(e) || [0, 0], a = mine ? PA[0] : PA[1], S = e.S || {};
     const counts = (mine ? S.cw : S.cb) || {};
     const phase = Array.isArray(mine ? S.pw : S.pb) ? (mine ? S.pw : S.pb) : [0, 0, 0];
