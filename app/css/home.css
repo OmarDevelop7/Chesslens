@@ -509,8 +509,8 @@
 #v-home #recent{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important;gap:14px!important}
 
 /* The account-games heading is a control now: it opens and closes the list under it, and the
-   count stays on the heading in both states. The chevron is the design's own, turned down when
-   the list is open. */
+   count stays on the heading in both states. The chevron is the design's own, pointing down while
+   the list is closed and up while it is open. */
 #v-home .accthd {
   display: flex;
   align-items: center;
@@ -542,4 +542,11 @@
 
 #v-home .accthd[aria-expanded="false"] .i {
   transform: rotate(0deg);
+}
+
+/* The box around the list was held at a minimum height for the import spinner; with the list
+   closed that minimum stayed behind as a strip of empty page under the heading. Once the heading
+   is there the box is as tall as what it holds. */
+#v-home #gl:has(.accthd) {
+  min-height: 0;
 }
