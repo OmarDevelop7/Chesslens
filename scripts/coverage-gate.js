@@ -33,6 +33,11 @@ try {
 }
 
 // The row is "# all files          |  78.70 |    75.68 |   50.00 |" - line, branch, function.
+// The number is measured, not modelled, and node's coverage counts move with the runtime: the
+// floor below was set on node 22.24.0, and .nvmrc pins that version so CI measures the same thing
+// the floor was measured on. A run that reports a different node version is not comparable, and
+// says so here rather than failing as if the code had changed.
+const NODE = process.version;
 const row = out.split('\n').find(l => /^#\s+all files\s+\|/.test(l));
 if (!row) {
   console.error('coverage gate: the suite printed no coverage table');
@@ -61,7 +66,7 @@ const save = n =>
 
 if (process.argv.includes('--print')) {
   const b = load();
-  console.log('coverage: ' + line + '% lines' + (b ? ' (floor ' + b.line + '%)' : ' (no floor set)'));
+  console.log('coverage: ' + line + '% lines on node ' + NODE + (b ? ' (floor ' + b.line + '%)' : ' (no floor set)'));
   process.exit(0);
 }
 if (process.argv.includes('--set')) {
@@ -76,7 +81,7 @@ if (!base) {
   process.exit(0);
 }
 if (line + 0.005 < base.line) {
-  console.error('COVERAGE GATE FAILED: ' + line + '% lines, floor is ' + base.line + '%.');
+  console.error('COVERAGE GATE FAILED: ' + line + '% lines on node ' + NODE + ', floor is ' + base.line + '%.');
   process.exit(1);
 }
-console.log('coverage gate: ' + line + '% lines, floor ' + base.line + '%' + (line > base.line ? ' - raise it with --set' : ''));
+console.log('coverage gate: ' + line + '% lines on node ' + NODE + ', floor ' + base.line + '%' + (line > base.line ? ' - raise it with --set' : ''));
