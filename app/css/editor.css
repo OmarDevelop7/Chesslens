@@ -234,11 +234,17 @@ body.fgB #v-board .edfen {
   line-height: 1.5;
 }
 
-/* The board carries no coordinates in the design; the app's gutter labels only showed at wide
-   widths, which reads as a leftover. */
+/* The editor's board carries the same rank and file labels the analysis board carries: they are
+   the same board, and one having coordinates while the other does not reads as a fault. */
 #v-board .crd {
-  display: none !important;
+  display: grid !important;
+  font-size: 12px;
+  opacity: .8;
+  color: var(--color-text-secondary);
 }
+#v-board .crd-r { left: 0; top: 0; bottom: 15px; width: 15px; }
+#v-board .crd-f { left: 15px; right: 0; bottom: 0; height: 15px; }
+#v-board .bwrap { padding: 0 0 15px 15px; }
 
 #v-board .err {
   margin: 0;

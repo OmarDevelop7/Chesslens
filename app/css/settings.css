@@ -325,8 +325,9 @@ html[dir="rtl"] #v-set .segmented button {
   display: none;
 }
 
+/* The disclosure points the way the page reads, like every other chevron in the app. */
 #v-set .disc > summary::after {
-  content: "›";
+  content: "\203A";
   margin-inline-start: auto;
   color: var(--color-text-secondary);
   font-size: 18px;
@@ -334,7 +335,11 @@ html[dir="rtl"] #v-set .segmented button {
 }
 
 #v-set .disc[open] > summary::after {
-  content: "⌄";
+  content: "\2304";
+}
+
+html[dir="rtl"] #v-set .disc > summary::after {
+  content: "\2039";
 }
 
 #v-set .disc-body {
@@ -559,3 +564,8 @@ html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
 
 /* The design's "engine is starting" marker (screens/States.png). */
 #v-set .st-dot{width:10px;height:10px;border-radius:50%;background:#FF9F0A;display:inline-block;margin-inline-end:8px}
+
+/* The destructive action is the same red on Settings as it is on the Tools tab: it was a neutral
+   button next to a paragraph about keys and the credential store. */
+#v-set .bt.danger{background:rgba(255,105,97,.14)!important;color:var(--color-danger)!important}
+#v-set .bt.danger:hover{background:rgba(255,105,97,.22)!important}
