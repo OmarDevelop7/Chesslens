@@ -172,7 +172,12 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
     width-sized board fills the frame and pushes the transport, the evaluation and the result strip
     below the fold; the height term is what keeps them on screen. It only bites under about 660px
     of window height, so a 420x800 window still gets the 380px board. */
- body.fgB #v-game{--bw:clamp(200px,min(380px,calc(100vw - 96px),calc(100dvh - 284px)),380px)}
+ /* The board gives way to the height the header actually takes. The header now sizes to its
+    content (59px English, 69px Arabic at 420), and at 560 of window that pushed the transport
+    under the dock; the height term carries the extra 30px so the whole transport row stays above
+    the bar at rest. Above about 690 of height the 380px cap is what applies, so nothing changes
+    there. */
+ body.fgB #v-game{--bw:clamp(200px,min(380px,calc(100vw - 96px),calc(100dvh - 314px)),380px)}
  /* The result sits beside the names at this width, as the design's compact screen draws it. */
  body.fgB #v-game #gh{justify-content:flex-start}
  body.fgB #v-game #gh>div{min-width:0}
