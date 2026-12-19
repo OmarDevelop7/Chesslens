@@ -472,7 +472,14 @@ html[dir="rtl"] #v-set .disc > summary::after {
    These rules only cover what the mock-up did not need: a live slider, four colour chips and
    the two disclosure rows, each written next to the design rule it extends. */
 #v-set .bsws{display:flex;gap:10px;align-items:center}
-#v-set .bsw{width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
+/* The swatch is 28px because the design says so, and the finger needs 44: the hit area is a
+   pseudo-element, the same trick the gear uses, and nothing about the swatch moves. */
+#v-set .bsw{position:relative;width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
+#v-set .bsw::after{content:"";position:absolute;inset:-8px;border-radius:12px}
+/* The row buttons are 36 tall by the design's measure; the finger gets 44 from a pseudo-element,
+   and the button itself does not grow a pixel. */
+#v-set .ro .bt{position:relative}
+#v-set .ro .bt::after{content:"";position:absolute;inset:-4px 0}
 #v-set .bsw.on{outline:2px solid #30D158;outline-offset:2px}
 /* Every control in this card ends on one edge. The rows are label plus control, and the control
    is one group whatever it holds: the swatches, the switch, or the slider with its reading. The

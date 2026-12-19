@@ -312,5 +312,10 @@ body.fgB #v-board .edfen {
 
 /* The colour switch inside the palette: two small keys that say which colour the six pieces are. */
 #v-board .pr .pal-sw{display:inline-flex;gap:2px;align-items:center;flex:none}
-#v-board .pr .pl.pal-c{width:30px;min-width:30px;font-size:15px;line-height:1;padding:0;color:var(--color-text-secondary)}
+/* 44px of finger, 30px of ink. The palette row is exactly full at 420, so the hit area grows
+   upwards and downwards only: sideways it would sit on its neighbour's half of the row. */
+#v-board .pr .pl.pal-c{position:relative;width:30px;min-width:30px;font-size:15px;line-height:1;padding:0;color:var(--color-text-secondary)}
+#v-board .pr .pl.pal-c::after{content:"";position:absolute;inset:-7px 0}
+#v-board .pr .pl{position:relative}
+#v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
 #v-board .pr .pl.pal-c.on{outline:2px solid #30D158;outline-offset:2px;color:var(--color-text-primary)}

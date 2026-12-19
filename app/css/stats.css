@@ -177,8 +177,13 @@ body.fgB #v-stats .card {
 /* A bar at 10% white on a dark card is a bar nobody can see: three games with three accuracies
    read as one bar and two empty tracks. The history keeps a quieter tone than the latest, but
    it is a tone you can see, and every bar carries its own number. */
-.stcol i{width:100%;max-width:38px;border-radius:8px;background:rgba(255,255,255,.26)}
-.stcol.last i{background:var(--color-accent)}
+/* The bar is a flex item in a column, so its height:54% was shrunk into whatever room the two
+   labels left and the percentage was thrown away: 58% drew 92% as tall as 98%. The bar sits in
+   its own track now, the track takes the room the labels do not use, and the height is a
+   percentage of that track - so the three heights are the three values. */
+.stcol .trk{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center}
+.stcol .trk i{display:block;width:100%;max-width:38px;border-radius:8px;background:rgba(255,255,255,.26)}
+.stcol.last .trk i{background:var(--color-accent)}
 .stcol .pv{font-size:11px;color:var(--color-text-secondary);min-height:14px}
 .stcol.last .pv{color:var(--color-accent)}
 .stcol .dt{font-size:10.5px;color:var(--color-text-secondary);white-space:nowrap}

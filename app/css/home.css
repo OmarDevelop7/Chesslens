@@ -576,3 +576,8 @@
    stay on one line. */
 #v-home .acc-open .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
 #v-home .acc-open .sm{white-space:nowrap}
+
+/* The site switch is two names in the order the page reads: Chess.com first, Lichess second.
+   Pinned to ltr it read Lichess first in Arabic, which is the other account. */
+#isite{direction:ltr}
+html[dir="rtl"] #isite{direction:rtl}

@@ -12,6 +12,3 @@ engine/*
 .DS_Store
 Thumbs.db
 *.log
-
-# A node_modules symlink was committed by accident in 4.1.1; ignore it so it cannot come back.
-node_modules

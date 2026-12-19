@@ -62,7 +62,7 @@ const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documen
 // anyone on a screen reader. They are set here, with the rest of the language.
 const A=[['#appnav',ar?'التنقل':'Main'],['#iuser',ar?'اسم المستخدم':'username'],['.tbgear',ar?'الإعدادات':'Settings'],['#anclr',ar?'امسح الأسهم':'Clear arrows']];
 A.forEach(([q,t])=>{const e=$(q);if(e)e.setAttribute('aria-label',t)});
-$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
+$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;syncNavGame();fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
 /* ---------- icons / pieces ---------- */
 // SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
 // move is isolated, so every move printed inside a sentence goes through here.
@@ -992,7 +992,10 @@ async function analyzeText(txt,meta){
   // The double-check searched at 24 whatever the main pass was, so at Max it re-checked the
 // flagged moves at a shallower depth than the numbers it was checking. It goes deeper, capped
 // at the engine's own ceiling, and never below d.
-const deeper=KIND==='native'?Math.min(30,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
+// The re-check asked for d+4 in a flat 2.5s, so at Max it searched depth 30 with a 2.5s clock,
+// reached about 22 and re-checked the verdicts shallower than the pass that produced them. The
+// time comes from the same table as the main pass now: at Max the re-check gets 15s for 30.
+const deeper=KIND==='native'?Math.min(30,Math.max(20,d+4)):Math.min(20,d+2),VBUD=BUDGET[d]||2500;
   setGame(p);setEV(ev);evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
@@ -1415,7 +1418,7 @@ function renderStats(quiet){
  const tr=trendG.map(mineOf),dates=trendG.map(g=>String(g.date||'').slice(5));
  const trN=tr.filter(v=>v!=null).length;
  const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
-  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><i style="height:${v==null?0:Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
+  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><span class="trk"><i style="height:${v==null?0:Math.max(2,Math.round(v))}%"></i></span><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
  const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${importBtn}</div>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
