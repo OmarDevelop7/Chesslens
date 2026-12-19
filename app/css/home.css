@@ -478,13 +478,15 @@
 
 /* The ring card must never stretch: a legacy rule sized it to the page, which pushed the whole
    screen past the window and sliced it at rest. */
-#v-home .reccards > *{flex:1 1 300px;max-width:420px;height:auto!important;min-height:0!important}
+#v-home .reccards > *{flex:1 1 380px;max-width:460px;height:auto!important;min-height:0!important}
 #v-home .acc-card svg{width:64px;height:64px;flex:none;display:block}
 
 /* The legacy skin lays this block out as a grid whose cell the ring card stretches to fill;
    the design's card is a fixed 64px ring beside its text. */
 #v-home #recent{display:flex!important;flex-wrap:wrap;grid-template-columns:none!important;gap:14px!important}
-#v-home #recent>*{flex:0 0 300px!important;max-width:300px!important}
+/* The card's width is the design's: 3 cards of 300 in a row left the text column 96px wide, so a
+   name truncated with the card's own space unused. Two per row gives the name and the date room. */
+#v-home #recent>*{flex:1 1 380px!important;max-width:460px!important;min-width:0}
 #v-home #recent .acc-card,#v-home #recent .acc-open{height:auto!important;min-height:0!important;max-height:none!important}
 #v-home #recent svg{width:64px!important;height:64px!important;max-width:64px!important}
 
@@ -562,3 +564,10 @@
 /* The paste card's own error line sits under the field it belongs to, not below the engine row. */
 #v-home #msg{min-height:0;font-size:12px}
 #v-home #msg.err{color:var(--color-danger)}
+
+/* The card's text column was 96px wide inside a 300px card, so a name truncated with the card's
+   own space unused and the meta line broke mid-date ("as White · 29" / "Nov"). The card takes the
+   design's wider basis, a name that does not fit wraps instead of being cut, and the side and date
+   stay on one line. */
+#v-home .acc-open .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+#v-home .acc-open .sm{white-space:nowrap}

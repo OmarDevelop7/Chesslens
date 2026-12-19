@@ -302,3 +302,8 @@ body.fgB #v-board .edfen {
 #v-board .pr .pl.pl-lab{width:auto;min-width:48px;padding:0 10px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center}
 #v-board .pr .pl.pl-lab .pl-cap{font:500 11px/1 var(--font-ui);color:var(--color-text-secondary);white-space:nowrap}
 #v-board .pr .pl.pl-lab.on .pl-cap{color:var(--color-accent)}
+
+/* A FEN is one token per field: wrapping it mid-string ("...PPPPPPPP/R" then "NBQKBNR w KQkq")
+   makes a copied position read broken. The box scrolls instead. */
+#v-board .edfen{white-space:pre!important;overflow-wrap:normal!important;word-break:normal!important;
+  overflow-x:auto!important;overflow-y:hidden!important}

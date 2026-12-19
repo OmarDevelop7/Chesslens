@@ -24,7 +24,7 @@ function statsFrom(games, names, noOpening, ownSide) {
   const sideOf = e => (e.me === 'w' || e.me === 'b') ? e.me : null;
   const inGame = g => byMe ? !!sideOf(g) : set.has(String(g.w).toLowerCase()) || set.has(String(g.b).toLowerCase());
   games = games.filter(inGame);                   // a game you are not in is not your statistic
-  let W = 0, Dr = 0, Lo = 0, U = 0, acc = 0, bm = 0;
+  let W = 0, Dr = 0, Lo = 0, U = 0, acc = 0, accN = 0, bm = 0;
   const ph = [0, 0, 0], op = {}, tr = [];
   for (const e of games.slice().reverse()) {
     const mine = byMe ? sideOf(e) === 'w' : set.has(String(e.w).toLowerCase());
@@ -36,7 +36,9 @@ function statsFrom(games, names, noOpening, ownSide) {
     const draw = e.res === '1/2-1/2';
     const score = draw ? 0.5 : decided ? ((e.res === '1-0') === mine ? 1 : 0) : null;
     if (draw) Dr++; else if (score === 1) W++; else if (score === 0) Lo++; else U++;
-    acc += a;
+    // A game with no accuracy stored (imported, not analysed yet) is not a zero in the average:
+    // six games with one analysed one read "0% average" above "Last game 74%".
+    if (accuracyOf(e)) { acc += a; accN++; }
     bm += (counts.mistake || 0) + (counts.blunder || 0);
     for (let i = 0; i < 3; i++) ph[i] += +phase[i] || 0;
     tr.push(a);
@@ -46,8 +48,8 @@ function statsFrom(games, names, noOpening, ownSide) {
   }
   const n = games.length || 1;
   return {
-    n: games.length, W, Dr, Lo, U,
-    avgAcc: acc / n,
+    n: games.length, accN, W, Dr, Lo, U,
+    avgAcc: accN ? acc / accN : 0,
     bigPerGame: bm / n,
     phase: ph, phaseTotal: ph.reduce((a, b) => a + b, 0) || 1,
     openings: op, trend: tr

@@ -126,7 +126,8 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
   #v-lib .rok>.fx{grid-area:1/2/2/3}
   #v-lib .rok>.acw{grid-area:1/3/2/4;justify-self:end;width:auto;gap:0}
   #v-lib .rok>.acw .bar{display:none}
-  #v-lib .rok>.lgo{grid-area:2/1/3/4;display:block;width:auto;max-width:none;font-size:12px;
+  /* The opening starts under the opponent, not under the result badge. */
+  #v-lib .rok>.lgo{grid-area:2/2/3/4;display:block;width:auto;max-width:none;font-size:12px;
     color:var(--color-text-secondary)}
   #v-lib .rok>.cv{display:none}
   #v-lib .lpx{display:none}

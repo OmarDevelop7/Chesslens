@@ -205,7 +205,17 @@ body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
 #v-game #gh .gvp{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 #v-game #gh .ghres{white-space:nowrap;flex:none}
 @media (max-width:760px){
+  /* The names line is the one thing on this header that may wrap: at 420 the pair measured 447px
+     inside a 388px header and ran off the edge with no ellipsis, cutting the time control. */
   #v-game #gh .gvp{white-space:normal;overflow:visible;text-overflow:clip}
+  #v-game #gh .gvp > span{min-width:0}
+  /* The header's own block is the flex item that would not shrink: its min-content width (the
+     longest unbreakable run in the opening's name) held the whole header at 447px in a 388px
+     window, so both lines ran off the edge. */
+  body.fgB #v-game #gh>div{min-width:0;flex:1 1 auto}
+  /* The meta line (opening, time control, date) wraps to a second line instead of running out of
+     the window; the opening name may break inside itself, it has no spaces to break at. */
+  #v-game #gh .sm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 }
 
 /* The verdict table is a filter, so it says so: a row is a control and the filtered one is lit. */
@@ -250,3 +260,25 @@ body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
    A verdict's colour IS the verdict, so inside the game screen the mark keeps both. */
 body.fgA #v-game .bdg,
 body.fgB #v-game .bdg { opacity: 1; filter: none; }
+
+/* ---------- the transport reads the way the page does ----------
+   The board column is laid out left to right (the board itself is), and the transport was inside
+   it, so in Arabic the four buttons still ran first, previous, next, last from the left and the
+   green primary pointed right - backwards on a screen that reads right to left. */
+html[dir="rtl"] #v-game #ctl{direction:rtl}
+html[dir="rtl"] #v-game #ctl [data-a="s"] .i,
+html[dir="rtl"] #v-game #ctl [data-a="p"] .i,
+html[dir="rtl"] #v-game #ctl [data-a="n"] .i,
+html[dir="rtl"] #v-game #ctl [data-a="e"] .i{transform:scaleX(-1)}
+
+/* The plot runs left to right in both languages - time is the x axis - so its labels do too. */
+#v-game .grx{direction:ltr}
+
+/* ---------- the evaluation bar is a gauge ----------
+   The label was set in a 14px column and measured 7px wide, and it sat in the header's zone where
+   at 420 it read as a stray line of text. It is a caption at the foot of the bar now, and the bar
+   carries the zero line so it can be read without counting pixels. */
+body.fgB #v-game .eb{width:18px!important}
+#v-game .eb::after{content:"";position:absolute;inset-inline:0;top:calc(50% - 1px);height:2px;z-index:1;
+  background:linear-gradient(to bottom,rgba(255,255,255,.65) 0 1px,rgba(0,0,0,.45) 1px 2px);pointer-events:none}
+#v-game .ebt{inset-block-start:100%;margin-top:4px;width:max-content;min-width:0}

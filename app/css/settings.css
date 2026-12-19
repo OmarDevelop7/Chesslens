@@ -535,7 +535,8 @@ html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
 #v-set details.ro{display:block;padding:14px 16px}
 #v-set details.ro>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:500}
 #v-set details.ro>summary::-webkit-details-marker{display:none}
-#v-set details.ro>summary::after{content:"‹";color:#5A6B60;font-size:18px;flex:none}
+#v-set details.ro>summary::after{content:"\203A";color:#5A6B60;font-size:18px;flex:none}
+html[dir="rtl"] #v-set details.ro>summary::after{content:"\2039"}
 #v-set details.ro[open]>summary::after{transform:rotate(-90deg)}
 #v-set .disc-body{margin-top:12px;font-size:13px;color:#9AA89F;line-height:1.9}
 #v-set .kb{display:flex;gap:12px;align-items:baseline;justify-content:space-between}

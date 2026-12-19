@@ -626,7 +626,9 @@ function graph(){
   `<path d="M0 ${M}H600" stroke="rgba(255,255,255,.10)" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
   `<polyline fill="none" stroke="#30D158" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`+
   marks+
-  `<circle cx="${now[0]}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
+  // The dot sits on the curve, but at move 0 the curve starts at x=0 and half the dot hung
+  // outside the plot as a stray red tick: it is held inside the box.
+  `<circle cx="${Math.max(5,Math.min(595,now[0]))}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
   (cur>0?`<text x="${now[0]}" y="${Math.max(12,now[1]-9)}" font-size="10" fill="#9AA89F" text-anchor="middle">${Math.ceil(cur/2)}</text>`:'')+
   `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#30D158" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
   `<circle id="grhd" cx="0" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
@@ -1351,7 +1353,11 @@ function renderStats(quiet){
  const total=resT.w+resT.d+resT.l;
  const acc=Math.round(S.avgAcc||0);
  const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
- const lastAcc=lastG?Math.round((CLStats.accuracyOf(lastG)||[0,0])[0]||0):0;
+ // The figure under "Last game" is the accuracy you scored in it. It read the first element of
+ // the pair, which is White's number whether or not you were White.
+ const lastPA=lastG?CLStats.accuracyOf(lastG):null;
+ const lastMine=lastG?(lastG.me==='b'||(SET.me.c&&String(lastG.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(lastG.b||'').toLowerCase()===String(SET.me.l).toLowerCase()))?'b':'w':'w';
+ const lastAcc=lastPA?Math.round(lastPA[lastMine==='b'?1:0]||0):0;
  const delta=S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0;
  const importBtn=`<button type="button" class="btn pri" data-nav="home">${ic('plus')} ${L('حلّل لعبة','Analyse a game')}</button>`;
  // One shape for every empty card: what is missing, one line of why, and the action that fills it.
@@ -1526,9 +1532,12 @@ function bdUndo(isUndo){
  BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
 // The 8 palette keys are the only way to put a piece on the board or empty a square. They sit
 // in the design's own rows: one above the board, one below it, eight keys of 48px each.
-function palRow(c){return `<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`
+// noEnds draws the piece keys only: the Select and Clear keys belong to the palette, and drawing
+// them twice (once above the board and once below) made the palette look like two palettes.
+function palRow(c,noEnds){const ends=!noEnds;
+ return (ends?`<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`:'')
  +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c}${p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
- +`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`}
+ +(ends?`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`:'')}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=860;
  $('#v-board .edgrid').classList.toggle('play',!ed);
@@ -1549,7 +1558,7 @@ function renderBoard(){
  el.innerHTML=(ed?turnRow:'')+edRows+fenRow+foot+`<p class="sm edhint">${edHint}</p>`+(BV.err?`<p class="err">${esc(BV.err)}</p>`:'');
  const bp=$('#bpal'),bp2=$('#bpal2');
  if(bp){bp.hidden=!ed;bp.innerHTML=ed?palRow('b'):''}
- if(bp2){bp2.hidden=!ed;bp2.innerHTML=ed?palRow('w'):''}
+ if(bp2){bp2.hidden=!ed;bp2.innerHTML=ed?palRow('w',true):''}
   if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
