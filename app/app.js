@@ -72,15 +72,18 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
 // The nine verdicts, in both languages. Feminine because the noun the reader supplies is
 // نقلة; the wording follows what Arabic chess review products already use.
-const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
+const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['كتابية','Book'],c:'#a88865',i:'book'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},miss:{n:['تفويت','Miss'],c:'#ca3431',t:'X'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
  // Not a tenth verdict: the mark a move carries when the analysis could not judge it at all.
  // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
  none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};
 const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 // A row's chevron points the way the page reads. The markup carried a literal '\u2039' in both
 // languages, so English showed a back-arrow on every row and Arabic showed a forward one.
-const chev=()=>SET.lang==='ar'?'\u2039':'\u203a';
-const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
+// The chevron is drawn by the stylesheet from the document's own direction, not baked in here:
+// a row rendered while the page was in one language kept that language's arrow after the page
+// switched, so the home rows pointed right on an Arabic page while Settings pointed left.
+const chev=()=>'';
+const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','miss','blunder'];
 // The mark is a coloured disc with the verdict's own glyph. White ink on the lighter verdict
 // colours (teal, blue, yellow) measured 2.4 to 3.3:1 - the mark read as a bullet, not a verdict -
 // so the ink is chosen per colour: dark on every verdict light enough to carry it, white only on
@@ -334,9 +337,13 @@ function arrowSvg(a,fl,col){
 function boardCoords(el,fl){
  const w=el.parentNode;if(!w||!w.classList.contains('bwrap'))return;
  w.querySelectorAll('.crd').forEach(n=>n.remove());
- const r=document.createElement('div');r.className='crd crd-r'+(fl?' fl':'');
+ // The flip marker used to be the class name 'fl', which is also the app's file-list class: a
+ // flipped board's strip inherited display:flex, a 6px gap and a 190px max-height from it, so the
+ // eight numbers divided 190px instead of the board and drifted a full square out of line by the
+ // bottom ranks. The marker has its own name now.
+ const r=document.createElement('div');r.className='crd crd-r'+(fl?' crdflip':'');
  for(let i=0;i<8;i++)r.innerHTML+=`<span>${fl?i+1:8-i}</span>`;
- const f=document.createElement('div');f.className='crd crd-f'+(fl?' fl':'');
+ const f=document.createElement('div');f.className='crd crd-f'+(fl?' crdflip':'');
  for(let i=0;i<8;i++)f.innerHTML+=`<span>${'abcdefgh'[fl?7-i:i]}</span>`;
  w.appendChild(r);w.appendChild(f);
 }
@@ -1233,6 +1240,39 @@ function libRow(e){
   +`<span class="cv">${chev()}</span></button>`
   +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
 }
+/* The library as a grid of square cards, the way a video site shows a shelf: the picture first,
+   the facts under it. The picture is the two players - your own account's avatar and the
+   opponent's, which is a letter on the app's own colour when the site never gave us a picture.
+   A game that came in as a bare PGN has no players to draw, so it gets a white pawn on the card
+   surface rather than an empty square, which would read as a card that failed to load. */
+function libCard(e){
+ const c=libSide(e),res=String(e.res||'');
+ const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
+ const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
+ const draw=/^1\/2|^½/.test(res);
+ const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw','=']:['mu',res||'—',res||'—',''];
+ const opp=c==='w'?e.b:c==='b'?e.w:'';
+ const elo=c==='w'?e.be:c==='b'?e.we:'';
+ const tc=((e.meta||{}).tc)||tcOf(e);
+ const acc=cardAcc(e)||[];const mine=c==='b'?acc[1]:acc[0];
+ const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
+ const col=pct===null?'#4a5a50':pct>=75?'#30D158':pct>=65?'#FFD60A':'#FF9F0A';
+ const mineName=c==='b'?e.b:c==='w'?e.w:'';
+ const myAcct=(SET.acct&&(SET.acct['c']||SET.acct['l']))||null;
+ const myAv=(myAcct&&myAcct.profile&&myAcct.profile.avatar)||null;
+ const thumb=c
+  ?`<span class="lpair">${avatar(mineName,myAv,1)}<span class="lvs">${L('ضد','vs')}</span>${avatar(opp||'?',null,1)}</span>`
+  :`<span class="lpawn">${pcs('wP')}</span>`;
+ return `<div class="lcard"><button type="button" class="lcbtn" data-open="${esc(e.id)}">`
+  +`<span class="lthumb">${thumb}<span class="lres ${rs[0]}">${rs[3]?rs[3]+' ':''}${L(rs[1],rs[2])}</span></span>`
+  +`<span class="lbody">`
+  +`<span class="lop">${esc(e.open||L('لعبة','Game'))}</span>`
+  +`<span class="lwho"><span class="lnm">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
+  +`<span class="lacc"><span class="n laccn" style="color:${col}">${pct===null?'—':pct.toFixed(1)+'%'}</span><span class="lbar"><i style="width:${pct===null?0:Math.max(3,Math.min(100,pct)).toFixed(1)}%;background:${col}"></i></span></span>`
+  +`<span class="ldate">${esc([c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,innerWidth<=560)].filter(Boolean).join(' · '))}</span>`
+  +`</span></button>`
+  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
+}
 function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
  if(q!==LIBQ){LIBQ=q;LIBWIN=60}
  syncLibCount(DB.games.length);
@@ -1242,7 +1282,7 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
  const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
  // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
  const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
- for(const e of shown){let h='';try{h=libRow(e)}catch(x){ERRS.push('row: '+desc(x));continue}
+ for(const e of shown){let h='';try{h=libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
   const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
  const left=a.length-rows;
  if(rows){
@@ -1259,7 +1299,7 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
  }else{
   lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
    :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
-   :emptyBox('library',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
+   :emptyBox('folder',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
  }
  const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
@@ -1302,7 +1342,7 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
   <span class="fx"><span class="nm el">${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
    <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
   <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
-  ${bar}<span class="cv">\u203a</span></div>`}
+  ${bar}<span class="cv"></span></div>`}
 /* A big account brings back 1500 games in one go, and every card is two avatars and a row of
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
  page of them and offers the rest, the same way the library does. */
@@ -1405,7 +1445,7 @@ function renderStats(quiet){
    :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`
   :`<div class="stcard sthero stheroempty"><div><div class="tl">${L('لا توجد أرقام بعد','No figures yet')}</div><p class="stquiet">${L('حلّل لعبة واحدة على الأقل، وستجد هنا متوسط دقتك ونتائجك وافتتاحياتك.','Analyse at least one game and your average accuracy, results and openings appear here.')}</p>${importBtn}</div></div>`;
  const rt=total||1;
- const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
+ const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}<span class="sttot"><b class="n">${total}</b> ${L('لعبة','games')}</span></h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
   <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`
   :emptyCard(L('النتائج','Results'),L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),importBtn);
  // One list feeds both the bars and the dates. They used to come from two places - the trend from
@@ -1424,7 +1464,7 @@ function renderStats(quiet){
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
  const open=ops.length?`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join('')}</div>`
   :emptyCard(L('الافتتاحيات · نسبة الفوز','Openings · win rate'),L('تُقرأ الافتتاحية من اللعبة نفسها، فحلّل لعبة لتظهر هنا.','The opening is read from the game itself, so analyse one and it appears here.'),importBtn);
- const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab">${L('ألعابي هنا','My games here')}</button></div>`;
+ const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab" aria-selected="${STTAB===s?'true':'false'}">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab" aria-selected="${STTAB==='here'?'true':'false'}">${L('ألعابي هنا','My games here')}</button></div>`;
  // No username on either site: the figures above are then counted from the side each saved game
  // records, and this card is the one thing on the screen that asks for the username itself.
  const ask=names.length?'':`<div class="stcard stask"><div class="tl">${L('أضف اسمك على الموقع','Add your username')}</div><p class="stquiet">${L('نتائجك وافتتاحياتك تُحسب باسمك على Chess.com أو Lichess. اكتب الاسم مرة واحدة.','Your results and openings are counted against your name on Chess.com or Lichess. Type it once.')}</p>
@@ -1433,6 +1473,10 @@ function renderStats(quiet){
   ${site?acctHead(site):''}${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
  if(!quiet&&site&&!modes)refreshAcct(site);
 }
+// The tab click called a setter that was never written. Every click on a tab threw a
+// ReferenceError before the screen re-rendered, so the pill never moved and the screen never
+// changed: the tabs looked dead. The setter lives next to the state it owns now.
+function STsetTabValue(v){const S=acctSites();STTAB=(v==='here'||S.includes(v))?v:(S[0]||'here')}
 document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true);
  // Switching to an account tab asks that site, the same as opening the screen on it does: the tab
  // is the whole way to a Lichess account's numbers, so it must not sit on an empty card.
@@ -1487,7 +1531,9 @@ function renderSet(){
      row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><span class="ctl"><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n volpct" id="volpct">${Math.round(SET.vol*100)}%</span></span>`))}
 
    ${grp(L('المحرك','Engine'),
-     row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">${chev()}</span>`,'k')+
+     // A row with a chevron and a value is a control, so it is one: a real button, in the tab
+     // order, that opens the same depth dialog the Game screen's dropdown drives.
+     `<button type="button" class="ro k" data-set="depthdlg:1" aria-haspopup="dialog" aria-label="${L('عمق التحليل','Analysis depth')} · ${DN[di]} ${D2[di]}"><span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">${chev()}</span></button>`+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
        :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
@@ -1505,16 +1551,18 @@ function renderSet(){
    ${grp(L('بياناتك','Data'),
      // What this row says is what a reader needs before pressing the red button: how much is there
      // and where it lives. The key store and the cipher belong in About, not beside a delete.
-     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','ألعاب مع تحليلها','لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</div></div>`,'t2')+
+     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n" dir="ltr">${n}</span> <span class="smline" dir="${SET.lang==='ar'?'rtl':'ltr'}">${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','ألعاب مع تحليلها','لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</span></div></div>`,'t2')+
      row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
      row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt danger" data-set="wipe:1">${L('احذف الكل','Delete all')}</button>`))}
 
    ${grp(L('عن التطبيق','About'),
      row(`<span class="fx">${L('الإصدار','Version')}</span><span class="mu n">${VERSION}</span>`)+
      `<details class="ro disc"><summary>${L('التراخيص ومكوّنات الطرف الثالث','Licenses &amp; third-party components')}</summary>
-       <div class="disc-body">${esc(ENGT||'Stockfish')}<br>Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Inter &amp; Vazirmatn (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</div></details>
-      <details class="ro disc"><summary>${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</summary>
-       <div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></details>`+
+       <div class="disc-body">Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Inter &amp; Vazirmatn (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</div></details>
+      ${/* The shortcuts used to live behind a disclosure, so the only way to read the documented
+           keys was to open one - and the two that mattered most were the two listed first. The list
+           is part of the card now and reads without a click. */''}
+      <div class="ro disc kbrow"><div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></div>`+
      row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
      row(`<span class="sm">${libLine}</span>`,'t2')+
      `<div class="ro t2" id="aboutgrp"></div>`)}
@@ -1593,10 +1641,10 @@ function renderBoard(){
  const edHint=ed?L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')
   :L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل.','Click a piece, then a square. The engine evaluates every position and shows the best lines.');
  const tools=`<button type="button" class="bt ib" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button type="button" class="bt ib" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button>`;
- const turnRow=`<div class="gr"><div class="ro"><span class="fx">${L('الدور على','Turn')}</span><div class="sg"><button type="button" data-turn="w"${BV.turn==='w'?' class="s"':''}>${L('الأبيض','White')}</button><button type="button" data-turn="b"${BV.turn==='b'?' class="s"':''}>${L('الأسود','Black')}</button></div><div class="edtools">${tools}</div></div></div>`;
+ const turnRow=`<div class="gr"><div class="ro"><span class="fx">${L('الدور على','Turn')}</span><div class="sg"><button type="button" data-turn="w"${BV.turn==='w'?' class="s"':''}>${L('الأبيض','White')}</button><button type="button" data-turn="b"${BV.turn==='b'?' class="s"':''}>${L('الأسود','Black')}</button></div></div></div>`;
  // Three buttons, not three rows of text: as .ro rows they read as labels for something else.
- const edRows=`<div class="edacts"><button type="button" class="bt" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="bt" data-b="empty">${ic('grid-2x2')} ${L('رقعة فارغة','Empty board')}</button><button type="button" class="bt" data-b="flip">${ic('arrow-up-down')} ${L('اقلب الرقعة','Flip board')}</button>${ed?'':`<div class="edtrow"><div class="edtools">${tools}</div></div>`}</div>`;
- const fenRow=`<div><div class="hd">FEN</div><div class="cd"><textarea class="in edfen" id="fen" dir="ltr" spellcheck="false" aria-label="FEN"${ed?'':' readonly'}>${esc(ed?gridFen(BV.grid,BV.turn,BV.ep):EB.fen)}</textarea><div class="edbtns"><button type="button" class="bt fx" data-b="cfen">${L('نسخ','Copy')}</button><button type="button" class="bt fx" data-b="fen"${ed?'':' disabled'}>${L('حمّل FEN','Load FEN')}</button></div></div></div>`;
+ const edRows=`<div class="edacts"><button type="button" class="bt" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="bt" data-b="empty">${ic('grid-2x2')} ${L('رقعة فارغة','Empty board')}</button><button type="button" class="bt" data-b="flip">${ic('arrow-up-down')} ${L('اقلب الرقعة','Flip board')}</button><div class="edtrow"><div class="edtools">${tools}</div></div></div>`;
+ const fenRow=`<div class="fenblk"><div class="cd"><div class="hd fenlab">FEN</div><textarea class="in edfen" id="fen" dir="ltr" spellcheck="false" aria-label="FEN"${ed?'':' readonly'}>${esc(ed?gridFen(BV.grid,BV.turn,BV.ep):EB.fen)}</textarea><div class="edbtns"><button type="button" class="bt fx" data-b="cfen">${L('نسخ','Copy')}</button><button type="button" class="bt fx" data-b="fen"${ed?'':' disabled'}>${L('حمّل FEN','Load FEN')}</button></div></div></div>`;
  // The analysis is what this screen is for, so it is the primary action; playing against the
  // engine is the same view with the engine answering your moves, and it sits beside it.
  const foot=ed
@@ -1837,8 +1885,16 @@ const flipBtn=()=>/** @type {HTMLElement} */ (document.querySelector('[data-a=f]
 document.addEventListener('keydown',e=>{
  const mod=e.ctrlKey||e.metaKey,k=e.key;
  if(k==='Escape'){if(busy&&ABORT){e.preventDefault();cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}return}
- if(mod&&(k==='o'||k==='O')){e.preventDefault();$('#pup').click();return}
- if(mod&&(k==='f'||k==='F')){e.preventDefault();if(VIEW!=='lib')route('lib');const s=$('#lsrch');if(s){s.focus();s.select()}return}
+ // #pup is disabled while the import lock is on - a fresh start, or the engine still booting -
+ // and a synthetic click on a disabled button is swallowed, so the shortcut did nothing at all.
+ // The dialog is opened directly instead; the lock is the dialog's own business.
+ if(mod&&(k==='o'||k==='O')){e.preventDefault();dlgPaste();return}
+ // route() draws the screen, so focusing on the next line reached an input that was not in the
+ // document yet and the caret went nowhere. The focus waits for the frame the render commits in,
+ // and tries once more after it in case the list is still being built.
+ if(mod&&(k==='f'||k==='F')){e.preventDefault();if(VIEW!=='lib')route('lib');
+  const grab=()=>{const s=$('#lsrch');if(s&&s.offsetParent!==null){s.focus();s.select();return true}return false};
+  requestAnimationFrame(()=>{if(!grab())setTimeout(grab,80)});return}
  if(typing(e)||mod)return;
  if(VIEW==='game'&&R){
   if(k==='ArrowLeft'){e.preventDefault();mv(cur-1)}
@@ -1872,10 +1928,52 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
   if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
-/* The knight the credit draws is part of the wordmark itself now (assets/wordmark-omar-instinct.svg),
-   so the three treatments that used to be built here at runtime - and the #pk element they filled -
-   are gone. The drawing is unchanged: this is the same faceted piece, at the same gradient stops. */
-(async()=>{await store.load();setSite('c');syncNavGame();
+/* The knight in the credit is the board's own knight, drawn as a vector with depth: a gradient
+   body, a highlight where the light falls, a shadow where it does not, and no stroke anywhere.
+   Three treatments are kept here because he chooses the mark, not me: 'A' polished, 'B' faceted,
+   'C' glossy with a gold edge. They share one palette (the logo's greens, with the credit's gold
+   as the accent) and one silhouette, so switching is the constant below and nothing else. */
+const KNIGHT='B';
+const KN_HEAD='M25.192 23.015c-.1654 6.9672-11.758 5.2189-11.516 18.104l22.86.1184c-2.094-6.442 9.69-25.16-11.931-32.258v-.0001s-2.4381-2.601-5.9655-2.8237l.2227 3.5347-4.5583 4.5816c-2.6294 3.1455-8.7347 8.3784-7.7513 9.6111 3.1158 5.3041 6.3306 4.4316 6.3306 4.4316 4.2418-4.5433 5.8193-2.0894 12.309-5.2997z';
+const KN_BASE='M25 36.457s-9.1309.048-11.691 1.6192c-1.7273 1.0602-2.1348 3.6514-1.8998 6.3237h27.182c.235-2.6723-.1725-5.2636-1.8999-6.3237-2.5597-1.5711-11.691-1.6192-11.691-1.6192z';
+const KN_ART={
+ A:`<defs>
+ <linearGradient id="kg" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#A6EC7E"/><stop offset=".42" stop-color="#54BA45"/><stop offset="1" stop-color="#124F26"/></linearGradient>
+ <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
+ <ellipse cx="19" cy="11" rx="13" ry="9" fill="url(#kh)"/>
+ <ellipse cx="30" cy="30" rx="14" ry="12" fill="#0B2416" opacity=".22"/>
+ <rect y="41" width="50" height="9" fill="#0B2416" opacity=".45"/>
+ <rect y="40.4" width="50" height="1" fill="#C8F5A6" opacity=".5"/></g>`,
+ B:`<defs>
+ <linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6F79B"/><stop offset="1" stop-color="#5AC24A"/></linearGradient>
+ <linearGradient id="kg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FB43F"/><stop offset="1" stop-color="#227F32"/></linearGradient>
+ <linearGradient id="kg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6B2C"/><stop offset="1" stop-color="#0C3A18"/></linearGradient>
+ <linearGradient id="kg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E9A3C"/><stop offset="1" stop-color="#0B2C13"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg2)"/>
+ <polygon points="0,0 31,0 24,25 0,33" fill="url(#kg)"/>
+ <polygon points="31,0 50,0 50,28 31,21 24,25" fill="url(#kg2)"/>
+ <polygon points="0,33 24,25 31,39 0,50" fill="url(#kg3)"/>
+ <polygon points="31,21 50,28 50,50 31,39" fill="url(#kg4)"/>
+ <polygon points="11,5 25,1 21,13 13,15" fill="#fff" opacity=".34"/>
+ <polygon points="0,33 24,25 26,29 2,37" fill="#E6D26A" opacity=".28"/>
+ <rect y="41" width="50" height="9" fill="#08200F" opacity=".55"/></g>`,
+ C:`<defs>
+ <radialGradient id="kg" cx=".34" cy=".22" r=".92"><stop offset="0" stop-color="#D6FFB0"/><stop offset=".38" stop-color="#63C851"/><stop offset=".78" stop-color="#1E7A31"/><stop offset="1" stop-color="#0A3A1A"/></radialGradient>
+ <linearGradient id="kgo" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#FFF3B0" stop-opacity="0"/><stop offset=".55" stop-color="#E6D26A" stop-opacity=".85"/><stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/></linearGradient>
+ <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
+ <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
+ <ellipse cx="18" cy="9" rx="11" ry="6.5" fill="#fff" opacity=".55"/>
+ <ellipse cx="16" cy="7.5" rx="5" ry="3" fill="#fff" opacity=".8"/>
+ <path d="M8 25s.6 1.1-1.1-1.6c.6-2 8.3-9.1 12.4-13.5" fill="none" stroke="url(#kgo)" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+ <ellipse cx="33" cy="33" rx="15" ry="13" fill="#06200F" opacity=".3"/>
+ <rect y="41" width="50" height="9" fill="#061E0D" opacity=".55"/>
+ <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
+function drawSign(){const svg=$('#pk');
+ if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
+(async()=>{drawSign();await store.load();setSite('c');syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

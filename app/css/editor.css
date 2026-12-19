@@ -29,9 +29,16 @@
    the board takes what is left. From 868 up both columns sit at their design size. */
 #v-board .edgrid {
   display: grid;
-  grid-template-columns: minmax(0, 496px) minmax(240px, 340px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  align-items: center;
+  align-content: center;
   gap: 32px;
+  max-width: 1120px;
+  /* The screen used to pile its two columns at the top and leave the bottom third of the window
+     empty. The row takes the height the page has, the board grows into it (capped by the window
+     height rather than by a fixed 496 column), and the two columns sit centred against each other
+     instead of the panel floating beside the board's top edge. */
+  min-height: min(100%, calc(100dvh - 210px));
 }
 
 /* the design's board column is written left to right, so the palette reads from its left edge
@@ -47,7 +54,6 @@
   flex-direction: column;
   gap: 12px;
   width: auto;
-  max-width: 496px;
   min-width: 0;
 }
 
@@ -242,7 +248,345 @@ body.fgB #v-board .edfen {
   opacity: .8;
   color: var(--color-text-secondary);
 }
-#v-board .crd-r { left: 0; top: 0; bottom: 15px; width: 15px; }
+#v-board .crd-r { left: 0; top: 0; bottom: auto; height: var(--bw); width: 15px; }
+#v-board .crd-f { left: 15px; right: 0; bottom: 0; height: 15px; }
+#v-board .bwrap { padding: 0 0 15px 15px; }
+
+#v-board .err {
+  margin: 0;
+  color: #FF6961;
+  font-size: 13px;
+}
+
+/* ---------- narrow windows: the board, then the panel under it ---------- */
+@media (max-width: 759px) {
+  #v-board .edgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    /* Stacked, the screen is taller than the window, so it scrolls: the height rule that centres
+       the two columns on a wide window would pin the grid and cut the last card off instead. */
+    min-height: 0;
+    align-content: start;
+    padding-bottom: 24px;
+  }
+
+  #v-board .edleft {
+    width: 100%;
+  }
+
+  #v-board .pr .pl {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  #v-board .pr .pl svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* Below 860 the view used to be its own scroll frame (legacy skin), so the panel under the
+   board lived in a nested scroller. The migrated screen is the page: main.wrap scrolls it. */
+@media (max-width: 860px) {
+  body.fgB #v-board {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+}
+
+/* ---------- the panel's actions, as actions ----------
+   The three position rows were text rows in a card, which read as labels for something else, and
+   the only loud thing on the screen was "Play against the engine". They are buttons now, and the
+   primary one is the analysis. */
+#v-board .edacts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#v-board .edacts .bt{height:36px;padding:0 14px;display:inline-flex;align-items:center;gap:7px;font-size:13px}
+#v-board .edacts .bt .i{width:15px;height:15px}
+#v-board .edfoot{display:flex;flex-direction:column;gap:8px}
+#v-board .edfoot .bt.edgo{width:100%;height:44px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#v-board .edfoot .bt.edgo .i{width:17px;height:17px}
+#v-board .edfoot .bt.edgo:not(.pb){background:rgba(255,255,255,.09);color:var(--color-text-primary)}
+
+/* The two end keys of the palette carry a caption: an arrow and a boxed X with no word on them
+   were the two things nobody could name. */
+#v-board .pr .pl.pl-lab{width:auto;min-width:46px;padding:0 8px;display:flex;align-items:center;justify-content:center}
+/* The word is the label now, not a caption under a glyph: an arrow and a boxed X on their own
+   were the two things nobody could name. */
+#v-board .pr .pl.pl-lab .pl-cap{font:600 12px/1 var(--font-ui);color:var(--color-text-primary);white-space:nowrap}
+#v-board .pr .pl.pl-lab.on .pl-cap{color:var(--color-accent)}
+
+/* A FEN is one token per field: wrapping it mid-string ("...PPPPPPPP/R" then "NBQKBNR w KQkq")
+   makes a copied position read broken. The box scrolls instead. */
+#v-board .edfen{white-space:pre!important;overflow-wrap:normal!important;word-break:normal!important;
+  overflow-x:auto!important;overflow-y:hidden!important}
+
+/* The colour switch inside the palette: two small keys that say which colour the six pieces are. */
+#v-board .pr .pal-sw{display:inline-flex;gap:2px;align-items:center;flex:none}
+/* 44px of finger, 30px of ink. The palette row is exactly full at 420, so the hit area grows
+   upwards and downwards only: sideways it would sit on its neighbour's half of the row. */
+#v-board .pr .pl.pal-c{position:relative;width:30px;min-width:30px;font-size:15px;line-height:1;padding:0;color:var(--color-text-secondary)}
+#v-board .pr .pl.pal-c::after{content:"";position:absolute;inset:-7px 0}
+#v-board .pr .pl{position:relative}
+#v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
+#v-board .pr .pl.pal-c.on{outline:2px solid #30D158;outline-offset:2px;color:var(--color-text-primary)}
+
+/* The board is the screen, so it takes the height the window has: the shared .bwrap rule reserves
+   425px for the game screen's header, palette and dock, which on this screen left a 470px board in
+   a 900px window and a third of the page empty under it. */
+#v-board .bwrap{width:min(100%,calc(100dvh - 250px))}
+@media (max-height:780px){#v-board .bwrap{width:min(100%,calc(100dvh - 230px))}}
+/* Free board. The screen is the design's Editor.html markup on the design's own classes
+   (.pr/.pl palette, .gr/.ro cards, .sg segmented, .cd + .in FEN block, .bt/.pb buttons);
+   only the two things the mock-up did not have to decide are set here: the board's column
+   widths, and the fact that the app's board is a component rather than the mock-up's svg. */
+
+#v-board .pghead {
+  margin: 0 0 14px;
+}
+
+#v-board .pgt {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--color-text-primary);
+}
+
+#v-board .pgsub {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-secondary);
+}
+
+/* The design's row: board column 512, panel column 340, 32px between them. The board column is
+   the one that gives way, because the editor has to hold at every width from 420 up and not only
+   at the widths it was drawn for: the panel keeps a 240px floor before its cards stop reading, and
+   the board takes what is left. From 868 up both columns sit at their design size. */
+#v-board .edgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  align-items: center;
+  align-content: center;
+  gap: 32px;
+  max-width: 1120px;
+  /* The screen used to pile its two columns at the top and leave the bottom third of the window
+     empty. The row takes the height the page has, the board grows into it (capped by the window
+     height rather than by a fixed 496 column), and the two columns sit centred against each other
+     instead of the panel floating beside the board's top edge. */
+  min-height: min(100%, calc(100dvh - 210px));
+}
+
+/* the design's board column is written left to right, so the palette reads from its left edge
+   in Arabic too; the board itself is the app's component and keeps its own drawing */
+#v-board .pr {
+  direction: ltr;
+}
+
+/* The column is its grid track, not a fixed 496: the board inside it is square and sized from the
+   column, so the track width is the only number the editor needs. */
+#v-board .edleft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: auto;
+  min-width: 0;
+}
+
+#v-board #bw2 {
+  width: 100%;
+}
+
+/* the panel is a column of cards, not one card */
+#v-board #bpanel {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: auto;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- palette keys ---------- */
+/* the design's .pl tiles are 48px of cream; the app draws its own piece art inside them */
+#v-board .pr .pl {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+#v-board .pr .pl svg {
+  width: 30px;
+  height: 30px;
+}
+
+#v-board .pr .pl.on {
+  outline: 2px solid #30D158;
+  outline-offset: 2px;
+}
+
+#v-board .pal-arrow,
+#v-board .pal-glyph {
+  font-size: 20px;
+  line-height: 1;
+  color: #9AA89F;
+}
+
+/* ---------- the action rows ---------- */
+/* the design's rows are divs; here they have to be buttons */
+#v-board button.ro {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+#v-board .gr > .ro:last-child {
+  border-bottom: 0;
+}
+
+/* the design's segmented control is two <b>; here they have to be real buttons */
+#v-board .sg button {
+  border: 0;
+  background: none;
+  padding: 5px 14px;
+  border-radius: 9px;
+  font: 500 13px inherit;
+  color: #C7D0CA;
+  cursor: pointer;
+}
+
+#v-board .sg button.s {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+
+/* ---------- FEN ---------- */
+/* the mock-up's textarea: 64px of monospace, always written left to right */
+#v-board .edfen {
+  display: block;
+  width: 100%;
+  height: 64px;
+  padding: 8px 12px;
+  resize: none;
+  font: 400 13px/1.4 ui-monospace, Consolas, monospace;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+
+#v-board .edbtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#v-board .bt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#v-board .bt.fx {
+  flex: 1;
+  min-width: 0;
+}
+
+#v-board .bt svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#v-board .bt .rdx {
+  transform: scaleX(-1);
+}
+
+#v-board .bt:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+/* ---------- the play / edit button, with the edit history beside it ---------- */
+/* the edit history belongs to the card above, not to the button */
+#v-board .edtools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+#v-board .ro > .sg + .edtools {
+  margin-inline-start: 10px;
+}
+
+#v-board .bt.ib {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  padding: 0;
+}
+
+#v-board .bt.ib svg {
+  width: 15px;
+  height: 15px;
+}
+
+#v-board .edtrow {
+  min-height: 44px;
+}
+
+#v-board .bt.edgo {
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The legacy skin (body.fgB) styles every raw textarea in the app; inside the FEN block the
+   design's .in owns the box. */
+body.fgB #v-board .edfen {
+  height: 64px !important;
+  min-height: 0 !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, .07) !important;
+  box-shadow: none !important;
+  font: 400 13px/1.4 ui-monospace, Consolas, monospace !important;
+}
+
+#v-board .edhint {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* The editor's board carries the same rank and file labels the analysis board carries: they are
+   the same board, and one having coordinates while the other does not reads as a fault. */
+#v-board .crd {
+  display: grid !important;
+  font-size: 12px;
+  opacity: .8;
+  color: var(--color-text-secondary);
+}
+#v-board .crd-r { left: 0; top: 0; bottom: auto; height: var(--bw); width: 15px; }
 #v-board .crd-f { left: 15px; right: 0; bottom: 0; height: 15px; }
 #v-board .bwrap { padding: 0 0 15px 15px; }
 
@@ -319,3 +663,25 @@ body.fgB #v-board .edfen {
 #v-board .pr .pl{position:relative}
 #v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
 #v-board .pr .pl.pal-c.on{outline:2px solid #30D158;outline-offset:2px;color:var(--color-text-primary)}
+
+/* The board is the screen, so it takes the height the window has: the shared .bwrap rule reserves
+   425px for the game screen's header, palette and dock, which on this screen left a 470px board in
+   a 900px window and a third of the page empty under it. */
+#v-board .bwrap{width:min(100%,calc(100dvh - 250px))}
+@media (max-height:780px){#v-board .bwrap{width:min(100%,calc(100dvh - 230px))}}
+
+/* ---------- the FEN block, the palette's colour switch, the move tools ---------- */
+/* A FEN is one short line and it has to be readable: the box was a fixed 64px with a scrollbar,
+   so most of the string was invisible. It grows to its content now, wraps, and never scrolls. */
+#v-board .fenblk{display:flex;flex-direction:column;gap:6px}
+#v-board .fenlab{margin:0}
+body.fgB #v-board .edfen{field-sizing:content;height:auto!important;min-height:44px;max-height:160px;overflow:hidden!important;
+  white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere}
+/* The colour switch sat between two buttons as two bare circles with no frame, so it read as
+   debris. It is a control: a frame, a gap, and a label that says what it switches. */
+#v-board .pal-sw{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:10px;
+  background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+#v-board .pr{gap:8px}
+/* Undo and redo are steps through moves, so they sit with the move actions, not inside the
+   turn control where they read as part of "whose move is it". */
+#v-board .edtrow{margin-top:2px}

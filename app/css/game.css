@@ -32,7 +32,12 @@ body.fgB #v-game #gh{background:none!important;border:0!important;box-shadow:non
    squares keep the design's 440 and the labels sit just outside them. */
 body.fgB #v-game .bwrap{width:calc(var(--bw) + 15px)!important;padding:0 0 15px 15px!important;margin:0!important}
 #v-game .crd{display:grid!important;font-size:10px;opacity:.6}
-#v-game .crd-r{left:0;top:0;bottom:15px;width:15px}
+/* The rank strip takes its height from the board, not from the wrap around it. It was pinned to
+   the wrap's bottom edge, so whenever the wrap was shorter than the board - a short window, the
+   height-limited layout - the eight rows divided the wrap instead of the board and the numbers
+   drifted out of line with the ranks, with the last ranks carrying none. Height from --bw, which
+   is what sizes the board itself, so the two cannot disagree at any size or orientation. */
+#v-game .crd-r{left:0;top:0;bottom:auto;height:var(--bw);width:15px}
 #v-game .crd-f{left:15px;right:0;bottom:0;height:15px}
 
 /* The evaluation bar. It was a 12px grey strip with a white block and nothing else, which is what a

@@ -345,3 +345,58 @@
     gap: 3px;
   }
 }
+
+/* ---------- the library shelf: square cards in a grid ---------- */
+/* The group is a grid of cards now, not a card holding rows: leaving its own surface and border
+   on drew a fourth empty box beside the three cards whenever the row did not fill. */
+#lib .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:stretch;
+  background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
+.lcard{position:relative;background:var(--color-surface);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden}
+/* Every card in a row is the same height, and the text sits on the floor of the card, so the
+   accuracy line and the date line are level across the row whatever the opening name does. */
+.lcbtn{display:flex;flex-direction:column;width:100%;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.lthumb{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;background:var(--color-surface-2,var(--chip));gap:10px;container-type:inline-size;
+  /* The square is a picture of a chess game, so it carries the board's own material: an eight by
+     eight checker at a fifth of a square's strength. Two portraits centred on flat dark read as a
+     card that failed to load; the same two on the board's grid read as a thumbnail. */
+  background-image:conic-gradient(from 90deg at 50% 50%,rgba(255,255,255,.022) 25%,transparent 0 50%,rgba(255,255,255,.022) 0 75%,transparent 0);
+  background-size:25% 25%}
+.lthumb::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 100% at 50% 40%,transparent 45%,rgba(0,0,0,.22))}
+/* The two portraits are the picture on the card, not two small tiles in the middle of it: each is
+   two fifths of the square's width, the word sits between them, and the letters scale with the
+   frame so a card with no picture has exactly the same composition as one with two. */
+.lpair{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.lpair .av.lg{width:38%;height:auto;aspect-ratio:1/1;font-size:9cqw;border-radius:50%;flex:none}
+.lpair .av.lg:first-child{box-shadow:inset 0 0 0 1px var(--edge),0 0 0 2px var(--acc-500)}
+.lvs{font-size:3.4cqw;font-weight:700;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;margin-inline:4cqw}
+.lpawn{display:flex;align-items:center;justify-content:center;width:56%;height:56%}
+.lpawn svg,.lpawn img{width:100%;height:100%}
+/* The badge belongs in the page's leading corner. inset-inline-* follows the element's own
+   direction, and this chip is forced to ltr by the numbers in its label, so it stayed on the left
+   on an Arabic page; the corner is keyed to the document instead. */
+html[dir="ltr"] .lres{left:10px;right:auto}
+html[dir="rtl"] .lres{right:10px;left:auto}
+.lres{z-index:2;position:absolute;inset-block-start:10px;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 9px;border-radius:999px;font:700 11px/1 var(--font-ui);background:rgba(0,0,0,.45)}
+.lres.w{color:#3ddc73}.lres.l{color:#ff6b60}.lres.d{color:#d6d6d6}.lres.mu{color:#c9c9c9}
+.lbody{display:flex;flex-direction:column;gap:6px;padding:12px 14px 16px;min-width:0;margin-top:auto}
+/* Two lines are reserved for the opening name even when it fits on one, so the accuracy and the
+   date sit on the same line in every card of a row instead of stepping with the length of the name. */
+.lop{font:600 12px/1.35 var(--font-ui);color:var(--color-text-primary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.lwho{display:flex;align-items:baseline;gap:6px;min-width:0}
+.lnm{font:500 12px/1.3 var(--font-ui);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lelo{font:500 11px/1 var(--font-mono);color:var(--color-text-secondary);flex:none}
+.lacc{display:flex;align-items:center;gap:8px}
+.laccn{font:700 15px/1 var(--font-mono);flex:none}
+.lbar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.10);overflow:hidden}
+.lbar i{display:block;height:100%;border-radius:2px}
+.ldate{font:500 11px/1.3 var(--font-ui);color:var(--color-text-secondary)}
+.lcard .lpx{position:absolute;inset-block-start:8px;inset-inline-end:8px;opacity:0;transition:opacity .15s}
+.lcard:hover .lpx,.lcard:focus-within .lpx{opacity:1}
+@media (max-width:560px){#lib .gr{grid-template-columns:1fr;gap:12px}}
+
+/* The group was a card and is a grid of cards now. The skin paints every .gr with a gradient and an
+   inset edge, so the rule above has to undo the paint as well as the box, or an empty fourth cell
+   reads as a card that failed to load. */
+#lib .wk > .gr{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}

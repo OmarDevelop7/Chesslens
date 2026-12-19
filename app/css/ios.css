@@ -31,6 +31,15 @@ body{margin:0}
 .nm{font-weight:600}
 .op{unicode-bidi:plaintext;text-align:start}
 .cv{color:#5A6B60;font-size:18px}
+/* The chevron glyph is a bidi-mirrored character, so an RTL page flipped it back the way it
+   came and the forward chevron pointed forward in Arabic too. The glyph is already chosen per
+   language in chev(); it must not be mirrored again. */
+.cv{direction:ltr}
+/* One chevron for every row that discloses something, drawn from the document direction rather
+   than from the language the markup was rendered in. The span carries no text: the glyph is the
+   stylesheet's, so it follows the page when the language changes. */
+.cv:empty::before{content:"\203A";display:inline-block}
+html[dir="rtl"] .cv:empty::before{content:"\2039"}
 .sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none;border:0;padding:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 .sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;background:#fff}
 .sw.on{background:#30D158}

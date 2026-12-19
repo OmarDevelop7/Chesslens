@@ -4,7 +4,12 @@
 // numbers. The page imports it, and node's test runner requires it. Keep it that way - a
 // dependency on the page would make the numbers untestable again, which is how three scoring
 // bugs shipped and had to be fixed by hand.
-const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,DECIDED:5,CP_DEAD:100,TIP:10,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411};
+const CLS={K:0.00368208,EXCELLENT:2,GOOD:5,INACC:10,MISTAKE:15,GREAT_GAP:15,SAC_GAP:20,DECIDED:5,CP_DEAD:100,TIP:10,A:103.1668100711649,B:-0.04354415386753951,C:-3.166924740191411,
+ // A miss is not a size of loss, it is a failure to convert: the best move in the position was
+ // winning, and the move played left the win behind. WON is what counts as winning for the side
+ // to move (three pawns, or any mate), AFTER is what counts as no longer winning (under one
+ // pawn). Both are judgement calls, not measurements, and they live here so they change in one place.
+ MISS_WON:300, MISS_AFTER:100};
 function winPct(cp){const v=Math.max(-1500,Math.min(1500,cp||0));return 50+50*(2/(1+Math.exp(-CLS.K*v))-1)}
 const wpf=winPct;
 function accPct(before,after){if(after>=before)return 100;const d=before-after;return Math.max(0,Math.min(100,CLS.A*Math.exp(CLS.B*d)+CLS.C+1))}
@@ -68,6 +73,11 @@ function judgeOne(o){
  else if(drop<CLS.INACC)k='inacc';
  else if(drop<CLS.MISTAKE)k='mistake';
  else k='blunder';
+ // A win that was there and was not taken. The engine's best move was winning for the mover and
+ // the move played dropped out of winning: that is a miss whatever the size of the drop, and it
+ // is read from the two numbers the analysis already has, so it costs no extra search.
+ if(o.cpBest!=null&&o.cpPlayed!=null&&cpRank(o.cpBest)>=CLS.MISS_WON&&cpRank(o.cpPlayed)<CLS.MISS_AFTER
+    &&k!=='best'&&k!=='great'&&k!=='brilliant'){k='miss'}
  // The move that turns a playable position into a lost one is a mistake at minimum,
  // whatever the arithmetic says: once a side is lost the win% has almost no room left
  // to fall, and a game that was level and is now lost must never read as a clean move.

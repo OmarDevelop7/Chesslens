@@ -98,7 +98,11 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .lseg button{padding:4px 9px;border-radius:8px;font-size:13px;line-height:1.2;min-width:30px}
 .av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
   background:linear-gradient(180deg,var(--p2a),var(--p2b));color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
-.av.lg{width:44px;height:44px;font-size:16px;border-radius:12px}
+.av.lg{width:44px;height:44px;font-size:16px;border-radius:12px;object-fit:cover;object-position:center}
+/* The picture fills its frame and is cropped from the middle, at every size and whoever renders
+   it: cover instead of a stretch, centre instead of a corner, and the frame's own radius carried
+   onto the image so the corners are round whatever the source resolution is. */
+.av img,.av>img{width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit;display:block}
 /* The picture sits in the middle of its frame at every size: the box is a grid, the letter is a
    block with no baseline to shift it, and the image is centred rather than cover-cropped from a
    corner. On the account cards the avatar read as off-centre because the letter's baseline pushed
@@ -288,12 +292,14 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .st4>div{background:var(--chip);border-radius:12px;padding:12px;text-align:center}
 .st4 strong{font-size:26px;display:block}
 /* signature + toast */
-/* The credit is the drawn wordmark, not a line of type: one SVG holds the two words, the ampersand
-   and the knight, so every size the row is rendered at is the same drawing and never a resample.
-   The knight used to hop here, one stepped bounce under the line; a wordmark that moves is a
-   wordmark nobody can read, so the animation went with the element. */
-#sign{display:flex;align-items:center;direction:ltr;pointer-events:none;opacity:.9}
-#sign .wmk{display:block;height:40px;width:auto}
+/* The credit is set in the app's own family, not the pixel face it used to wear: small caps of a
+   real typeface with the tracking that makes a credit line read as deliberate. */
+#sign{display:flex;align-items:center;gap:8px;font-family:var(--font-ui);font-size:9.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;direction:ltr;pointer-events:none;opacity:.9}
+#sign span{letter-spacing:.14em;background:linear-gradient(90deg,#7fb13c,#e6d26a,#3fbf9a,#7fb13c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+/* The block after the credit was a cursor, drawn for a pixel face where a blinking block read as
+   one. With the app's own family it was a green rectangle sitting after a finished sentence, so it
+   is gone. The mark's hop was stepped for the same reason and is smooth now. */
+#sign svg{width:22px;height:22px;animation:hop 1.6s ease-in-out infinite;shape-rendering:geometricPrecision}
 @media (max-width:900px){.gh{gap:8px}
 .gh .pp{flex:1 1 40%}
 .gh .res2{order:3;width:100%}
@@ -318,6 +324,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 @keyframes pop{from{transform:scale(0)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes float{50%{transform:translateY(-3px)}}
+@keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:900px){.ctl{position:sticky;bottom:64px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;box-shadow:var(--sh);gap:4px}
 .ctl .btn{flex:1;min-width:0;padding:9px 0}
@@ -870,7 +877,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 #v-board .bw>.eb{display:none}
 #v-board .bwrap{position:relative;padding:0;width:100%}
-#v-board .crd-r{left:-20px;top:0;bottom:0;width:13px;font-size:10px;opacity:.55}
+#v-board .crd-r{left:-20px;top:0;bottom:auto;height:var(--bw);width:13px;font-size:10px;opacity:.55}
 #v-board .crd-f{left:0;right:0;bottom:-20px;height:13px;font-size:10px;opacity:.55}
 #v-board .bd{border-radius:0;box-shadow:none}
 #v-board .gm{align-items:start;gap:var(--sp-5)}
@@ -1347,3 +1354,23 @@ html[dir="rtl"] #v-set .vol{direction:rtl}
    words gone. plaintext takes the direction from the string itself. */
 .stopen span,.gc .nm,#v-home .acc-open .nm,#v-lib .rc .m,#v-game .vpn .nm,
 #v-game .ro .rl .lab,#v-game #gh .gvp,#v-game #gh .sm,.el,.seg button{unicode-bidi:plaintext}
+
+/* Nothing ends under the dock. The bottom padding on these screens was written before the dock
+   existed (18px, then 24px on a phone), so the last row of the Free board - the FEN box - came to
+   rest exactly where the dock sits and could not be reached at all: the page had already ended.
+   The clearance is the dock's height plus the home-bar inset. */
+@media (max-width:900px){
+  body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-board{
+    padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  #v-game{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:900px){
+  /* The board view's own bottom padding is set with !important by the skin, so the clearance goes
+     on the grid that carries the last row instead. */
+  body.fgB #v-board .gm{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+}
+@media (max-width:860px){
+  /* The page scrolls inside the frame, and the dock floats over the last 60px of it, so the end of
+     a page has to clear the dock. The Free board's FEN box came to rest exactly there. */
+  body.bd-open main.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
