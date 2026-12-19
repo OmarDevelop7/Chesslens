@@ -72,25 +72,38 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
 #v-game .vpn{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 #v-game .vpn .nm{font:600 12px/1.25 var(--font-ui);color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #v-game .vpn .sm{font-size:11px;color:var(--color-text-secondary)}
-#v-game .vline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
+/* The scoreline: two large figures with the mark between them, one hairline per row. The counts sit
+   on the same outer edges the player header above them sits on, so each number is under the player
+   it counts - start/end follow the page, so the Arabic table mirrors with it. */
+#v-game .vline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:9px 0}
+#v-game .vline .n{font:600 24px/1 var(--font-ui);letter-spacing:-.02em;color:var(--color-text-secondary)}
+#v-game .vline .n.lead{color:var(--color-text-primary)}
+#v-game .vline .vmid .bdg{width:28px;height:28px;font-size:11px}
 #v-game .vline+.vline{border-top:1px solid rgba(255,255,255,.05)}
-#v-game .vline .cw{text-align:end}
-#v-game .vline .cb{text-align:start}
+/* A count belongs to the row, not to a column header: it sits on the side of its cell that faces
+   the label. text-align's end/start follow the writing direction, not the column, so in Arabic
+   both cells aligned their text to the left and the black count was thrown out to the card's far
+   edge. These are physical alignments, and they flip with the page. */
+/* The figures carry direction:ltr (they are Latin digits), so text-align's start/end resolve to the
+   page's left and right rather than to the column. These are physical, mirrored by the page's dir:
+   each count sits on the outer edge of its own column, under the player it counts. */
+#v-game .vline .cw{text-align:left}
+#v-game .vline .cb{text-align:right}
+html[dir="rtl"] #v-game .vline .cw{text-align:right}
+html[dir="rtl"] #v-game .vline .cb{text-align:left}
 /* The tally shows the same round badge the move list uses. The legacy skin greys every badge on
    the page; these are data, and the verdict colour is the data, so they keep it here. */
-#v-game .vline .vmid{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#v-game .vline .vmid{display:flex;align-items:center;justify-content:center;min-width:0}
 #v-game .vline .vmid .bdg{filter:none;opacity:1;flex:none}
-/* nowrap without overflow:hidden: an overflowing flex item asks for no width, and the label column
-   collapsed to the badge until this changed, which is what clipped the longer Arabic verdicts. */
-#v-game .vline .vmid .sm{line-height:1.3;white-space:nowrap}
+
 @media (max-width:760px){
  #v-game .vhead,#v-game .vline{gap:6px}
  #v-game .vp .av{width:20px;height:20px;font-size:9px}
  #v-game .vpn .nm{font-size:11px}
- #v-game .vline .vmid .bdg{width:18px;height:18px;font-size:8px}
+ #v-game .vline{padding:7px 0}
+ #v-game .vline .n{font-size:20px}
+ #v-game .vline .vmid .bdg{width:24px;height:24px;font-size:10px}
  #v-game .vline .vmid .bdg .i{width:64%;height:64%}
- #v-game .vline .vmid .sm{font-size:11px}
- #v-game .vline{padding:4px 0}
 }
 #v-game .cd.grg{padding:16px 16px 10px}
 #v-game .grbox{position:relative}

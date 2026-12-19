@@ -699,7 +699,17 @@ function renderSum(){
  // head, which is the one thing this table exists to save.
  const avOf=c=>(P&&P.meta&&P.meta.av&&P.meta.av[c])||null;
  const who=c=>`<div class="vp ${c}">${avatar(nm(c),avOf(c),1)}<span class="vpn"><b class="nm">${esc(nm(c))}</b><span class="sm n">${stale?dash:accOf(c).toFixed(1)+'%'}</span></span></div>`;
+ // The row is the mark and the two counts, nothing else: the badge carries the verdict on its
+ // own and the names only made the table wide and loud. The names are still there for a screen
+ // reader, on the row, in the reader's language.
+ // Each row is the mark and the two counts. No label text: the mark carries the verdict, and the
+ // names are still on the row for a screen reader. The player who led the row keeps the bright
+ // ink and the other drops to the secondary ink, which is a hierarchy and not missing data -
+ // measured at 6.16:1 against the card's lightest end, against 13.99:1 for the bright one.
  const counts=`<div class="vhead">${who('w')}<span class="vlab"></span>${who('b')}</div>`
+  +ORDER.map(k=>{const w=stale?dash:cnt('w',k),b=stale?dash:cnt('b',k);
+    return `<div class="vline" title="${esc(cln(k))}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}</span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
+  +ORDER.map(k=>`<div class="vline" title="${esc(cln(k))}" aria-label="${esc(cln(k))}"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}</span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
   +ORDER.map(k=>`<div class="vline"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}<span class="sm">${cln(k)}</span></span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
