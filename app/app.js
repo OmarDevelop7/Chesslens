@@ -257,7 +257,7 @@ function evaluate(){
   // as a real 0.00, which put a won position at 50% and turned the next real number into a loss of
   // thirty points on a move that lost nothing. judgeRow refuses those, so neither the tally nor the
   // accuracy is ever built on a number that does not exist.
-  const known=hasLine(EV[i]),ac=known?afterCp(i):null;
+  const known=!!EV&&hasLine(EV[i]),ac=known?afterCp(i):null;
   const prev=i?P.moves[i-1]:null;
   const cpBest=known?line(i)[0].cp*sg(i):0,cpPlayed=ac==null?null:ac*sg(i);
   const j=judgeRow({known,ac,m,best:known?pv(i,0):null,
@@ -269,7 +269,7 @@ function evaluate(){
   // are also sound. Anything the engine scores as a real loss is judged on its merits.
   // A book move that hands over mate is not book, whatever the book says: this is the same
   // test lossPct makes, applied before the mask instead of after it.
-  const bkm=j.k!=='none'&&i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
+  const bkm=j.k!=='none'&&i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed!=null&&cpPlayed<=-9000&&!(cpBest<=-9000));
   return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:j.best,m}
  }));
  // White's win% at every position, which is what the accuracy calculation reads.
