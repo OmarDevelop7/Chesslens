@@ -1312,9 +1312,9 @@ function renderSet(){
    ${grp(L('عام','General'),row(`<span class="fx">${L('اللغة','Language')}</span>${seg('lang',[['ar','العربية'],['en','English']])}`))}
 
    ${grp(L('الرقعة والصوت','Board &amp; sound'),
-     row(`<span class="fx">${L('ألوان الرقعة','Board colors')}</span><span class="bsws">${SW.map(swatch).join('')}</span>`,'t2')+
-     row(`<span class="fx">${L('أصوات الحركات','Move sounds')}</span><button type="button" class="sw${SET.snd?' on':''}" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('أصوات الحركات','Move sounds')}" data-set="snd:${SET.snd?0:1}"></button>`)+
-     row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n" id="volpct" style="width:38px;text-align:end">${Math.round(SET.vol*100)}%</span>`))}
+     row(`<span class="fx">${L('ألوان الرقعة','Board colors')}</span><span class="ctl"><span class="bsws">${SW.map(swatch).join('')}</span></span>`,'t2')+
+     row(`<span class="fx">${L('أصوات الحركات','Move sounds')}</span><span class="ctl"><button type="button" class="sw${SET.snd?' on':''}" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('أصوات الحركات','Move sounds')}" data-set="snd:${SET.snd?0:1}"></button></span>`)+
+     row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><span class="ctl"><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n volpct" id="volpct">${Math.round(SET.vol*100)}%</span></span>`))}
 
    ${grp(L('المحرك','Engine'),
      row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
