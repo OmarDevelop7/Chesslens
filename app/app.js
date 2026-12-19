@@ -90,7 +90,10 @@ window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==
 // together with the board, the explorer and the game view, because those four call each other.
 // That is a restructure rather than an extraction, and it needs its own pass with a bisect.
 async function initInline(){
- const n=Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
+ // The Light switch is a promise about this machine's footprint, so the in-page engine keeps it
+ // too: one process instead of the pool. Without this the switch did nothing whenever the desktop
+ // engine was unavailable, and the line above it went on naming a pool the switch had not changed.
+ const n=SET.light?1:Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
  for(const kind of ['wasm','asm']){
   try{const url=await mkURL(kind),k=kind==='asm'?Math.min(n,2):n;POOL=await Promise.all(Array.from({length:k},()=>spawn(url)));KIND=kind;ENGT=kind==='wasm'?`Stockfish 19 Lite · ${k} thread${k===1?'':'s'}`:'Stockfish 10';return}
   catch(e){ERRS.push(kind+': '+desc(e));POOL.forEach(w=>w.terminate&&w.terminate());POOL=[]}}
@@ -1345,7 +1348,7 @@ function renderSet(){
        :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
      // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
      // smallest footprint the app can analyse in, and the slowest analysis it can do.
-     row(`<div class="fx"><div>${L('الوضع الخفيف','Light mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('الوضع الخفيف','Light mode')}" data-set="light:${SET.light?0:1}"></button>`,'t2'))}
+     row(`<div class="fx"><div>${L('الوضع الخفيف','Light mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('الوضع الخفيف','Light mode')}" data-set="light:${SET.light?0:1}"></button></span>`,'t2'))}
 
    ${grp(L('حساباتي','My accounts'),
      row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
