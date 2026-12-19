@@ -49,6 +49,10 @@ body.fgB #v-game .eb{width:14px!important;height:var(--bw)!important;align-self:
 #v-game .gvmv{text-align:center;margin-top:10px;direction:rtl}
 #v-game .tr{margin-top:12px}
 #v-game .tr .bt.ib{width:44px}
+/* .pb means the primary button here (ios.css), but base.css also defines .pb as the 5px
+   progress bar with a 12px top margin, and that margin is what dropped the next button
+   below its four siblings. It carries its own class so the bar's box cannot reach it. */
+#v-game .tr .nx{background:#30D158;color:#04200E}
 
 #v-game .gvside{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 #v-game .gvside>div{display:flex;flex-direction:column;gap:10px}
