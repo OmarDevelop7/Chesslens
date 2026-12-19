@@ -104,10 +104,10 @@ export function FG(V){
   // which only worked while the page script's functions were window properties.
   CLUI.decoRecent=decoRecent;
   setTimeout(decoRecent,60);
+  // This used to walk every leaf label on five screens and strip its uppercase and its tracking,
+  // which was written for the pixel face and was still undoing the deliberate tracking of the
+  // credit and of the Library's section headings. Type is the stylesheet's to set now.
   function tidy(){try{
-    document.querySelectorAll('#v-home *,#v-lib *,#v-stats *,#v-set *,#v-game #p-sum *').forEach(function(e){
-      if(e.children.length===0&&e.textContent.trim()){var cs=getComputedStyle(e);if(cs.textTransform==='uppercase'){e.style.textTransform='none';e.style.letterSpacing='0'}}
-    });
     var r=document.querySelector('#recent');if(r)r.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
     if(CLUI.fit)CLUI.fit();
   }catch(e){}}

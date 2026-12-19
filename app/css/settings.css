@@ -411,8 +411,8 @@ html[dir="rtl"] #v-set .segmented button {
 }
 
 /* The signature block is a class="it" row, so the icon rule that gives every .it svg a 1.7px
-   currentColor stroke was painting over the knight's 1px pixel squares and turning the mark into
-   a grey blob. The knight is filled pixels, not an outline. */
+   currentColor stroke was painting over the knight's filled faces and turning the mark into a
+   grey blob. The knight is filled shapes, not an outline. */
 #v-set #aboutsign #sign rect {
   stroke: none;
 }
