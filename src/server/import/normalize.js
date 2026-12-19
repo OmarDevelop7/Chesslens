@@ -112,12 +112,18 @@
         W += r.win || 0; L += r.loss || 0; D += r.draw || 0;
       }
       const av = await avatarOf(u);
-      return { profile: await profileOf(prof, user, av), stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
+      // The card under the account's name reads "<rating> · ELO", the same line the Home card reads
+      // after an import. The player endpoint carries no rating, so it comes from the stats we have
+      // in hand: the account's strongest-established mode first, which is the one its games are in.
+      const rating = ['rapid', 'blitz', 'bullet', 'daily'].map(k => modes[k] && modes[k].rating).find(Boolean) || '';
+      return { profile: { ...(await profileOf(prof, user, av)), rating }, stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
     }
     async function accountLichess(user) {
       const p = await getJSON(`${UP.lichess}/api/user/${encodeURIComponent(user)}`), c = p.count || {}, modes = {};
       for (const k of ['bullet', 'blitz', 'rapid', 'classical']) { const o = (p.perfs || {})[k]; if (o && o.games) modes[k] = { rating: o.rating || '', games: o.games }; }
-      return { profile: { name: p.username || user, avatar: '', country: (p.profile && p.profile.country) || '', title: p.title || '' },
+      const pf = p.perfs || {};
+      const rating = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
+      return { profile: { name: p.username || user, avatar: '', country: (p.profile && p.profile.country) || '', title: p.title || '', rating },
         stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
     }
     return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, AV_MAX_NAMES };

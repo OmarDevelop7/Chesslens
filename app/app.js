@@ -1238,7 +1238,7 @@ function acctHead(site){
  // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
  // a Lichess account has the same card as a Chess.com one.
  const u=SET.me[site],A=SET.acct[site];
- return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
+ return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${eloLine(A&&A.profile)||SITEN[site]}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
 // The tabs are the accounts that are set up, then the games analysed here. A site with no username
 // has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
 const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
