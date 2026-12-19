@@ -239,10 +239,8 @@ body.fgB .sm,
 #nav button,
 .it { font-size: 12px; }
 
-#sign { font-size: 12px; }
-#sign span { letter-spacing: .1em; color: var(--color-text-secondary);
-  background: none; -webkit-background-clip: border-box; background-clip: border-box; }
-#sign span b, #sign b { color: var(--color-accent); }
+/* The credit used to be type, and this skin set it a size up. It is a drawing now and lives in one
+   row, so its size is set once, in that row's own rule (css/settings.css). */
 
 /* ---------- a Latin name in an Arabic page keeps its front ----------
    With the row's direction in charge, a Latin name or opening that overflows is cut at its own

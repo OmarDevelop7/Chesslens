@@ -1829,52 +1829,10 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
   if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
-/* The knight in the credit is the board's own knight, drawn as a vector with depth: a gradient
-   body, a highlight where the light falls, a shadow where it does not, and no stroke anywhere.
-   Three treatments are kept here because he chooses the mark, not me: 'A' polished, 'B' faceted,
-   'C' glossy with a gold edge. They share one palette (the logo's greens, with the credit's gold
-   as the accent) and one silhouette, so switching is the constant below and nothing else. */
-const KNIGHT='B';
-const KN_HEAD='M25.192 23.015c-.1654 6.9672-11.758 5.2189-11.516 18.104l22.86.1184c-2.094-6.442 9.69-25.16-11.931-32.258v-.0001s-2.4381-2.601-5.9655-2.8237l.2227 3.5347-4.5583 4.5816c-2.6294 3.1455-8.7347 8.3784-7.7513 9.6111 3.1158 5.3041 6.3306 4.4316 6.3306 4.4316 4.2418-4.5433 5.8193-2.0894 12.309-5.2997z';
-const KN_BASE='M25 36.457s-9.1309.048-11.691 1.6192c-1.7273 1.0602-2.1348 3.6514-1.8998 6.3237h27.182c.235-2.6723-.1725-5.2636-1.8999-6.3237-2.5597-1.5711-11.691-1.6192-11.691-1.6192z';
-const KN_ART={
- A:`<defs>
- <linearGradient id="kg" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#A6EC7E"/><stop offset=".42" stop-color="#54BA45"/><stop offset="1" stop-color="#124F26"/></linearGradient>
- <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
- <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
- <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
- <ellipse cx="19" cy="11" rx="13" ry="9" fill="url(#kh)"/>
- <ellipse cx="30" cy="30" rx="14" ry="12" fill="#0B2416" opacity=".22"/>
- <rect y="41" width="50" height="9" fill="#0B2416" opacity=".45"/>
- <rect y="40.4" width="50" height="1" fill="#C8F5A6" opacity=".5"/></g>`,
- B:`<defs>
- <linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6F79B"/><stop offset="1" stop-color="#5AC24A"/></linearGradient>
- <linearGradient id="kg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FB43F"/><stop offset="1" stop-color="#227F32"/></linearGradient>
- <linearGradient id="kg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6B2C"/><stop offset="1" stop-color="#0C3A18"/></linearGradient>
- <linearGradient id="kg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E9A3C"/><stop offset="1" stop-color="#0B2C13"/></linearGradient>
- <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
- <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg2)"/>
- <polygon points="0,0 31,0 24,25 0,33" fill="url(#kg)"/>
- <polygon points="31,0 50,0 50,28 31,21 24,25" fill="url(#kg2)"/>
- <polygon points="0,33 24,25 31,39 0,50" fill="url(#kg3)"/>
- <polygon points="31,21 50,28 50,50 31,39" fill="url(#kg4)"/>
- <polygon points="11,5 25,1 21,13 13,15" fill="#fff" opacity=".34"/>
- <polygon points="0,33 24,25 26,29 2,37" fill="#E6D26A" opacity=".28"/>
- <rect y="41" width="50" height="9" fill="#08200F" opacity=".55"/></g>`,
- C:`<defs>
- <radialGradient id="kg" cx=".34" cy=".22" r=".92"><stop offset="0" stop-color="#D6FFB0"/><stop offset=".38" stop-color="#63C851"/><stop offset=".78" stop-color="#1E7A31"/><stop offset="1" stop-color="#0A3A1A"/></radialGradient>
- <linearGradient id="kgo" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#FFF3B0" stop-opacity="0"/><stop offset=".55" stop-color="#E6D26A" stop-opacity=".85"/><stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/></linearGradient>
- <clipPath id="kclip"><path d="${KN_HEAD}"/><path d="${KN_BASE}"/></clipPath></defs>
- <g clip-path="url(#kclip)"><rect width="50" height="50" fill="url(#kg)"/>
- <ellipse cx="18" cy="9" rx="11" ry="6.5" fill="#fff" opacity=".55"/>
- <ellipse cx="16" cy="7.5" rx="5" ry="3" fill="#fff" opacity=".8"/>
- <path d="M8 25s.6 1.1-1.1-1.6c.6-2 8.3-9.1 12.4-13.5" fill="none" stroke="url(#kgo)" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
- <ellipse cx="33" cy="33" rx="15" ry="13" fill="#06200F" opacity=".3"/>
- <rect y="41" width="50" height="9" fill="#061E0D" opacity=".55"/>
- <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
-function drawSign(){const svg=$('#pk');
- if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
-(async()=>{drawSign();await store.load();setSite('c');syncNavGame();
+/* The knight the credit draws is part of the wordmark itself now (assets/wordmark-omar-instinct.svg),
+   so the three treatments that used to be built here at runtime - and the #pk element they filled -
+   are gone. The drawing is unchanged: this is the same faceted piece, at the same gradient stops. */
+(async()=>{await store.load();setSite('c');syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

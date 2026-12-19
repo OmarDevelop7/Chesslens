@@ -389,10 +389,12 @@ html[dir="rtl"] #v-set .disc > summary::after {
   min-width: 0;
 }
 
-/* One line, at the size the app has always drawn it: the pixel knight keeps its 22px square
-   instead of being squashed into a 46x14 letterbox, and the credit never wraps. */
-#v-set #aboutsign #sign {
-  white-space: nowrap;
+/* The credit is the drawn wordmark: a 40px-tall mark in a settings row, centred on the row's own
+   axis and never scaled by anything the row does to its images. */
+#v-set #aboutsign #sign .wmk {
+  display: block;
+  height: 56px;
+  width: auto;
 }
 
 #v-set #about > label {
@@ -408,19 +410,9 @@ html[dir="rtl"] #v-set .disc > summary::after {
   direction: ltr;
 }
 
-#v-set #aboutsign svg {
-  width: 22px;
-  height: 22px;
-  display: block;
-  opacity: .8;
-}
-
 /* The signature block is a class="it" row, so the icon rule that gives every .it svg a 1.7px
-   currentColor stroke was painting over the knight's filled faces and turning the mark into a
-   grey blob. The knight is filled shapes, not an outline. */
-#v-set #aboutsign #sign rect {
-  stroke: none;
-}
+   currentColor stroke used to paint over the knight's filled faces and turn the mark into a grey
+   blob. The mark is one image now and sits outside that rule, so there is nothing left to undo. */
 
 /* ---------- focus ---------- */
 #v-set :focus-visible {
