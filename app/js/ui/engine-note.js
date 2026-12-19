@@ -18,4 +18,8 @@ export function paintEngineNote(){
  // leaving them with a sentence telling them the app is slower than it should be.
  if(ENOTE.kind==='fail'){const b=document.createElement('button');b.className='btn sm';b.dataset.act='retryeng';b.style.marginInlineStart='8px';b.textContent=L('حاول مرة أخرى','Try again');el.appendChild(b)}}
 
-export function setEngineNote(text,warn){ENOTE=text?(warn?{kind:'fail'}:{kind:'ok',text}):null;paintEngineNote()}
+export function setEngineNote(text,warn){
+ // A warning is not a string: the failure sentence belongs to this module, so an empty text must
+ // still raise it. Passing '' with warn used to store null and hide the note, which is how a build
+ // that fell back to the slower in-page engine came to say nothing about it.
+ ENOTE=warn?{kind:'fail',text:text||''}:(text?{kind:'ok',text}:null);paintEngineNote()}

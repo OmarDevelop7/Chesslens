@@ -24,6 +24,16 @@ function cpEq(cp){const a=Math.abs(cp||0);if(a<9000)return cp||0;const d=Math.ma
 // by twenty pawns cannot outrank a real swing by raw arithmetic, and a mate is spread by cpEq so
 // that any mate beats any centipawn score in both directions.
 function cpRank(cp){const c=cp||0;return Math.abs(c)>=9000?cpEq(c):Math.max(-1500,Math.min(1500,c))}
+// Did the engine actually answer for this position? The UCI side of the app hands back
+// [{cp:0, pv:[]}] when a search produced no line at all (an engine that died mid-search, a stop,
+// a position it refused). That is a placeholder, not an evaluation: read as a real 0.00 it put a
+// won position at exactly 50%, and the next number - a real one - became a loss of thirty points
+// on a move that lost nothing. Nothing may be judged on a position we have no line for.
+function hasLine(ev){return !!(ev && ev[0] && ev[0].pv && ev[0].pv.length)}
+// One move the analysis could not judge: no verdict, no loss, no accuracy. 'none' is deliberately
+// not one of the nine verdicts, so a tally built from them cannot count it, and an accuracy built
+// from them cannot be dragged down by it.
+function unjudged(best,m){return{k:'none',loss:0,acc:null,forced:false,exempt:'unknown',best:best||null,m}}
 function lossPct(wBefore,wAfter,cpBest,cpPlayed){
  const drop=Math.max(0,wBefore-wAfter);
  if(cpPlayed!=null&&cpPlayed<=-9000&&!(cpBest<=-9000))return Math.max(drop,60);   // walked into mate where the best move did not
@@ -71,6 +81,21 @@ function judgeOne(o){
  if(o.isRecapture&&k!=='best'&&k!=='great'&&k!=='brilliant'&&loss<CLS.MISTAKE){k=loss<CLS.GOOD?'excellent':'good';exempt='recapture'}
  return{k,loss,acc:accFromDrop(loss),forced:false,exempt}
 }
+/**
+ * One row of the move list: the verdict for a move the analysis could judge, and the refusal for a
+ * move it could not. `known` says the engine answered for the position at all; `ac` is the played
+ * move's own score, null when the analysis never found one. Nothing is judged on a number that does
+ * not exist: the placeholder the protocol returns for "no line" is a 0.00 that would read as a real
+ * evaluation and turn a won position into a thirty-point loss on a quiet move.
+ * @param {any} o
+ * @returns {{k:string,loss:number,acc:number|null,forced:boolean,exempt:string,best:string|null,m:any}}
+ */
+function judgeRow(o){
+ if(!o.known||o.ac==null)return unjudged(o.known?o.best:null,o.m);
+ const j=judgeOne({uci:o.m.uci,best:o.best,alts:o.alts,legalCount:o.legalCount,isRecapture:o.isRecapture,
+  sacrifice:o.sacrifice,wBefore:o.wBefore,wAfter:o.wAfter,cpBest:o.cpBest,cpPlayed:o.cpPlayed});
+ return{k:j.k,loss:j.loss,acc:j.acc,forced:j.forced,exempt:j.exempt,best:o.best,m:o.m};
+}
 // Game accuracy, the way lila does it: weight each move by how volatile the
 // position was around it (a quiet game should not be scored as if every move
 // were critical), then average the weighted mean with the harmonic mean so one
@@ -91,7 +116,9 @@ function gameAccuracy(winW,rows){
   weights.push(w.length===size?sq(sd(w),0.5,12):null);
  }
  const acc={w:[],b:[]};
- rows.forEach((r,i)=>{const w=weights[i];if(w==null)return;acc[r.m.color].push([r.acc,w])});
+ // A move with no accuracy was never judged (see unjudged): it is left out entirely rather than
+ // counted as a zero, which would read as the worst move in the game.
+ rows.forEach((r,i)=>{const w=weights[i];if(w==null||r.acc==null)return;acc[r.m.color].push([r.acc,w])});
  const out={};
  for(const c of ['w','b']){
   const a=acc[c];if(!a.length){out[c]=0;continue}
@@ -104,4 +131,4 @@ function gameAccuracy(winW,rows){
  return out;
 }
 
-export { CLS, winPct, wpf, accPct, accFromDrop, cpEq, cpRank, lossPct, judgeOne, gameAccuracy };
+export { CLS, winPct, wpf, accPct, accFromDrop, cpEq, cpRank, hasLine, unjudged, lossPct, judgeOne, judgeRow, gameAccuracy };

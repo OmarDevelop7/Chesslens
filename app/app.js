@@ -1,4 +1,4 @@
-import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
+import { CLS, winPct, wpf, lossPct, judgeRow, gameAccuracy, hasLine } from './js/domain/judge.js';
 import { pickBestWorst, explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
@@ -68,7 +68,10 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
 // The nine verdicts, in both languages. Feminine because the noun the reader supplies is
 // نقلة; the wording follows what Arabic chess review products already use.
-const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'}};
+const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
+ // Not a tenth verdict: the mark a move carries when the analysis could not judge it at all.
+ // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
+ none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};
 const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
 const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
@@ -185,9 +188,12 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
  // instead mixes two searches, and at any depth that noise looks like a real loss.
  const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;
   const L=await an(w,fens[i],d,mt);
-  if(moves&&moves[i]&&L[0]){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
+  if(moves&&moves[i]&&hasLine(L)){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;else if(u===alt)L.played=L[1].cp;
-   else{const p=await an(w,fens[i],d,mt,u);L.played=p&&p[0]?p[0].cp:null}}
+   // The played move's own search can come back with no line at all, and the protocol's
+   // {cp:0,pv:[]} placeholder is not a score. Recording it judged the move against a fabricated
+   // dead-equal position; unknown is the honest answer, and evaluate() then refuses to judge it.
+   else{const p=await an(w,fens[i],d,mt,u);L.played=hasLine(p)?p[0].cp:null}}
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
 const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
@@ -239,18 +245,25 @@ function evaluate(){
   return losesMaterial(P.fens[i],P.fens[i+1],m.color);
  };
  setRows(P.moves.map((m,i)=>{
-  const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))}));
+  // A position the engine never answered for, or a move whose own score the analysis never found,
+  // is not a move we know anything about: the placeholder the protocol returns for "no line" reads
+  // as a real 0.00, which put a won position at 50% and turned the next real number into a loss of
+  // thirty points on a move that lost nothing. judgeRow refuses those, so neither the tally nor the
+  // accuracy is ever built on a number that does not exist.
+  const known=hasLine(EV[i]),ac=known?afterCp(i):null;
   const prev=i?P.moves[i-1]:null;
-  const ac=afterCp(i),cpBest=line(i)[0].cp*sg(i),cpPlayed=(ac==null?line(i)[0].cp:ac)*sg(i);
-  const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
-   isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
-   wBefore:wBefore(i),wAfter:wAfter(i),cpBest,cpPlayed});
+  const cpBest=known?line(i)[0].cp*sg(i):0,cpPlayed=ac==null?null:ac*sg(i);
+  const j=judgeRow({known,ac,m,best:known?pv(i,0):null,
+   alts:known?line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))})):[],
+   legalCount:new Chess(P.fens[i]).moves().length,
+   isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:known&&sacrificeAt(i,m),
+   wBefore:known?wBefore(i):50,wAfter:known&&ac!=null?wAfter(i):50,cpBest,cpPlayed});
   // A known opening line is not an excuse for a bad move: book only masks moves that
   // are also sound. Anything the engine scores as a real loss is judged on its merits.
   // A book move that hands over mate is not book, whatever the book says: this is the same
   // test lossPct makes, applied before the mask instead of after it.
-  const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
-  return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
+  const bkm=j.k!=='none'&&i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
+  return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:j.best,m}
  }));
  // White's win% at every position, which is what the accuracy calculation reads.
  P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp));
@@ -261,7 +274,7 @@ function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0
 /* The sentence beside a move, and the two moves the summary cards pick, are in
    js/domain/explain.js: pure functions the test suite can reach. This page owns the state they
    read and nothing else. */
-function why(i){return explainMove({row:R[i],i,ev:EV,fens:P.fens})}
+function why(i){const r=R[i];return r&&r.k==='none'?['']:explainMove({row:r,i,ev:EV,fens:P.fens})}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
  const w=r==='1-0'?'w':r==='0-1'?'b':r==='1/2-1/2'?'d':g.in_checkmate()?(g.turn()==='w'?'b':'w'):null;
