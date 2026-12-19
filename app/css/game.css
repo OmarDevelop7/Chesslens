@@ -107,6 +107,14 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
 /* The tally shows the same round badge the move list uses. The legacy skin greys every badge on
    the page; these are data, and the verdict colour is the data, so they keep it here. */
 #v-game .vline .vmid{display:flex;align-items:center;justify-content:center;min-width:0}
+/* The verdict's name rides in the badge cell at the compact width only: on the wide screen the
+   table is read beside the move list, where the badges are learned once and the numbers are the
+   point. At 420 there is no hover, so the row names itself. */
+#v-game .vline .vmid .vn{display:none}
+@media (max-width:760px){
+  #v-game .vline .vmid{gap:7px}
+  #v-game .vline .vmid .vn{display:block;font-size:11.5px;line-height:1.2;color:var(--color-text-secondary);white-space:nowrap}
+}
 #v-game .vline .vmid .bdg{filter:none;opacity:1;flex:none}
 
 @media (max-width:760px){
@@ -207,6 +215,26 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
 /* The game screen scrolls as a page now, so it needs a bottom reserve of its own: the legacy
    skin zeroed the wrap's padding under body.game-open, which left the last card on the edge. */
 body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
+/* At the compact width that reserve was smaller than the floating dock: with a game open the
+   scroll container asked for 32px where the shell asks for the dock's height, so the last row of
+   Key moments ended under the bar. The scroll container reserves the dock here, the same number
+   the other screens use. */
+@media (max-width:759px){
+  body.game-open #appbar + main.wrap{padding-bottom:calc(60px + 16px + env(safe-area-inset-bottom, 0px))}
+}
+
+/* Key moments: the sentence is the point of the row. At the compact width it was one nowrap line
+   cut at the card's edge ("...وبأخذ وز"), so the reader got the move and not what went wrong with
+   it. The explanation takes its own line under the move and wraps to two, and the row grows. */
+@media (max-width:760px){
+  /* The screen's own box is shorter than what it holds, so its content spills out of it and the
+     scroll container's bottom padding never reaches the last row. The reserve goes on the box the
+     content actually ends in. */
+  #v-game .gvbody{padding-bottom:calc(60px + 16px + env(safe-area-inset-bottom, 0px))}
+  #v-game .ro .rl{flex-wrap:wrap;row-gap:2px}
+  #v-game .ro .rl .lab{flex:1 0 100%;white-space:normal;text-overflow:clip;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45}
+}
 
 /* The header holds the players, the result and the meta. The result sits with the names now, so at
    phone width the block wraps as a unit instead of clipping the names to make room for it. */
@@ -243,7 +271,10 @@ body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
   font:500 11px/1 var(--font-ui);color:var(--color-text-secondary);text-align:end;min-width:34px}
 #v-game .gry .mid{color:var(--color-text-secondary);opacity:.85}
 #v-game .grbox{flex:1;min-width:0}
-#v-game .grx{display:flex;justify-content:space-between;padding-top:4px;
+/* The curve runs inside the plot with a margin at each end (see graph()), so the move numbers
+   under it take the same margin: the first number sits over the curve's first point, not over
+   the plot's corner. 16 of the plot's 600 units, as a share of the box. */
+#v-game .grx{display:flex;justify-content:space-between;padding-top:4px;padding-inline:2.6667%;
   font:500 11px/1 var(--font-ui);color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
 #v-game #gr{height:96px}
 #v-game .swl{stroke:rgba(255,255,255,.22);stroke-width:1;stroke-dasharray:2 3}
@@ -251,6 +282,9 @@ body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
 #v-game .swl.big{stroke:rgba(255,105,97,.7);stroke-dasharray:none}
 #v-game .swm.big{fill:#FF6961}
 #v-game .swcol{fill:rgba(255,105,97,.10)}
+/* The swing marks are drawn in the plot's own units, so the column and its dot are clipped to the
+   plot: unclipped they ran past the card's right edge and left a red dot in the margin. */
+#v-game #gr{overflow:hidden}
 @media (max-width:760px){
   #v-game #gr{height:64px}
   #v-game .gry{min-width:26px;font-size:11px}

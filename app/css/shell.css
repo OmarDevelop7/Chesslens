@@ -28,9 +28,15 @@ html[dir="rtl"] body.fgA {
 }
 
 /* The page owns the window below the title bar. The legacy frame sizes .wrap to the
-   viewport, so the shell states the same box minus its own 36px title bar. */
+   viewport, so the shell states the same box minus its own 36px title bar - and starts it
+   below that bar. The bar is fixed over the window, so without the offset the scroll area
+   began at y=0 and the page's own content slid up under the brand, the account chip and the
+   window controls: a heading read through the gap around them, and the first line of a screen
+   was cut by the bar's bottom edge. The offset is the bar's own height, stated once here, so
+   no screen has to reserve it and nothing can start or end up behind the controls. */
 #appbar + main.wrap {
   height: calc(100vh - var(--shell-titlebar));
+  margin-block-start: var(--shell-titlebar);
   margin-inline-start: var(--shell-content-start);
   padding: var(--shell-page-top) var(--shell-page-pad) var(--space-9);
   overflow: hidden;
@@ -307,10 +313,9 @@ html[dir="rtl"] .navitem {
     max-width: 96px;
   }
 
-  /* The title bar's controls float over the page, and at this width the page scrolls under them:
-     the gear sat on a row's own text and the account chip on a heading, with nothing between. They
-     take the same surface the bottom bar takes, for the same reason - an opaque base rather than a
-     see-through one - so content stops at the pill instead of reading through the controls. */
+  /* The title bar's controls float over the window, and the page now starts below the bar
+     (see #appbar + main.wrap), so nothing scrolls behind them. The pill still carries its own
+     surface: it is a control, and it reads as one against the page's glow. */
   .tbend {
     background: var(--color-surface), var(--color-bg-base);
     border-radius: 16px;
@@ -415,6 +420,23 @@ html body.fgB #v-stats {
   box-shadow: none;
   padding: 0;
   overflow: visible;
+}
+
+/* The skin sized every screen to the window and gave it its own scrollbar. With the scrollbar
+   moved to the page, the height stayed: the screen was exactly one window tall while its content
+   was two, so the content spilled out of the box instead of growing it. The page's own bottom
+   padding is what keeps the last row clear of the floating bar, and the spill walked straight
+   past it - the credit on Settings ended 14px under the bar. The page screens are as tall as
+   their content now, and the frame's padding does its job. */
+body.fgB #v-home,
+body.fgB #v-lib,
+body.fgB #v-stats,
+body.fgB #v-set,
+html body.fgB #v-home,
+html body.fgB #v-lib,
+html body.fgB #v-stats,
+html body.fgB #v-set {
+  height: auto;
 }
 
 /* One nav label is two words: "Free board" has to stay on one line in the rail. */

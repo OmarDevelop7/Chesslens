@@ -31,7 +31,7 @@ body{margin:0}
 .nm{font-weight:600}
 .op{unicode-bidi:plaintext;text-align:start}
 .cv{color:#5A6B60;font-size:18px}
-.sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none}
+.sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none;border:0;padding:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 .sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;background:#fff}
 .sw.on{background:#30D158}
 .sw.on::after{inset-inline-start:18px}
@@ -247,8 +247,11 @@ body.fgB .sm,
    start: "...ar Bendary" on the home cards, "...ch Defense: Winawer" in the game header. Plaintext
    takes the direction from the text itself, so the ellipsis lands at the end of the string it is
    shortening, whichever script it is in. */
+/* The opening line in an Arabic card: plaintext gives the Latin name its own LTR paragraph, so
+   text-align:start put it at the left edge and cut it at the right, alone in a card that reads
+   from the right. The line sits on the card's start edge now and is cut at its own end. */
+html[dir="rtl"] #v-lib .rok .lgo{text-align:right}
 html[dir="rtl"] #v-lib .rok .nmt,
-html[dir="rtl"] #v-lib .rok .lgo,
 html[dir="rtl"] #v-home .acc-open .nm,
 html[dir="rtl"] #v-game #gh .gvp,
 html[dir="rtl"] #v-game .vpn .nm,

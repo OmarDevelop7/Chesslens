@@ -30,7 +30,7 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 **Game analysis**
 
-- Native Stockfish 19, multi-threaded, two principal variations per position, up to 24 plies deep.
+- Native Stockfish 19, multi-threaded, two principal variations per position, up to 30 plies deep.
 - Accuracy score for both players, using a win-probability model rather than raw centipawns.
 - Every move classified: Brilliant, Great, Book, Best, Excellent, Good, Inaccuracy, Mistake, Blunder.
 - Book moves detected against the bundled Lichess openings database, so the opening is named and left unjudged.

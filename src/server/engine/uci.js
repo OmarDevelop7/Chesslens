@@ -53,19 +53,23 @@ class Engine {
     const run = () => new Promise((res, rej) => {
       if (this.dead) return rej(new Error('engine exited'));
       if (myGen !== this.gen) return rej(ABORTED());   // cancelled while queued
-      const best = {}; let fin = false;
+      const best = {}; let fin = false, maxd = 0;
       const done = (fn, v) => { if (fin) return; fin = true; this.waiters = this.waiters.filter(x => x !== w); fn(v); };
       const w = (l, ab) => {
         if (fin) return;
         if (ab) return done(rej, ABORTED());
         if (l === null) return done(rej, new Error('engine exited'));
         if (l.startsWith('info') && l.includes(' pv ') && !l.includes('bound')) {
+          // The depth the search actually reached, not the one it was asked for: "go depth 30"
+          // is a ceiling, and a position that runs out of time stops short of it. It travels
+          // with the line so a caller can say what the engine did instead of what it was told.
+          const dm = /depth (\d+)/.exec(l); if (dm) maxd = Math.max(maxd, +dm[1]);
           const k = +((/multipv (\d+)/.exec(l) || [0, 1])[1]), sc = /score (cp|mate) (-?\d+)/.exec(l); if (!sc) return;
           let v = +sc[2]; if (sc[1] === 'mate') v = v > 0 ? 10000 - v : -10000 - v;
           best[k] = [v, l.split(' pv ')[1].trim().split(' ')];
         } else if (l.startsWith('bestmove')) {
           const sg = fen.split(' ')[1] === 'w' ? 1 : -1, ks = Object.keys(best).sort((a, b) => a - b);
-          done(res, ks.length ? ks.map(k => ({ cp: best[k][0] * sg, pv: best[k][1] })) : [{ cp: 0, pv: [] }]);
+          done(res, ks.length ? ks.map(k => ({ cp: best[k][0] * sg, pv: best[k][1], depth: maxd })) : [{ cp: 0, pv: [], depth: maxd }]);
         }
       };
       this.waiters.push(w);

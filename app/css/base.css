@@ -300,7 +300,10 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .gh>div:last-child{order:4;width:100%;margin:0}
 .gh>div:last-child .btn{width:100%}
 .av.lg{width:36px;height:36px;font-size:14px}}
-#toast{position:fixed;bottom:92px;left:auto;inset-inline-end:24px;transform:translateY(10px);background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--e2);padding:12px 16px;border-radius:14px;max-width:min(380px,calc(100vw - 32px));font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:60}
+/* The toast sat 92px off the bottom, which at 420 is exactly the Stats chart's date row: a
+   message about a username covered the axis it was drawn over. It hangs under the title bar
+   now, where the worst it can cover is the page's own heading. */
+#toast{position:fixed;top:64px;bottom:auto;left:auto;inset-inline-end:24px;transform:translateY(-10px);background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--e2);padding:12px 16px;border-radius:14px;max-width:min(380px,calc(100vw - 32px));font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:60}
 #toast.on{opacity:1;transform:translateY(0)}
 .pcard{margin-top:12px;padding:12px 14px;border:1px solid var(--line);background:var(--card);border-radius:12px;box-shadow:var(--sh)}
 .pcrow .btn{margin-inline-start:auto}
@@ -1062,7 +1065,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
   .seg.lseg button{padding:0 12px;font-size:12px}
 
   .wrap{padding:10px 14px 96px}
-  body.game-open .wrap{padding:8px 14px 0}
+  body.game-open .wrap{padding:8px 14px 96px}
 
   /* home: the band is an identity line, not a poster */
   #v-home .hero{padding:8px 14px;gap:12px;margin:0}
@@ -1320,3 +1323,27 @@ html[data-theme="dark"] body.fgB{--sb:#ffffff2e;--sbh:#ffffff3d;--sba:#ffffff4d}
 body.fgB #v-board #ln2{display:none}
 body.fgA .i,body.fgB .i{stroke-width:1.7}
 body.fgA .i,body.fgB .i{stroke-width:1.6}
+
+/* --- the smallest size: chart labels, RTL volume, the gear's touch target, card padding --- */
+@media (max-width:520px){
+  /* Six date labels in a 340px plot collided and the last one clipped: every other one is kept,
+     the newest always shows, and no label is cut by its own column. */
+  .stcols .stcol:nth-child(even):not(:last-child) .dt{visibility:hidden}
+  .stcols .stcol .dt{white-space:nowrap}
+  .stcols{overflow:visible}
+}
+/* The volume fills from the side the reader starts on. */
+html[dir="rtl"] #v-set .vol{direction:rtl}
+/* The gear is the only way to Settings, so it gets a 44px target without growing the bar it sits
+   in: the hit area is the pseudo-element, the drawing stays 32px. */
+.tbgear{position:relative}
+.tbgear::after{content:"";position:absolute;inset:-6px;border-radius:12px}
+.tbgear.gone{display:none!important}
+/* An empty state that is the whole card takes the card's own padding, like the Training card. */
+.gr > .st-in:only-child{padding:16px}
+/* A truncated string is clipped from its own end, not the page's. In Arabic every one of these
+   holds Latin text - an opening name, an opponent, a file - and an RTL paragraph direction clipped
+   it from the front, so "King's Knight Opening" arrived as "...n Opening" with the identifying
+   words gone. plaintext takes the direction from the string itself. */
+.stopen span,.gc .nm,#v-home .acc-open .nm,#v-lib .rc .m,#v-game .vpn .nm,
+#v-game .ro .rl .lab,#v-game #gh .gvp,#v-game #gh .sm,.el,.seg button{unicode-bidi:plaintext}

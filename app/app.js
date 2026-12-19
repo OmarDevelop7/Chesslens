@@ -58,6 +58,10 @@ const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# �
 const moreOf=(n,total)=>L('اعرض '+CNTn(n,'لعبة أخرى','لعبتين أخريين','# ألعاب أخرى','# لعبة أخرى')+' من '+total,'Show '+n+' more of '+total);
 const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
+// Attributes carry words too: an Arabic screen with an English aria-label reads as English to
+// anyone on a screen reader. They are set here, with the rest of the language.
+const A=[['#appnav',ar?'التنقل':'Main'],['#iuser',ar?'اسم المستخدم':'username'],['.tbgear',ar?'الإعدادات':'Settings'],['#anclr',ar?'امسح الأسهم':'Clear arrows']];
+A.forEach(([q,t])=>{const e=$(q);if(e)e.setAttribute('aria-label',t)});
 $('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
 /* ---------- icons / pieces ---------- */
 // SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
@@ -212,12 +216,17 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
    else{const p=await an(w,fens[i],d,mt,u);L.played=hasLine(p)?p[0].cp:null}}
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
-// Hard per-position time cap in ms, by level. Measured on the shipped engine: 900 ms stopped the
-// search at depth 18.4 on average (15 at the worst position), so the level's number was a ceiling
-// the analysis never reached. 1500 ms reaches 21, 3000 ms reaches 22: the time is what buys depth.
-const BUDGET={18:600,20:1500,22:3000,24:5000};
-const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
-function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
+// Hard per-position time cap in ms, by level. The time is what buys depth: on the shipped engine
+// 15s reaches 29 on a middlegame position, so Max is a ceiling the search gets close to and does
+// not always touch. Four levels, four values, and the four labels line up with them one to one.
+// The desktop engine tops out at 30; the in-page one keeps its own short ladder, because a wasm
+// search that asks for 30 finishes long after the reader has given up.
+const BUDGET={18:600,22:3000,26:8000,30:15000};
+const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,22,26,30]:[12,14,16,18];
+function fillDepth(){const s=$('#dp'),d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';
+ // Four names for four values, in both engines: the list and the names have to be the same
+ // length, or the last levels print as "undefined" next to a real number.
+ const n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 /* ---------- the opening book and the judge ---------- */
 let OP,OPRE,BOOK=null;
@@ -609,12 +618,19 @@ function graph(){
  // White's advantage and the area below it is Black's.
  const w=i=>{const l=EV[i]&&EV[i][0];if(!l)return 50;return winPct(l.cp)};
  const M=64,H=128;
- const pts=EV.map((l,i)=>[+(i/N*600).toFixed(1),+(M-(w(i)-50)*1.05).toFixed(1)]);
+ // The curve keeps a margin inside the plot at both ends. It used to run from x=0 to x=600, so
+ // the first and last point sat on the plot's own edge: the turning-point band, its line and its
+ // dot were drawn centred there and the plot's clip cut them in half, which read as a red line
+ // running into the card's edge. The margin is in the plot's units (16 of 600) and is wide enough
+ // for the band and the dot, so every mark is whole wherever the game turned.
+ const PX=16;
+ const pts=EV.map((l,i)=>[+(PX+(i/N)*(600-2*PX)).toFixed(1),+(M-(w(i)-50)*1.05).toFixed(1)]);
  const line=pts.map(p=>p[0]+' '+p[1]).join('L');
  const now=pts[Math.max(0,Math.min(pts.length-1,cur))];
  GRN=N;GRPTS=pts;
  const g=$('#gr');
- if(g&&!g._h){g._h=1;const idx=e=>{const r=g.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*GRN)};
+ if(g&&!g._h){g._h=1;const idx=e=>{const r=g.getBoundingClientRect();const u=(e.clientX-r.left)/r.width*600;
+   return Math.round(Math.max(0,Math.min(1,(u-PX)/(600-2*PX)))*GRN)};
   g.addEventListener('mousemove',e=>graphHover(idx(e)));
   g.addEventListener('mouseleave',()=>graphHover(-1))}
  // The moves that decided the game are marked on the curve: swings() has always built them and
@@ -738,9 +754,9 @@ function renderSum(){
  // measured at 6.16:1 against the card's lightest end, against 13.99:1 for the bright one.
  const counts=`<div class="vhead">${who('w')}<span class="vlab"></span>${who('b')}</div>`
   +ORDER.map(k=>{const w=stale?dash:cnt('w',k),b=stale?dash:cnt('b',k);
-    return `<div class="vline" data-cls="${k}" title="${esc(cln(k))} · ${L('اضغط للتصفية','click to filter')}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}</span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
-  +ORDER.map(k=>`<div class="vline" title="${esc(cln(k))}" aria-label="${esc(cln(k))}"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}</span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
-  +ORDER.map(k=>`<div class="vline"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}<span class="sm">${cln(k)}</span></span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
+    // The verdict's name sits in the badge cell and shows at the compact width, where there is no
+    // hover to read the title: nine unlabelled rows asked the reader to know the icons by heart.
+    return `<div class="vline" data-cls="${k}" title="${esc(cln(k))} · ${L('اضغط للتصفية','click to filter')}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}<span class="sm vn">${esc(cln(k))}</span></span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
@@ -960,7 +976,10 @@ async function analyzeText(txt,meta){
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
   // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
   // searches each position for less time rather than the analysis being cut off half way.
-  const GAME_CAP=480000;
+  // 25 minutes, not 8: at 480000 the cap divided a 40-move game down to 5.9s a move, so Max
+  // (15s) was silently 6s on any real game. The cap still stops a 300-position game running
+  // for an hour, but it no longer binds before the per-move budget does.
+  const GAME_CAP=1500000;
   // The floor matters as much as the cap: a 300-position game used to be searched at 600 ms a
   // position, and a long one at 120 ms, which is not an analysis of anything.
   const mt=KIND==='native'?Math.max(400,Math.min(BUDGET[d]||1500,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
@@ -970,7 +989,10 @@ async function analyzeText(txt,meta){
   // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
   // about the move, so every verdict that lands near a boundary, and every candidate for
   // "great", is searched again at a fixed deeper depth before it is shown.
-  const deeper=KIND==='native'?Math.min(24,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
+  // The double-check searched at 24 whatever the main pass was, so at Max it re-checked the
+// flagged moves at a shallower depth than the numbers it was checking. It goes deeper, capped
+// at the engine's own ceiling, and never below d.
+const deeper=KIND==='native'?Math.min(30,Math.max(20,d+4)):Math.min(20,d+2),VBUD=2500;
   setGame(p);setEV(ev);evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
@@ -1242,7 +1264,8 @@ function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase()
  const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
-const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['أعاد الموقع خطأ غير متوقع.','The site returned an unexpected error.']};
+const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],bad_request:['اسم المستخدم غير صالح — الأحرف والأرقام والشرطة فقط، بلا مسافات. صحّحه في الإعدادات.','That username is not a valid handle — letters, digits, dash and underscore, no spaces. Fix it in Settings.'],
+ network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['لم يردّ الموقع كما هو متوقع. حاول مرة أخرى بعد دقيقة.','The site did not answer as expected. Try again in a minute.']};
 const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
 let IMPORTER=null,IMPST={page:0,before:0,more:false,fold:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
@@ -1319,7 +1342,13 @@ function refuseMultiGame(){
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- stats ---------- */
 const SITEN={c:'Chess.com',l:'Lichess'};
-async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
+// The username field takes whatever is typed into it, so a display name can end up here. Asking
+// the site about "Omar Bendary" earns a 400 from our own server, and the reader used to be told
+// the site had failed. A handle that cannot exist is a field to fix, and it is not sent at all.
+const HANDLE=/^[A-Za-z0-9_-]{2,40}$/;
+async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;
+ if(!HANDLE.test(u)){if(VIEW==='stats')toast(L('اسم مستخدم '+SITEN[site]+' غير صالح — الأحرف والأرقام والشرطة فقط، بلا مسافات. صحّحه في الإعدادات.','That '+SITEN[site]+' username is not a valid handle — letters, digits, dash and underscore, no spaces. Fix it in Settings.'));return}
+ const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
  try{const j=await fetchAccount(site,u);
   // The avatar is a base64 data URL and can be 120k characters on its own. Keeping a copy in
   // both SET.acct and SET.prof spent most of the settings budget twice over and made saves fail.
@@ -1376,9 +1405,17 @@ function renderStats(quiet){
  const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}</h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
   <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`
   :emptyCard(L('النتائج','Results'),L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),importBtn);
- const tr=S.trend.slice(-7),dates=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7).map(g=>String(g.date||'').slice(5));
- const accCard=S.n<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
-  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${i===tr.length-1?Math.round(v)+'%':''}</span><i style="height:${Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
+ // One list feeds both the bars and the dates. They used to come from two places - the trend from
+ // the stats and the dates from every game - so a game without an accuracy shifted every label
+ // one column left of its own bar, and the card drew one bar over five empty tracks.
+ const mineOf=g=>{const pa=cardAcc(g);if(!pa)return null;
+  const b=(g.me==='b'||(SET.me.c&&String(g.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(g.b||'').toLowerCase()===String(SET.me.l).toLowerCase()));
+  return Math.round(pa[b?1:0]||0)};
+ const trendG=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7);
+ const tr=trendG.map(mineOf),dates=trendG.map(g=>String(g.date||'').slice(5));
+ const trN=tr.filter(v=>v!=null).length;
+ const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
+  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><i style="height:${v==null?0:Math.max(6,Math.round(v))}%"></i><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
  const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${importBtn}</div>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
@@ -1428,7 +1465,7 @@ function renderSet(){
  const swatch=([k,a2,b2])=>`<button type="button" class="bsw${String(SET.board)===k?' on':''}" data-set="board:${k}" aria-label="${SWN[k]}" title="${SWN[k]}" style="background:conic-gradient(${a2} 25%,${b2} 0 50%,${a2} 0 75%,${b2} 0)"></button>`;
  // A segmented control is a radio group, so it says so: the container is the group, each option is a
  // radio, and only the selected one sits in the tab order (arrows move between them).
- const seg=(k,items)=>`<div class="sg" style="direction:ltr" role="radiogroup">${items.map(([v,t])=>{const on=String(SET[k])===v;return `<b data-set="${k}:${v}" role="radio" aria-checked="${on?'true':'false'}" tabindex="${on?'0':'-1'}" class="${on?'s':''}">${t}</b>`}).join('')}</div>`;
+ const seg=(k,items)=>`<div class="sg" style="direction:${k==='lang'&&SET.lang==='ar'?'rtl':'ltr'}" role="radiogroup">${items.map(([v,t])=>{const on=String(SET[k])===v;return `<b data-set="${k}:${v}" role="radio" aria-checked="${on?'true':'false'}" tabindex="${on?'0':'-1'}" class="${on?'s':''}">${t}</b>`}).join('')}</div>`;
  const kb=[['\u2190 / \u2192',L('الحركة السابقة / التالية','Previous / next move')],['Home / End',L('أول حركة / آخر حركة','First / last move')],['F',L('اقلب الرقعة','Flip the board')],['Ctrl+O',L('افتح ملف PGN','Open a PGN file')],['Ctrl+V',L('الصق PGN','Paste a PGN')],['Ctrl+F',L('بحث المكتبة','Search the library')],['Esc',L('إلغاء التحليل','Cancel the analysis')]];
  // The design's own structure: a heading, then a two-column grid of groups, each group a .hd
  // label over one .gr card of .ro rows. Nothing here is a new component.
@@ -1453,7 +1490,7 @@ function renderSet(){
        :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
      // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
      // smallest footprint the app can analyse in, and the slowest analysis it can do.
-     row(`<div class="fx"><div>${L('الوضع الخفيف','Light mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('الوضع الخفيف','Light mode')}" data-set="light:${SET.light?0:1}"></button></span>`,'t2'))}
+     row(`<div class="fx"><div>${L('وضع توفير الذاكرة','Low memory mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('وضع توفير الذاكرة','Low memory mode')}" data-set="light:${SET.light?0:1}"></button></span>`,'t2'))}
 
    ${grp(L('حساباتي','My accounts'),
      row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
@@ -1465,7 +1502,7 @@ function renderSet(){
    ${grp(L('بياناتك','Data'),
      // What this row says is what a reader needs before pressing the red button: how much is there
      // and where it lives. The key store and the cipher belong in About, not beside a delete.
-     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</div></div>`,'t2')+
+     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n">${n}</span> ${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','ألعاب مع تحليلها','لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</div></div>`,'t2')+
      row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
      row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt danger" data-set="wipe:1">${L('احذف الكل','Delete all')}</button>`))}
 
@@ -1542,10 +1579,10 @@ function bdUndo(isUndo){
    the same row of buttons repeated, and the second row sat under the dock on a phone. The colour is
    part of the palette now: Select, the colour switch, the six pieces of that colour, Clear. */
 function palRow(){const c=BV.palC==='w'?'w':'b';
- return `<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`
- +`<span class="pal-sw" role="group" aria-label="${L('لون القطعة','Piece colour')}">${[['b',L('أسود','Black')],['w',L('أبيض','White')]].map(([v,t])=>`<button type="button" class="pl t pal-c${BV.palC===v?' on':''}" data-palc="${v}" aria-pressed="${BV.palC===v}" title="${t}">${v==='b'?'\u25CF':'\u25CB'}</button>`).join('')}</span>`
+ return `<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pl-cap">${L('تحديد','Select')}</span></button>`
+ +`<span class="pal-sw" role="group" aria-label="${L('لون القطعة','Piece colour')}">${[['b',L('أسود','Black')],['w',L('أبيض','White')]].map(([v,t])=>`<button type="button" class="pl t pal-c${BV.palC===v?' on':''}" data-palc="${v}" aria-pressed="${BV.palC===v}" title="${t}" aria-label="${t}">${v==='b'?'\u25CF':'\u25CB'}</button>`).join('')}</span>`
  +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c+p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
- +`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`}
+ +`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('إفراغ المربع','Empty the square')}" aria-label="${L('إفراغ المربع','Empty the square')}"><span class="pl-cap">${L('إفراغ','Clear')}</span></button>`}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=860;
  $('#v-board .edgrid').classList.toggle('play',!ed);
@@ -1622,6 +1659,9 @@ function render(){
 let ROUTETOK=0;
 function route(v){
   setView(v);
+  // The gear leads to Settings, so it is not drawn on Settings: a control that does nothing there.
+  const gear=document.querySelector(".tbgear");
+  if(gear)gear.classList.toggle("gone",v==="set");
   const sec = $('#v-' + v);
   if (sec){
     // One entry animation, and only one. The class is dropped and re-added on the next frame so the
@@ -1918,6 +1958,14 @@ function dlgRestore(name,count,run){
 document.addEventListener('change',e=>{
  const t=e.target;if(!t||!t.id||!/^sme-/.test(t.id))return;
  const c=$('#sme-c'),l=$('#sme-l');
+ // A handle is letters, digits, dash and underscore. A display name is not a handle, and the
+ // app used to store one and then blame the site for the 400 it got back.
+ const H=/^[A-Za-z0-9_-]{2,40}$/;
+ const bad=[['#sme-c',c],['#sme-l',l]].filter(([,e])=>e&&e.value.trim()&&!H.test(e.value.trim()));
+ if(bad.length){bad.forEach(([q])=>$(q).setAttribute('aria-invalid','true'));
+  const site=bad[0][0]==='#sme-c'?'Chess.com':'Lichess';
+  toast(L('اسم مستخدم '+site+' غير صالح — الأحرف والأرقام والشرطة فقط، بلا مسافات.','That '+site+' username is not a valid handle — letters, digits, dash and underscore, no spaces.'));return}
+ ['#sme-c','#sme-l'].forEach(q=>{const e=$(q);if(e)e.removeAttribute('aria-invalid')});
  SET.me.c=c?c.value.trim().toLowerCase():SET.me.c;
  SET.me.l=l?l.value.trim().toLowerCase():SET.me.l;
  store.set();toast(L('تم الحفظ','Saved'));

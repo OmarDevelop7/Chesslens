@@ -511,6 +511,11 @@
 
 #v-home #recent{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important;gap:14px!important}
 
+/* An odd number of games leaves the last row half empty, which reads as a page that stopped
+   drawing. The last card takes the rest of its row instead, so the shelf always ends flush
+   with the page. Two cards, or four, are unchanged: only a lone last card stretches. */
+#v-home #recent>:last-child:nth-child(odd){max-width:none!important}
+
 /* The account-games heading is a control now: it opens and closes the list under it, and the
    count stays on the heading in both states. The chevron is the design's own, pointing down while
    the list is closed and up while it is open. */
