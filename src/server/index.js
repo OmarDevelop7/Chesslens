@@ -16,7 +16,12 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
   // The engine boots in the background. The window must never wait for it: a slow engine used
   // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
   // ready, and the page falls back to its in-page engine only if the native one really failed.
+  const dd = dataDir || path.join(os.homedir(), '.chesslens');
+  const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   let eng = null, engError = '', booting = null, closed = false;
+  // The Light switch is the user's, not the machine's: it is read before the pool boots and again
+  // on every boot, so a change takes effect on the next analysis without restarting the app.
+  const lightNow = () => !!(store.index().settings || {}).light;
   // A failed boot used to be cached for the life of the process, so the "try again" button could
   // never succeed: every press replayed the same rejection and the app stayed on the slow engine.
   // The promise is cleared on failure, so the next call is a real attempt. CL_ENGINE_PATH lets a
@@ -26,7 +31,7 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
       const exe = process.env.CL_ENGINE_PATH || engine;
       if (!exe) throw new Error('no engine binary is bundled with this build');
       if (!fs.existsSync(exe)) throw new Error('the engine binary is missing from the install');
-      const pool = new EnginePool(exe);
+      const pool = new EnginePool(exe, { light: lightNow() });
       await pool.start();
       if (closed) { pool.close(); return null; }
       eng = pool; engError = '';
@@ -38,8 +43,6 @@ async function start({ root, engine, port = 0, dataDir, protect, version, fetch:
     return eng;
   })().then(v => { if (!v) booting = null; return v; }));
   bootEngine();
-  const dd = dataDir || path.join(os.homedir(), '.chesslens');
-  const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
   const token = crypto.randomBytes(24).toString('hex');
   // The version the About screen shows comes from the build, not from a constant in the page that
   // said 4.0.0 while the installer said 4.0.2. Electron hands us its own; a bare `node server.js`

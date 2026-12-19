@@ -3,7 +3,7 @@
 // cannot show. Skipped when the engine is not in the tree (CI checks out without it).
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const { EnginePool } = require('../src/server/index.js');
+const { EnginePool, enginePlan } = require('../src/server/index.js');
 
 const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
 const have = fs.existsSync(EXE);
@@ -12,6 +12,51 @@ const children = () => {
   try { return execSync('ps -o comm= --ppid ' + process.pid, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' }).split('\n').filter(l => /stockfish/i.test(l)).length; }
   catch (e) { return -1; }
 };
+
+// What the pool asks the machine for. Two processes on four cores used to ask for one thread
+// each, so half of a four-core machine and half of an eight-core one sat idle for the whole
+// analysis; the Light switch is the opposite end of the same plan.
+test('the plan uses every core from four up, and Light is one thread and 128MB', () => {
+  const os = require('os');
+  const cpus = os.cpus, totalmem = os.totalmem;
+  const box = (cores, gb) => { os.cpus = () => new Array(cores).fill({}); os.totalmem = () => gb * 1024 ** 3; };
+  try {
+    box(2, 4);
+    let p = enginePlan();
+    assert.deepEqual([p.procs, p.threads], [1, 1], 'two cores keep one thread for the app');
+
+    box(4, 8);
+    p = enginePlan();
+    assert.deepEqual([p.procs, p.threads], [2, 2], 'four cores, two processes, two threads each');
+    assert.equal(p.procs * p.threads, 4, 'every core is used');
+    assert.equal(p.hash, 256, 'a tenth of 8GB, split across two processes');
+
+    box(8, 16);
+    p = enginePlan();
+    assert.deepEqual([p.procs, p.threads], [4, 2]);
+    assert.equal(p.procs * p.threads, 8, 'every core is used');
+    assert.equal(p.hash, 256, 'never more than 1GB in total');
+
+    box(16, 32);
+    p = enginePlan();
+    assert.deepEqual([p.procs, p.threads], [4, 4]);
+    assert.equal(p.procs * p.threads, 16, 'every core is used');
+
+    box(8, 16);
+    const light = enginePlan(true);
+    assert.deepEqual([light.procs, light.threads, light.hash], [1, 1, 128], 'the smallest footprint there is');
+    assert.equal(light.light, true);
+    assert.equal(enginePlan(false).light, false);
+  } finally { os.cpus = cpus; os.totalmem = totalmem; }
+});
+
+test('a Light pool is built with one engine, one thread and 128MB', { skip: have ? false : 'no engine binary in the tree' }, () => {
+  const pool = new EnginePool(EXE, { light: true });
+  assert.deepEqual([pool.size, pool.threads, pool.hash], [1, 1, 128]);
+  assert.equal(pool.setLight(false), true, 'switching back re-plans');
+  assert.ok(pool.size >= 1 && pool.threads >= 1);
+  assert.equal(pool.setLight(false), false, 'the same value changes nothing');
+});
 
 test('an idle restart starts one pool, not one per concurrent request', { skip: have ? false : 'no engine binary in the tree' }, async () => {
   const pool = new EnginePool(EXE);

@@ -8,32 +8,57 @@ const { Engine, ABORTED } = require('./uci.js');
 // each with its own thread count, turns that serial walk into real parallel work; a single engine
 // with all the threads is slower in total because Lazy SMP gains flatten out while positions queue.
 // Engine memory is sized to the machine instead of a fixed number: a small laptop must never
-// hand Stockfish more RAM than the app itself uses. Roughly 6% of system RAM in total, never
-// below 64MB or above 768MB, split across the processes below.
-const HASH_SHARE = 1 / 16, HASH_MIN = 64, HASH_MAX = 768, HASH_FLOOR = 32, HASH_PER_CORE = 96;
-function enginePlan() {
+// hand Stockfish more RAM than the app itself uses. Roughly a tenth of system RAM in total, never
+// below 128MB or above 1GB, split across the processes below.
+const HASH_SHARE = 1 / 10, HASH_MIN = 128, HASH_MAX = 1024, HASH_FLOOR = 64, HASH_PER_CORE = 128;
+// The Light switch: one process, one thread, and a hash a 2GB machine will not miss. It is the
+// smallest footprint the app can analyse in, and it is the slowest analysis it can do.
+const LIGHT_HASH = 128;
+function enginePlan(light) {
   const cores = os.cpus().length || 2;
   const ramMb = Math.round(os.totalmem() / (1024 * 1024));
+  if (light) return { cores, procs: 1, hash: LIGHT_HASH, threads: 1, light: true };
   const procs = cores >= 8 && ramMb >= 8192 ? 4 : cores >= 4 && ramMb >= 4096 ? 2 : 1;
   // a machine with few cores has nothing to cache for, so core count caps the share too
   const totalHash = Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE)), Math.max(HASH_MIN, cores * HASH_PER_CORE));
-  return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(totalHash / procs)), threads: Math.max(1, Math.floor((cores - 1) / procs)) };
+  // One thread per process left half of a four-core machine and half of an eight-core one idle:
+  // two processes on four cores asked for floor(3/2)=1 thread each. From four cores up the whole
+  // machine is used; below that one core is left to the app, where there is nothing to spare.
+  const usable = cores >= 4 ? cores : Math.max(1, cores - 1);
+  return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(totalHash / procs)), threads: Math.max(1, Math.floor(usable / procs)), light: false };
 }
 // An engine nobody is using is just reserved memory, so the pool shuts down after a few idle
 // minutes and starts again on the next analysis (about 100ms).
 const IDLE_MS = Number(process.env.CL_ENGINE_IDLE_MS) || 5 * 60 * 1000;
 
 class EnginePool {
-  constructor(exe) {
+  constructor(exe, opts) {
     this.exe = exe;
-    const plan = enginePlan();
+    this.light = !!(opts && opts.light);
+    this.engines = [];
+    this.name = 'Stockfish';
+    this.timer = null;
+    this.applyPlan();
+  }
+  // The plan the pool is built from: how many processes, how many threads each, how much hash.
+  applyPlan() {
+    const plan = enginePlan(this.light);
     this.cores = plan.cores;
     this.size = plan.procs;
     this.threads = plan.threads;
     this.hash = plan.hash;
-    this.engines = [];
-    this.name = 'Stockfish';
-    this.timer = null;
+  }
+  // The Light switch, from the settings. The processes holding the old thread and hash counts are
+  // closed now and the next analysis starts the new plan; close() marks the pool closed so a start
+  // racing it cannot leave processes behind, so the flag is cleared for the rebuild.
+  setLight(light) {
+    light = !!light;
+    if (light === this.light) return false;
+    this.light = light;
+    this.applyPlan();
+    this.close();
+    this.closed = false;
+    return true;
   }
   async start() {
     const engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
@@ -113,4 +138,4 @@ class EnginePool {
 // be a position at all, so a malformed request never reaches the engine. If the two ever disagree
 // about a position, the page wins; keep it that way rather than growing rules here.
 
-module.exports = { EnginePool, enginePlan, IDLE_MS, Engine, ABORTED };
+module.exports = { EnginePool, enginePlan, IDLE_MS, LIGHT_HASH, Engine, ABORTED };

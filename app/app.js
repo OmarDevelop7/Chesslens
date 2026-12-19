@@ -1,4 +1,4 @@
-import { CLS, winPct, wpf, lossPct, judgeOne, gameAccuracy } from './js/domain/judge.js';
+import { CLS, winPct, wpf, lossPct, judgeRow, gameAccuracy, hasLine } from './js/domain/judge.js';
 import { pickBestWorst, explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
@@ -68,7 +68,10 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
 // The nine verdicts, in both languages. Feminine because the noun the reader supplies is
 // نقلة; the wording follows what Arabic chess review products already use.
-const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'}};
+const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['من الكتاب','Book'],c:'#a88865',i:'book-open'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
+ // Not a tenth verdict: the mark a move carries when the analysis could not judge it at all.
+ // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
+ none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};
 const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
 const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','blunder'];
 const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c}">${clg(k)}</span>`;
@@ -100,6 +103,10 @@ let CORES=1,JUDGE_D=0,SECURE=false;
 const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
+// The level a machine gets when the user has not chosen one: Strong on four cores or more,
+// Balanced below that, and Balanced on the in-page engine, which cannot afford the deeper pass.
+// It only decides the starting point; the setting stays the user's.
+function autoLevel(){if(SET.diChosen)return;const want=KIND==='native'&&CORES>=4?2:1;if(SET.di!==want)SET.di=want}
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
 // in-page engine and letting the analysis feel broken.
@@ -111,9 +118,9 @@ async function initPool(){
   const th=n=>n+(n===1?' thread':' threads');
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
-  setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
+  autoLevel();setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
    setEngineNote('',true)}
- await initInline()}
+ await initInline();autoLevel()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
  const key=fen+'|'+d+'|'+(mt||0)+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
@@ -185,12 +192,18 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
  // instead mixes two searches, and at any depth that noise looks like a real loss.
  const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;
   const L=await an(w,fens[i],d,mt);
-  if(moves&&moves[i]&&L[0]){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
+  if(moves&&moves[i]&&hasLine(L)){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;else if(u===alt)L.played=L[1].cp;
-   else{const p=await an(w,fens[i],d,mt,u);L.played=p&&p[0]?p[0].cp:null}}
+   // The played move's own search can come back with no line at all, and the protocol's
+   // {cp:0,pv:[]} placeholder is not a score. Recording it judged the move against a fabricated
+   // dead-equal position; unknown is the honest answer, and evaluate() then refuses to judge it.
+   else{const p=await an(w,fens[i],d,mt,u);L.played=hasLine(p)?p[0].cp:null}}
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
-const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
+// Hard per-position time cap in ms, by level. Measured on the shipped engine: 900 ms stopped the
+// search at depth 18.4 on average (15 at the worst position), so the level's number was a ceiling
+// the analysis never reached. 1500 ms reaches 21, 3000 ms reaches 22: the time is what buys depth.
+const BUDGET={18:600,20:1500,22:3000,24:5000};
 const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
 function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
@@ -239,18 +252,25 @@ function evaluate(){
   return losesMaterial(P.fens[i],P.fens[i+1],m.color);
  };
  setRows(P.moves.map((m,i)=>{
-  const alts=line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))}));
+  // A position the engine never answered for, or a move whose own score the analysis never found,
+  // is not a move we know anything about: the placeholder the protocol returns for "no line" reads
+  // as a real 0.00, which put a won position at 50% and turned the next real number into a loss of
+  // thirty points on a move that lost nothing. judgeRow refuses those, so neither the tally nor the
+  // accuracy is ever built on a number that does not exist.
+  const known=hasLine(EV[i]),ac=known?afterCp(i):null;
   const prev=i?P.moves[i-1]:null;
-  const ac=afterCp(i),cpBest=line(i)[0].cp*sg(i),cpPlayed=(ac==null?line(i)[0].cp:ac)*sg(i);
-  const j=judgeOne({uci:m.uci,best:pv(i,0),alts,legalCount:new Chess(P.fens[i]).moves().length,
-   isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:sacrificeAt(i,m),
-   wBefore:wBefore(i),wAfter:wAfter(i),cpBest,cpPlayed});
+  const cpBest=known?line(i)[0].cp*sg(i):0,cpPlayed=ac==null?null:ac*sg(i);
+  const j=judgeRow({known,ac,m,best:known?pv(i,0):null,
+   alts:known?line(i).map(x=>({uci:x.pv&&x.pv[0],w:winPct(x.cp*sg(i))})):[],
+   legalCount:new Chess(P.fens[i]).moves().length,
+   isRecapture:!!(prev&&prev.cap&&m.cap&&prev.to===m.to),sacrifice:known&&sacrificeAt(i,m),
+   wBefore:known?wBefore(i):50,wAfter:known&&ac!=null?wAfter(i):50,cpBest,cpPlayed});
   // A known opening line is not an excuse for a bad move: book only masks moves that
   // are also sound. Anything the engine scores as a real loss is judged on its merits.
   // A book move that hands over mate is not book, whatever the book says: this is the same
   // test lossPct makes, applied before the mask instead of after it.
-  const bkm=i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
-  return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:pv(i,0),m}
+  const bkm=j.k!=='none'&&i<bk&&j.k!=='brilliant'&&j.k!=='great'&&j.loss<CLS.GOOD&&!(cpPlayed<=-9000&&!(cpBest<=-9000));
+  return{k:bkm?'book':j.k,loss:bkm?0:j.loss,acc:bkm?100:j.acc,forced:j.forced,exempt:j.exempt,best:j.best,m}
  }));
  // White's win% at every position, which is what the accuracy calculation reads.
  P.winW=P.fens.map((f,i)=>winPct(line(i)[0].cp));
@@ -261,7 +281,7 @@ function pvSan(fen,pv,n=6){const g=new Chess(fen),o=[];for(const u of pv.slice(0
 /* The sentence beside a move, and the two moves the summary cards pick, are in
    js/domain/explain.js: pure functions the test suite can reach. This page owns the state they
    read and nothing else. */
-function why(i){return explainMove({row:R[i],i,ev:EV,fens:P.fens})}
+function why(i){const r=R[i];return r&&r.k==='none'?['']:explainMove({row:r,i,ev:EV,fens:P.fens})}
 function outcome(){
  const h=P.hd,g=new Chess(P.fens[P.fens.length-1]),t=(h.Termination||'').toLowerCase(),r=h.Result;
  const w=r==='1-0'?'w':r==='0-1'?'b':r==='1/2-1/2'?'d':g.in_checkmate()?(g.turn()==='w'?'b':'w'):null;
@@ -878,8 +898,10 @@ async function analyzeText(txt,meta){
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
   // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
   // searches each position for less time rather than the analysis being cut off half way.
-  const GAME_CAP=240000;
-  const mt=KIND==='native'?Math.max(120,Math.min(BUDGET[d]||900,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
+  const GAME_CAP=480000;
+  // The floor matters as much as the cap: a 300-position game used to be searched at 600 ms a
+  // position, and a long one at 120 ms, which is not an analysis of anything.
+  const mt=KIND==='native'?Math.max(400,Math.min(BUDGET[d]||1500,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
   prog(0,p.fens.length);
   let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
   if(tk.stop)throw CANC();
@@ -1320,7 +1342,10 @@ function renderSet(){
      row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
-       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2')))}
+       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
+     // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
+     // smallest footprint the app can analyse in, and the slowest analysis it can do.
+     row(`<div class="fx"><div>${L('الوضع الخفيف','Light mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('الوضع الخفيف','Light mode')}" data-set="light:${SET.light?0:1}"></button>`,'t2'))}
 
    ${grp(L('حساباتي','My accounts'),
      row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
@@ -1545,7 +1570,11 @@ document.addEventListener('click',e=>{
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
-  else if(k==='snd'){SET.snd=v==='1'}else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  else if(k==='snd'){SET.snd=v==='1'}
+  else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  // The switch is saved first: the server reads it when it builds the pool, and /api/info then
+  // reports the threads and hash the pool really asked for, so the line above stays true.
+  else if(k==='light'){SET.light=v==='1';store.set().then(()=>{POOL=[];KIND='';ENGT='';return ensureEngine()}).then(()=>{fillDepth();renderSet()}).catch(()=>renderSet());return}
   else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
   else if(k==='depthdlg'){dlgDepth();return}
