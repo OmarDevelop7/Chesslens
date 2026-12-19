@@ -6,7 +6,7 @@ import { CLUI } from './clui.js';
 import {
   SET, DB, AN, ERRS, P, cur, VIEW, TAB, EV, R, RT, LN, vr, flip, MS, CF, DEPTH, ISITE, IG,
   setGame, setCur, setView, setTabValue, setEV, setRows, setRetry, setLine, setViewRow,
-  setFlip, setMineSide, setConfirm, setDepth, setSite, setImportGames,
+  setFlip, setMineSide, setConfirm, setDepth, setSite, setImportGames, levelFor,
 } from './js/state/store.js';
 import { D, L, setLang } from './js/i18n/index.js';
 
@@ -103,10 +103,10 @@ let CORES=1,JUDGE_D=0,SECURE=false;
 const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
-// The level a machine gets when the user has not chosen one: Strong on four cores or more,
-// Balanced below that, and Balanced on the in-page engine, which cannot afford the deeper pass.
-// It only decides the starting point; the setting stays the user's.
-function autoLevel(){if(SET.diChosen)return;const want=KIND==='native'&&CORES>=4?2:1;if(SET.di!==want)SET.di=want}
+// The level a machine gets when the user has not chosen one; the rule is levelFor in the store, so
+// a test can read it without a window. It only decides the starting point, and it runs when the
+// engine is known - which is why a level picked through the control marks itself as chosen.
+function autoLevel(){SET.di=levelFor(KIND==='native',CORES,SET.diChosen,SET.di)}
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
 // in-page engine and letting the analysis feel broken.
@@ -1604,7 +1604,10 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{const t=/** @type {HTMLInputElement} */ (e.target);if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
  if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
  else if(t.id==='lsrch'){clearTimeout(SRCHT);SRCHT=setTimeout(renderLib,120)}});
-$('#dp').addEventListener('change',e=>{SET.di=/** @type {HTMLSelectElement} */ (e.target).selectedIndex;store.set();syncDD()});
+// The depth dialog sets the index and dispatches this event, so this one listener is the single
+// path a level is chosen by. It marks the level as the user's: without that, the engine finishing
+// its boot a second later would resolve the machine's default over the top of the choice.
+$('#dp').addEventListener('change',e=>{SET.di=/** @type {HTMLSelectElement} */ (e.target).selectedIndex;SET.diChosen=true;store.set();syncDD()});
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
 let TIP=null,TIPT=null,SRCHT=null;
 function tipEl(){if(!TIP){TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP)}return TIP}

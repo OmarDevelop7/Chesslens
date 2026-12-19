@@ -213,10 +213,18 @@ test('the analysis pipeline stores what it judged', { skip }, async () => {
   // The depth select is filled from the engine once it is known, so the card existing is not
   // enough: the wait is on the options it needs.
   await waitFor("!!document.querySelector('#pgn') && !!document.querySelector('#dp') && document.querySelector('#dp').options.length > 1", 'the import card');
-  // The app's own depth control, at its lowest level, set the way the depth dialog sets it: the
-  // select's index plus its change event, so the setting is the app's and survives a redraw.
-  const depth = await ev(`(()=>{const s=document.querySelector('#dp');s.selectedIndex=0;s.dispatchEvent(new Event('change'));const t=document.querySelector('#pgn');t.value=${JSON.stringify(PGN)};t.dispatchEvent(new Event('input',{bubbles:true}));return +s.value})()`);
-  assert.ok(depth > 0, 'a depth was set: ' + depth);
+  // The level is pinned to the fastest one, explicitly, through the app's own control: the depth
+  // select plus its change event, which is exactly what the depth dialog dispatches when a level is
+  // picked. This file tests the flow, not the engine: at the app's default level a 24-ply game now
+  // costs the Strong budget (seconds a position, plus the second pass), and the test would be
+  // paying for an engine benchmark inside a 90-second guard. The index is found by value, so the
+  // order of the levels is not something this test depends on.
+  const depth = await ev(`(()=>{const s=document.querySelector('#dp');
+    const fastest=[...s.options].map((o,i)=>[+o.value,i]).sort((a,b)=>a[0]-b[0])[0];
+    s.selectedIndex=fastest[1];s.dispatchEvent(new Event('change'));
+    const t=document.querySelector('#pgn');t.value=${JSON.stringify(PGN)};t.dispatchEvent(new Event('input',{bubbles:true}));
+    return +s.value})()`);
+  assert.equal(depth, Math.min(...(await ev('[...document.querySelectorAll("#dp option")].map(o=>+o.value)'))), 'the fastest level is the one pinned');
 
   await ev("document.querySelector('#go').click()");
   await waitFor("!document.body.classList.contains('analysing') && !document.querySelector('#v-game').hidden", 'the analysed game', 300000);

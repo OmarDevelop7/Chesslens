@@ -50,6 +50,18 @@ test('the plan uses every core from four up, and Light is one thread and 128MB',
   } finally { os.cpus = cpus; os.totalmem = totalmem; }
 });
 
+// The level that goes with that plan. It is the store's rule, not the pool's, but it is the other
+// half of "what the machine gets out of the box", and it costs nothing to check here.
+test('the out-of-the-box level is Strong on four cores and Balanced below it', async () => {
+  const { levelFor } = await import('../app/js/state/store.js');
+  assert.equal(levelFor(true, 8, false, 1), 2, 'eight cores, nothing chosen: Strong');
+  assert.equal(levelFor(true, 4, false, 1), 2, 'four cores, nothing chosen: Strong');
+  assert.equal(levelFor(true, 2, false, 1), 1, 'two cores: Balanced');
+  assert.equal(levelFor(false, 8, false, 1), 1, 'the in-page engine: Balanced');
+  assert.equal(levelFor(true, 8, true, 0), 0, 'a level the user chose is never overridden');
+  assert.equal(levelFor(true, 2, true, 3), 3, 'not even when the machine disagrees with it');
+});
+
 test('a Light pool is built with one engine, one thread and 128MB', { skip: have ? false : 'no engine binary in the tree' }, () => {
   const pool = new EnginePool(EXE, { light: true });
   assert.deepEqual([pool.size, pool.threads, pool.hash], [1, 1, 128]);

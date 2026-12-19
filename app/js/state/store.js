@@ -12,6 +12,18 @@ export const sysLang = () =>
 // One theme, and it is the design's dark one: there is no light palette in 4.0 (design/PROMPT.md
 // item 2), so there is nothing here to persist or to switch. The page is drawn dark by the
 // data-theme attribute on <html> in index.html, which the legacy token layer reads.
+/**
+ * The level a machine gets when the user has not chosen one: Strong (index 2) from four cores up,
+ * Balanced (index 1) below that, and Balanced on the in-page engine, which cannot afford the deeper
+ * pass. A level the user picked is his and is returned untouched.
+ * @param {boolean} native the desktop engine is the one running
+ * @param {number} cores what the machine has
+ * @param {boolean} chosen the user picked a level himself
+ * @param {number} current the level on screen now
+ * @returns {number}
+ */
+export const levelFor = (native, cores, chosen, current) => (chosen ? current : native && cores >= 4 ? 2 : 1);
+
 // di: the analysis level, 1 = Balanced. diChosen: whether the user picked it himself; until he
 // does, the level is resolved from the machine once the engine is known (see autoLevel in app.js).
 // light: the Light switch - one thread, 128MB, the slowest analysis and the smallest footprint.
