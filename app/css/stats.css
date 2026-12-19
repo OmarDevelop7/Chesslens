@@ -148,6 +148,11 @@ body.fgB #v-stats .card {
 .stacct b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stacct .btn{flex:none;margin-inline-start:auto}
 .sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-7)}
+/* The add-your-name row fills its card: the input takes the width, and the save button stays
+   against the input's own edge, so the field and the button that saves it still read as a pair. */
+.staskrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.staskrow .in{flex:1 1 160px;min-width:0}
+.staskrow .btn{flex:none}
 .stheroa{position:relative;width:120px;height:120px;flex:none;display:grid;place-items:center}
 .sting{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}
 .sting .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:9}
@@ -160,7 +165,11 @@ body.fgB #v-stats .card {
 .stlast span{font:600 17px/1.3 var(--font-ui);color:var(--color-text-primary)}
 .stchip{font-style:normal;font-size:12px;padding:5px 10px;border-radius:999px;
   background:var(--color-accent-soft);color:var(--color-accent)}
-.stmodes{display:flex;gap:56px;margin-top:18px}
+.stmodes{display:flex;gap:24px;justify-content:space-between;margin-top:18px}
+/* The figures take the width the card gives them. They used to sit in a row only as wide as its
+   own content, so a full-width card carried half a card of nothing beside them: the container
+   said one thing and the content said another. space-between distributes them; the 24px gap is
+   the floor for the narrow case, where the figures would otherwise touch. */
 .stmodes span{display:block;font-size:12px;color:var(--color-text-secondary)}
 .stmodes b{display:block;margin-top:2px;font:600 34px/1.1 var(--font-ui);color:var(--color-text-primary)}
 .strow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-7)}
@@ -387,6 +396,11 @@ body.fgB #v-stats .card {
 .stacct b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stacct .btn{flex:none;margin-inline-start:auto}
 .sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-7)}
+/* The add-your-name row fills its card: the input takes the width, and the save button stays
+   against the input's own edge, so the field and the button that saves it still read as a pair. */
+.staskrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.staskrow .in{flex:1 1 160px;min-width:0}
+.staskrow .btn{flex:none}
 .stheroa{position:relative;width:120px;height:120px;flex:none;display:grid;place-items:center}
 .sting{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}
 .sting .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:9}
@@ -399,7 +413,11 @@ body.fgB #v-stats .card {
 .stlast span{font:600 17px/1.3 var(--font-ui);color:var(--color-text-primary)}
 .stchip{font-style:normal;font-size:12px;padding:5px 10px;border-radius:999px;
   background:var(--color-accent-soft);color:var(--color-accent)}
-.stmodes{display:flex;gap:56px;margin-top:18px}
+.stmodes{display:flex;gap:24px;justify-content:space-between;margin-top:18px}
+/* The figures take the width the card gives them. They used to sit in a row only as wide as its
+   own content, so a full-width card carried half a card of nothing beside them: the container
+   said one thing and the content said another. space-between distributes them; the 24px gap is
+   the floor for the narrow case, where the figures would otherwise touch. */
 .stmodes span{display:block;font-size:12px;color:var(--color-text-secondary)}
 .stmodes b{display:block;margin-top:2px;font:600 34px/1.1 var(--font-ui);color:var(--color-text-primary)}
 .strow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-7)}
