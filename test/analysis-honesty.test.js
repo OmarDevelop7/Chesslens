@@ -69,15 +69,18 @@ test('a refused move neither raises nor lowers the accuracy', () => {
 });
 
 test('a failed desktop engine still shows its warning, and the warning keeps the retry', async () => {
+  // A stand-in for the two elements the note touches. It is a test double, not a DOM: the shape is
+  // deliberately loose so the test exercises the module's own logic rather than jsdom's.
+  /** @type {any} */
   const el = {
     hidden: true, textContent: '', style: {}, children: [],
     set innerHTML(v) { this.children.length = 0 },
     appendChild(n) { this.children.push(n) }
   };
-  globalThis.document = {
+  globalThis.document = /** @type {any} */ ({
     querySelector: s => (s === '#engnote' ? el : null),
     createElement: () => ({ className: '', dataset: {}, textContent: '', style: {}, innerHTML: '' })
-  };
+  });
   const M = await import('../app/js/ui/engine-note.js');
   // This is exactly what initPool() passes when the desktop engine fails to start.
   M.setEngineNote('', true);

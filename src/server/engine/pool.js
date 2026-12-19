@@ -35,10 +35,17 @@ class EnginePool {
   constructor(exe, opts) {
     this.exe = exe;
     this.light = !!(opts && opts.light);
+    // Set here as well as in applyPlan(), and not only there: the type checker cannot see an
+    // assignment made inside a method, and a field it cannot see assigned is `number | undefined`
+    // to every caller - which is what a Light switch turned the pool's own size into.
+    const plan = enginePlan(this.light);
+    this.cores = plan.cores;
+    this.size = plan.procs;
+    this.threads = plan.threads;
+    this.hash = plan.hash;
     this.engines = [];
     this.name = 'Stockfish';
     this.timer = null;
-    this.applyPlan();
   }
   // The plan the pool is built from: how many processes, how many threads each, how much hash.
   applyPlan() {
