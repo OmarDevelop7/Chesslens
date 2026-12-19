@@ -434,6 +434,17 @@
 #v-home .sg b{cursor:pointer}
 #v-home .sg b.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
 #v-home .impbar .in{width:auto}
+/* Above the compact breakpoint the bar is one line, and the field is the only thing that gives:
+   the source switch and the two buttons keep their size. It used to wrap from 761 to 820 in
+   Arabic and to 800 in English, because the field's flex basis was 200px and it could not shrink
+   before the second button was pushed onto a line of its own - so "get my games" dropped under
+   the toggle at exactly the widths a laptop window sits at. Below 760 the bar still stacks,
+   which is the only place it is allowed to. */
+@media (min-width:760px){
+  #v-home .impbar{flex-wrap:nowrap}
+  #v-home .impbar .in{flex:1 1 120px;min-width:80px}
+  #v-home .impbar .bt{flex:none}
+}
 #v-home .impbar .bt{white-space:nowrap}
 #v-home #gl:empty{display:none}
 #v-home .pgncard{margin-top:14px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));

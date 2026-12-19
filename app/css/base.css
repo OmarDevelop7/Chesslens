@@ -316,7 +316,11 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .pcard .pb{margin:9px 0 7px}
 .pcard #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
-.pb{height:5px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:12px}
+/* The progress bar. :not(.bt) because .pb is also the primary-button modifier (ios.css) and a
+   button that carried both took this rule's 5px height and 12px top margin: it sat 6px below the
+   centre line of every row it was in, which is what a user sees as a button hanging low. Scoped
+   here so the bar keeps its box and no button can pick it up. */
+.pb:not(.bt){height:5px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:12px}
 .pb i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
 .err{color:var(--danger)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
