@@ -439,7 +439,7 @@ class Explorer{
   if(m)this.push(m,g);else this.render()}
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
  push(m,g){this.fut=[];this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
-  sndEnd(boardStatus(this.fen).end,'b'+this.hist.length);
+  const end=boardStatus(this.fen).end||null;sndEnd(end,this.fen);
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze()}
  undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
  redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze()}
@@ -1218,7 +1218,7 @@ async function doImport(more){
  if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);
-  setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more};
+  setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
   SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();renderMe();
   pf.innerHTML=profileCard(j.profile);
@@ -1585,7 +1585,7 @@ document.addEventListener('click',e=>{
  if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}
- if(b.dataset&&b.dataset.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
+ if(d.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });

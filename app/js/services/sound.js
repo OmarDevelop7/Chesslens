@@ -36,7 +36,7 @@ export function snd(m){if(!m)return;const s=m.san||'';let k=/O-O/.test(s)?'castl
    position is the same event, so it stays silent. Stepping away from the end passes null and clears
    it, so coming back to the end plays again. The timer is only the beat that lets the piece land
    before the chord, not the thing that stops a repeat. */
-let ENDAT=null,ENDT=0;
+let ENDAT=null,ENDT;
 export const sndEnd=(o,at)=>{if(!o){ENDAT=null;return}
  const id=at||(o.w+o.k);if(id===ENDAT)return;ENDAT=id;
  const k=o.k==='mate'?'checkmate':o.k==='stale'?'stalemate':'draw';
