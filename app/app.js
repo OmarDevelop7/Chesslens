@@ -683,7 +683,7 @@ function renderSum(){
  // The design's summary column: the two accuracies, the evaluation curve, one row of verdict
  // counts, then the key moments. Same sources as the move list, so the two cannot disagree.
  const cnt=(c,k)=>R.filter(r=>r.m.color===c&&r.k===k).length;
- const stale=OLDAN,dash='—',ms=mySide()||'w';
+ const stale=OLDAN,dash='—';
  const top=R.map((r,i)=>[r,i]).filter(x=>x[0].loss>=10).sort((a,b)=>b[0].loss-a[0].loss).slice(0,2);
  const tpi=tpIndex(),km=top.map(x=>x[1]);
  if(tpi>=0&&km.indexOf(tpi)<0)km.push(tpi);
@@ -693,7 +693,14 @@ function renderSum(){
  // row that does not add up to the number of moves the side played.
  // Each verdict carries the mark the move list and the move rows already use for it: the same
  // round badge, so the tally and the game say the same thing in the same language.
- const counts=ORDER.map(k=>`<div class="vc">${bdg(k)}<div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
+ // Both players, in the shape chess.com uses: a column per player carrying the avatar and the
+ // accuracy, then one row per verdict with each player's count on its own side and the mark and
+ // label between them. Counting one player's verdicts made the reader do the comparison in their
+ // head, which is the one thing this table exists to save.
+ const avOf=c=>(P&&P.meta&&P.meta.av&&P.meta.av[c])||null;
+ const who=c=>`<div class="vp ${c}">${avatar(nm(c),avOf(c),1)}<span class="vpn"><b class="nm">${esc(nm(c))}</b><span class="sm n">${stale?dash:accOf(c).toFixed(1)+'%'}</span></span></div>`;
+ const counts=`<div class="vhead">${who('w')}<span class="vlab"></span>${who('b')}</div>`
+  +ORDER.map(k=>`<div class="vline"><span class="n cw">${stale?dash:cnt('w',k)}</span><span class="vmid">${bdg(k)}<span class="sm">${cln(k)}</span></span><span class="n cb">${stale?dash:cnt('b',k)}</span></div>`).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
@@ -717,7 +724,7 @@ function renderSum(){
  const bestWorst=(bw.best<0||bw.best===bw.worst)?'':`<div class="gr">${bwRow(bw.best,L('أفضل نقلة','Best move'),'')}${bwRow(bw.worst,L('أسوأ نقلة','Worst move'),'')}</div>`;
  $('#p-sum').innerHTML=oldNote()+
   `<div class="cd grg"><div class="accrow">${acc}</div><div class="tl" style="margin-bottom:6px">${L('منحنى التقييم','Evaluation')}</div><div class="grbox"><svg id="gr" preserveAspectRatio="none" viewBox="0 0 600 128"></svg><div class="grtip" id="grtip" hidden></div></div><div id="swing"></div></div>`+
-  `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')} · ${esc(nm(ms))}</div><div class="vrow">${counts}</div></div>`+
+  `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')}</div><div class="vrow">${counts}</div></div>`+
   evalCard+bestWorst+
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
   `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;

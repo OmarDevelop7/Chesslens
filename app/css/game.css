@@ -56,22 +56,41 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
 #v-game .cd{padding:12px 14px}
 /* The two accuracies and the curve are one card, as in the design. */
 #v-game .accrow{display:flex;justify-content:space-around;text-align:center;padding-bottom:10px}
-/* The verdict tally is every verdict the judge can produce, so the row adds up to the side's move
-   count. Nine tiles do not fit one 380px row: they wrap into three columns that stay aligned
-   instead of squeezing the labels into each other. */
-#v-game .vrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;text-align:center}
-/* The tally shows the same round badge the move list uses, one per verdict, above the count. The
-   legacy skin greys every badge on the page; these are data, and the verdict colour is the data,
-   so they keep it here. */
-#v-game .vrow .vc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
-#v-game .vrow .vc .bdg{filter:none;opacity:1;margin-bottom:1px}
-#v-game .vrow .vc .sm{line-height:1.35;overflow-wrap:anywhere}
+/* The verdict table is both players at once, in the shape chess.com uses: a column per player on
+   top, then one row per verdict with each count on its own side and the mark and label between
+   them. The columns are 1fr each, so they mirror with the page in Arabic and white's column lands
+   where Arabic reads it first. */
+/* The table is one block, not two islands: held to the width the numbers and labels need, the player
+   columns stay with their counts instead of drifting to the card's edges. */
+#v-game .vrow{max-width:420px;margin-inline:auto}
+#v-game .vhead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;
+  padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+#v-game .vp{display:flex;align-items:center;gap:8px;min-width:0}
+#v-game .vp.w{justify-content:flex-start}
+#v-game .vp.b{justify-content:flex-end}
+#v-game .vp .av{width:24px;height:24px;font-size:10px;flex:none}
+#v-game .vpn{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#v-game .vpn .nm{font:600 12px/1.25 var(--font-ui);color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-game .vpn .sm{font-size:11px;color:var(--color-text-secondary)}
+#v-game .vline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:5px 0}
+#v-game .vline+.vline{border-top:1px solid rgba(255,255,255,.05)}
+#v-game .vline .cw{text-align:end}
+#v-game .vline .cb{text-align:start}
+/* The tally shows the same round badge the move list uses. The legacy skin greys every badge on
+   the page; these are data, and the verdict colour is the data, so they keep it here. */
+#v-game .vline .vmid{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#v-game .vline .vmid .bdg{filter:none;opacity:1;flex:none}
+/* nowrap without overflow:hidden: an overflowing flex item asks for no width, and the label column
+   collapsed to the badge until this changed, which is what clipped the longer Arabic verdicts. */
+#v-game .vline .vmid .sm{line-height:1.3;white-space:nowrap}
 @media (max-width:760px){
- #v-game .vrow{gap:8px 4px}
- #v-game .vrow .vc .bdg{width:18px;height:18px;font-size:8px}
- #v-game .vrow .vc .bdg .i{width:64%;height:64%}
- #v-game .vrow .vc .n{font-size:19px!important}
- #v-game .vrow .vc .sm{font-size:11px}
+ #v-game .vhead,#v-game .vline{gap:6px}
+ #v-game .vp .av{width:20px;height:20px;font-size:9px}
+ #v-game .vpn .nm{font-size:11px}
+ #v-game .vline .vmid .bdg{width:18px;height:18px;font-size:8px}
+ #v-game .vline .vmid .bdg .i{width:64%;height:64%}
+ #v-game .vline .vmid .sm{font-size:11px}
+ #v-game .vline{padding:4px 0}
 }
 #v-game .cd.grg{padding:16px 16px 10px}
 #v-game .grbox{position:relative}
