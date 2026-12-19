@@ -21,8 +21,17 @@
   --color-text-secondary: #9AA89F;
   --color-text-on-accent: #04200E;
 
-  --color-accent: #30D158;
-  --color-accent-soft: rgba(48, 209, 88, .16);
+  /* F18: the accent is sampled from the logo asset (assets/logo-512.png), which is #75a53c through
+     its body and #73a33b at the edges - two shades of one green. The tints below are derived from it
+     rather than picked: --accent-hi is the hover/active lift, --accent-lo the pressed shade, and
+     --accent-glow the halo behind an active item. Checked against the ink it carries: #75a53c with
+     --color-text-on-accent is 5.91:1, and as text on --color-bg-base it is 6.35:1 - both clear AA,
+     so the ink did not have to move. White on this accent is 2.92:1 and must never be used. */
+  --color-accent: #75a53c;
+  --color-accent-hi: #82b546;
+  --color-accent-lo: #62892f;
+  --color-accent-glow: rgba(117, 165, 60, .38);
+  --color-accent-soft: rgba(117, 165, 60, .16);
   --color-danger: #FF6961;
   --color-danger-text: #2A0907;
   --color-warning: #FF9F0A;

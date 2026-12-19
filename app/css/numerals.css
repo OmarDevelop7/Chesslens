@@ -1,0 +1,19 @@
+/* F18: the numbers are the signature. Every digit is tabular, so a value that changes
+   does not shuffle the text beside it, and the hero numeral is 48-72px with its label
+   kept small and muted. */
+:root {
+  --num-hero: clamp(48px, 5vw, 72px);
+}
+
+html {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one numeral the screens lead with: accuracy on Stats, the evaluation on Game. */
+.num,
+.num.n {
+  font-size: var(--num-hero);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+}

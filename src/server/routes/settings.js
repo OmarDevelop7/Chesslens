@@ -6,7 +6,7 @@ const MAX_SETTINGS_BODY = 1048576;
 
 async function settings(ctx, req, res, u) {
   if (u.pathname !== '/api/settings' || req.method !== 'PUT') return false;
-  ctx.store.setSettings(JSON.parse(await readBody(req, MAX_SETTINGS_BODY)));
+  await ctx.store.setSettings(JSON.parse(await readBody(req, MAX_SETTINGS_BODY)));
   // The Light switch is a plan, not a preference the engine can read: applying it closes the
   // processes holding the old thread and hash counts, and the next analysis starts the new plan.
   const eng = ctx.engine();

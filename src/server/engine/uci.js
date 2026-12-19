@@ -1,7 +1,7 @@
 'use strict';
 /* Stockfish's protocol: one process, its lines, its queue and its generation counter.
  * The pool that decides how many of these to run lives in pool.js. */
-const { spawn } = require('child_process'), readline = require('readline');
+const { spawn } = require('child_process'), readline = require('readline'), os = require('os');
 
 const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
 // Stockfish 19 is a 100MB binary: a cold start (first launch, cold page cache, an antivirus
@@ -9,16 +9,52 @@ const ABORTED = () => Object.assign(new Error('aborted'), { code: 'aborted' });
 // some launches report "engine did not answer uci" and analyse at depth 12 instead of 20. The
 // budget is generous now, and nothing waits on it except the engine itself.
 const INIT_TIMEOUT_MS = Number(process.env.CL_INIT_TIMEOUT_MS) || 30000;
+// The `go` line, in one place. UCI takes searchmoves as a space-separated list, and this used to
+// be string-concatenated with an array: two moves went out as "a2a3,b2b3", which the engine ignores
+// as a single unknown move, so every call with more than one move was silently wrong. The page only
+// ever sends one today, which is the only reason it never showed.
+const STDERR_KEEP = 4096;   // the last few KB of the engine's own complaints
+
+function goLine(depth, movetime, searchmoves) {
+  const sm = Array.isArray(searchmoves)
+    ? searchmoves.filter(m => typeof m === 'string' && m).join(' ')
+    : String(searchmoves || '').trim();
+  return 'go depth ' + depth + (movetime ? ' movetime ' + movetime : '') + (sm ? ' searchmoves ' + sm : '');
+}
+
+const WATCHDOG_MS = Number(process.env.CL_SEARCH_WATCHDOG_MS) || 60 * 1000;   // F08: the hard stop for a search with no movetime
+
 class Engine {
-  constructor(exe, threads, hash) {
-    this.proc = spawn(exe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+  /** @type {null|(() => void)} */
+  onActivity = null;   // set by the pool: a line from the engine keeps the idle timer alive
+  // F16: `spawnFn` is the seam a test uses to drive the protocol without a binary. It defaults to
+  // the real spawn, so nothing about the running app changes.
+  constructor(exe, threads, hash, spawnFn = spawn) {
+    // stderr was discarded, so a binary that could not run - quarantined by the OS, an illegal
+    // instruction on an old CPU, a missing shared library - said only "engine exited". The last
+    // few KB are kept and travel with the failure, so the app can say what happened.
+    this.stderr = '';
+    this.proc = spawnFn(exe, [], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    // F08: on a small machine the analysis was competing with the window on equal terms. Below
+    // normal is the setting that keeps the app usable while Stockfish works; it is best effort,
+    // because a locked-down system can refuse it and that is not a reason to fail a search.
+    try { if (this.proc.pid) os.setPriority(this.proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); }
+    catch (e) { /* the engine runs at normal priority; the search still works */ }
+    if (this.proc.stderr) this.proc.stderr.on('data', d => { this.stderr = (this.stderr + d.toString()).slice(-STDERR_KEEP); });
     this.waiters = []; this.name = 'Stockfish'; this.queue = Promise.resolve(); this.pending = 0; this.gen = 0;
     this.rl = readline.createInterface({ input: this.proc.stdout });
-    this.rl.on('line', l => { if (l.startsWith('id name')) this.name = l.slice(8).trim(); this.waiters.slice().forEach(w => w(l)); });
+    this.rl.on('line', l => {
+      if (l.startsWith('id name')) this.name = l.slice(8).trim();
+      // A search that is running is activity, and the idle timer has to know it: it was touched
+      // only when a search started, so a long one could be closed underneath itself.
+      if (this.onActivity) this.onActivity();
+      this.waiters.slice().forEach(w => w(l));
+    });
     // An engine that cannot run (quarantined, wrong CPU, corrupt download) reports 'error'
     // here. Without these two handlers the write below throws EPIPE into the main process
     // and the whole app dies with no window and no message.
     this.proc.on('error', e => { this.dead = true; this.failure = e; this.waiters.slice().forEach(w => w(null)); });
+    this.proc.on('exit', code => { if (!this.dead) this.exitCode = code; });
     this.proc.stdin.on('error', () => { this.dead = true; });
     this.proc.on('exit', () => { this.dead = true; this.waiters.slice().forEach(w => w(null)); });
     this.threads = threads; this.hash = hash;
@@ -54,7 +90,14 @@ class Engine {
       if (this.dead) return rej(new Error('engine exited'));
       if (myGen !== this.gen) return rej(ABORTED());   // cancelled while queued
       const best = {}; let fin = false, maxd = 0;
-      const done = (fn, v) => { if (fin) return; fin = true; this.waiters = this.waiters.filter(x => x !== w); fn(v); };
+      /** @type {any} */ let watchdog = null;
+      const done = (fn, v) => {
+        if (fin) return;
+        fin = true;
+        if (watchdog) clearTimeout(watchdog);
+        this.waiters = this.waiters.filter(x => x !== w);
+        fn(v);
+      };
       const w = (l, ab) => {
         if (fin) return;
         if (ab) return done(rej, ABORTED());
@@ -74,7 +117,16 @@ class Engine {
       };
       this.waiters.push(w);
       this.send('position fen ' + fen);
-      this.send('go depth ' + depth + (movetime ? ' movetime ' + movetime : '') + (searchmoves ? ' searchmoves ' + searchmoves : ''));
+      this.send(goLine(depth, movetime, searchmoves));
+      // F08: a search with no movetime has no end but its own depth, so a slow position could run
+      // until the app was closed - and the idle timer, which sees the engine's output as activity,
+      // would never close it either. This is the hard stop the page's own cap cannot provide.
+      if (!movetime) {
+        watchdog = setTimeout(() => {
+          done(rej, Object.assign(new Error('the engine did not finish the search in time'), { code: 'timeout' }));
+          try { this.send('stop'); } catch (e) { /* already gone */ }
+        }, WATCHDOG_MS);
+      }
     });
     this.pending++;
     const out = this.queue.then(run, run);
@@ -98,4 +150,4 @@ class Engine {
   close() { try { this.send('quit'); this.proc.kill(); } catch (e) {} }
 }
 
-module.exports = { Engine, ABORTED, INIT_TIMEOUT_MS };
+module.exports = { goLine, Engine, ABORTED, INIT_TIMEOUT_MS };

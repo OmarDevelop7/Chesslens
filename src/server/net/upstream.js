@@ -3,15 +3,54 @@
  * ladder the import code relies on. */
 const IMP = require('../import/normalize.js');
 const UP = { chesscom: process.env.CL_UP_CHESSCOM || 'https://api.chess.com', lichess: process.env.CL_UP_LICHESS || 'https://lichess.org' };
-const UA = 'Mozilla/5.0 (compatible; ChessLens/2.0; +https://github.com)';
+// F09: identify the client honestly. The old string spoofed a browser and named a version that
+// had not been the app's for two years; the providers' own documentation asks API clients to say
+// who they are, and an operator who wants to throttle or contact us can only do that if we do.
+const UA_FOR = version => 'ChessLens/' + (version || '0.0.0') + ' (+https://github.com/OmarDevelop7/Chesslens)';
+const UA = UA_FOR('');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hostOf = u => new URL(u).host;
-function makeNet(fetchImpl) {
+// Read a response body with a ceiling, and stop reading the moment the ceiling is passed. The old
+// code downloaded everything and then measured it, so a 200 MB answer was already in memory before
+// it was called too large.
+async function readCapped(r, cap) {
+  if (!r.body || typeof r.body.getReader !== 'function') {
+    const t = await r.text(); // a test double, or a runtime without a body stream
+    if (t.length > cap) throw Object.assign(new Error('too large'), { code: 'too_large' });
+    return Buffer.from(t);
+  }
+  const reader = r.body.getReader(),
+    chunks = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.length;
+    if (n > cap) {
+      try {
+        await reader.cancel();
+      } catch (e) {
+        /* the stream is already gone */
+      }
+      throw Object.assign(new Error('too large'), { code: 'too_large' });
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
+}
+const MAX_TEXT = 12000000,
+  MAX_IMAGE = 90000,
+  MAX_HOPS = 3;
+
+function makeNet(fetchImpl, version) {
+  const UA_NOW = UA_FOR(version);
   const avOk = u => IMP.AV_RE.test(u) || (process.env.CL_TEST === '1' && u.startsWith(UP.chesscom));
   const allowed = new Set([hostOf(UP.chesscom), hostOf(UP.lichess)]);
   // A redirect may move within the same site (api.chess.com -> chess.com, a www hop), which is
   // normal, but not to anywhere else. Anything outside this set is refused.
   const redirectOk = new Set([...allowed, 'chess.com', 'www.chess.com', 'lichess.org', 'www.lichess.org']);
+  /* The retry ladder and the hop loop are one algorithm and splitting them would hide that. */
+  /* eslint-disable complexity, max-depth */
   async function raw(url, accept) {
     if (!allowed.has(hostOf(url))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
     let last;
@@ -20,48 +59,91 @@ function makeNet(fetchImpl) {
     // rate-limit failure. Honour Retry-After when it is offered, and back off further each time.
     const BACKOFF = [800, 2500, 6000];
     for (let a = 0; a < 3; a++) {
-      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+      const ac = new AbortController(),
+        to = setTimeout(() => ac.abort(), 20000);
       try {
-        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA, Accept: accept || 'application/json' }, redirect: 'follow' });
-        // A redirect can land anywhere, and the allow-list only checked the URL we asked for:
-        // an upstream answering with a Location to another host would have had us read it.
-        // The final URL is checked too, before a byte of the body is trusted.
+        // Redirects are followed here, one hop at a time, because redirect: 'follow' makes the
+        // request to the next host before any of our code can look at where it points. A hop to a
+        // host that is not on the list is now refused before that request exists.
+        let at = url;
+        /** @type {any} */
+        let r;
+        for (let hop = 0; ; hop++) {
+          r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: accept || 'application/json' }, redirect: 'manual' });
+          const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
+          if (!loc) break;
+          if (hop >= MAX_HOPS) throw Object.assign(new Error('too many redirects'), { code: 'upstream' });
+          let next;
+          try {
+            next = new URL(loc, at).toString();
+          } catch (e) {
+            throw Object.assign(new Error('bad redirect'), { code: 'upstream' });
+          }
+          if (!redirectOk.has(hostOf(next))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
+          at = next;
+        }
+        // The final URL is checked as well: a test double or a runtime that followed on its own
+        // must not be able to land somewhere the list does not name.
+        /** @type {string|null} */
         let finalHost = null;
-        try { finalHost = hostOf(r.url || url); } catch (e) { finalHost = null; }
+        try {
+          finalHost = hostOf(r.url || at);
+        } catch (e) {
+          finalHost = null;
+        }
         if (!finalHost || !redirectOk.has(finalHost)) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
         if (r.ok) return r;
-        const e = new Error('upstream ' + r.status); e.status = r.status;
-        if (r.status === 404) { e.code = 'not_found'; throw e; }
-        if (r.status === 403) e.code = 'blocked'; else if (r.status === 429) e.code = 'rate_limited'; else e.code = 'upstream';
-        last = e; if (r.status < 500 && r.status !== 429) throw e;
-        if (r.status === 429) { const ra = Number(r.headers.get('retry-after')); if (ra > 0) e.retryAfter = Math.min(30, ra) * 1000; }
+        const e = new Error('upstream ' + r.status);
+        e.status = r.status;
+        if (r.status === 404) {
+          e.code = 'not_found';
+          throw e;
+        }
+        if (r.status === 403) e.code = 'blocked';
+        else if (r.status === 429) e.code = 'rate_limited';
+        else e.code = 'upstream';
+        last = e;
+        if (r.status < 500 && r.status !== 429) throw e;
+        if (r.status === 429) {
+          const ra = Number(r.headers.get('retry-after'));
+          if (ra > 0) e.retryAfter = Math.min(30, ra) * 1000;
+        }
       } catch (e) {
         if (e.code === 'not_found' || e.code === 'blocked' || e.code === 'blocked_host') throw e;
-        if (!e.code) e.code = e.name === 'AbortError' ? 'timeout' : /ENOTFOUND|ECONNREFUSED|fetch failed|ERR_|network/i.test(String(e.message)) ? 'network' : 'upstream';
+        if (!e.code)
+          e.code = e.name === 'AbortError' ? 'timeout' : /ENOTFOUND|ECONNREFUSED|fetch failed|ERR_|network/i.test(String(e.message)) ? 'network' : 'upstream';
         last = e;
-      } finally { clearTimeout(to); }
+      } finally {
+        clearTimeout(to);
+      }
       await sleep(last && last.retryAfter ? last.retryAfter : BACKOFF[a]);
     }
     throw last;
   }
-  const getText = async (url, accept) => { const t = await (await raw(url, accept)).text(); if (t.length > 12e6) throw new Error('too large'); return t; };
+  /* eslint-enable complexity, max-depth */
+  const getText = async (url, accept) => (await readCapped(await raw(url, accept), MAX_TEXT)).toString('utf8');
   const getJSON = async url => JSON.parse(await getText(url));
   async function dataUri(url) {
     try {
       if (!avOk(url)) return '';
-      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+      const ac = new AbortController(),
+        to = setTimeout(() => ac.abort(), 8000);
       try {
-        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA, Accept: 'image/*' }, redirect: 'follow' });
+        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'follow' });
         const ct = (r.headers.get('content-type') || '').split(';')[0];
         if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
-        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 90000) return '';
+        const buf = await readCapped(r, MAX_IMAGE); // stops reading at the ceiling, not after it
         return `data:${ct};base64,${buf.toString('base64')}`;
-      } finally { clearTimeout(to); }
-    } catch (e) { return ''; }
+      } finally {
+        clearTimeout(to);
+      }
+    } catch (e) {
+      return '';
+    }
   }
   return IMP.mk({ UP, getText, getJSON, dataUri, avOk: avOk });
 }
 const USER_RE = IMP.USER_RE;
 const HTTP_FOR = { not_found: 404, blocked: 502, rate_limited: 429, timeout: 504, network: 502, upstream: 502 };
 
-module.exports = { makeNet, HTTP_FOR, USER_RE, UP, UA };
+module.exports = { makeNet, HTTP_FOR, USER_RE, UP, UA, UA_FOR, readCapped, MAX_TEXT, MAX_IMAGE };

@@ -6,12 +6,15 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -20,23 +23,42 @@ jobs:
         # The suite below has a test that needs the native engine, so this job gets the same
         # download-and-checksum the engine job uses. A test that is skipped in every job is not a test.
         run: npm run check-engine
+      - name: What is actually running
+        # F01 showed how easily this drifts: the version in package.json, the runtime the app runs
+        # inside and the runner's own Node are three different numbers, and only one of them was
+        # ever written down. Printing all three costs a second and makes the next surprise visible.
+        run: |
+          echo "runner node:    $(node -v)"
+          echo "electron:       $(node -p "require('electron/package.json').version")"
+          ELECTRON_RUN_AS_NODE=1 npx electron -e "console.log('embedded node:  ' + process.versions.node + '  chrome ' + process.versions.chrome)"
       - name: Lint
-        # Errors fail this step. Warnings are counted and left visible: 831 of them are open, and
-        # none is silenced to make this pass.
-        run: npm run lint
+        # Errors fail this step, and so does the count: lint-baseline.json holds the number of
+        # warnings open when the ratchet was armed, and it only comes down. The number lives in
+        # that file rather than in this comment, because a comment drifts and nothing catches it.
+        run: npm run lint:gate
       - name: Typecheck
-        # A ratchet, not a clean bill of health. 449 diagnostics are open in this codebase, and the
-        # step fails when the count goes above the number in typecheck-baseline.json. That blocks
-        # new drift today without pretending the old ones are gone. The number only comes down.
+        # A ratchet, not a clean bill of health. The count open when the gate was armed is in
+        # typecheck-baseline.json, and the step fails when the count rises above it. That blocks
+        # new drift without pretending the old diagnostics are gone. The number only comes down.
         run: npm run typecheck:gate
       - name: Tests
         run: npm test
+      - name: Coverage floor
+        # F16: the number the suite actually reaches, with a floor under it. node --test prints the
+        # table itself, so the gate reads the same numbers a reader would; the floor lives in
+        # coverage-baseline.json and only goes up.
+        run: npm run coverage:gate
+
+      # Zero runtime dependencies is a claim this step keeps true: if one ever appears, the audit
+      # step starts covering it and this one prints what would ship.
+      - name: Runtime dependencies
+        run: test -z "$(npm ls --omit=dev --parseable --depth=0 | tail -n +2)" && echo 'no runtime dependencies'
 
   engine:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
       - name: Fetch and verify the Stockfish build the release uses
@@ -50,4 +72,8 @@ jobs:
       - name: The whole suite, with the engine in place
         # Eleven tests skip themselves when there is no engine binary, and this job is the only place
         # in CI where there is one. Without this step they had never run anywhere but a laptop.
+        # F16: CL_REQUIRE_ENGINE=1 turns a skip into a failure, so a checkout that lost the binary
+        # fails here instead of passing quietly with its strongest tests not run.
+        env:
+          CL_REQUIRE_ENGINE: '1'
         run: npm test

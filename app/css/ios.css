@@ -5,7 +5,7 @@ body{margin:0}
 .lg{font-weight:700;font-size:15px;padding:6px 10px 14px}
 .it{display:flex;gap:10px;align-items:center;height:34px;padding:0 10px;border-radius:8px;color:#C7D0CA}
 .it svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.it.on{background:#30D158;color:#04200E}
+.it.on{background:var(--color-accent);color:var(--color-text-on-accent)}
 .mn{flex:1;min-width:0;padding:24px 32px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
 .lt{margin:0;font-size:28px;font-weight:700;line-height:1.2}
 .mu{color:#9AA89F}
@@ -19,9 +19,9 @@ body{margin:0}
 .sg b{padding:5px 14px;border-radius:7px;font-weight:500;font-size:13px;color:#C7D0CA}
 .sg .s{background:#3A4A40;color:#fff}
 .bt{height:36px;padding:0 16px;border-radius:9px;border:0;background:#2E3A32;color:#F2F6F3;font:500 14px 'Inter','Vazirmatn',sans-serif}
-.pb{background:#30D158;color:#04200E}
+.pb{background:var(--color-accent);color:var(--color-text-on-accent)}
 .in{height:36px;border-radius:9px;border:0;background:#212A24;color:#F2F6F3;padding:0 12px;font:400 14px 'Inter','Vazirmatn',sans-serif;direction:ltr;text-align:start}
-.w{color:#30D158;font-weight:600}
+.w{color:var(--color-accent);font-weight:600}
 .l{color:#FF6961;font-weight:600}
 .d{color:#C7D0CA;font-weight:600}
 .rs{width:76px;font-size:13px}
@@ -42,7 +42,7 @@ body{margin:0}
 html[dir="rtl"] .cv:empty::before{content:"\2039"}
 .sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none;border:0;padding:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 .sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;background:#fff}
-.sw.on{background:#30D158}
+.sw.on{background:var(--color-accent)}
 .sw.on::after{inset-inline-start:18px}
 .num{font-size:34px;font-weight:700;line-height:1.1}
 .cd{background:#212A24;border-radius:12px;padding:16px}
@@ -51,12 +51,12 @@ html[dir="rtl"] .cv:empty::before{content:"\2039"}
 .pl{width:48px;height:48px;border-radius:10px;border:0;background:#EEEED2;font-size:32px;line-height:1;padding:0;color:#111;font-family:'Segoe UI Symbol','DejaVu Sans',serif}
 .pl.w{color:#fff;-webkit-text-stroke:1px #222}
 .pl.t{background:#212A24;color:#9AA89F;font-size:20px;font-family:'Inter','Vazirmatn',sans-serif}
-.pl.sel{outline:2px solid #30D158;outline-offset:2px}
+.pl.sel{outline:2px solid var(--color-accent);outline-offset:2px}
 .n{direction:ltr;unicode-bidi:isolate;display:inline-block}
-button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:2px}
+button:focus-visible,.in:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
 .ro.k:hover{background:#27322B}
 .ro.k{min-height:58px}
-.ro.a{color:#30D158;font-weight:500;min-height:46px}
+.ro.a{color:var(--color-accent);font-weight:500;min-height:46px}
 .lg{display:flex;align-items:center;gap:10px}
 .lg img{width:28px;height:28px;border-radius:7px}
 .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -70,16 +70,16 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 .sb{width:84px;height:calc(100% - 40px);margin:20px 0;margin-inline-start:16px;border-radius:30px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));align-items:center;padding:14px 8px;gap:4px}
 .lg{font-size:0;padding:0 0 12px}
 .it{flex-direction:column;gap:4px;height:60px;width:66px;justify-content:center;font-size:11px;border-radius:20px;padding:0}
-.it.on{box-shadow:0 0 24px rgba(48,209,88,.35)}
+.it.on{box-shadow:0 0 24px var(--color-accent-glow)}
 .cd,.gr{border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .ro{border-bottom-color:rgba(255,255,255,.06)}
 .num{font-size:46px;letter-spacing:-.5px}
 .bt{border-radius:13px;background:rgba(255,255,255,.09)}
-.pb{background:#30D158}
+.pb{background:var(--color-accent)}
 .sg{background:rgba(255,255,255,.07);border-radius:12px}
 .sg .s{border-radius:9px;background:rgba(255,255,255,.16)}
 .in{background:rgba(255,255,255,.07)}
-.ch{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:rgba(48,209,88,.16);color:#30D158;font-size:12px;font-weight:600}
+.ch{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:var(--color-accent-soft);color:var(--color-accent);font-size:12px;font-weight:600}
 .app{position:relative}
 .mn{padding-top:48px}
 .sb{width:88px;margin-top:44px;height:calc(100% - 64px)}
@@ -92,13 +92,13 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 .mv:last-child{border-bottom:0}
 .mn0{color:#9AA89F;font-size:13px;text-align:center}
 .mc{padding:9px 12px;font-weight:500;display:flex;gap:6px;align-items:center;direction:ltr}
-.mc.cur{background:rgba(48,209,88,.16);box-shadow:inset 0 0 0 1px #30D158;border-radius:8px}
+.mc.cur{background:var(--color-accent-soft);box-shadow:inset 0 0 0 1px var(--color-accent);border-radius:8px}
 .dlg{background:linear-gradient(160deg,#1E2A22,#151D18);border-radius:24px;padding:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.45)}
 .rd{width:20px;height:20px;border-radius:50%;border:2px solid #5A6B60;flex:none}
-.rd.on{border-color:#30D158;background:#30D158;box-shadow:inset 0 0 0 4px #141A16}
+.rd.on{border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px #141A16}
 .dn{background:#FF6961;color:#2A0907}
 .dg{height:6px;border-radius:3px;flex:1;background:rgba(255,255,255,.12)}
-.dg.on{background:#30D158}
+.dg.on{background:var(--color-accent)}
 
 /* Library — additive to the design's .ro/.rs/.bar/.hd rules.
    The row keeps the design's boxes, but it is a <button> click target (so its box moves onto
@@ -107,7 +107,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid #30D158;outline-offset:
 #v-lib .ro:hover{background:#27322B}
 #v-lib .rok{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0 16px;min-height:58px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
 #v-lib .rs{width:76px;flex:none;padding:0;border-radius:0;background:none;font:400 13px/1.45 inherit;display:inline-flex;align-items:center;gap:6px;justify-self:auto}
-#v-lib .rs.w{background:none;color:#30D158;font-weight:600}
+#v-lib .rs.w{background:none;color:var(--color-accent);font-weight:600}
 #v-lib .rs.l{background:none;color:#FF6961;font-weight:600}
 #v-lib .rs.d{background:none;color:#C7D0CA;font-weight:600}
 #v-lib .fx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
@@ -172,7 +172,7 @@ main.wrap::-webkit-scrollbar{width:0!important;height:0!important;display:none!i
 /* Stats — additive to the screen's own rules. */
 /* A delta below the average is not a win: the chip carries the danger tone, not the accent. */
 #v-stats .stchip.neg{background:rgba(255,105,97,.16);color:#FF6961}
-#v-stats .stchip.pos{background:rgba(48,209,88,.16);color:#30D158}
+#v-stats .stchip.pos{background:var(--color-accent-soft);color:var(--color-accent)}
 /* The count sits under each share, as the design draws it. */
 #v-stats .stnums span i.n{font-style:normal;font-weight:600;color:var(--color-text-primary);margin-inline-start:4px}
 /* No mode ratings: the hero's second half carries the source and the number of analysed games

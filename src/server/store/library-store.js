@@ -13,84 +13,239 @@
  *
  * A save writes one small file plus the index; opening the app reads the index and nothing else.
  */
-const fs = require('fs'), path = require('path');
-const { loadKey, seal, open } = require('./crypto.js');
+const fs = require('fs'),
+  fsp = fs.promises,
+  path = require('path');
+const { loadKey, seal, open, aadV2, AAD_WRITE } = require('./crypto.js');
 
 const GAME_RE = /^[a-z0-9]{1,16}$/;
 const PROTO_RE = /"(__proto__|constructor|prototype)"\s*:/;
-const CACHE = 6;                       // games kept decrypted in memory, for the one you have open
+const CACHE = 6; // games kept decrypted in memory, for the one you have open
 
-// What the library list needs, and nothing heavy: no pgn, no evaluations, no avatars.
+// What the library list needs, and nothing heavy: no pgn, no evaluations, no avatars. The heavy
+// fields are dropped by omission rather than by destructuring them into names nothing reads.
+const HEAVY = ['pgn', 'ev', 'pm'];
 function toIndex(g) {
-  const { pgn, ev, pm, meta, ...rest } = g;
-  if (!meta) return rest;
-  const { av, ...head } = meta;
+  const rest = {};
+  for (const k of Object.keys(g)) if (!HEAVY.includes(k)) rest[k] = g[k];
+  if (!g.meta) return rest;
+  const head = {};
+  for (const k of Object.keys(g.meta)) if (k !== 'av') head[k] = g.meta[k];
   return { ...rest, meta: head };
 }
 
-function makeStore(dir, protect) {
+function makeStore(dir, protect, resolvedKey, onProgress) {
   fs.mkdirSync(dir, { recursive: true });
   const keyFile = path.join(dir, 'key.bin');
   const legacyFile = path.join(dir, 'library.enc');
   const indexFile = path.join(dir, 'index.enc');
   const settingsFile = path.join(dir, 'settings.enc');
   const gamesDir = path.join(dir, 'games');
-  let key = null, index = [], settings = {}, storeErr = null, storeCode = null, storeN = 0, degraded = false;
+  let key = null,
+    index = [],
+    settings = {},
+    storeErr = null,
+    storeCode = null,
+    storeN = 0,
+    degraded = false;
   /** @type {string|null} */
   let pendingAside = null;
   // The page shows this: the sentence is for the log, the code is what the interface translates.
-  const note = (code, msg, n) => { storeErr = msg; storeCode = code; storeN = n || 0; };
+  const note = (code, msg, n) => {
+    storeErr = msg;
+    storeCode = code;
+    storeN = n || 0;
+  };
   const cache = new Map();
 
   // The key is read once, on first use, and this store keeps its own copy: the primitives take a
   // key, they do not own one, so two stores in one process cannot end up sharing a key.
   const getKey = () => {
     if (key) return key;
-    key = loadKey(keyFile, protect);
+    // F07: in a packaged build the key was resolved before this store existed, in the process that
+    // owns it, because the OS credential store is not reachable from there. Everything below this
+    // line is the same either way: the primitives take a key, they never own one.
+    key = resolvedKey || loadKey(keyFile, protect);
     return key;
   };
-  const encrypt = obj => seal(getKey(), obj);
-  const decrypt = txt => open(getKey(), txt);
-  const writeEnc = (file, obj, keepBackup = true) => {
+  const encrypt = (obj, aad) => seal(getKey(), obj, aad);
+  // Read with both additional-data values: the one a future build writes (kind and id), then the
+  // constant this build still writes. Anything older opens, anything newer opens.
+  const decrypt = (txt, kind, id) => open(getKey(), txt, [aadV2(kind, id), AAD_WRITE]);
+  const FILE_MODE = 0o600; // the library is the user's alone: owner read and write, nothing else
+  // F07: two writers, because startup and runtime have different needs. The runtime one is async -
+  // a restore of 5,000 games used to block the whole process for 3.8 seconds - and backs off
+  // between attempts instead of sleeping the thread. The startup one is synchronous because the
+  // library is read once, before there is a window to freeze, and making the whole constructor
+  // async would turn every read in the app into a promise for no gain the user can feel.
+  //
+  // They must stay in step: same order (write, flush, backup, rename, folder flush, copy fallback),
+  // same six attempts, same set of retryable errors.
+  const RETRY_CODES = ['EPERM', 'EBUSY', 'EACCES'];
+  const RETRIES = 6;
+  const BATCH = 50; // games per restore batch, with a turn of the loop between batches
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // The rename is a directory change; on POSIX the folder entry needs flushing too. A filesystem
+  // that will not open its own folder is not one we can flush, and that is not an error here.
+  const fsyncDir = async dir => {
+    try {
+      const dh = await fsp.open(dir, 'r');
+      try {
+        await dh.sync();
+      } finally {
+        await dh.close();
+      }
+    } catch (_) {
+      return false;
+    } // a filesystem that will not open its own folder cannot be flushed
+  };
+  const fsyncDirSync = dir => {
+    try {
+      const dfd = fs.openSync(dir, 'r');
+      try {
+        fs.fsyncSync(dfd);
+      } finally {
+        fs.closeSync(dfd);
+      }
+    } catch (_) {
+      return false;
+    } // a filesystem that will not open its own folder cannot be flushed
+  };
+
+  // F07: the writes are asynchronous now, so two requests can be in flight at once. They used to be
+  // serialised by being synchronous - the second could not start until the first had finished - and
+  // that property has to survive the change: two restores interleaving would each build their next
+  // index from the same starting list and the later write would drop the earlier one's games. Every
+  // mutation goes through this queue, one at a time, in the order it was asked for.
+  let queue = Promise.resolve();
+  const serial = fn => {
+    const run = queue.then(fn, fn);
+    queue = run.then(
+      () => {},
+      () => {}
+    );
+    return run;
+  };
+
+  /* eslint-disable-next-line complexity -- one write is write, flush, back up, rename, retry with a
+     growing wait, and a copy fallback. The steps are the contract; splitting them would hide the
+     order that makes the file survive a power cut. */
+  const writeEnc = async (file, obj, keepBackup = true) => {
     if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
     const tmp = file + '.tmp';
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(tmp, encrypt(obj), { mode: 0o600 });
-    if (keepBackup) { try { if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak'); } catch (e) {} }
+    await fsp.mkdir(path.dirname(file), { recursive: true });
+    // Written, then flushed, then renamed. Without the flush a power cut can leave the rename
+    // done and the contents empty - the atomic rename guarantees which name exists, not that the
+    // bytes behind it reached the disk.
+    const fh = await fsp.open(tmp, 'w', FILE_MODE);
+    try {
+      await fh.writeFile(encrypt(obj));
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+    if (keepBackup) {
+      try {
+        if (fs.existsSync(file)) await fsp.copyFile(file, file + '.bak');
+      } catch (e) {}
+    }
     // Windows can hold a file open for a moment (indexer, antivirus, another handle), and rename
-    // over a locked file fails with EPERM/EBUSY. Retry briefly, then fall back to a copy.
-    for (let i = 0; i < 6; i++) {
-      try { fs.renameSync(tmp, file); return; }
-      catch (e) {
-        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
-        if (i === 5) { fs.copyFileSync(tmp, file); try { fs.unlinkSync(tmp); } catch (_) {} return; }
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    // over a locked file fails with EPERM/EBUSY. Wait a little longer each time, without holding
+    // the loop: the point of the move is that the window keeps painting while this happens.
+    for (let i = 0; i < RETRIES; i++) {
+      try {
+        await fsp.rename(tmp, file);
+        if (process.platform !== 'win32') await fsyncDir(path.dirname(file));
+        return;
+      } catch (e) {
+        if (!RETRY_CODES.includes(e.code)) throw e;
+        if (i === RETRIES - 1) {
+          await fsp.copyFile(tmp, file);
+          try {
+            await fsp.unlink(tmp);
+          } catch (_) {}
+          return;
+        }
+        await sleep(25 * (i + 1));
       }
     }
   };
+
+  // The startup writer: same sequence, no waiting. A rename held open by a scanner at startup is
+  // answered by trying again immediately and then by the copy fallback, which is what the old
+  // Atomics.wait loop did after six 25 ms sleeps - it just does not stall the process to get there.
+  const writeEncSync = (file, obj, keepBackup = true) => {
+    if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
+    const tmp = file + '.tmp';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const fd = fs.openSync(tmp, 'w', FILE_MODE);
+    try {
+      fs.writeFileSync(fd, encrypt(obj));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    if (keepBackup) {
+      try {
+        if (fs.existsSync(file)) fs.copyFileSync(file, file + '.bak');
+      } catch (e) {}
+    }
+    for (let i = 0; i < RETRIES; i++) {
+      try {
+        fs.renameSync(tmp, file);
+        if (process.platform !== 'win32') fsyncDirSync(path.dirname(file));
+        return;
+      } catch (e) {
+        if (!RETRY_CODES.includes(e.code)) throw e;
+        if (i === RETRIES - 1) {
+          fs.copyFileSync(tmp, file);
+          try {
+            fs.unlinkSync(tmp);
+          } catch (_) {}
+          return;
+        }
+      }
+    }
+  };
+
   const gameFile = id => path.join(gamesDir, id + '.enc');
   const remember = (id, g) => {
-    cache.delete(id); cache.set(id, g);
+    cache.delete(id);
+    cache.set(id, g);
     while (cache.size > CACHE) cache.delete(cache.keys().next().value);
   };
   // No .bak for the list: it is a list of what is in games/, so a damaged one is rebuilt from
   // them (which loses nothing) and the extra copy only doubled what every save had to write.
-  const flushIndex = (list) => writeEnc(indexFile, { v: 2, games: list === undefined ? index : list }, false);
+  // Startup writes go through the synchronous writer; everything the app does while it is running
+  // goes through the async one. flushIndex is the same call for the runtime paths.
+  const flushIndexSync = list => writeEncSync(indexFile, { v: 2, games: list === undefined ? index : list }, false);
+  const flushIndex = async list => writeEnc(indexFile, { v: 2, games: list === undefined ? index : list }, false);
 
   // A library from an older version is split into the new layout once. The old file is renamed,
   // never deleted: if anything about the migration is wrong, the data is still there.
   const migrate = () => {
-    let old = null, recovered = false;
-    try { old = decrypt(fs.readFileSync(legacyFile, 'utf8')); }
-    catch (e) {
+    let old = null,
+      recovered = false;
+    try {
+      old = decrypt(fs.readFileSync(legacyFile, 'utf8'));
+    } catch (e) {
       const unreadableKey = e && e.code === 'key_unreadable';
       if (!unreadableKey) {
-        try { old = decrypt(fs.readFileSync(legacyFile + '.bak', 'utf8')); recovered = true; note('restored_backup', 'the library was restored from its backup'); }
-        catch (_) {}
+        try {
+          old = decrypt(fs.readFileSync(legacyFile + '.bak', 'utf8'));
+          recovered = true;
+          note('restored_backup', 'the library was restored from its backup');
+        } catch (_) {}
       }
       if (!old) {
-        if (unreadableKey) { degraded = true; note('key_unreadable', 'the key file could not be read, so the library was left untouched and changes will not be saved'); return {}; }
-        try { fs.renameSync(legacyFile, legacyFile + '.corrupt-' + Date.now()); } catch (_) {}
+        if (unreadableKey) {
+          degraded = true;
+          note('key_unreadable', 'the key file could not be read, so the library was left untouched and changes will not be saved');
+          return {};
+        }
+        try {
+          fs.renameSync(legacyFile, legacyFile + '.corrupt-' + Date.now());
+        } catch (_) {}
         note('moved_aside', 'the library could not be decrypted and was moved aside');
         return {};
       }
@@ -102,31 +257,55 @@ function makeStore(dir, protect) {
     // the list while their file was still written: present on disk, invisible in the app. The id
     // is normalised here instead, because nothing outside the library ever refers to it.
     const seen = new Set();
-    let failed = 0, renamed = 0;
+    let failed = 0,
+      renamed = 0;
     const moved = [];
     games.forEach((g, i) => {
-      if (!g || typeof g !== 'object') { failed++; return; }
+      if (!g || typeof g !== 'object') {
+        failed++;
+        return;
+      }
       const before = String(g.id || '');
-      let id = before.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || ('m' + i.toString(36));
-      if (seen.has(id)) { let n = 2; while (seen.has(id + n.toString(36))) n++; id = (id.slice(0, 14) + n.toString(36)).slice(0, 16); }
+      let id =
+        before
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+          .slice(0, 16) || 'm' + i.toString(36);
+      if (seen.has(id)) {
+        let n = 2;
+        while (seen.has(id + n.toString(36))) n++;
+        id = (id.slice(0, 14) + n.toString(36)).slice(0, 16);
+      }
       if (id !== before) renamed++;
       seen.add(id);
       g.id = id;
-      try { writeEnc(gameFile(id), g); moved.push(g); } catch (e) { failed++; }
+      try {
+        writeEncSync(gameFile(id), g);
+        moved.push(g);
+      } catch (e) {
+        failed++;
+      }
     });
     // The list is merged, not replaced: a retry after a part-failed run must not drop the games the
     // first run already moved across, because they are no longer in the old file's list.
     const byId = new Map(index.map(g => [g.id, g]));
     for (const g of moved) byId.set(g.id, toIndex(g));
     index = [...byId.values()];
-    flushIndex();
+    flushIndexSync();
     if (renamed) note('renamed', renamed + ' game(s) had an id this version cannot use and were given a new one', renamed);
     if (failed) note('partial', failed + ' game(s) could not be moved to the new layout; the old library file is untouched', failed);
-    else try { fs.renameSync(legacyFile, legacyFile + '.migrated-' + Date.now()); } catch (_) {}
+    else
+      try {
+        fs.renameSync(legacyFile, legacyFile + '.migrated-' + Date.now());
+      } catch (_) {}
     // The old file carried the settings too, and they have to be written out here: the next start
     // has an index and no old file, so nothing else would ever put them back.
     const st = old.settings && typeof old.settings === 'object' && !Array.isArray(old.settings) ? old.settings : null;
-    if (st && Object.keys(st).length) { try { writeEnc(settingsFile, { settings: st }); } catch (e) {} }
+    if (st && Object.keys(st).length) {
+      try {
+        writeEncSync(settingsFile, { settings: st });
+      } catch (e) {}
+    }
     return st || {};
   };
 
@@ -134,14 +313,23 @@ function makeStore(dir, protect) {
   // from them rather than the library looking empty.
   const rebuildIndex = () => {
     let names = [];
-    try { names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f)); } catch (e) { return false; }
+    try {
+      names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f));
+    } catch (e) {
+      return false;
+    }
     const found = [];
     for (const f of names) {
-      try { const g = decrypt(fs.readFileSync(path.join(gamesDir, f), 'utf8')); if (g && GAME_RE.test(String(g.id))) found.push(toIndex(g)); } catch (e) {}
+      try {
+        const g = decrypt(fs.readFileSync(path.join(gamesDir, f), 'utf8'));
+        if (g && GAME_RE.test(String(g.id))) found.push(toIndex(g));
+      } catch (e) {}
     }
     if (!found.length) return false;
     index = found;
-    try { flushIndex(); } catch (e) {}
+    try {
+      flushIndexSync();
+    } catch (e) {}
     note('index_rebuilt', 'the library index was rebuilt from the saved games');
     return true;
   };
@@ -150,22 +338,35 @@ function makeStore(dir, protect) {
   // decrypted, and treating that as "the list is corrupt" would move files aside and leave the
   // app thinking it can still save. It is settled before any file is touched.
   let keyOk = true;
-  try { getKey(); } catch (e) {
-    keyOk = false; degraded = true;
+  try {
+    getKey();
+  } catch (e) {
+    keyOk = false;
+    degraded = true;
     // Two different dead ends, and the page offers a different way out of each: a key this machine
     // cannot read at all, and a key that belongs to another machine's credential store.
     note(e && e.code === 'key_os_locked' ? 'key_os_locked' : 'key_unreadable', String((e && e.message) || 'the key file could not be read'));
   }
   try {
-    if (!keyOk) { /* nothing to read: the library stays as it is on disk */ }
-    else if (fs.existsSync(indexFile)) {
-      try { index = (decrypt(fs.readFileSync(indexFile, 'utf8')).games || []); }
-      catch (e) {
+    if (!keyOk) {
+      /* nothing to read: the library stays as it is on disk */
+    } else if (fs.existsSync(indexFile)) {
+      try {
+        index = decrypt(fs.readFileSync(indexFile, 'utf8')).games || [];
+      } catch (e) {
         // The list is only a cache of what is in games/: rebuild it from there, which loses
         // nothing, and fall back to the previous copy of the list only if that finds nothing.
         if (!rebuildIndex()) {
-          try { index = (decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || []); note('index_backup', 'the library list was restored from its backup'); }
-          catch (_) { try { fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now()); } catch (_) {} index = []; note('index_unreadable', 'the library list could not be read'); }
+          try {
+            index = decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || [];
+            note('index_backup', 'the library list was restored from its backup');
+          } catch (_) {
+            try {
+              fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now());
+            } catch (_) {}
+            index = [];
+            note('index_unreadable', 'the library list could not be read');
+          }
         }
       }
       // A migration that failed partway leaves the old file behind and an index that holds only the
@@ -174,16 +375,22 @@ function makeStore(dir, protect) {
       if (fs.existsSync(legacyFile)) migrate();
     } else if (fs.existsSync(legacyFile)) {
       settings = migrate() || {};
-    } else rebuildIndex();          // no index at all, but the game files may still be there
+    } else rebuildIndex(); // no index at all, but the game files may still be there
   } catch (e) {
-    degraded = true; if (!storeCode) note('read_failed', 'the library could not be read, so changes will not be saved');
+    degraded = true;
+    if (!storeCode) note('read_failed', 'the library could not be read, so changes will not be saved');
   }
 
   // Settings live in their own file. A library written by an older version still carries them
   // inside library.enc, so they are read from there when the separate file is not there yet.
   try {
-    if (fs.existsSync(settingsFile)) { const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8')); if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings; }
-  } catch (e) { if (!storeCode) note('settings_unreadable', 'the settings could not be read, so the saved preferences were left at their defaults'); }
+    if (fs.existsSync(settingsFile)) {
+      const s2 = decrypt(fs.readFileSync(settingsFile, 'utf8'));
+      if (s2 && typeof s2.settings === 'object' && s2.settings) settings = s2.settings;
+    }
+  } catch (e) {
+    if (!storeCode) note('settings_unreadable', 'the settings could not be read, so the saved preferences were left at their defaults');
+  }
 
   // A restore writes every game file and then one index. Killed in between, those files are on disk
   // and the list has never heard of them: present, invisible, and never shown again. The index is
@@ -192,7 +399,11 @@ function makeStore(dir, protect) {
   // would be the other repair, and it would advertise games that were never written.
   const adoptOrphans = () => {
     let names = [];
-    try { names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f)); } catch (e) { return; }
+    try {
+      names = fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f));
+    } catch (e) {
+      return;
+    }
     const known = new Set(index.map(g => g.id));
     const extra = [];
     for (const f of names) {
@@ -206,7 +417,9 @@ function makeStore(dir, protect) {
     }
     if (!extra.length) return;
     index = [...extra, ...index];
-    try { flushIndex(); } catch (e) {}
+    try {
+      flushIndexSync();
+    } catch (e) {}
     note('adopted', extra.length + ' game(s) found on disk were added back to the list', extra.length);
   };
   // The other direction: a row in the list whose game file is not there. A delete writes the index
@@ -219,23 +432,62 @@ function makeStore(dir, protect) {
     const gone = index.length - keep.length;
     if (!gone) return;
     index = keep;
-    try { flushIndex(); } catch (e) {}
+    try {
+      flushIndexSync();
+    } catch (e) {}
     if (!storeCode) note('pruned', gone + ' row(s) in the list had no game file and were removed', gone);
   };
-  if (keyOk) { adoptOrphans(); pruneMissing(); }
+  if (keyOk) {
+    adoptOrphans();
+    pruneMissing();
+  }
 
   // A game is spread into other objects all over the page (the card, the index, the open game), and
   // a "__proto__" key travels with it: settings were checked for that, games were not. Both are now.
-  const okGame = g => g && typeof g.id === 'string' && GAME_RE.test(g.id) && typeof g.pgn === 'string' && g.pgn.length < 300000
-    && Array.isArray(g.ev) && g.ev.length < 1000 && !PROTO_RE.test(JSON.stringify(g));
+  // F07: the prototype check used to be `JSON.stringify(g)` matched against a regex, which builds
+  // the whole game as a string - about 250 MB across a 5,000-game restore, synchronously, before a
+  // single file is written. That was the 400 ms stall the probe kept finding. Walking the own keys
+  // asks the same question without building anything.
+  const MAX_GAME_DEPTH = 20; // a game is four levels deep; this is a guard against input that is not
+  const hasProtoKey = (v, depth = 0) => {
+    if (!v || typeof v !== 'object' || depth > MAX_GAME_DEPTH) return false;
+    for (const k of Object.keys(v)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return true;
+      if (hasProtoKey(v[k], depth + 1)) return true;
+    }
+    return false;
+  };
+  const checkBatch = batch => {
+    for (const g of batch) if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
+  };
+  const okGame = g =>
+    g &&
+    typeof g.id === 'string' &&
+    GAME_RE.test(g.id) &&
+    typeof g.pgn === 'string' &&
+    g.pgn.length < 300000 &&
+    Array.isArray(g.ev) &&
+    g.ev.length < 1000 &&
+    !hasProtoKey(g);
   const readGame = id => {
     if (!GAME_RE.test(String(id))) return null;
     const hit = cache.get(id);
-    if (hit) { remember(id, hit); return hit; }
-    let g = null;
-    try { g = decrypt(fs.readFileSync(gameFile(id), 'utf8')); } catch (e) { return null; }
-    if (g && !GAME_RE.test(String(g.id || ''))) return null;
-    remember(id, g); return g;
+    if (hit) {
+      remember(id, hit);
+      return hit;
+    }
+    let g;
+    try {
+      g = decrypt(fs.readFileSync(gameFile(id), 'utf8'), 'game', id);
+    } catch (e) {
+      return null;
+    }
+    // The file name is the id, so a swapped or copied games/<id>.enc would show one game's
+    // content under another's name. The pattern check let that through; the id has to be the
+    // one that was asked for.
+    if (!g || g.id !== id) return null;
+    remember(id, g);
+    return g;
   };
 
   // The folder a set-aside would move the library into. It is named once, when the page asks where
@@ -261,85 +513,140 @@ function makeStore(dir, protect) {
     // The list in memory changes only after the list on disk was written: a failed index write
     // used to leave the app showing a game that was never saved.
     putGame(g) {
-      if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
-      writeEnc(gameFile(g.id), g);
-      const next = [toIndex(g), ...index.filter(x => x.id !== g.id)];
-      flushIndex(next);
-      index = next;
-      remember(g.id, g);
+      return serial(async () => {
+        if (!okGame(g)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
+        await writeEnc(gameFile(g.id), g);
+        const next = [toIndex(g), ...index.filter(x => x.id !== g.id)];
+        await flushIndex(next);
+        index = next;
+        remember(g.id, g);
+      });
     },
     // A restore used to send one game at a time, and every one of those writes re-encrypted the
     // games already restored. The whole set goes in with one index write; a bad entry rejects the
     // request instead of being dropped silently.
     putGames(list) {
-      if (!Array.isArray(list) || list.length > 20000) throw Object.assign(new Error('bad games'), { code: 'bad_game' });
-      if (!list.every(okGame)) throw Object.assign(new Error('bad game'), { code: 'bad_game' });
-      const seen = new Set();
-      list = list.filter(g => { if (seen.has(g.id)) return false; seen.add(g.id); return true; });
-      fs.mkdirSync(gamesDir, { recursive: true });
-      for (const g of list) writeEnc(gameFile(g.id), g);
-      const next = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
-      flushIndex(next);
-      index = next;
-      for (const g of list) remember(g.id, g);
-      return list.length;
+      return serial(async () => {
+        if (!Array.isArray(list) || list.length > 20000) throw Object.assign(new Error('bad games'), { code: 'bad_game' });
+        // Checking the whole list before writing anything keeps a bad entry from leaving a half
+        // restore behind, but doing it in one pass is itself a stall - walking 5,000 games is about
+        // 400 ms of synchronous work, which is what the probe kept finding at the start of the fill.
+        // The check is pure, so it can be done in the same batches as the writes, with a turn of the
+        // loop between them, and the answer is the same: nothing is written until every game is good.
+        for (let i = 0; i < list.length; i += BATCH) {
+          checkBatch(list.slice(i, i + BATCH));
+          await new Promise(r => setTimeout(r, 0));
+        }
+        const seen = new Set();
+        list = list.filter(g => {
+          if (seen.has(g.id)) return false;
+          seen.add(g.id);
+          return true;
+        });
+        await fsp.mkdir(gamesDir, { recursive: true });
+        // F07 part 3: fifty at a time, then a turn of the loop. Awaiting each file already keeps the
+        // loop alive between writes, but a restore is thousands of them back to back and the page
+        // wants to say how far along it is; the batch boundary is where that is cheap to do.
+        for (let i = 0; i < list.length; i += BATCH) {
+          const batch = list.slice(i, i + BATCH);
+          for (const g of batch) await writeEnc(gameFile(g.id), g);
+          if (onProgress) onProgress(Math.min(i + batch.length, list.length), list.length);
+          await new Promise(r => setTimeout(r, 0));
+        }
+        const next = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
+        await flushIndex(next);
+        index = next;
+        for (const g of list) remember(g.id, g);
+        return list.length;
+      });
     },
     // The game file goes first and the list second. The other way round the page was told the game
     // was gone and dropped the row while the file was still on disk, and the next start put it
     // back: a delete that quietly undid itself. A file that cannot be removed now (EPERM/EBUSY from
     // an antivirus or the Windows indexer holding it open) is a failure the caller has to hear
     // about, so the list keeps the game and the page keeps the row.
-    delGame(id) {
+    async delGame(id) {
       if (GAME_RE.test(String(id))) {
-        try { fs.unlinkSync(gameFile(id)); }
-        catch (e) {
+        try {
+          fs.unlinkSync(gameFile(id));
+        } catch (e) {
           // Nothing to remove is the outcome that was asked for. Anything else is not.
           if (e.code !== 'ENOENT') throw Object.assign(new Error('the game file could not be removed: ' + (e.code || e.message)), { code: 'delete_failed' });
         }
         // The previous copy is not read by anything (the game file itself is the record), so a
         // stale one left behind costs nothing and is not a reason to fail the delete.
-        try { fs.unlinkSync(gameFile(id) + '.bak'); } catch (e) {}
+        try {
+          fs.unlinkSync(gameFile(id) + '.bak');
+        } catch (e) {}
       }
       const next = index.filter(x => x.id !== id);
-      flushIndex(next);
+      await flushIndex(next);
       index = next;
       cache.delete(id);
     },
-    setSettings(s) {
+    async setSettings(s) {
       // Every rejection here carries code 'bad_settings' so the HTTP layer answers 400: a bare
       // Error fell through to the catch-all and came back as a 500, which reads like the app
       // broke rather than like the caller sent the wrong shape.
-      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 1048576) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
+      if (!s || typeof s !== 'object' || Array.isArray(s) || JSON.stringify(s).length > 1048576)
+        throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
       // No prototype keys: settings get spread into objects all over the page, and a
       // "__proto__" key would land on Object.prototype instead of on the settings object.
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
-      settings = s; writeEnc(settingsFile, { settings });
+      settings = s;
+      await writeEnc(settingsFile, { settings });
     },
     // Deleting does not need the key: it removes files. That matters most in the one state where
     // the library cannot be read at all, because clearing it is then the only recovery a user has.
     // The index write is attempted for a healthy store and skipped when the key is unreadable; the
     // next start finds no games and no list, and comes up empty rather than degraded.
-    wipe() {
-      index = []; cache.clear();
-      try { for (const f of fs.readdirSync(gamesDir)) if (/\.enc(\.bak)?$/.test(f)) { try { fs.unlinkSync(path.join(gamesDir, f)); } catch (e) {} } } catch (e) {}
-      for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) { try { fs.unlinkSync(f); } catch (e) {} }
-      if (!degraded) { try { flushIndex([]); } catch (e) {} }
+    async wipe() {
+      index = [];
+      cache.clear();
+      try {
+        for (const f of fs.readdirSync(gamesDir))
+          if (/\.enc(\.bak)?$/.test(f)) {
+            try {
+              fs.unlinkSync(path.join(gamesDir, f));
+            } catch (e) {}
+          }
+      } catch (e) {}
+      for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) {
+        try {
+          fs.unlinkSync(f);
+        } catch (e) {}
+      }
+      if (!degraded) {
+        try {
+          await flushIndex([]);
+        } catch (e) {}
+      }
     },
     // The way out of a library this machine cannot open: put every file that makes it up into a
     // folder beside it, untouched, and start an empty library in the folder itself. Nothing is
     // deleted, so the games are still there if the machine that made them comes back, and the app
     // is usable now instead of refusing to save anything for ever.
-    setAside() {
+    async setAside() {
       const to = asideTarget();
       fs.mkdirSync(to, { recursive: true });
       for (const f of [keyFile, keyFile + '.tmp', indexFile, indexFile + '.bak', settingsFile, legacyFile, legacyFile + '.bak']) {
-        try { if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f))); } catch (e) {}
+        try {
+          if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f)));
+        } catch (e) {}
       }
-      try { if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games')); } catch (e) {}
-      key = null; index = []; settings = {}; cache.clear();
-      degraded = false; storeErr = null; storeCode = null; storeN = 0;
-      getKey();                       // mints a fresh key.bin for the new, empty library
-      flushIndex([]);
+      try {
+        if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games'));
+      } catch (e) {}
+      key = null;
+      index = [];
+      settings = {};
+      cache.clear();
+      degraded = false;
+      storeErr = null;
+      storeCode = null;
+      storeN = 0;
+      getKey(); // mints a fresh key.bin for the new, empty library
+      await flushIndex([]);
       pendingAside = null;
       return to;
     },
@@ -350,10 +657,14 @@ function makeStore(dir, protect) {
     // copy, and a weak PC felt it. `write` is awaited, so the caller can wait for the socket before
     // the next game is read. The count of games that could not be read comes back at the end.
     async exportEach(write) {
-      let n = 0, skipped = 0;
+      let n = 0,
+        skipped = 0;
       for (const m of index) {
         const g = readGame(m.id);
-        if (!g) { skipped++; continue; }
+        if (!g) {
+          skipped++;
+          continue;
+        }
         await write(JSON.stringify(g));
         n++;
       }

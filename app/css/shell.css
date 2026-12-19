@@ -260,6 +260,20 @@ html[dir="rtl"] .navitem {
 .navitem.on {
   background: var(--color-accent);
   color: var(--color-text-on-accent);
+  /* F18: the active destination is a lit pill, not a filled rectangle - the halo is the accent's
+     own glow at low opacity, so it reads as light coming off the item rather than a second shape.
+     A static box-shadow, never a filter: nothing here costs a composite pass. */
+  box-shadow:
+    0 0 0 1px var(--color-accent-hi) inset,
+    0 6px 18px -6px var(--color-accent-glow);
+}
+
+.navitem.on:hover {
+  background: var(--color-accent-hi);
+}
+
+.navitem.on:active {
+  background: var(--color-accent-lo);
 }
 
 /* A destination with nothing to open is only dimmed, the way the design draws an item it

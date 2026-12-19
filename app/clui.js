@@ -1,5 +1,6 @@
 // The page's two scripts talk through one small namespace instead of a scattering of __ globals.
 import { L, CNTn, DB, P, cur } from './app.js';
+import { html } from './js/ui/dom.js';
 
 export const CLUI={};
 export function FG(V){
@@ -50,7 +51,7 @@ export function FG(V){
     if(hdin&&brand)hdin.insertBefore(nv,brand.nextSibling); else canvas.insertBefore(nv,canvas.firstChild);
     if(nav)nv.appendChild(nav);
     var mb=el('button','fgmb',nv); mb.id='fgmb'; mb.setAttribute('aria-label','Moves');
-    mb.innerHTML='<svg class="i"><use href="#i-list-checks"/></svg>';
+    mb.innerHTML=html`<svg class="i"><use href="#i-list-checks"/></svg>`;
     mb.addEventListener('click',function(){pop.hidden=!pop.hidden});
     // At the minimum width the header has one row and no room left for the player plates and
     // the result, so the game header stays in the game column above the board instead of being

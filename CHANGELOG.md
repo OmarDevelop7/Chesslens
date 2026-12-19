@@ -36,8 +36,8 @@ screenshots and the same test suite.
 - The opening book is data fetched after the first paint, so it no longer holds up boot.
 - The server is `src/server/` (http, routes, engine, store, net, import) and the Electron main
   process is `src/main/`.
-- CI runs the lint gate, the tests and the engine's checksum; the typecheck reports without
-  failing until its 449 open diagnostics are fixed.
+- CI runs the lint gate, the tests and the engine's checksum; the typecheck is a ratchet, and the
+  count it was armed with is in `typecheck-baseline.json`.
 
 ### Fixed since the second review
 

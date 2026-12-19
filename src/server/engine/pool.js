@@ -14,10 +14,23 @@ const HASH_SHARE = 1 / 10, HASH_MIN = 128, HASH_MAX = 1024, HASH_FLOOR = 64, HAS
 // The Light switch: one process, one thread, and a hash a 2GB machine will not miss. It is the
 // smallest footprint the app can analyse in, and it is the slowest analysis it can do.
 const LIGHT_HASH = 128;
-function enginePlan(light) {
+// F08: three profiles instead of one automatic plan. Eco is for a throttled laptop or a VM: one
+// process, one thread, a hash small enough not to matter. Max is the whole machine. Balanced is
+// what the app has always chosen by itself, and stays the default so nothing changes for anyone
+// who has not asked for something else.
+const ECO_HASH = 64;
+const PROFILES = ['eco', 'balanced', 'max'];
+const ECO_DEPTH = 18, MAX_DEPTH = 30;   // the quality ceiling per profile
+/* eslint-disable-next-line complexity -- four profiles, a core count, a memory budget and a floor:
+   the arithmetic is the plan, and splitting it would scatter the numbers it is made of. */
+function enginePlan(light, profile) {
   const cores = os.cpus().length || 2;
   const ramMb = Math.round(os.totalmem() / (1024 * 1024));
-  if (light) return { cores, procs: 1, hash: LIGHT_HASH, threads: 1, light: true };
+  // The Light switch is the eco profile under its older name; a stored profile wins over it, and an
+  // unknown value falls back to the automatic plan rather than failing a boot.
+  const p = PROFILES.includes(profile) ? profile : (light ? 'eco' : 'balanced');
+  if (p === 'eco') return { cores, procs: 1, hash: light ? LIGHT_HASH : ECO_HASH, threads: 1, light: true, profile: 'eco' };
+  if (p === 'max') return { cores, procs: Math.max(1, Math.min(4, cores - 1)), hash: Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE))), threads: Math.max(1, cores - 1), light: false, profile: 'max' };
   const procs = cores >= 8 && ramMb >= 8192 ? 4 : cores >= 4 && ramMb >= 4096 ? 2 : 1;
   // a machine with few cores has nothing to cache for, so core count caps the share too
   const totalHash = Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE)), Math.max(HASH_MIN, cores * HASH_PER_CORE));
@@ -25,7 +38,7 @@ function enginePlan(light) {
   // two processes on four cores asked for floor(3/2)=1 thread each. From four cores up the whole
   // machine is used; below that one core is left to the app, where there is nothing to spare.
   const usable = cores >= 4 ? cores : Math.max(1, cores - 1);
-  return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(totalHash / procs)), threads: Math.max(1, Math.floor(usable / procs)), light: false };
+  return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(totalHash / procs)), threads: Math.max(1, Math.floor(usable / procs)), light: false, profile: 'balanced' };
 }
 // An engine nobody is using is just reserved memory, so the pool shuts down after a few idle
 // minutes and starts again on the next analysis (about 100ms).
@@ -35,10 +48,11 @@ class EnginePool {
   constructor(exe, opts) {
     this.exe = exe;
     this.light = !!(opts && opts.light);
+    this.profile = (opts && opts.profile) || null;
     // Set here as well as in applyPlan(), and not only there: the type checker cannot see an
     // assignment made inside a method, and a field it cannot see assigned is `number | undefined`
     // to every caller - which is what a Light switch turned the pool's own size into.
-    const plan = enginePlan(this.light);
+    const plan = enginePlan(this.light, this.profile);
     this.cores = plan.cores;
     this.size = plan.procs;
     this.threads = plan.threads;
@@ -49,7 +63,7 @@ class EnginePool {
   }
   // The plan the pool is built from: how many processes, how many threads each, how much hash.
   applyPlan() {
-    const plan = enginePlan(this.light);
+    const plan = enginePlan(this.light, this.profile);
     this.cores = plan.cores;
     this.size = plan.procs;
     this.threads = plan.threads;
@@ -58,6 +72,12 @@ class EnginePool {
   // The Light switch, from the settings. The processes holding the old thread and hash counts are
   // closed now and the next analysis starts the new plan; close() marks the pool closed so a start
   // racing it cannot leave processes behind, so the flag is cleared for the rebuild.
+  // F08: eco caps the quality ceiling as well as the footprint. Depth is the other half of the
+  // cost - a depth-30 search on one thread takes minutes - so the profile that exists to keep a
+  // weak machine usable has to bound it.
+  depthCap() {
+    return enginePlan(this.light, this.profile).profile === 'eco' ? ECO_DEPTH : MAX_DEPTH;
+  }
   setLight(light) {
     light = !!light;
     if (light === this.light) return false;
@@ -69,6 +89,9 @@ class EnginePool {
   }
   async start() {
     const engines = Array.from({ length: this.size }, () => new Engine(this.exe, this.threads, this.hash));
+    // Every line the engine prints is activity: a long search must not be closed by the idle timer
+    // that was set when it started.
+    for (const e of engines) e.onActivity = () => this.touch();
     this.engines = engines;
     this.closed = false;
     try { await Promise.all(engines.map(e => e.init())); }
@@ -88,6 +111,11 @@ class EnginePool {
       await this.starting;
     }
     this.touch();
+  }
+  // What the engine said on stderr, for the error the page shows. Empty when it said nothing.
+  diagnostics() {
+    const e = this.engines && this.engines[0];
+    return e ? { stderr: e.stderr || '', exitCode: e.exitCode == null ? null : e.exitCode, name: e.name } : { stderr: '', exitCode: null, name: null };
   }
   touch() {
     clearTimeout(this.timer);
@@ -145,4 +173,4 @@ class EnginePool {
 // be a position at all, so a malformed request never reaches the engine. If the two ever disagree
 // about a position, the page wins; keep it that way rather than growing rules here.
 
-module.exports = { EnginePool, enginePlan, IDLE_MS, LIGHT_HASH, Engine, ABORTED };
+module.exports = { EnginePool, enginePlan, IDLE_MS, LIGHT_HASH, ECO_HASH, PROFILES, Engine, ABORTED };

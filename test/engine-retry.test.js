@@ -1,16 +1,20 @@
 'use strict';
 // The "try again" button has to be able to succeed. It could not: a failed boot was cached for
 // the life of the process. This drives a real server through a failed boot and a real retry.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path');
 const { start } = require('../src/server/index.js');
 
-const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
-const have = fs.existsSync(EXE);
+const { EXE, have } = require('./engine-bin.js');
 
-const call = (port, token, p, opt = {}) => fetch(`http://127.0.0.1:${port}${p}`, {
-  ...opt, headers: { 'x-cl-token': token, 'content-type': 'application/json', ...(opt.headers || {}) }
-});
+const call = (port, token, p, opt = {}) =>
+  fetch(`http://127.0.0.1:${port}${p}`, {
+    ...opt,
+    headers: { 'x-cl-token': token, 'content-type': 'application/json', ...(opt.headers || {}) }
+  });
 
 test('a failed engine boot can be retried', { skip: have ? false : 'no engine binary in the tree' }, async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-retry-'));

@@ -5,14 +5,22 @@
 // 32-byte key itself is kept: in the OS credential store, or as a file on the disk. The file now
 // records which, so it can be read back the same way; before it did not, and a folder that moved to
 // a machine with a different answer was refused with no way out but deleting it.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  crypto = require('crypto');
 const { loadKey, readKeyFile } = require('../src/server/store/crypto.js');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-keys-'));
 const keyFileIn = d => path.join(d, 'key.bin');
-const key = d => { const s = makeStore(d); s.index(); return fs.readFileSync(keyFileIn(d)); };   // makes the store mint one
+const key = d => {
+  const s = makeStore(d);
+  s.index();
+  return fs.readFileSync(keyFileIn(d));
+}; // makes the store mint one
 
 // A stand-in for Electron's safeStorage: "encryption" here is a reversible XOR plus a marker byte,
 // which is all the store needs to see - it hands bytes over and gets bytes back.
@@ -21,10 +29,10 @@ const osStore = () => ({
   dec: b => {
     if (String(b.slice(0, 3)) !== 'OS:') throw new Error('not from this credential store');
     return Buffer.from(b.slice(3).map(x => x ^ 0x5a));
-  },
+  }
 });
 
-test('a key minted on a machine with a credential store says so, and reads back on it', () => {
+test('a key minted on a machine with a credential store says so, and reads back on it', async () => {
   const d = dir();
   const p = osStore();
   const minted = loadKey(keyFileIn(d), p);
@@ -34,7 +42,7 @@ test('a key minted on a machine with a credential store says so, and reads back 
   assert.deepEqual(loadKey(keyFileIn(d), p), minted, 'and the same machine gets it back');
 });
 
-test('a key minted without a credential store says so, and reads back with or without one', () => {
+test('a key minted without a credential store says so, and reads back with or without one', async () => {
   const d = dir();
   const minted = loadKey(keyFileIn(d), undefined);
   const j = JSON.parse(fs.readFileSync(keyFileIn(d), 'utf8'));
@@ -48,12 +56,25 @@ test('a key minted without a credential store says so, and reads back with or wi
 test('a key held by another machine says which, instead of "not a valid key"', () => {
   const d = dir();
   loadKey(keyFileIn(d), osStore());
-  assert.throws(() => loadKey(keyFileIn(d), undefined), (e) => /** @type {any} */ (e).code === 'key_os_locked', 'no credential store here');
-  const other = { enc: b => b, dec: () => { throw new Error('a different keychain'); } };
-  assert.throws(() => loadKey(keyFileIn(d), other), (e) => /** @type {any} */ (e).code === 'key_os_locked', 'a credential store that cannot open it');
+  assert.throws(
+    () => loadKey(keyFileIn(d), undefined),
+    e => /** @type {any} */ (e).code === 'key_os_locked',
+    'no credential store here'
+  );
+  const other = {
+    enc: b => b,
+    dec: () => {
+      throw new Error('a different keychain');
+    }
+  };
+  assert.throws(
+    () => loadKey(keyFileIn(d), other),
+    e => /** @type {any} */ (e).code === 'key_os_locked',
+    'a credential store that cannot open it'
+  );
 });
 
-test('a key file from before the marker is read whichever way it was written', () => {
+test('a key file from before the marker is read whichever way it was written', async () => {
   // The bare key, and a machine that now offers a credential store: it used to be handed to the
   // store, refused, and reported as an unreadable key.
   const d1 = dir();
@@ -64,45 +85,52 @@ test('a key file from before the marker is read whichever way it was written', (
 
   // The OS blob from before the marker, on the machine that made it.
   const d2 = dir();
-  const p = osStore(), real = crypto.randomBytes(32);
+  const p = osStore(),
+    real = crypto.randomBytes(32);
   fs.writeFileSync(keyFileIn(d2), p.enc(real));
   assert.deepEqual(loadKey(keyFileIn(d2), p), real, 'the old OS-protected key opens where it was made');
   // and on a machine with no credential store it can only say it cannot: nothing in the old file
   // says what it is. The page offers the way forward for both.
-  assert.throws(() => loadKey(keyFileIn(d2), undefined), (e) => /** @type {any} */ (e).code === 'key_unreadable');
+  assert.throws(
+    () => loadKey(keyFileIn(d2), undefined),
+    e => /** @type {any} */ (e).code === 'key_unreadable'
+  );
 });
 
-test('a file that is neither shape is still refused, and says why', () => {
+test('a file that is neither shape is still refused, and says why', async () => {
   const d = dir();
   fs.writeFileSync(keyFileIn(d), Buffer.from('hello'));
-  assert.throws(() => loadKey(keyFileIn(d), undefined), (e) => /** @type {any} */ (e).code === 'key_unreadable');
+  assert.throws(
+    () => loadKey(keyFileIn(d), undefined),
+    e => /** @type {any} */ (e).code === 'key_unreadable'
+  );
   assert.equal(readKeyFile(Buffer.from('{"v":2,"form":"os"}')), null, 'a marked file with no key is not a key file');
 });
 
-test('the folder a set-aside is announced in is the folder it uses', () => {
+test('the folder a set-aside is announced in is the folder it uses', async () => {
   const d = dir();
   const s = makeStore(d, osStore());
-  s.putGame({ id: 'y1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }]], pm: [{}] });
+  await s.putGame({ id: 'y1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }]], pm: [{}] });
   const locked = makeStore(d, undefined);
   const shown = locked.previewAside();
   assert.equal(path.dirname(shown), d, 'the folder is beside the library it takes');
   assert.equal(locked.previewAside(), shown, 'asking twice does not rename the folder');
   assert.ok(!fs.existsSync(shown), 'asking does not move anything');
-  assert.equal(locked.setAside(), shown, 'the click uses the folder that was shown');
+  assert.equal(await locked.setAside(), shown, 'the click uses the folder that was shown');
   assert.ok(fs.existsSync(path.join(shown, 'key.bin')), 'and the old key is in it');
   assert.ok(fs.existsSync(path.join(shown, 'games', 'y1.enc')), 'and so is the game');
   assert.notEqual(locked.previewAside(), shown, 'a later set-aside is offered a new folder');
 });
 
-test('setting a locked library aside keeps it and starts an empty one', () => {
+test('setting a locked library aside keeps it and starts an empty one', async () => {
   const d = dir();
   const s = makeStore(d, osStore());
-  s.putGame({ id: 'x1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 10, pv: [] }]], pm: [{}] });
+  await s.putGame({ id: 'x1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 10, pv: [] }]], pm: [{}] });
   // The same folder opened on a machine with no credential store: read-only, and nothing can be saved.
   const locked = makeStore(d, undefined);
   assert.equal(locked.writable(), false);
   assert.equal(locked.code(), 'key_os_locked', 'the page is told which dead end this is');
-  const to = locked.setAside();
+  const to = await locked.setAside();
   assert.ok(fs.existsSync(path.join(to, 'key.bin')), 'the old key is in the folder beside the library');
   assert.ok(fs.existsSync(path.join(to, 'games', 'x1.enc')), 'and so is the game');
   assert.equal(locked.writable(), true, 'the store is usable again');

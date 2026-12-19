@@ -1,0 +1,15 @@
+ChessLens - third-party artwork notice
+======================================
+
+Piece set: Staunty chess pieces
+Author:    sadsnake1
+Licence:   Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+Full text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+The set is used unmodified. Attribution is given here, in NOTICE.md and in the app's own
+Settings > About > Licenses list.
+
+Note for anyone redistributing this build: the non-commercial and share-alike terms of CC BY-NC-SA
+4.0 are not compatible with GPL-3.0-or-later, which the rest of ChessLens is under. The artwork is
+kept because the owner of the project asked for it by name. A CC0 or GPL piece set would remove the
+conflict without changing anything else in the program.

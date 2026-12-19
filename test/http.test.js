@@ -2,24 +2,36 @@
 // The server is the only way into the library, so its guards get tested the way a caller meets
 // them: over real HTTP, against a real server on a temp folder. No engine is bundled here on
 // purpose - the routes that need it must say so instead of hanging.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  http = require('http');
 const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
-let srv = null, base = null;
+let srv = null,
+  base = null;
 
 test.before(async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-http-'));
   srv = await start({ root: ROOT, engine: path.join(os.tmpdir(), 'no-engine-here'), dataDir });
   base = `http://127.0.0.1:${srv.port}`;
 });
-test.after(() => { if (srv) srv.close(); });
-
-const call = (p, opt = {}) => fetch(base + p, {
-  ...opt,
-  headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) }
+test.after(() => {
+  if (srv) srv.close();
 });
+
+const call = (p, opt = {}) =>
+  fetch(base + p, {
+    ...opt,
+    headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) }
+  });
+// F03: the page and its assets need the token too, so a test that asks for them presents it the way
+// the app's own session does. This is not a weaker check - each of these tests is about what the
+// response contains, and an unauthenticated request is refused before any of it is built.
+const page = (p, opt = {}) => fetch(base + p, { ...opt, headers: { 'x-cl-token': /** @type {any} */ (srv).token, ...(opt.headers || {}) } });
 const game = (id, pgn = '1. e4 e5 2. Nf3 *') => ({ id, pgn, ev: [[{ cp: 12, pv: ['e2e4'] }]], pm: [{}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
 
 test('a module the page asks for that is not there gets a 404, not a hung request', async () => {
@@ -29,10 +41,12 @@ test('a module the page asks for that is not there gets a 404, not a hung reques
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
-    const r = await fetch(base + '/js/does-not-exist.js', { signal: controller.signal });
+    const r = await page('/js/does-not-exist.js', { signal: controller.signal });
     assert.equal(r.status, 404, 'a missing module is a 404');
     assert.match(await r.text(), /Not found/);
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 test('an API call without the token is refused', async () => {
@@ -53,8 +67,12 @@ test('a call from another origin is refused even with the token', async () => {
 
 test('a request addressed to another host is refused', async () => {
   const code = await new Promise((ok, no) => {
-    const r = http.request({ host: '127.0.0.1', port: srv.port, path: '/api/store', headers: { host: 'evil.example', 'x-cl-token': srv.token } }, res => { res.resume(); ok(res.statusCode); });
-    r.on('error', no); r.end();
+    const r = http.request({ host: '127.0.0.1', port: srv.port, path: '/api/store', headers: { host: 'evil.example', 'x-cl-token': srv.token } }, res => {
+      res.resume();
+      ok(res.statusCode);
+    });
+    r.on('error', no);
+    r.end();
   });
   assert.equal(code, 403);
 });
@@ -76,15 +94,21 @@ test('a game goes in, comes back whole, and leaves when deleted', async () => {
 test('a delete whose file cannot be removed answers 409 and keeps the game', async () => {
   assert.equal((await call('/api/game', { method: 'PUT', body: JSON.stringify(game('lock1')) })).status, 200);
   const real = fs.unlinkSync;
-  /** @type {any} */ (fs).unlinkSync = (p) => {
-    if (String(p).endsWith('lock1.enc')) { const e = /** @type {any} */ (new Error('busy')); e.code = 'EBUSY'; throw e; }
+  /** @type {any} */ (fs).unlinkSync = p => {
+    if (String(p).endsWith('lock1.enc')) {
+      const e = /** @type {any} */ (new Error('busy'));
+      e.code = 'EBUSY';
+      throw e;
+    }
     return real(p);
   };
   try {
     const r = await call('/api/game?id=lock1', { method: 'DELETE' });
     assert.equal(r.status, 409, 'not a 200 for a delete that did not happen');
     assert.deepEqual(await r.json(), { error: 'delete_failed' });
-  } finally { /** @type {any} */ (fs).unlinkSync = real; }
+  } finally {
+    /** @type {any} */ (fs).unlinkSync = real;
+  }
   assert.equal((await call('/api/game?id=lock1')).status, 200, 'the game is still there');
   // The retry the user makes once the file is free has to work, and this test leaves no game behind
   // for the ones after it that count the library.
@@ -122,7 +146,10 @@ test('a backup round-trips through export and the bulk restore', async () => {
   assert.equal((await put.json()).n, 3);
   const exp = await (await call('/api/export')).json();
   assert.equal(exp.games.length, 3, 'the export carries every game');
-  assert.ok(exp.games.every(g => typeof g.pgn === 'string' && g.pgn.length), 'with their moves, not just the index');
+  assert.ok(
+    exp.games.every(g => typeof g.pgn === 'string' && g.pgn.length),
+    'with their moves, not just the index'
+  );
 });
 
 // The page writes the games array to the backup file and nothing else, so it needs to know where
@@ -165,7 +192,7 @@ test('a library that had to be rebuilt says so over the API, not with a silent e
 });
 
 test('the page is served with a policy that only allows its own scripts', async () => {
-  const r = await fetch(base + '/');
+  const r = await page('/');
   assert.equal(r.status, 200);
   const csp = r.headers.get('content-security-policy');
   assert.match(csp, /default-src 'none'/);
@@ -175,18 +202,19 @@ test('the page is served with a policy that only allows its own scripts', async 
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(r.headers.get('cache-control'), 'no-store');
   const html = await r.text();
-  assert.ok(!html.includes('%%TOKEN%%'), 'the token placeholder was replaced');
+  assert.ok(!html.includes('%%TOKEN%%'), 'the token placeholder is gone');
+  assert.ok(!html.includes(srv.token), 'and the token itself is in no served body');
 });
 
 test('a file outside the asset folders cannot be read', async () => {
   for (const p of ['/assets/../server.js', '/assets/../../etc/passwd', '/assets/nope.png', '/assets/logo-44.png/../x'])
-    assert.equal((await fetch(base + p)).status, 404, p);
-  assert.equal((await fetch(base + '/assets/logo-44.png')).status, 200, 'a real asset still loads');
+    assert.equal((await page(p)).status, 404, p);
+  assert.equal((await page('/assets/logo-44.png')).status, 200, 'a real asset still loads');
 });
 
 test('an unknown route is a 404, not the page', async () => {
   assert.equal((await call('/api/nope')).status, 404);
-  assert.equal((await fetch(base + '/nope')).status, 404);
+  assert.equal((await page('/nope')).status, 404);
 });
 
 test('the engine routes say the engine is missing instead of hanging', async () => {
@@ -198,7 +226,7 @@ test('the engine routes say the engine is missing instead of hanging', async () 
 });
 
 test('wipe empties the library and the games on disk', async () => {
-  assert.equal((await call('/api/wipe', { method: 'POST', body: '{}' })).status, 200);
+  assert.equal((await call('/api/wipe', { method: 'POST', body: JSON.stringify({ confirm: 'WIPE' }) })).status, 200);
   const s = await (await call('/api/store')).json();
   assert.equal(s.games.length, 0);
   const files = fs.readdirSync(path.join(srv.store.dir, 'games')).filter(f => f.endsWith('.enc'));
@@ -218,7 +246,7 @@ test('a backup says when a game file cannot be read instead of leaving it out qu
 
 test('the page is told the version the app actually is', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  const html = await (await fetch(base + '/')).text();
+  const html = await (await page('/')).text();
   const m = /<meta name="cl-version" content="([^"]*)">/.exec(html);
   assert.ok(m, 'the version meta is in the page');
   assert.equal(m[1], pkg.version, 'and it is the packaged version, not a constant in the script');
@@ -236,7 +264,10 @@ test('settings with two account avatars in them still save', async () => {
 test('twenty saves at once all land', async () => {
   const games = Array.from({ length: 20 }, (_, i) => game('p' + i.toString(36)));
   const rs = await Promise.all(games.map(g => call('/api/game', { method: 'PUT', body: JSON.stringify(g) })));
-  assert.ok(rs.every(r => r.status === 200), 'every save was answered');
+  assert.ok(
+    rs.every(r => r.status === 200),
+    'every save was answered'
+  );
   const s = await (await call('/api/store')).json();
   const ids = new Set(s.games.map(g => g.id));
   for (const g of games) assert.ok(ids.has(g.id), g.id + ' is in the list');

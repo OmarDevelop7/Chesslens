@@ -3,13 +3,13 @@
 // preload bridge is absent. The panel fade is here too: it is the same kind of wiring, driven by
 // scrolling and by the view being shown rather than by the app's state.
 
-import { $ } from './dom.js';
+import { $, html } from './dom.js';
 import { L } from '../i18n/index.js';
 
 (function(){const cl=window.cl;if(!cl)return;
  document.documentElement.classList.add('desktop');document.documentElement.classList.add(cl.platform==='darwin'?'mac':'win');
  const paint=v=>{document.documentElement.classList.toggle('max',!!v);
-  const b=$('#wmax');if(b){b.innerHTML=`<svg class="i"><use href="#i-win-${v?'restore':'max'}"/></svg>`;b.title=v?L('استرجاع','Restore'):L('تكبير','Maximize')}};
+  const b=$('#wmax');if(b){b.innerHTML=html`<svg class="i"><use href="#i-win-${v?'restore':'max'}"/></svg>`;b.title=v?L('استرجاع','Restore'):L('تكبير','Maximize')}};
  $('#wmin').addEventListener('click',()=>cl.min());
  $('#wmax').addEventListener('click',()=>cl.max());
  $('#wclose').addEventListener('click',()=>cl.close());

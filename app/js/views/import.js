@@ -1,0 +1,94 @@
+// The import screen: pulling a player's public games from Chess.com or Lichess, showing them a page
+// at a time, and handing the chosen one to the analysis. Its state is the importer, the page it is on
+// and how many cards are shown. The parser it reads the site's answers with is the classic-script
+// implib the page already loads, so it is reached the way the page reaches it.
+
+import { SET, DB, IG, ISITE, setImportGames } from '../state/store.js';
+import { L, moreOf } from '../i18n/index.js';
+import { $, esc, html, raw } from '../ui/dom.js';
+import { ic } from '../ui/icons.js';
+import { emptyBox } from '../ui/boxes.js';
+import { avatar } from '../ui/avatar.js';
+import { toast } from '../ui/toast.js';
+import { store } from '../services/library-store.js';
+
+const hooks = { renderMe: () => {} };
+/** app.js gives the screen the pieces of itself it cannot import. */
+export const wireImport = h => Object.assign(hooks, h);
+import { api } from '../services/api.js';
+import { acctError } from '../services/account.js';
+import { eloLine, cardPct, nameRating } from '../util/format.js';
+
+// The PGN/import parser is a classic script the page loads before this module; it lives on the window.
+const CLIMP = /** @type {any} */ (window).CLIMP;
+import { accuracyOf } from '../domain/stats.js';
+
+/* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
+const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
+const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
+export let IMPORTER=null;
+export let IMPST={page:0,before:0,more:false,fold:false};
+function siteImporter(){if(IMPORTER)return IMPORTER;
+ const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
+ const getText=async(url,accept)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+  try{const r=await fetch(url,{signal:ac.signal,headers:{Accept:accept||'application/json'},credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!r.ok){const e=new Error('upstream '+r.status);e.code=r.status===404?'not_found':r.status===403?'blocked':r.status===429?'rate_limited':'upstream';throw e}return r.text()}
+  catch(e){if(!e.code)e.code=e.name==='AbortError'?'timeout':'network';throw e}finally{clearTimeout(to)}};
+ return IMPORTER=CLIMP.mk({UP,getText,getJSON:async u=>JSON.parse(await getText(u))})}
+const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
+const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
+const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
+function gameCard(g,i){const me=g.me,done=analyzedFor(g);
+ const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
+ // One row per game: result, the opponent and their rating, then mode, date and opening,
+ // then either the accuracy you scored or the Analyze button. Same shape as the design.
+ const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d">= ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
+ const opp=me==='w'?g.b:me==='b'?g.w:(g.b&&g.b.n?g.b:g.w);
+ const side=me==='w'?L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'):me==='b'?L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black'):'';
+ const acc=done?accuracyOf(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
+ const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
+   :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
+ return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
+  <span class="fx"><span class="nm el">${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
+   <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
+  <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
+  ${bar}<span class="cv"></span></div>`}
+/* A big account brings back 1500 games in one go, and every card is two avatars and a row of
+ facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
+ page of them and offers the rest, the same way the library does. */
+let IMPWIN=40;
+export function renderGames(head){
+ const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
+ $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
+  +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
+  +(left>0?`<div class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</div>`:'')
+  +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>')}`}
+export async function doImport(more){
+ const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
+ if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=html`${raw(emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username')))}`;return}
+ const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
+ if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="dlgsp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
+ $('#igo').disabled=true;
+ try{const j=await fetchImport(ISITE,u,page,before);
+  setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
+  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
+  SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
+  pf.innerHTML=html`${raw(profileCard(j.profile))}`;
+  if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
+ catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code))}`;else toast(acctError(code))}
+ $('#igo').disabled=false}
+/* many games in one PGN (Chess.com "Download games", Lichess export…) */
+export const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
+export function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
+ return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
+// A file that holds more than one game is refused, not trimmed to its first or its last: the reader
+// cannot tell which game they are looking at. The message goes in the paste card's own error line
+// and in the import area the file came from, so it appears wherever the reader is looking.
+export function refuseMultiGame(){
+ const t=L('هذا الملف يحتوي على أكثر من لعبة. افتح لعبة واحدة في كل مرة.','This file holds more than one game. Open one game at a time.');
+ // The message lives in the paste card, so the card is opened for it: a refusal the reader cannot
+ // see is the same as no message at all.
+ const card=$('#pgnc');if(card)card.hidden=false;
+ const msg=$('#msg');if(msg){msg.className='err';msg.textContent=t;msg.scrollIntoView({block:'nearest'})}
+ const gl=$('#gl');if(gl)gl.innerHTML=html`${raw('<div class="ro"><div class="fx"><div class="sm">'+esc(t)+'</div></div></div>')}`;
+}

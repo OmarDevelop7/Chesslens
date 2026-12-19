@@ -497,7 +497,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
    and the button itself does not grow a pixel. */
 #v-set .ro .bt{position:relative}
 #v-set .ro .bt::after{content:"";position:absolute;inset:-4px 0}
-#v-set .bsw.on{outline:2px solid #30D158;outline-offset:2px}
+#v-set .bsw.on{outline:2px solid var(--color-accent);outline-offset:2px}
 /* Every control in this card ends on one edge. The rows are label plus control, and the control
    is one group whatever it holds: the swatches, the switch, or the slider with its reading. The
    percentage used to sit on its own at the card's edge with the slider's width between them, and
@@ -525,7 +525,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
 /* The thumb is drawn in the app's language rather than as a plain white circle: a small accent
    bead with a light top and a contact shadow, on the same 4px track the design draws. */
 #v-set .vol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;margin-top:-5px;
-  background:radial-gradient(circle at 34% 28%,#D8FBE0,#30D158 58%,#1B8B3C);
+  background:radial-gradient(circle at 34% 28%,color-mix(in srgb, var(--color-accent) 22%, white),var(--color-accent) 58%,color-mix(in srgb, var(--color-accent) 55%, black));
   box-shadow:0 1px 3px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.55)}
 #v-set .vol::-webkit-slider-thumb:hover{box-shadow:0 1px 5px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.7)}
 #v-set .vol:focus-visible::-webkit-slider-thumb{outline:2px solid var(--color-accent);outline-offset:2px}
@@ -537,11 +537,11 @@ html[dir="rtl"] #v-set .disc > summary::after {
    4px line with a green fill up to the knob, so the track is re-stated for this control only */
 #v-set .vol::-webkit-slider-runnable-track{height:4px!important;border-radius:2px!important;
   box-shadow:none!important;
-  background:linear-gradient(to left,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+  background:linear-gradient(to left,var(--color-accent) 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
 html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
-  background:linear-gradient(to right,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+  background:linear-gradient(to right,var(--color-accent) 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
 #v-set .vol::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
-#v-set .vol::-moz-range-progress{height:4px;border-radius:2px;background:#30D158}
+#v-set .vol::-moz-range-progress{height:4px;border-radius:2px;background:var(--color-accent)}
 #v-set .vol::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;cursor:pointer}
 #v-set .sg b{cursor:pointer}
 #v-set .acct2{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
@@ -577,7 +577,7 @@ html[dir="rtl"] #v-set details.ro>summary::after{content:"\2039"}
 /* A settings row that is a control is a button, so it has to sit in the row exactly like the div
    rows around it: same box, same padding, same ink, and the whole row is the hit area. */
 #v-set button.ro{width:100%;text-align:start;background:none;border:0;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;box-sizing:border-box}
-#v-set button.ro:focus-visible{outline:2px solid var(--color-accent,#30D158);outline-offset:-2px;border-radius:10px}
+#v-set button.ro:focus-visible{outline:2px solid var(--color-accent,var(--color-accent));outline-offset:-2px;border-radius:10px}
 /* The library line puts the count first. In Arabic the count is a Latin number and the sentence
    that follows it is Arabic, so each part keeps its own direction instead of the two runs
    swapping ends of the line. */
@@ -1096,7 +1096,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
    and the button itself does not grow a pixel. */
 #v-set .ro .bt{position:relative}
 #v-set .ro .bt::after{content:"";position:absolute;inset:-4px 0}
-#v-set .bsw.on{outline:2px solid #30D158;outline-offset:2px}
+#v-set .bsw.on{outline:2px solid var(--color-accent);outline-offset:2px}
 /* Every control in this card ends on one edge. The rows are label plus control, and the control
    is one group whatever it holds: the swatches, the switch, or the slider with its reading. The
    percentage used to sit on its own at the card's edge with the slider's width between them, and
@@ -1124,7 +1124,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
 /* The thumb is drawn in the app's language rather than as a plain white circle: a small accent
    bead with a light top and a contact shadow, on the same 4px track the design draws. */
 #v-set .vol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;margin-top:-5px;
-  background:radial-gradient(circle at 34% 28%,#D8FBE0,#30D158 58%,#1B8B3C);
+  background:radial-gradient(circle at 34% 28%,color-mix(in srgb, var(--color-accent) 22%, white),var(--color-accent) 58%,color-mix(in srgb, var(--color-accent) 55%, black));
   box-shadow:0 1px 3px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.55)}
 #v-set .vol::-webkit-slider-thumb:hover{box-shadow:0 1px 5px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.7)}
 #v-set .vol:focus-visible::-webkit-slider-thumb{outline:2px solid var(--color-accent);outline-offset:2px}
@@ -1136,11 +1136,11 @@ html[dir="rtl"] #v-set .disc > summary::after {
    4px line with a green fill up to the knob, so the track is re-stated for this control only */
 #v-set .vol::-webkit-slider-runnable-track{height:4px!important;border-radius:2px!important;
   box-shadow:none!important;
-  background:linear-gradient(to left,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+  background:linear-gradient(to left,var(--color-accent) 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
 html[dir="ltr"] #v-set .vol::-webkit-slider-runnable-track{
-  background:linear-gradient(to right,#30D158 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
+  background:linear-gradient(to right,var(--color-accent) 0 var(--volp,0%),rgba(255,255,255,.14) var(--volp,0%))!important}
 #v-set .vol::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.14)}
-#v-set .vol::-moz-range-progress{height:4px;border-radius:2px;background:#30D158}
+#v-set .vol::-moz-range-progress{height:4px;border-radius:2px;background:var(--color-accent)}
 #v-set .vol::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;cursor:pointer}
 #v-set .sg b{cursor:pointer}
 #v-set .acct2{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
@@ -1176,7 +1176,7 @@ html[dir="rtl"] #v-set details.ro>summary::after{content:"\2039"}
 /* A settings row that is a control is a button, so it has to sit in the row exactly like the div
    rows around it: same box, same padding, same ink, and the whole row is the hit area. */
 #v-set button.ro{width:100%;text-align:start;background:none;border:0;font:inherit;color:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;box-sizing:border-box}
-#v-set button.ro:focus-visible{outline:2px solid var(--color-accent,#30D158);outline-offset:-2px;border-radius:10px}
+#v-set button.ro:focus-visible{outline:2px solid var(--color-accent,var(--color-accent));outline-offset:-2px;border-radius:10px}
 /* The library line puts the count first. In Arabic the count is a Latin number and the sentence
    that follows it is Arabic, so each part keeps its own direction instead of the two runs
    swapping ends of the line. */

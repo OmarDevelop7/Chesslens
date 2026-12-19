@@ -6,21 +6,27 @@ import { CLUI } from './clui.js';
 import {
   SET, DB, AN, ERRS, P, cur, VIEW, TAB, EV, R, RT, LN, vr, flip, MS, CF, DEPTH, ISITE, IG,
   setGame, setCur, setView, setTabValue, setEV, setRows, setRetry, setLine, setViewRow,
-  setFlip, setMineSide, setConfirm, setDepth, setSite, setImportGames, levelFor,
+  setFlip, setMineSide, setConfirm, setDepth, setSite, levelFor,
 } from './js/state/store.js';
-import { D, L, setLang } from './js/i18n/index.js';
+import { D, L, setLang, CNTn } from './js/i18n/index.js';
 
 const VERSION=(/** @type {HTMLElement} */ (document.querySelector('meta[name=cl-version]'))||{}).content||'';
-let ANR=null;   // board annotations: arrows and square highlights
 import { $, $$, esc } from './js/ui/dom.js';
-import { ic, pcs } from './js/ui/icons.js';
+import { ic, pcs, chev } from './js/ui/icons.js';
+import { sqFromPt } from './js/board/geometry.js';
+import { drawBoard, promoLayer, setEval, animMove, boardStatus, ghost, clearAN, toggleANSq, attachDrag, hover, isPalDragging, setPalDragging } from './js/board/view.js';
 import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat, losesMaterial } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
+import { byNewest, fmtDate, nameRating } from './js/util/format.js';
+import { CL, cln, ORDER, bdg, evTxt } from './js/domain/labels.js';
+import { renderLib, wireLibrary } from './js/views/library.js';
+import { renderStats, wireStats, refreshAcct } from './js/views/stats.js';
+import { renderSet, exportBackup, wireSettings } from './js/views/settings.js';
+import { renderGames, doImport, splitPgn, refuseMultiGame, wireImport, IMPST } from './js/views/import.js';
 import { store } from './js/services/library-store.js';
-import { goodGames, restoreGames } from './js/services/backup.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
 import { hue, avatar } from './js/ui/avatar.js';
 import { sfText, mkURL, spawn } from './js/services/engine-files.js';
@@ -48,14 +54,6 @@ const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().v
 /* The judgement maths (win%, accuracy, loss, the nine verdicts, game accuracy) lives in
    analysis.js, loaded before this script: it is pure arithmetic, and keeping it in a file of its
    own is what lets test/analysis.test.js check it against known values. */
-// Arabic counts a noun four ways and agrees the adjective with it: one, two, three to ten, then
-// eleven and up. One template with the number dropped in reads as broken Arabic at three of the
-// four, so every counted string names all four forms.
-const CNTn=(n,one,two,few,many)=>n===1?one:n===2?two:(n>=3&&n<=10)?few.replace('#',n):many.replace('#',n);
-const GAMES=n=>L(CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة'),n+' game'+(n===1?'':'s'));
-// "Show 60 more of 200". The counted noun agrees with the number, so it goes through CNTn like
-// every other counted string instead of standing a bare numeral in front of it.
-const moreOf=(n,total)=>L('اعرض '+CNTn(n,'لعبة أخرى','لعبتين أخريين','# ألعاب أخرى','# لعبة أخرى')+' من '+total,'Show '+n+' more of '+total);
 const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
 // Attributes carry words too: an Arabic screen with an English aria-label reads as English to
@@ -72,26 +70,6 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
 // The nine verdicts, in both languages. Feminine because the noun the reader supplies is
 // نقلة; the wording follows what Arabic chess review products already use.
-const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['كتابية','Book'],c:'#a88865',i:'book'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},miss:{n:['تفويت','Miss'],c:'#ca3431',t:'X'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
- // Not a tenth verdict: the mark a move carries when the analysis could not judge it at all.
- // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
- none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};
-const cln=k=>CL[k].n[SET.lang==='ar'?0:1];
-// A row's chevron points the way the page reads. The markup carried a literal '\u2039' in both
-// languages, so English showed a back-arrow on every row and Arabic showed a forward one.
-// The chevron is drawn by the stylesheet from the document's own direction, not baked in here:
-// a row rendered while the page was in one language kept that language's arrow after the page
-// switched, so the home rows pointed right on an Arabic page while Settings pointed left.
-const chev=()=>'';
-const ORDER=['brilliant','great','book','best','excellent','good','inacc','mistake','miss','blunder'];
-// The mark is a coloured disc with the verdict's own glyph. White ink on the lighter verdict
-// colours (teal, blue, yellow) measured 2.4 to 3.3:1 - the mark read as a bullet, not a verdict -
-// so the ink is chosen per colour: dark on every verdict light enough to carry it, white only on
-// the blunder red, which is too dark for it.
-const lumOf=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-const inkOf=k=>lumOf(CL[k].c)>0.2?'#04200E':'#FFFFFF';
-const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c};color:${inkOf(k)}">${clg(k)}</span>`;
-const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
 /* ---------- storage ---------- */
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
 ;
@@ -329,121 +307,6 @@ function lineInfo(){
  for(const u of pv){const tn=g.turn(),nm=g.fen().split(' ')[5],m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)break;ms.push(m);sans.push(m.san);cols.push(tn);nums.push(tn==='w'?nm+'.':(ms.length===1?nm+'…':''));fens.push(g.fen())}
  return{bi,alt,fens,ms,sans,nums,cols}}
 
-/* ---------- board drawing ---------- */
-function endBadge(e,col){const d=e.w==='d',win=e.w===col,bg=d?'#8b8b8b':win?'#81b64c':'#e0463f';
- return `<u style="background:${bg}">${d?'=':win?ic('crown'):e.k==='mate'?'#':e.k==='time'?ic('clock'):ic('flag')}</u>`}
-function arrowSvg(a,fl,col){
- col=col||'#7fb13c';const pt=s=>{const f='abcdefgh'.indexOf(s[0]),r=+s[1]-1;return[(fl?7-f:f)+.5,(fl?r:7-r)+.5]};
- const p=pt(a.slice(0,2)),q=pt(a.slice(2,4)),d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(!d)return'';const ux=(q[0]-p[0])/d,uy=(q[1]-p[1])/d,e=[q[0]-ux*.3,q[1]-uy*.3];
- return`<line x1="${p[0]}" y1="${p[1]}" x2="${e[0]}" y2="${e[1]}" stroke="${col}" stroke-width=".17" opacity=".85" stroke-linecap="round"/><polygon points="${q[0]},${q[1]} ${e[0]-uy*.2},${e[1]+ux*.2} ${e[0]+uy*.2},${e[1]-ux*.2}" fill="${col}" opacity=".85"/>`}
-// Coordinates sit in the gutter outside the squares, in the same place and weight on
-// every board, and they turn with the board when it is flipped.
-function boardCoords(el,fl){
- const w=el.parentNode;if(!w||!w.classList.contains('bwrap'))return;
- w.querySelectorAll('.crd').forEach(n=>n.remove());
- // The flip marker used to be the class name 'fl', which is also the app's file-list class: a
- // flipped board's strip inherited display:flex, a 6px gap and a 190px max-height from it, so the
- // eight numbers divided 190px instead of the board and drifted a full square out of line by the
- // bottom ranks. The marker has its own name now.
- const r=document.createElement('div');r.className='crd crd-r'+(fl?' crdflip':'');
- for(let i=0;i<8;i++)r.innerHTML+=`<span>${fl?i+1:8-i}</span>`;
- const f=document.createElement('div');f.className='crd crd-f'+(fl?' crdflip':'');
- for(let i=0;i<8;i++)f.innerHTML+=`<span>${'abcdefgh'[fl?7-i:i]}</span>`;
- w.appendChild(r);w.appendChild(f);
-}
-function drawBoard(el,o){
- const gr=o.grid||fenGrid(o.fen),fl=o.flip;let h='';
- for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-  const f=fl?7-x:x,rk=fl?y:7-y,n='abcdefgh'[f]+(rk+1),p=gr[n];let b='';
-  if(o.end&&(n===o.end.ws||n===o.end.bs))b=endBadge(o.end,n===o.end.ws?'w':'b');
-  else if(o.badge&&n===o.badge.sq)b=`<u style="background:${CL[o.badge.k].c}">${clg(o.badge.k)}</u>`;
-  h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}${o.an&&o.an.sq&&o.an.sq.has(n)?' an':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${b}</div>`}
- el.className='bd '+(SET.board||'green');el.innerHTML=h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+((o.an&&o.an.ar)?o.an.ar.map(a=>arrowSvg(a,fl,'#ffb43a')).join(''):'')+'</svg>';boardCoords(el,fl)}
-// The promotion picker: the four pieces stacked on the promotion file, board style.
-// It owns its own Escape handler and closes itself if the board is clicked elsewhere.
-let PROMO_KEY=null;
-function promoLayer(el,promo,fl,ex){
- if(!el)return;
- el.querySelectorAll('.promo').forEach(n=>n.remove());
- // One picker owns one Escape handler. Leaving an old handler behind would swallow the
- // global Escape after a couple of promotions, which is what stopped analysis cancelling.
- if(PROMO_KEY){document.removeEventListener('keydown',PROMO_KEY,true);PROMO_KEY=null}
- if(!promo)return;
- const f='abcdefgh'.indexOf(promo.to[0]),rk=+promo.to[1]-1,col=(fl?7-f:f),row=(fl?rk:7-rk);
- const box=document.createElement('div');box.className='promo';
- box.style.left=(col*12.5)+'%';
- if(row>=3)box.style.bottom='0';else box.style.top='0';
- box.innerHTML=promo.options.map(k=>`<button type="button" data-promo="${k}" title="${k.toUpperCase()}"><svg viewBox="0 0 50 50"><use href="#${promo.color}${k.toUpperCase()}"/></svg></button>`).join('');
- el.appendChild(box);
- const dropKey=()=>{if(PROMO_KEY){document.removeEventListener('keydown',PROMO_KEY,true);PROMO_KEY=null}};
- const close=()=>{ex.promo=null;dropKey();ex.render()};
- const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};
- PROMO_KEY=key;document.addEventListener('keydown',key,true);
- box.addEventListener('pointerdown',e=>{
-  const b=/** @type {HTMLElement} */ (e.target).closest('button[data-promo]');
-  e.preventDefault();e.stopPropagation();
-  if(!b)return;
-  dropKey();
-  ex.choosePromotion(b.dataset.promo)});
-}
-function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt'),h=wpf(cp);
- b.style.height=h+'%';b.style.setProperty('--h',h+'%');eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
- const gv=document.getElementById('ghev');if(gv&&w&&w.id==='bw1')gv.textContent=evTxt(cp);
- // The number is a caption for the whole bar, set in the header's whitespace above it. It used to
- // ride at the fill's boundary inside a 12px column, where it could not be drawn at all (the label
- // measured 0px wide), so the bar carried no figure and read as a scrollbar.
- if(t){t.style.top='';t.style.bottom=''}}
-function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
- const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
- // a short eased slide with a small lift, so the piece reads as picked up and set down
- // Motion blur: the piece smears while it travels and is sharp the instant it lands, so the
- // eye reads speed without the final position ever being soft. Small radius, short hold.
- const tx=(fl?-fx:fx)*100,ty=(fl?-fy:fy)*100;
- d.animate([{transform:`translate(${tx}%,${ty}%) scale(1.06)`,filter:'blur(0px)',offset:0},
-            {transform:`translate(${(tx*.42).toFixed(2)}%,${(ty*.42).toFixed(2)}%) scale(1.04)`,filter:'blur(1.7px)',offset:.34},
-            {transform:'translate(0,0) scale(1.02)',filter:'blur(.5px)',offset:.8},
-            {transform:'none',filter:'blur(0px)',offset:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
-function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
- if(g.in_checkmate())o.end={w:g.turn()==='w'?'b':'w',k:'mate'};
- else if(g.in_stalemate())o.end={w:'d',k:'stale'};
- else if(g.in_draw())o.end={w:'d',k:g.insufficient_material()?'insuf':g.in_threefold_repetition()?'rep':'fifty'};
- if(g.in_check()){const gr=fenGrid(fen);for(const s in gr)if(gr[s]===g.turn()+'K')o.check=s}
- return o}
-/* drag & drop (mouse + touch) with click-to-move fallback */
-let DR=null,PALDRAG=false;
-const sqFromPt=(el,x,y,fl)=>{const r=el.getBoundingClientRect(),fx=(x-r.left)/r.width*8,fy=(y-r.top)/r.height*8;if(fx<0||fx>=8||fy<0||fy>=8)return null;const f=fl?7-Math.floor(fx):Math.floor(fx),rk=fl?Math.floor(fy):7-Math.floor(fy);return 'abcdefgh'[f]+(rk+1)};
-function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.18)+'px';g.innerHTML=`<use href="#${pid}"/>`;document.body.appendChild(g);return g}
-/* a drop that isn't a legal move sends the piece back to its square instead of vanishing */
-function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getBoundingClientRect(),n=r.width/8,f='abcdefgh'.indexOf(sq[0]),rk=+sq[1]-1;
- g.style.transition='left .17s cubic-bezier(.2,.8,.3,1),top .17s cubic-bezier(.2,.8,.3,1),opacity .17s linear';
- g.style.left=(r.left+(fl?7-f:f)*n+n/2)+'px';g.style.top=(r.top+(fl?rk:7-rk)*n+n/2)+'px';g.style.opacity='0';
- setTimeout(()=>g.remove(),190)}
-const hover=(el,t)=>{el.querySelectorAll('.sq.ho').forEach(x=>x.classList.remove('ho'));if(t){const q=el.querySelector(`.sq[data-sq="${t}"]`);if(q)q.classList.add('ho')}};
-function clearAN(){AN.ar=[];AN.sq=new Set()}
-function toggleANSq(q){if(AN.sq.has(q))AN.sq.delete(q);else AN.sq.add(q)}
-function toggleANArrow(a){AN.ar=AN.ar.includes(a)?AN.ar.filter(x=>x!==a):AN.ar.concat([a])}
-function attachDrag(el,h){
- el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const sq=sqFromPt(el,e.clientX,e.clientY,h.flip());if(!sq)return;
-  DR={el,h,sq,pid:h.pieceAt(sq),x:e.clientX,y:e.clientY,moved:false,id:e.pointerId,g:null};try{el.setPointerCapture(e.pointerId)}catch(_){}});
- el.addEventListener('pointermove',e=>{if(!DR||DR.el!==el||e.pointerId!==DR.id)return;
-  if(!DR.moved){if(!DR.pid||Math.hypot(e.clientX-DR.x,e.clientY-DR.y)<5)return;DR.moved=true;h.pick(DR.sq);DR.g=ghost(DR.pid,el.getBoundingClientRect().width/8);
-   const pc=el.querySelector(`.sq[data-sq="${DR.sq}"] .pc`);if(pc)pc.style.opacity='.25'}
-  DR.g.style.left=e.clientX+'px';DR.g.style.top=e.clientY+'px';hover(el,sqFromPt(el,e.clientX,e.clientY,h.flip()))});
- const end=e=>{if(!DR||DR.el!==el||e.pointerId!==DR.id)return;const d=DR;DR=null;hover(el,null);
-  if(d.moved){const t=e.type==='pointercancel'?null:sqFromPt(el,e.clientX,e.clientY,h.flip());
-   const ok=h.drop(d.sq,t)!==false;if(d.g){if(ok)d.g.remove();else snapBack(d.g,el,d.sq,h.flip())}}
-  else{if(d.g)d.g.remove();if(e.type==='pointerup')h.click(d.sq)}};
- el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
- el.addEventListener('contextmenu',e=>e.preventDefault());
- el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===2){const q=sqFromPt(el,e.clientX,e.clientY,h.flip());if(!q)return;e.preventDefault();ANR={el,q,x:e.clientX,y:e.clientY};try{el.setPointerCapture(e.pointerId)}catch(_){}}},true);
- el.addEventListener('pointerup',e=>{if(!ANR||ANR.el!==el)return;const from=ANR.q;ANR=null;
-  const t=sqFromPt(el,e.clientX,e.clientY,h.flip());
-  if(t&&t!==from){toggleANArrow(from+t)}
-  else{const touched=AN.ar.some(a=>a.startsWith(from)||a.endsWith(from))||AN.sq.has(from);
-   if(touched){AN.ar=AN.ar.filter(a=>!a.startsWith(from)&&!a.endsWith(from));AN.sq.delete(from)}
-   else if(AN.ar.length||AN.sq.size){clearAN()}
-   else{toggleANSq(from)}}
-  if(h.ann)h.ann()},true)}
 /* ---------- explorer (what-if analysis) ---------- */
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
@@ -499,7 +362,6 @@ const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('ال
 // Arabic sentence they are two separate runs, and the bidi algorithm puts the isolated number in
 // front of the name: "1771 thibault 1802". A bdi isolates the pair and takes its direction from the
 // name, so a Latin name and an Arabic one both read name first, then rating.
-const nameRating=(name,rating,cls)=>`<bdi>${esc(name)}${rating?` <span class="${cls||'mu n'}">${esc(rating)}</span>`:''}</bdi>`;
 function gameHeader(){
  // The design's header: who played whom, the game's own facts, the result inline-end.
  const ms=mySide(),h=P.hd||{};
@@ -653,13 +515,13 @@ function graph(){
  // from the other theme sitting on the card.
  $('#gr').innerHTML=
   `<path d="M0 ${M}H600" stroke="rgba(255,255,255,.10)" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
-  `<polyline fill="none" stroke="#30D158" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`+
+  `<polyline fill="none" stroke="#75a53c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${pts.map(p=>p[0]+','+p[1]).join(' ')}"/>`+
   marks+
   // The dot sits on the curve, but at move 0 the curve starts at x=0 and half the dot hung
   // outside the plot as a stray red tick: it is held inside the box.
   `<circle cx="${Math.max(5,Math.min(595,now[0]))}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
   (cur>0?`<text x="${now[0]}" y="${Math.max(12,now[1]-9)}" font-size="10" fill="#9AA89F" text-anchor="middle">${Math.ceil(cur/2)}</text>`:'')+
-  `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#30D158" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
+  `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#75a53c" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
   // The read-out dot starts on the curve's first point rather than at x=0: a circle centred on the
   // plot's edge is half outside it, and it read as a stray red tick on the axis.
   `<circle id="grhd" cx="${Math.max(5,Math.min(595,pts[0]?pts[0][0]:5))}" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
@@ -732,7 +594,6 @@ function dockState(){const c=$('#ctl');if(!c)return;const last=P?P.moves.length:
   if(a==='s'||a==='p')b.disabled=cur<=0;
   else if(a==='n'||a==='e')b.disabled=cur>=last})}
 /* panels */
-function countUp(el,v,dec){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=(v*e).toFixed(dec)+'%';if(k<1)requestAnimationFrame(f)})(t0)}
 // An analysis saved by an older build carries numbers the current judging would not
 // produce, and a stale accuracy is worse than a slow one: say so and offer the re-run.
 function oldNote(){return OLDAN?`<div class="oldn">${ic('history')}<div><b>${L('هذا التحليل قديم','This analysis is older')}</b><p>${L('حُسبت هذه الأرقام بطريقة قديمة. أعد التحليل للحصول على التقييم الحالي.','These numbers were worked out by an older method. Re-analyse to get the current judging.')}</p></div><button class="btn sm pri" data-act="rejudge">${L('أعد التحليل','Re-analyse')}</button></div>`:''}
@@ -1055,22 +916,13 @@ async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
 // without this the card you just analysed lands at the bottom of the library.
-const byNewest=(a,b)=>(b.t||0)-(a.t||0)||String(b.date||'').localeCompare(String(a.date||''));
-const MONTHS=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['أبريل','Apr'],['مايو','May'],['يونيو','Jun'],
- ['يوليو','Jul'],['أغسطس','Aug'],['سبتمبر','Sep'],['أكتوبر','Oct'],['نوفمبر','Nov'],['ديسمبر','Dec']];
-// PGN writes its date as 2026.10.12, which is a database value, not a date. Say the month.
-function fmtDate(v,short){const m=String(v||'').match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);if(!m)return v||'';
- const y=+m[1],mo=+m[2],d=+m[3];if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return v||'';const nm=MONTHS[mo-1];
- // A narrow row has no room for the year, and an ellipsis landing inside it reads as broken.
- if(short)return L(`${d} ${nm[0]}`,`${d} ${nm[1]}`);
- return L(`${d} ${nm[0]} ${y}`,`${d} ${nm[1]} ${y}`)}
 /* A restored game can carry its accuracy as one number (older backups) or as the pair the card
  draws; reading e.S.aw straight threw on the first kind and took the whole library list with it.
  The reader is in stats.js, next to the figures that use it too. */
 const cardAcc=CLStats.accuracyOf;
-const cardPct=v=>v==null?'—':Math.round(v)+'%';
 const RESBADGE={w:['✓','كسبت','Won'],l:['✕','خسرت','Lost'],d:['=','تعادل','Draw']};
-const accColor=v=>v==null?'#9AA89F':(v>=80?'#30D158':(v>=65?'#FF9F0A':'#FF453A'));
+/* #75a53c is --color-accent in tokens.css; an SVG stroke attribute cannot read a var(). */
+const accColor=v=>v==null?'#9AA89F':(v>=80?'#75a53c':(v>=65?'#FF9F0A':'#FF453A'));
 /* The design's "recent analyses" card: a 64px accuracy ring, the opponent, your accuracy, and
    the result. Every figure comes from the stored analysis, never from a placeholder. */
 const entryCard=(e,del)=>{
@@ -1105,7 +957,6 @@ function renderImportHint(){const g=$('#gl');if(!g||IG.length||busy)return;
  g.innerHTML=stateEmpty(L('لم تحلّل أي لعبة بعد','Nothing analyzed yet'),
   L('استورد ألعابك من Chess.com أو Lichess، أو الصق PGN، وسيظهر تحليلها هنا.','Pull your games from Chess.com or Lichess, or paste a PGN, and the analysis shows up here.'),
   `<button type="button" class="bt pb" id="stgo">${L('استورد ألعابك','Import your games')}</button>`)}
-const emptyBox=(i,title,line,action)=>`<div class="empty"><div class="eic">${ic(i)}</div><b>${title}</b>${line?`<p>${line}</p>`:''}${action||''}</div>`;
 function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('#recent'),bx=w&&w.parentElement;
  if(w)w.innerHTML=a.length?a.map(e=>entryCard(e)).join(''):'';
  if(bx)bx.hidden=!a.length;
@@ -1113,504 +964,9 @@ function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('
  if(CLUI.decoRecent)try{CLUI.decoRecent()}catch(e){}}
 // The 4.0.0 header carries its own game count. It used to be read once from a selector that
 // matches nothing, so it said "0 games" above six rows and never moved after an import.
-function syncLibCount(n){const c=/** @type {HTMLElement} */ (document.querySelector('#v-lib .fgHead .c'));if(!c)return;
- const en=n+' game'+(n===1?'':'s'), ar=CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة');
- c.setAttribute('data-en',en);c.setAttribute('data-ar',ar);c.setAttribute('data-cen',en);c.setAttribute('data-car',ar)}
-/* A library of a few thousand games used to draw a card for every one of them on every visit and
- on every keystroke in the search box: 2000 cards, 38,000 elements, 184ms per render here and
- several times that on a slow machine. The list now draws a page of cards and offers the rest. */
-let LIBWIN=60,LIBQ='';
-// What the library had to do to itself to open (rebuilt list, moved-aside file, unreadable key).
-// Silence here reads as "my games are gone", so every one of these says what happened.
-const STORE_NOTICE={
- key_unreadable:['تعذّر على البرنامج قراءة مفتاح المكتبة. الألعاب كما هي، لكن لن يُحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
- key_os_locked:['مفتاح المكتبة محمي بخزنة مفاتيح جهاز آخر، فلا يمكن فتحه هنا. الألعاب كما هي ولن يُحفظ أي تغيير جديد.','The library key is protected by another machine\'s credential store, so it cannot be opened here. The games are untouched, but nothing new will be saved.'],
- pruned:n=>CNTn(n,'حُذف صف واحد من القائمة لأن ملفه غير موجود.','حُذف صفان من القائمة لأن ملفيهما غير موجودين.','حُذفت # صفوف من القائمة لأن ملفاتها غير موجودة.','حُذف # صف من القائمة لأن ملفه غير موجود.'),
- moved_aside:['تعذّر فكّ تشفير المكتبة فنُقلت جانبًا. الألعاب القديمة لا تزال موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
- restored_backup:['استُعيدت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
- index_rebuilt:['أُعيد بناء قائمة المكتبة من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
- index_backup:['استُعيدت قائمة المكتبة من النسخة الاحتياطية.','The library list was restored from its backup.'],
- index_unreadable:['قائمة المكتبة غير مقروءة.','The library list could not be read.'],
- read_failed:['المكتبة غير مقروءة، فلن يُحفظ أي تغيير.','The library could not be read, so nothing new will be saved.'],
- settings_unreadable:['الإعدادات غير مقروءة، فأُعيدت القيم الافتراضية.','The settings could not be read, so they are back at their defaults.'],
- renamed:n=>CNTn(n,
-  'لعبة واحدة كان معرّفها غير صالح فتم تغييره.','لعبتان كان معرّفهما غير صالح فتم تغييره.',
-  '# ألعاب كانت معرّفاتها غير صالحة فتم تغييرها.','# لعبة كانت معرّفاتها غير صالحة فتم تغييرها.'),
- partial:n=>CNTn(n,
-  'تعذّر نقل لعبة واحدة إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل لعبتين إلى الشكل الجديد، والملف القديم كما هو.',
-  'تعذّر نقل # ألعاب إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل # لعبة إلى الشكل الجديد، والملف القديم كما هو.')};
-// A count in the notice has to be said the way the language says it: one, two, 3-10, 11+.
-const STORE_EN={pruned:n=>n===1?'1 row in the library list had no game file behind it and was removed.':n+' rows in the library list had no game file behind them and were removed.',
- renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
- partial:n=>n===1?'1 game could not be moved to the new layout; the old file is untouched.':n+' games could not be moved to the new layout; the old file is untouched.'};
-function drawNotice(){const box=$('#libnotice');if(!box)return;
- const n=DB.notice, t=n&&STORE_NOTICE[n.code];
- if(!t){box.hidden=true;box.innerHTML='';return}
- const ar=typeof t==='function'?t(n.n||0):t[0];
- const en=typeof t==='function'?(STORE_EN[n.code]||t)(n.n||0):t[1];
- box.innerHTML=`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`
-  +(DB.writable===false?`<button type="button" class="btn sm" data-newlib="1">${L('ابدأ مكتبة جديدة','Start a new library')}</button>`:'');
- box.hidden=false;
- const nb=box.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
-/* The way out of a library this machine cannot open. The files are moved into a folder beside the
-   library, not deleted, so nothing is lost if the machine that made them comes back. Two clicks,
-   the same as deleting, because the app comes up empty afterwards. */
-// The sentence that says where the games are about to go. The path is its own element, isolated
-// left-to-right, because a folder path inside an Arabic sentence scrambles its slashes otherwise.
-function newLibWhere(where){
- const ar=SET.lang==='ar';
- // Its own row, whatever the box around it lays out with: the notice is a flex row, so the sentence
- // takes a full-width basis instead of squeezing in beside the button.
- const line=document.createElement('div');line.dataset.newlibpath='1';line.className='mu';
- line.style.cssText='flex-basis:100%;width:100%;margin:8px 0 0;font-size:12px;line-height:1.5';
- line.append(document.createTextNode(ar?'ستُنقل المكتبة الحالية كلها إلى ':'Your whole library will be moved to '));
- // The path is one left-to-right block of its own inside the sentence: inline-block so it can wrap
- // at 420px, and isolated so an Arabic sentence around it cannot reorder the segments of the path.
- const path_=document.createElement('span');path_.dir='ltr';
- path_.style.cssText='display:inline-block;max-width:100%;unicode-bidi:isolate;font-family:ui-monospace,monospace;overflow-wrap:anywhere';
- path_.textContent=where||(ar?'مجلد بجانب المكتبة':'a folder beside the library');
- line.append(path_,document.createTextNode(ar?' ولا يُحذف منها شيء.':' and nothing in it is deleted.'));
- return line}
-async function askNewLibrary(btn){
- const was=btn.parentNode&&btn.parentNode.querySelector('[data-newlibpath]');if(was)was.remove();
- if(!btn.dataset.sure){
-  // The folder is asked for and named here, before the click that moves anything, and the server
-  // uses the same name when it comes: what the second click is about to do is on screen first.
-  let where='';
-  try{where=(await store.previewSetAside()).asidePath}catch(e){/* the sentence still names a folder */}
-  btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');
-  // Below the whole notice rather than inside it: the notice is a narrow row at 420px, and a folder
-  // path in a column that narrow comes out as five fragments.
-  const holder=btn.closest('#libnotice')||btn;
-  holder.insertAdjacentElement('afterend',newLibWhere(where));return}
- try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+(r.asidePath||r.aside)+' وبدأت مكتبة جديدة.','The old library is kept in '+(r.asidePath||r.aside)+' and a new one has started.'));location.reload()}
- catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
-/* ---------- the library ----------
-   One row per saved game, grouped by the week it was played, the way the design lays the
-   library out. Every value on the row is one the app already stores: the two names and their
-   ratings, the result, the date, the opening, and the accuracy the analysis produced. */
-function libDate(e){
- const m=String(e.date||'').replace(/[.\/]/g,'-').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
- if(m)return new Date(+m[1],+m[2]-1,+m[3]);
- if(e.t)return new Date(e.t);
- return null;
-}
-// Monday of the week a game belongs to, as a sortable key.
-function libWeek(e){
- const d=libDate(e);if(!d)return 'old';
- const mon=new Date(d.getTime());mon.setHours(0,0,0,0);
- mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
- return mon.getFullYear()+'-'+String(mon.getMonth()+1).padStart(2,'0')+'-'+String(mon.getDate()).padStart(2,'0');
-}
-const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
-function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
- if(me.includes(w))return 'w';if(me.includes(b))return 'b';
- // With no username set the row still knows which side was yours: the game was saved with it.
- if(e.me==='w'||e.me==='b')return e.me;
- return null}
-// The saved meta does not always carry the time control; the PGN header always does.
-function tcOf(e){
- const m=/\[TimeControl "([^"]+)"\]/.exec(e.pgn||'');
- if(!m)return '';
- const v=m[1],t=/^(\d+)\+(\d+)$/.exec(v);
- if(!t)return v==='-'?'':v;
- const base=+t[1],inc=+t[2];
- return base%60===0?`${base/60}+${inc}`:`${base}+${inc}`;
-}
-function libRow(e){
- const c=libSide(e),res=String(e.res||'');
- const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
- const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
- const draw=/^1\/2|^½/.test(res);
- const badge=won?`<span class="rs w">✓ ${L('كسبت','Won')}</span>`
-  :lost?`<span class="rs l">✕ ${L('خسرت','Lost')}</span>`
-  :draw?`<span class="rs d">= ${L('تعادل','Draw')}</span>`
-  :`<span class="rs mu">${esc(res||'—')}</span>`;
- const opp=c==='w'?e.b:c==='b'?e.w:'';
- const nm=opp?esc(opp):`${esc(e.w||'?')} ${L('ضد','vs')} ${esc(e.b||'?')}`;
- const elo=c==='w'?e.be:c==='b'?e.we:'';
- const tc=((e.meta||{}).tc)||tcOf(e);
- const meta=[c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,innerWidth<=560)].filter(Boolean).join(' · ');
- const acc=cardAcc(e)||[];
- const mine=c==='b'?acc[1]:acc[0];
- const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
- const col=pct===null?'':pct>=75?'#30D158':pct>=65?'#FFD60A':'#FF9F0A';
- const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
- return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
-  +badge
-  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
-  +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
-  +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
-  +`<span class="cv">${chev()}</span></button>`
-  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
-}
-/* The library as a grid of square cards, the way a video site shows a shelf: the picture first,
-   the facts under it. The picture is the two players - your own account's avatar and the
-   opponent's, which is a letter on the app's own colour when the site never gave us a picture.
-   A game that came in as a bare PGN has no players to draw, so it gets a white pawn on the card
-   surface rather than an empty square, which would read as a card that failed to load. */
-function libCard(e){
- const c=libSide(e),res=String(e.res||'');
- const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
- const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
- const draw=/^1\/2|^½/.test(res);
- const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw','=']:['mu',res||'—',res||'—',''];
- const opp=c==='w'?e.b:c==='b'?e.w:'';
- const elo=c==='w'?e.be:c==='b'?e.we:'';
- const tc=((e.meta||{}).tc)||tcOf(e);
- const acc=cardAcc(e)||[];const mine=c==='b'?acc[1]:acc[0];
- const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
- const col=pct===null?'#4a5a50':pct>=75?'#30D158':pct>=65?'#FFD60A':'#FF9F0A';
- const mineName=c==='b'?e.b:c==='w'?e.w:'';
- const myAcct=(SET.acct&&(SET.acct['c']||SET.acct['l']))||null;
- const myAv=(myAcct&&myAcct.profile&&myAcct.profile.avatar)||null;
- const thumb=c
-  ?`<span class="lpair">${avatar(mineName,myAv,1)}<span class="lvs">${L('ضد','vs')}</span>${avatar(opp||'?',null,1)}</span>`
-  :`<span class="lpawn">${pcs('wP')}</span>`;
- return `<div class="lcard"><button type="button" class="lcbtn" data-open="${esc(e.id)}">`
-  +`<span class="lthumb">${thumb}<span class="lres ${rs[0]}">${rs[3]?rs[3]+' ':''}${L(rs[1],rs[2])}</span></span>`
-  +`<span class="lbody">`
-  +`<span class="lop">${esc(e.open||L('لعبة','Game'))}</span>`
-  +`<span class="lwho"><span class="lnm">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
-  +`<span class="lacc"><span class="n laccn" style="color:${col}">${pct===null?'—':pct.toFixed(1)+'%'}</span><span class="lbar"><i style="width:${pct===null?0:Math.max(3,Math.min(100,pct)).toFixed(1)}%;background:${col}"></i></span></span>`
-  +`<span class="ldate">${esc([c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,innerWidth<=560)].filter(Boolean).join(' · '))}</span>`
-  +`</span></button>`
-  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
-}
-function renderLib(){syncNavGame();const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
- if(q!==LIBQ){LIBQ=q;LIBWIN=60}
- syncLibCount(DB.games.length);
- drawNotice();
- const bar=$('#lsrch')&&$('#lsrch').closest('.libbar');if(bar)bar.hidden=!DB.games.length;
- const la=$('#libadd');if(la)la.innerHTML=DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'';
- const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
- // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
- const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
- for(const e of shown){let h='';try{h=libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
-  const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
- const left=a.length-rows;
- if(rows){
-  const now=Date.now(),thisK=libWeek({t:now}),lastK=libWeek({t:now-7*864e5});
-  const keys=[...groups.keys()].sort().reverse();
-  lg.innerHTML=keys.map(k=>{
-   // One system for every heading: they are all weeks. The two nearest are said the way a person
-   // says them, and every older one is "Week of <date>" - the list used to mix "This week" with a
-   // bare date, which read as a day rather than a week.
-   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week')
-    :L('أسبوع '+fmtDate(k),'Week of '+fmtDate(k));
-   return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
-   +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
- }else{
-  lg.innerHTML=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
-   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
-   :emptyBox('folder',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
- }
- const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
- const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
- const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()});
- const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
-/* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
-const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
-const IMPERR={not_found:['اسم المستخدم غير موجود على الموقع.','Username not found on that site.'],blocked:['رفض الموقع الطلب (حظر مؤقت). حاول بعد دقيقة.','The site blocked the request. Try again in a minute.'],rate_limited:['طلبات كثيرة، انتظر دقيقة ثم حاول.','Too many requests — wait a minute and retry.'],timeout:['تأخر الموقع في الرد. حاول مرة أخرى.','The site took too long. Try again.'],bad_request:['اسم المستخدم غير صالح — الأحرف والأرقام والشرطة فقط، بلا مسافات. صحّحه في الإعدادات.','That username is not a valid handle — letters, digits, dash and underscore, no spaces. Fix it in Settings.'],
- network:['لا يوجد اتصال بالإنترنت أو الموقع غير متاح.','No internet connection, or the site is unreachable.'],upstream:['لم يردّ الموقع كما هو متوقع. حاول مرة أخرى بعد دقيقة.','The site did not answer as expected. Try again in a minute.']};
-const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${(IMPERR[c]||IMPERR.upstream)[SET.lang==='ar'?0:1]}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
-let IMPORTER=null,IMPST={page:0,before:0,more:false,fold:false};
-function siteImporter(){if(IMPORTER)return IMPORTER;
- const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
- const getText=async(url,accept)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
-  try{const r=await fetch(url,{signal:ac.signal,headers:{Accept:accept||'application/json'},credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok){const e=new Error('upstream '+r.status);e.code=r.status===404?'not_found':r.status===403?'blocked':r.status===429?'rate_limited':'upstream';throw e}return r.text()}
-  catch(e){if(!e.code)e.code=e.name==='AbortError'?'timeout':'network';throw e}finally{clearTimeout(to)}};
- return IMPORTER=CLIMP.mk({UP,getText,getJSON:async u=>JSON.parse(await getText(u))})}
-const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
-const fetchAccount=(site,user)=>api(`/api/account?site=${site}&user=${encodeURIComponent(user)}`);
-const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
-// The line under a player's name is the rating, said as a rating: "280 · ELO". The country
-// code that used to sit there read as part of the number.
-// "280 · ELO" is a value, not a sentence: it reads in the same order in both languages, the way the
-// engine line above the settings card does. Left to the RTL paragraph it came out as "ELO · 280" in
-// Arabic, which put the label first and the number where the eye does not look for it.
-const eloLine=p=>{const bits=[];if(p&&p.rating)bits.push(`<span class="n">${esc(p.rating)}</span> · ELO`);if(p&&p.title)bits.push(esc(p.title));return bits.length?`<span dir="ltr">${bits.join(' · ')}</span>`:''};
-const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
-function gameCard(g,i){const me=g.me,done=analyzedFor(g);
- const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
- // One row per game: result, the opponent and their rating, then mode, date and opening,
- // then either the accuracy you scored or the Analyze button. Same shape as the design.
- const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d">= ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
- const opp=me==='w'?g.b:me==='b'?g.w:(g.b&&g.b.n?g.b:g.w);
- const side=me==='w'?L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'):me==='b'?L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black'):'';
- const acc=done?cardAcc(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
- const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
-   :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
- return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
-  <span class="fx"><span class="nm el">${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
-   <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
-  <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
-  ${bar}<span class="cv"></span></div>`}
-/* A big account brings back 1500 games in one go, and every card is two avatars and a row of
- facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
- page of them and offers the rest, the same way the library does. */
-let IMPWIN=40;
-function renderGames(head){
- const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
- $('#gl').innerHTML=(head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
-  +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
-  +(left>0?`<div class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</div>`:'')
-  +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>'}
-async function doImport(more){
- const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
- if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username'));return}
- const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML='<div class="empty"><span class="dlgsp"></span></div>'}else $('#imore')&&($('#imore').disabled=true);
- $('#igo').disabled=true;
- try{const j=await fetchImport(ISITE,u,page,before);
-  setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
-  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
-  SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();renderMe();
-  pf.innerHTML=profileCard(j.profile);
-  if(IG.length)renderGames();else box.innerHTML=emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.'))}
- catch(e){if(!more)box.innerHTML=impErrBox(e.code);else toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}
- $('#igo').disabled=false}
-/* many games in one PGN (Chess.com "Download games", Lichess export…) */
-const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
-function cardFromPgn(p){const h=hdr(p),names=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(h.White||'').toLowerCase(),b=String(h.Black||'').toLowerCase();
- return{pgn:p,w:{n:h.White||'?',r:h.WhiteElo||'',a:''},b:{n:h.Black||'?',r:h.BlackElo||'',a:''},res:h.Result||'*',date:(h.Date||'').replace(/\./g,'-'),tc:h.TimeControl?CLIMP.fmtTC(h.TimeControl):'',cls:'',open:h.Opening||'',url:h.Link||'',me:names.includes(w)?'w':names.includes(b)?'b':null}}
-// A file that holds more than one game is refused, not trimmed to its first or its last: the reader
-// cannot tell which game they are looking at. The message goes in the paste card's own error line
-// and in the import area the file came from, so it appears wherever the reader is looking.
-function refuseMultiGame(){
- const t=L('هذا الملف يحتوي على أكثر من لعبة. افتح لعبة واحدة في كل مرة.','This file holds more than one game. Open one game at a time.');
- // The message lives in the paste card, so the card is opened for it: a refusal the reader cannot
- // see is the same as no message at all.
- const card=$('#pgnc');if(card)card.hidden=false;
- const msg=$('#msg');if(msg){msg.className='err';msg.textContent=t;msg.scrollIntoView({block:'nearest'})}
- const gl=$('#gl');if(gl)gl.innerHTML='<div class="ro"><div class="fx"><div class="sm">'+esc(t)+'</div></div></div>';
-}
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
-/* ---------- stats ---------- */
-const SITEN={c:'Chess.com',l:'Lichess'};
-// The username field takes whatever is typed into it, so a display name can end up here. Asking
-// the site about "Omar Bendary" earns a 400 from our own server, and the reader used to be told
-// the site had failed. A handle that cannot exist is a field to fix, and it is not sent at all.
-const HANDLE=/^[A-Za-z0-9_-]{2,40}$/;
-async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;
- if(!HANDLE.test(u)){if(VIEW==='stats')toast(L('اسم مستخدم '+SITEN[site]+' غير صالح — الأحرف والأرقام والشرطة فقط، بلا مسافات. صحّحه في الإعدادات.','That '+SITEN[site]+' username is not a valid handle — letters, digits, dash and underscore, no spaces. Fix it in Settings.'));return}
- const A=SET.acct[site];if(!force&&A&&A.u===u&&Date.now()-A.t<6e5)return;
- try{const j=await fetchAccount(site,u);
-  // The avatar is a base64 data URL and can be 120k characters on its own. Keeping a copy in
-  // both SET.acct and SET.prof spent most of the settings budget twice over and made saves fail.
-  const prof=j.profile||{},AV=prof.avatar,rest={...prof};delete rest.avatar;
-  SET.acct[site]={u,t:Date.now(),profile:rest,stats:j.stats};
-  if(AV&&SET.prof)SET.prof[site]={...(SET.prof[site]||{}),...rest,avatar:AV};
-  store.set();renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast((IMPERR[e.code]||IMPERR.upstream)[SET.lang==='ar'?0:1])}}
-// The API keys the time controls by their English names. They are names a player reads, so they
-// are said in the language the rest of the screen is in, not printed raw.
-const MODEN={bullet:['بوليت','Bullet'],blitz:['بليتز','Blitz'],rapid:['رابيد','Rapid'],classical:['كلاسيك','Classical'],daily:['يومي','Daily']};
-const modeL=k=>{const m=MODEN[k];return m?L(m[0],m[1]):k};
-function acctHead(site){
- // The account a site tab is showing: who it is, which site it is on, and the Refresh that asks
- // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
- // a Lichess account has the same card as a Chess.com one.
- const u=SET.me[site],A=SET.acct[site];
- return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${eloLine(A&&A.profile)||SITEN[site]}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
-// The tabs are the accounts that are set up, then the games analysed here. A site with no username
-// has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
-const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
-let STTAB='c';
-function renderStats(quiet){
- const el=$('#stc');if(!el)return;
- // A screen with no username used to count nothing and then print that nothing as results: 0%
- // average, "Games analysed 0", 0/0/0 results. The library records which side was yours, so the
- // figures are counted from that; and where there is genuinely nothing to count the screen says so
- // and asks for the one thing that fills it, the username, instead of showing zeros.
- const names=[SET.me.c,SET.me.l].filter(Boolean);
- const S=CLStats.statsFrom(DB.games,names,undefined,true);
- const SITES=acctSites();
- if(STTAB!=='here'&&!SITES.includes(STTAB))STTAB=SITES[0]||'here';
- const site=STTAB==='here'?null:STTAB;
- const A=(site&&SET.acct&&SET.acct[site])||null,modes=(A&&A.stats&&A.stats.modes)||null;
- const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
- const total=resT.w+resT.d+resT.l;
- const acc=Math.round(S.avgAcc||0);
- const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
- // The figure under "Last game" is the accuracy you scored in it. It read the first element of
- // the pair, which is White's number whether or not you were White.
- const lastPA=lastG?CLStats.accuracyOf(lastG):null;
- const lastMine=lastG?(lastG.me==='b'||(SET.me.c&&String(lastG.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(lastG.b||'').toLowerCase()===String(SET.me.l).toLowerCase()))?'b':'w':'w';
- const lastAcc=lastPA?Math.round(lastPA[lastMine==='b'?1:0]||0):0;
- const delta=S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0;
- const importBtn=`<button type="button" class="btn pri" data-nav="home">${ic('plus')} ${L('حلّل لعبة','Analyse a game')}</button>`;
- // One shape for every empty card: what is missing, one line of why, and the action that fills it.
- const emptyCard=(h,line,act)=>`<div class="stcard"><h4>${h}</h4><div class="stempty"><p class="stquiet">${line}</p>${act||''}</div></div>`;
- const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(acc*3.267).toFixed(1)} 327"/></svg>`;
- const hero=(S.n||total)?`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
-  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
-  ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
-   :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`
-  :`<div class="stcard sthero stheroempty"><div><div class="tl">${L('لا توجد أرقام بعد','No figures yet')}</div><p class="stquiet">${L('حلّل لعبة واحدة على الأقل، وستجد هنا متوسط دقتك ونتائجك وافتتاحياتك.','Analyse at least one game and your average accuracy, results and openings appear here.')}</p>${importBtn}</div></div>`;
- const rt=total||1;
- const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}<span class="sttot"><b class="n">${total}</b> ${L('لعبة','games')}</span></h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
-  <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`
-  :emptyCard(L('النتائج','Results'),L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),importBtn);
- // One list feeds both the bars and the dates. They used to come from two places - the trend from
- // the stats and the dates from every game - so a game without an accuracy shifted every label
- // one column left of its own bar, and the card drew one bar over five empty tracks.
- const mineOf=g=>{const pa=cardAcc(g);if(!pa)return null;
-  const b=(g.me==='b'||(SET.me.c&&String(g.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(g.b||'').toLowerCase()===String(SET.me.l).toLowerCase()));
-  return Math.round(pa[b?1:0]||0)};
- const trendG=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7);
- const tr=trendG.map(mineOf),dates=trendG.map(g=>String(g.date||'').slice(5));
- const trN=tr.filter(v=>v!=null).length;
- const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
-  :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><span class="trk"><i style="height:${v==null?0:Math.max(2,Math.round(v))}%"></i></span><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
- const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
- const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${importBtn}</div>`}</div>`;
- const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
- const open=ops.length?`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join('')}</div>`
-  :emptyCard(L('الافتتاحيات · نسبة الفوز','Openings · win rate'),L('تُقرأ الافتتاحية من اللعبة نفسها، فحلّل لعبة لتظهر هنا.','The opening is read from the game itself, so analyse one and it appears here.'),importBtn);
- const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab" aria-selected="${STTAB===s?'true':'false'}">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab" aria-selected="${STTAB==='here'?'true':'false'}">${L('ألعابي هنا','My games here')}</button></div>`;
- // No username on either site: the figures above are then counted from the side each saved game
- // records, and this card is the one thing on the screen that asks for the username itself.
- const ask=names.length?'':`<div class="stcard stask"><div class="tl">${L('أضف اسمك على الموقع','Add your username')}</div><p class="stquiet">${L('نتائجك وافتتاحياتك تُحسب باسمك على Chess.com أو Lichess. اكتب الاسم مرة واحدة.','Your results and openings are counted against your name on Chess.com or Lichess. Type it once.')}</p>
-  <div class="staskrow"><span class="sg" id="stsite" role="tablist"><b data-stsite="c" class="s" role="tab">Chess.com</b><b data-stsite="l" role="tab">Lichess</b></span><input class="in fx" id="stuser" placeholder="${L('اسم المستخدم','username')}" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="btn pri" data-stuser="1">${L('احفظ','Save')}</button></div></div>`;
- el.innerHTML=`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}${ask}
-  ${site?acctHead(site):''}${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`;
- if(!quiet&&site&&!modes)refreshAcct(site);
-}
-// The tab click called a setter that was never written. Every click on a tab threw a
-// ReferenceError before the screen re-rendered, so the pill never moved and the screen never
-// changed: the tabs looked dead. The setter lives next to the state it owns now.
-function STsetTabValue(v){const S=acctSites();STTAB=(v==='here'||S.includes(v))?v:(S[0]||'here')}
-document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-sttab]');if(!b)return;STsetTabValue(b.dataset.sttab);renderStats(true);
- // Switching to an account tab asks that site, the same as opening the screen on it does: the tab
- // is the whole way to a Lichess account's numbers, so it must not sit on an empty card.
- if(b.dataset.sttab!=='here')refreshAcct(b.dataset.sttab)});
-// The username the statistics screen asks for when none is set. Saving it is the same write the
-// home screen makes, so the account tab and the figures appear from one place.
-let STASK_SITE='c';
-function saveStUser(){const i=$('#stuser');if(!i)return;const u=String(i.value||'').trim();if(!u){i.focus();return}
- SET.me[STASK_SITE]=u.toLowerCase();store.set();renderMe();renderStats(true);refreshAcct(STASK_SITE,true);
- toast(L('حُفظ الاسم','Username saved'))}
-document.addEventListener('click',e=>{
- const s=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-stsite]');
- if(s){STASK_SITE=s.dataset.stsite;$$('#stsite b').forEach(b2=>b2.classList.toggle('s',b2===s));const i=$('#stuser');if(i){i.placeholder=L(STASK_SITE==='c'?'اسم المستخدم على Chess.com':'اسم المستخدم على Lichess',STASK_SITE==='c'?'Your Chess.com username':'Your Lichess username');i.focus()}return}
- const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('[data-stuser]');
- if(b)saveStUser()});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(/** @type {HTMLElement} */ (e.target).id==='stuser'){e.preventDefault();saveStUser()}});
-/* ---------- settings ---------- */
-function renderSet(){
- /* Settings, built from the design's groups: General, Board & sound, Engine, My accounts on the
-    left; Data and About on the right. Every control here reads or writes the same SET keys the
-    old screen did, so nothing about saving changed - only the shape of the screen. */
- const D2=depths(),DN=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];
- const di=Math.max(0,Math.min(SET.di|0,D2.length-1));
- const n=DB.games.length;
- // Every file is sealed with AES-256-GCM whether or not the machine has a credential store; what
- // the store changes is whether the 32-byte key is protected by the OS or sits in a file. Saying
- // "unencrypted" here was not true, and a security claim in the UI has to be literally true.
- const libLine=SECURE?L('محفوظة على جهازك ومشفّرة، ومفتاحها محفوظ في خزنة مفاتيح النظام.','On your device, encrypted, with its key held by the system credential store.')
-  :L('محفوظة على جهازك ومشفّرة، لكن مفتاحها ملف على هذا الجهاز غير محمي بخزنة مفاتيح النظام.','On your device, encrypted; its key is a file on this machine, not protected by the system credential store.');
- // Board colours are the app's own four themes; the swatch shape is the design's 28px chip.
- const SW=[['green','#ebecd0','#739552'],['brown','#f0d9b5','#b58863'],['blue','#dee3e6','#8ca2ad'],['slate','#cfd3d8','#5b6573']];
- const SWN={green:L('أخضر','Green'),brown:L('بني','Brown'),blue:L('أزرق','Blue'),slate:L('رمادي','Slate')};
- const swatch=([k,a2,b2])=>`<button type="button" class="bsw${String(SET.board)===k?' on':''}" data-set="board:${k}" aria-label="${SWN[k]}" title="${SWN[k]}" style="background:conic-gradient(${a2} 25%,${b2} 0 50%,${a2} 0 75%,${b2} 0)"></button>`;
- // A segmented control is a radio group, so it says so: the container is the group, each option is a
- // radio, and only the selected one sits in the tab order (arrows move between them).
- const seg=(k,items)=>`<div class="sg" style="direction:${k==='lang'&&SET.lang==='ar'?'rtl':'ltr'}" role="radiogroup">${items.map(([v,t])=>{const on=String(SET[k])===v;return `<b data-set="${k}:${v}" role="radio" aria-checked="${on?'true':'false'}" tabindex="${on?'0':'-1'}" class="${on?'s':''}">${t}</b>`}).join('')}</div>`;
- const kb=[['\u2190 / \u2192',L('الحركة السابقة / التالية','Previous / next move')],['Home / End',L('أول حركة / آخر حركة','First / last move')],['F',L('اقلب الرقعة','Flip the board')],['Ctrl+O',L('افتح ملف PGN','Open a PGN file')],['Ctrl+V',L('الصق PGN','Paste a PGN')],['Ctrl+F',L('بحث المكتبة','Search the library')],['Esc',L('إلغاء التحليل','Cancel the analysis')]];
- // The design's own structure: a heading, then a two-column grid of groups, each group a .hd
- // label over one .gr card of .ro rows. Nothing here is a new component.
- const grp=(h,inner)=>`<div><div class="hd">${h}</div><div class="gr">${inner}</div></div>`;
- const row=(inner,cls)=>`<div class="ro${cls?' '+cls:''}">${inner}</div>`;
- $('#setc').innerHTML=`
- <div><h1 class="lt">${L('الإعدادات','Settings')}</h1></div>
- <div class="setgrid2">
-  <div class="setcol2">
-
-   ${grp(L('عام','General'),row(`<span class="fx">${L('اللغة','Language')}</span>${seg('lang',[['ar','العربية'],['en','English']])}`))}
-
-   ${grp(L('الرقعة والصوت','Board &amp; sound'),
-     row(`<span class="fx">${L('ألوان الرقعة','Board colors')}</span><span class="ctl"><span class="bsws">${SW.map(swatch).join('')}</span></span>`,'t2')+
-     row(`<span class="fx">${L('أصوات الحركات','Move sounds')}</span><span class="ctl"><button type="button" class="sw${SET.snd?' on':''}" role="switch" aria-checked="${SET.snd?'true':'false'}" aria-label="${L('أصوات الحركات','Move sounds')}" data-set="snd:${SET.snd?0:1}"></button></span>`)+
-     row(`<span class="fx">${L('مستوى الصوت','Volume')}</span><span class="ctl"><input class="vol" type="range" min="0" max="1" step=".05" value="${SET.vol}" style="--volp:${Math.round(SET.vol*100)}%" id="vol" aria-label="${L('مستوى الصوت','Volume')}"><span class="mu n volpct" id="volpct">${Math.round(SET.vol*100)}%</span></span>`))}
-
-   ${grp(L('المحرك','Engine'),
-     // A row with a chevron and a value is a control, so it is one: a real button, in the tab
-     // order, that opens the same depth dialog the Game screen's dropdown drives.
-     `<button type="button" class="ro k" data-set="depthdlg:1" aria-haspopup="dialog" aria-label="${L('عمق التحليل','Analysis depth')} · ${DN[di]} ${D2[di]}"><span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">${chev()}</span></button>`+
-     (ENGT&&!/جارٍ|starting/i.test(ENGT)
-       ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
-       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
-     // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
-     // smallest footprint the app can analyse in, and the slowest analysis it can do.
-     row(`<div class="fx"><div>${L('وضع توفير الذاكرة','Low memory mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('وضع توفير الذاكرة','Low memory mode')}" data-set="light:${SET.light?0:1}"></button></span>`,'t2'))}
-
-   ${grp(L('حساباتي','My accounts'),
-     row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
-      <div class="acct2"><label>Chess.com<input class="in" id="sme-c" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.c)}" maxlength="40"></label><label>Lichess<input class="in" id="sme-l" placeholder="${L('اسم المستخدم','username')}" value="${esc(SET.me.l)}" maxlength="40"></label></div></div>`,'t2'))}
-
-  </div>
-  <div class="setcol2">
-
-   ${grp(L('بياناتك','Data'),
-     // What this row says is what a reader needs before pressing the red button: how much is there
-     // and where it lives. The key store and the cipher belong in About, not beside a delete.
-     row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n" dir="ltr">${n}</span> <span class="smline" dir="${SET.lang==='ar'?'rtl':'ltr'}">${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','ألعاب مع تحليلها','لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</span></div></div>`,'t2')+
-     row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
-     row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt danger" data-set="wipe:1">${L('احذف الكل','Delete all')}</button>`))}
-
-   ${grp(L('عن التطبيق','About'),
-     row(`<span class="fx">${L('الإصدار','Version')}</span><span class="mu n">${VERSION}</span>`)+
-     `<details class="ro disc"><summary>${L('التراخيص ومكوّنات الطرف الثالث','Licenses &amp; third-party components')}</summary>
-       <div class="disc-body">Stockfish (GPLv3) · chess.js (BSD) · Staunty pieces by sadsnake1 (CC BY-NC-SA 4.0) · Lichess openings (CC0) · Lucide icons (ISC) · Inter &amp; Vazirmatn (OFL)<br>${L('غير تابع لـ Chess.com أو Lichess.','Not affiliated with Chess.com or Lichess.')}</div></details>
-      ${/* The shortcuts used to live behind a disclosure, so the only way to read the documented
-           keys was to open one - and the two that mattered most were the two listed first. The list
-           is part of the card now and reads without a click. */''}
-      <div class="ro kbhead"><span class="fx">${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</span></div>
-      <div class="ro kbrow"><div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></div>`+
-     row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
-     row(`<span class="sm">${libLine}</span>`,'t2')+
-     `<div class="ro t2" id="aboutgrp"></div>`)}
-
-  </div>
- </div>`;
- const rf=$('#rfile');if(rf)rf.addEventListener('change',restoreBackup);
- // renderSet rewrites the whole card, so the About block (and the signature inside it) has to
- // be put back every time or it disappears after any settings change.
- renderSetAbout();fitPage()}
-/* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
-async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
- if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
- let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
- const {good}=goodGames(arr);
- if(!good.length){toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));return}
- dlgRestore(f.name,good.length,()=>applyRestore(good,arr.length))}
-/* The write half, run from the restore dialog once the file and its contents have been shown. */
-async function applyRestore(good,total){
- const {saved:n,failed,ids:want}=await restoreGames(good,store);
- renderRecent();if(VIEW==='set')renderSet();if(VIEW==='lib')renderLib();
- // Report what is actually in the library, not how many writes returned 200: the two were
- // different numbers, and the message said the bigger one.
- const kept=DB.games.filter(g=>want.has(g.id)).length;
- const bad=failed+(n-kept);
- if(!n)toast(L('لا توجد ألعاب صالحة في الملف','No valid games in that file'));
- else if(bad)toast(L(`تم استرجاع ${GAMES(kept)} من ${GAMES(total)}، وتعذّر استرجاع ${GAMES(bad)}.`,'Restored '+kept+' of '+total+', skipped '+bad));
- else toast(L(`تم استرجاع ${GAMES(kept)}.`,'Restored '+kept+' game'+(kept===1?'':'s')))}
-async function exportBackup(){
- let blob,skipped=0,n=0;
- try{const ex=await store.exportFile();blob=ex.blob;skipped=ex.skipped;n=ex.n}catch(e){toast(L('تعذّر تجهيز النسخة الاحتياطية','Could not build the backup'));return}
- const url=URL.createObjectURL(blob);
- try{const a=document.createElement('a');a.href=url;a.download='chesslens-backup.json';a.click();
-  // A backup that quietly leaves games out is worse than one that says so.
-  toast(L(`تحتوي النسخة الاحتياطية على ${CNTn(n,'لعبة واحدة مع تحليلها','لعبتين مع تحليلهما','# ألعاب مع تحليلها','# لعبة مع تحليلها')}.`+(skipped?` تعذّر قراءة ${CNTn(skipped,'لعبة واحدة','لعبتين','# ألعاب','# لعبة')} فلم تُضَف.`:''),
-    'Backup has '+n+' game'+(n===1?'':'s')+' with '+(n===1?'its':'their')+' analysis.'+(skipped?' '+skipped+' could not be read and are not in it.':'')))}
- catch(x){toast(L('تعذّر إنشاء الملف','Could not create the file'))}
- // The blob is the whole library, so the link is released once the download has taken it: it used
- // to be kept for the rest of the session, which pinned all of it in memory for nothing.
- setTimeout(()=>URL.revokeObjectURL(url),60000)}
 /* ---------- board editor ---------- */
-const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,palC:'b',flip:false,sel:null,err:'',hist:[],fut:[]};
+const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,palC:'b',flip:false,sel:null,err:'',hist:/** @type {any[]} */ ([]),fut:/** @type {any[]} */ ([])};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
@@ -1808,11 +1164,11 @@ document.addEventListener('click',e=>{
   else if(a==='go')bdGo();else if(a==='an')bdAnalyse();else if(a==='cfen')copyTxt(($('#fen').value||'').trim()||EB.fen);
   else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
   return}
- if(d.palc!==undefined){if(PALDRAG)return;BV.palC=d.palc==='w'?'w':'b';
+ if(d.palc!==undefined){if(isPalDragging())return;BV.palC=d.palc==='w'?'w':'b';
   // A piece of the other colour selected from the old palette follows the switch.
   if(BV.pal&&BV.pal!=='x'&&BV.pal[0]!==BV.palC)BV.pal=BV.palC+BV.pal[1];
   renderBoard();return}
- if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
+ if(d.pal!==undefined){if(isPalDragging())return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
@@ -1930,7 +1286,7 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
  const pid=b.dataset.pal,bd=$('#bd2'),size=bd.getBoundingClientRect().width/8,x0=e.clientX,y0=e.clientY,id=e.pointerId;let g=null,moved=false;
  const mvf=ev=>{if(ev.pointerId!==id)return;if(!moved){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<5)return;moved=true;g=ghost(pid,size)}g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';hover(bd,sqFromPt(bd,ev.clientX,ev.clientY,BV.flip))};
  const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mvf);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);if(g)g.remove();hover(bd,null);
-  if(moved){PALDRAG=true;const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{PALDRAG=false},50)}};
+  if(moved){setPalDragging(true);const t=ev.type==='pointercancel'?null:sqFromPt(bd,ev.clientX,ev.clientY,BV.flip);if(t&&BV.mode==='edit'){bdSnap();if(pid==='x')delete BV.grid[t];else BV.grid[t]=pid;BV.ep='-';BV.err='';renderBoard()}setTimeout(()=>{setPalDragging(false)},50)}};
  window.addEventListener('pointermove',mvf);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)});
 /* ---------- init ---------- */
 /* The knight in the credit is the board's own knight, drawn as a vector with depth: a gradient
@@ -1978,7 +1334,7 @@ const KN_ART={
  <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
-(async()=>{drawSign();await store.load();setSite('c');syncNavGame();
+(async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe});syncNavGame();
  $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

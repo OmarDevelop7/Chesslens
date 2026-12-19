@@ -11,8 +11,12 @@
 // It needs a display and the Electron binary. Without either it skips, the way the engine tests
 // skip when the binary is not in the tree, so `npm test` still runs everywhere. It runs on one app
 // for both tests, because a launch pays for a whole engine analysis.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  http = require('http');
 const { spawn, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -20,10 +24,14 @@ const ELECTRON = path.join(ROOT, 'node_modules', '.bin', 'electron');
 
 function hasDisplay() {
   if (process.env.DISPLAY) return true;
-  try { execFileSync('which', ['xvfb-run'], { stdio: 'ignore' }); return true; } catch (e) { return false; }
+  try {
+    execFileSync('which', ['xvfb-run'], { stdio: 'ignore' });
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
-const skip = !fs.existsSync(ELECTRON) ? 'no Electron binary in the tree'
-  : !hasDisplay() ? 'no display: install xvfb or run with DISPLAY set' : false;
+const skip = !fs.existsSync(ELECTRON) ? 'no Electron binary in the tree' : !hasDisplay() ? 'no display: install xvfb or run with DISPLAY set' : false;
 
 // A fixed game with one clear blunder in it (Black walks into Bxf7+ ideas and then gives up the
 // e5 pawn), so the deeper second pass has something to re-check and the exercise flow has
@@ -39,13 +47,26 @@ const PGN = [
   '[TimeControl "300+3"]',
   '[Date "2026.12.11"]',
   '',
-  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Bg5 h6 8. Bh4 g5 9. Bg3 Bg4 10. h3 Bxf3 11. Qxf3 Nd4 12. Qd1 *',
+  '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Bg5 h6 8. Bh4 g5 9. Bg3 Bg4 10. h3 Bxf3 11. Qxf3 Nd4 12. Qd1 *'
 ].join('\n');
-const SANS = PGN.split('\n').filter(l => l && !l.startsWith('[')).join(' ')
-  .split(/\s+/).filter(t => t && !/^\d+\.+$/.test(t) && !/^(\*|1-0|0-1|1\/2-1\/2)$/.test(t));
+const SANS = PGN.split('\n')
+  .filter(l => l && !l.startsWith('['))
+  .join(' ')
+  .split(/\s+/)
+  .filter(t => t && !/^\d+\.+$/.test(t) && !/^(\*|1-0|0-1|1\/2-1\/2)$/.test(t));
 
+const OK_STATUS = 200;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const get = u => new Promise((res, rej) => http.get(u, r => { let d = ''; r.on('data', c => d += c); r.on('end', () => res(d)); }).on('error', rej));
+const get = u =>
+  new Promise((res, rej) =>
+    http
+      .get(u, r => {
+        let d = '';
+        r.on('data', c => (d += c));
+        r.on('end', () => res(d));
+      })
+      .on('error', rej)
+  );
 
 /**
  * @typedef {object} Session
@@ -65,8 +86,13 @@ let app = null;
  * @returns {Promise<boolean>}
  */
 async function pageIsUp(ev) {
-  const ok = async () => (await ev("(location.port !== '' && !!(document.querySelector('meta[name=cl-token]')||{}).content)")) === true;
-  for (let i = 0; i < 60; i++) { if (await ok()) return true; await sleep(250); }
+  // F03: the page carries no token any more, so the check is that the app itself booted - the
+  // served document, the nav and the main region the router draws into.
+  const ok = async () => (await ev("(location.port !== '' && !!document.querySelector('#appnav') && !!document.querySelector('main'))")) === true;
+  for (let i = 0; i < 60; i++) {
+    if (await ok()) return true;
+    await sleep(250);
+  }
   return false;
 }
 
@@ -80,30 +106,60 @@ async function boot() {
   // Its own process group, so closing the test closes the window xvfb-run started under it too.
   const child = spawn(cmd, argv, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
-  child.stdout.on('data', c => log += c);
-  child.stderr.on('data', c => log += c);
+  child.stdout.on('data', c => (log += c));
+  child.stderr.on('data', c => (log += c));
   const pid = child.pid;
   const kill = () => {
-    try { if (pid) process.kill(-pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (x) { /* gone */ } }
-    try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* a locked file: the temp dir is the OS's to reap */ }
+    try {
+      if (pid) process.kill(-pid, 'SIGKILL');
+    } catch (e) {
+      try {
+        child.kill('SIGKILL');
+      } catch (x) {
+        /* gone */
+      }
+    }
+    try {
+      fs.rmSync(profile, { recursive: true, force: true });
+    } catch (e) {
+      /* a locked file: the temp dir is the OS's to reap */
+    }
   };
   /** @type {any} */
   let target = null;
   for (let i = 0; i < 60 && !target; i++) {
     await sleep(500);
-    try { const j = JSON.parse(await get('http://127.0.0.1:' + port + '/json/list')); target = j.find(t => t.type === 'page' && /index\.html/.test(t.url)); } catch (e) { /* not up yet */ }
+    try {
+      const j = JSON.parse(await get('http://127.0.0.1:' + port + '/json/list'));
+      target = j.find(t => t.type === 'page' && /index\.html/.test(t.url));
+    } catch (e) {
+      /* not up yet */
+    }
   }
-  if (!target) { kill(); throw new Error('the app did not open a page\n' + log.slice(-800)); }
+  if (!target) {
+    kill();
+    throw new Error('the app did not open a page\n' + log.slice(-800));
+  }
 
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
-  let id = 1;
-  const call = (method, params) => new Promise(res => {
-    const mine = id++;
-    const h = e => { const m = JSON.parse(e.data); if (m.id === mine) { ws.removeEventListener('message', h); res(m); } };
-    ws.addEventListener('message', h);
-    ws.send(JSON.stringify({ id: mine, method, params }));
+  await new Promise((res, rej) => {
+    ws.addEventListener('open', res);
+    ws.addEventListener('error', rej);
   });
+  let id = 1;
+  const call = (method, params) =>
+    new Promise(res => {
+      const mine = id++;
+      const h = e => {
+        const m = JSON.parse(e.data);
+        if (m.id === mine) {
+          ws.removeEventListener('message', h);
+          res(m);
+        }
+      };
+      ws.addEventListener('message', h);
+      ws.send(JSON.stringify({ id: mine, method, params }));
+    });
   await call('Runtime.enable', {});
   const ev = async expr => {
     const r = await call('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -117,18 +173,32 @@ async function boot() {
   // the thing the next step needs rather than on a fixed sleep.
   const waitFor = async (expr, what, ms = 90000) => {
     const until = Date.now() + ms;
-    while (Date.now() < until) { if (await ev(expr)) return true; await sleep(200); }
+    while (Date.now() < until) {
+      if (await ev(expr)) return true;
+      await sleep(200);
+    }
     throw new Error('timed out waiting for ' + what);
   };
   // The target is found by URL, but the document behind it can still be the one the window opened
   // with. The port and the token are read from the page, and an empty read there is what made this
   // suite flaky: an empty token answered 401 "unauthorized", an empty port answered ECONNREFUSED on
   // 127.0.0.1:80. So the session starts on the page the app actually serves, or not at all.
-  if (!await pageIsUp(ev)) { kill(); throw new Error('the page never reached the app\n' + log.slice(-800)); }
+  if (!(await pageIsUp(ev))) {
+    kill();
+    throw new Error('the page never reached the app\n' + log.slice(-800));
+  }
   const serverPort = await ev('location.port');
   return {
-    ev, waitFor,
-    close: async () => { try { ws.close(); } catch (e) { /* already gone */ } kill(); },
+    ev,
+    waitFor,
+    close: async () => {
+      try {
+        ws.close();
+      } catch (e) {
+        /* already gone */
+      }
+      kill();
+    },
     // The library, read from the server the page writes to: this is what "stored" means.
     // A failed call says what came back, not just that parsing failed: an answer with no body of
     // the shape the test asked for used to surface as "cannot read properties of undefined" two
@@ -140,32 +210,22 @@ async function boot() {
     // Each call asks the page for its token now, and a 401 is retried once with the token the page
     // has at that moment, so the call reads the library the app is writing rather than a stale key.
     api: async p => {
-      const tokenNow = async () => String(await ev("(document.querySelector('meta[name=cl-token]')||{}).content||''"));
-      // The port is read per call as well, and an empty one is an error with a name rather than a
-      // request to whatever port an empty string defaults to.
-      const portNow = async () => { const n = Number(await ev('location.port')); if (!n) throw new Error(p + ': the page has no server port'); return n; };
-      const once = tok => new Promise((res, rej) => {
-        const apiPort = Number(serverPort);
-        const req = http.get({ host: '127.0.0.1', port: apiPort || 80, path: p, headers: { 'x-cl-token': tok } }, r => {
-          let d = '';
-          r.on('data', c => d += c);
-          r.on('end', () => {
-            if (r.statusCode !== 200) { const e = new Error(p + ' answered ' + r.statusCode + ': ' + d.slice(0, 300)); /** @type {any} */ (e).status = r.statusCode; return rej(e); }
-            try { res(JSON.parse(d)); } catch (e) { rej(new Error(p + ' returned ' + d.slice(0, 200))); }
-          });
-        });
-        req.on('error', rej);
-      });
-      await portNow();
-      const first = await tokenNow();
-      try { return await once(first); }
-      catch (e) {
-        if (/** @type {any} */ (e).status !== 401) throw e;
-        const again = await tokenNow();
-        console.log('# ' + p + ' answered 401 with the boot token; the page now holds ' + (again === first ? 'the same token' : 'a different one') + ' (' + again.length + ' chars)');
-        return once(again);
+      // F03: the page holds no token and the desktop session adds the header to every request it
+      // makes, so the call is made from inside the page rather than with a token this test would
+      // have to find somewhere. Same endpoint, same JSON, authenticated the way the app itself is.
+      const raw = await ev(`fetch(${JSON.stringify(p)}).then(async r => JSON.stringify({ s: r.status, t: await r.text() }))`);
+      const { s, t } = JSON.parse(raw);
+      if (s !== OK_STATUS) {
+        const e = new Error(p + ' answered ' + s + ': ' + String(t).slice(0, 300));
+        /** @type {any} */ (e).status = s;
+        throw e;
       }
-    },
+      try {
+        return JSON.parse(t);
+      } catch (e) {
+        throw new Error(p + ' returned ' + String(t).slice(0, 200));
+      }
+    }
   };
 }
 
@@ -204,10 +264,12 @@ const clickSquare = sq => `(()=>{
 })()`;
 
 // One app for the file: the second test reads the game the first one analysed.
-test.after(async () => { if (app) await app.close(); });
+test.after(async () => {
+  if (app) await app.close();
+});
 
 test('the analysis pipeline stores what it judged', { skip }, async () => {
-  const session = app = await boot();
+  const session = (app = await boot());
   const { ev, waitFor } = session;
 
   // The depth select is filled from the engine once it is known, so the card existing is not
@@ -251,15 +313,17 @@ test('the analysis pipeline stores what it judged', { skip }, async () => {
   // that was played as well as the position, so a blunder scores worse than the best move there.
   const played = g.pm.filter(x => x != null);
   assert.ok(played.length >= SANS.length - 2, 'the played move is scored at nearly every position: ' + played.length);
-  const worst = g.ev.map((l, i) => ({ i, best: l[0].cp, was: g.pm[i] }))
+  const worst = g.ev
+    .map((l, i) => ({ i, best: l[0].cp, was: g.pm[i] }))
     .filter(x => x.was != null)
-    .sort((a, b) => (a.was - a.best) - (b.was - b.best))[0];
+    .sort((a, b) => a.was - a.best - (b.was - b.best))[0];
   assert.ok(worst.was - worst.best < -150, 'the worst move gave up real material at position ' + worst.i + ': best ' + worst.best + ', played ' + worst.was);
 
   // Accuracy and the verdicts, from the rows the screen reads. The second pass searches a few
   // positions for a fixed time, so the figures can move by a little between runs: the bounds are
   // what the test holds, not a printed digit.
-  const S = g.S, sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const S = g.S,
+    sum = o => Object.values(o).reduce((a, b) => a + b, 0);
   assert.ok(S.aw > 50 && S.aw <= 100, 'White accuracy is a percentage: ' + S.aw);
   assert.ok(S.ab > 20 && S.ab <= 100, 'Black accuracy is a percentage: ' + S.ab);
   // Which side scores lower is not something this game can be trusted to say: accuracy is weighted
@@ -286,11 +350,14 @@ test('the exercise flow asks for the best move, hints, and lets you skip', { ski
   const store = await session.api('/api/store');
   const g = await session.api('/api/game?id=' + encodeURIComponent(store.games[0].id));
 
-  await ev("document.querySelector('#tabs [data-tab=\"mis\"]').click()");
-  await waitFor("!!document.querySelector('#p-mis [data-act=\"train\"]') && !document.querySelector('#p-mis [data-act=\"train\"]').disabled", 'the training button');
+  await ev('document.querySelector(\'#tabs [data-tab="mis"]\').click()');
+  await waitFor(
+    '!!document.querySelector(\'#p-mis [data-act="train"]\') && !document.querySelector(\'#p-mis [data-act="train"]\').disabled',
+    'the training button'
+  );
   const listed = await ev("document.querySelectorAll('#p-mis .ro.k').length");
   assert.ok(listed >= 1, 'the mistakes tab lists at least one exercise: ' + listed);
-  await ev("document.querySelector('#p-mis [data-act=\"train\"]').click()");
+  await ev('document.querySelector(\'#p-mis [data-act="train"]\').click()');
   await waitFor("!!document.querySelector('.exn')", 'the first exercise');
   const card = await ev("document.querySelector('.exn').textContent.replace(/\\s+/g,' ').trim()");
   const total = Number((card.match(/\/\s*(\d+)/) || [])[1]);
@@ -300,44 +367,49 @@ test('the exercise flow asks for the best move, hints, and lets you skip', { ski
   // Which position this exercise is: the board it is played on, matched against the game's own
   // positions. That gives the played move (from the PGN) and the best move (the stored line).
   const placement = await ev(BOARD_FEN);
-  const places = await ev(`(()=>{const c=new Chess();const out=[c.fen().split(' ')[0]];for(const s of ${JSON.stringify(SANS)}){try{c.move(s)}catch(e){return null}out.push(c.fen().split(' ')[0])}return out})()`);
+  const places = await ev(
+    `(()=>{const c=new Chess();const out=[c.fen().split(' ')[0]];for(const s of ${JSON.stringify(SANS)}){try{c.move(s)}catch(e){return null}out.push(c.fen().split(' ')[0])}return out})()`
+  );
   assert.ok(places, 'the PGN replays');
   const i = places.indexOf(placement);
   assert.ok(i >= 0, 'the exercise position is one of the game positions: ' + placement);
   const best = g.ev[i][0].pv[0];
-  const playedUci = await ev(`(()=>{const c=new Chess();const sans=${JSON.stringify(SANS)};for(let k=0;k<${i};k++)c.move(sans[k]);const m=c.move(sans[${i}]);return m?m.from+m.to+(m.promotion||''):''})()`);
+  const playedUci = await ev(
+    `(()=>{const c=new Chess();const sans=${JSON.stringify(SANS)};for(let k=0;k<${i};k++)c.move(sans[k]);const m=c.move(sans[${i}]);return m?m.from+m.to+(m.promotion||''):''})()`
+  );
   assert.ok(best && playedUci, 'both moves are known: best ' + best + ', played ' + playedUci);
 
   // The hint names the engine's move for this position and does not move a piece.
   const before = await ev("document.querySelector('#bd1').innerHTML.length");
-  await ev("document.querySelector('[data-x=\"hint\"]').click()");
+  await ev('document.querySelector(\'[data-x="hint"]\').click()');
   await waitFor("!!document.querySelector('.lb .san')", 'the hint');
   assert.equal(await ev("document.querySelector('#bd1').innerHTML.length"), before, 'the hint does not move a piece');
 
   // retryCheck's win% comparison, the wrong way round: the move the game played is the reason this
   // exercise exists, so it is not good enough and the card offers to try again.
-  const from = playedUci.slice(0, 2), to = playedUci.slice(2, 4);
+  const from = playedUci.slice(0, 2),
+    to = playedUci.slice(2, 4);
   assert.equal(await ev(clickSquare(from)), 'ok');
   await ev(clickSquare(to));
-  await waitFor("!!document.querySelector('[data-x=\"again\"]')", 'the verdict on the played move', 30000);
-  assert.equal(await ev("!!document.querySelector('[data-x=\"next\"]')"), false, 'a losing move is not accepted');
+  await waitFor('!!document.querySelector(\'[data-x="again"]\')', 'the verdict on the played move', 30000);
+  assert.equal(await ev('!!document.querySelector(\'[data-x="next"]\')'), false, 'a losing move is not accepted');
 
   // Try again puts the position back, then the engine's own move is accepted: the best move is
   // within nothing of itself, so the comparison says yes without a search.
-  await ev("document.querySelector('[data-x=\"again\"]').click()");
-  await waitFor("!document.querySelector('[data-x=\"again\"]')", 'the position to reset');
+  await ev('document.querySelector(\'[data-x="again"]\').click()');
+  await waitFor('!document.querySelector(\'[data-x="again"]\')', 'the position to reset');
   assert.equal(await ev(BOARD_FEN), placement, 'try again restores the position');
   assert.equal(await ev(clickSquare(best.slice(0, 2))), 'ok');
   await ev(clickSquare(best.slice(2, 4)));
-  await waitFor("!!document.querySelector('[data-x=\"next\"]')", 'the verdict on the best move', 30000);
+  await waitFor('!!document.querySelector(\'[data-x="next"]\')', 'the verdict on the best move', 30000);
 
   // Next moves on, and skipping through the rest ends the run and leaves the explorer.
-  await ev("document.querySelector('[data-x=\"next\"]').click()");
+  await ev('document.querySelector(\'[data-x="next"]\').click()');
   let guard = 0;
-  while (await ev("!!document.querySelector('.exn')") && guard++ < 40) {
-    const skipBtn = await ev("!!document.querySelector('[data-x=\"skip\"]')");
+  while ((await ev("!!document.querySelector('.exn')")) && guard++ < 40) {
+    const skipBtn = await ev('!!document.querySelector(\'[data-x="skip"]\')');
     if (!skipBtn) break;
-    await ev("document.querySelector('[data-x=\"skip\"]').click()");
+    await ev('document.querySelector(\'[data-x="skip"]\').click()');
     await sleep(200);
   }
   assert.equal(await ev("!!document.querySelector('.exn')"), false, 'skipping every exercise ends the run');

@@ -8,7 +8,8 @@
 //    position we have no line for, and a refused move must carry no verdict and no accuracy.
 // 2. The engine note must never be silent about a fallback to the in-page engine: an empty string
 //    with the warning flag used to hide the very sentence the user needed to see.
-const test = require('node:test'), assert = require('node:assert');
+const test = require('node:test'),
+  assert = require('node:assert');
 const J = require('../app/js/domain/judge.js');
 
 test('hasLine refuses the protocol placeholder and accepts a real line', () => {
@@ -21,10 +22,19 @@ test('hasLine refuses the protocol placeholder and accepts a real line', () => {
 
 test('the placeholder, judged as a real score, is the blunder the fix removes', () => {
   // The mover is +400 (81.3%). The position's search came back empty, so wAfter read as 50%.
-  const wBefore = J.winPct(400), wFake = J.winPct(0);
+  const wBefore = J.winPct(400),
+    wFake = J.winPct(0);
   const wrong = J.judgeOne({
-    uci: 'g1f3', best: 'e2e4', alts: [{ uci: 'e2e4', w: wBefore }], legalCount: 20,
-    isRecapture: false, sacrifice: false, wBefore, wAfter: wFake, cpBest: 400, cpPlayed: 0
+    uci: 'g1f3',
+    best: 'e2e4',
+    alts: [{ uci: 'e2e4', w: wBefore }],
+    legalCount: 20,
+    isRecapture: false,
+    sacrifice: false,
+    wBefore,
+    wAfter: wFake,
+    cpBest: 400,
+    cpPlayed: 0
   });
   // The label changed when the classification set did: a win given away is a miss now, not a
   // blunder. The point of the case is unchanged - these numbers are a placeholder and must never
@@ -36,8 +46,16 @@ test('the placeholder, judged as a real score, is the blunder the fix removes', 
 test('judgeRow refuses a position with no line, and a move with no played score', () => {
   const m = { san: 'Nf3', uci: 'g1f3', color: 'w' };
   const base = {
-    m, best: 'e2e4', alts: [{ uci: 'e2e4', w: 81.3 }], legalCount: 20, isRecapture: false,
-    sacrifice: false, wBefore: 81.3, wAfter: 81.3, cpBest: 400, cpPlayed: 400
+    m,
+    best: 'e2e4',
+    alts: [{ uci: 'e2e4', w: 81.3 }],
+    legalCount: 20,
+    isRecapture: false,
+    sacrifice: false,
+    wBefore: 81.3,
+    wAfter: 81.3,
+    cpBest: 400,
+    cpPlayed: 400
   };
   const noLine = J.judgeRow({ ...base, known: false, ac: 400 });
   assert.equal(noLine.k, 'none', 'no verdict on a position the engine never answered for');
@@ -59,8 +77,18 @@ test('a refused move neither raises nor lowers the accuracy', () => {
   const winW = [50, 51, 50, 52, 50, 51];
   const row = acc => ({ m: { color: 'w' }, acc });
   const refused = J.judgeRow({
-    known: false, ac: null, m: { san: 'Nf3', uci: 'g1f3', color: 'w' }, best: null, alts: [],
-    legalCount: 20, isRecapture: false, sacrifice: false, wBefore: 50, wAfter: 50, cpBest: 0, cpPlayed: null
+    known: false,
+    ac: null,
+    m: { san: 'Nf3', uci: 'g1f3', color: 'w' },
+    best: null,
+    alts: [],
+    legalCount: 20,
+    isRecapture: false,
+    sacrifice: false,
+    wBefore: 50,
+    wAfter: 50,
+    cpBest: 0,
+    cpPlayed: null
   });
   const clean = J.gameAccuracy(winW, [row(95), row(95), row(95), row(95), row(95), row(95)]);
   const withRefused = J.gameAccuracy(winW, [row(95), row(95), refused, row(95), row(95), row(95)]);
@@ -76,9 +104,16 @@ test('a failed desktop engine still shows its warning, and the warning keeps the
   // deliberately loose so the test exercises the module's own logic rather than jsdom's.
   /** @type {any} */
   const el = {
-    hidden: true, textContent: '', style: {}, children: [],
-    set innerHTML(v) { this.children.length = 0 },
-    appendChild(n) { this.children.push(n) }
+    hidden: true,
+    textContent: '',
+    style: {},
+    children: [],
+    set innerHTML(v) {
+      this.children.length = 0;
+    },
+    appendChild(n) {
+      this.children.push(n);
+    }
   };
   globalThis.document = /** @type {any} */ ({
     querySelector: s => (s === '#engnote' ? el : null),
@@ -102,12 +137,21 @@ test('a failed desktop engine still shows its warning, and the warning keeps the
 // of loss, so it needs its own cases - it may only fire when both scores are real judgements and
 // the mover really had a win to convert.
 test('a miss needs a real winning best move and a real score for the move played', () => {
-  const row = (cpBest, cpPlayed) => J.judgeRow({
-    known: true, ac: cpPlayed, m: { san: 'Nf3', uci: 'g1f3', color: 'w' },
-    best: 'e2e4', alts: [{ uci: 'e2e4', w: J.winPct(cpBest) }], legalCount: 20,
-    isRecapture: false, sacrifice: false,
-    wBefore: J.winPct(cpBest), wAfter: J.winPct(cpPlayed), cpBest, cpPlayed
-  });
+  const row = (cpBest, cpPlayed) =>
+    J.judgeRow({
+      known: true,
+      ac: cpPlayed,
+      m: { san: 'Nf3', uci: 'g1f3', color: 'w' },
+      best: 'e2e4',
+      alts: [{ uci: 'e2e4', w: J.winPct(cpBest) }],
+      legalCount: 20,
+      isRecapture: false,
+      sacrifice: false,
+      wBefore: J.winPct(cpBest),
+      wAfter: J.winPct(cpPlayed),
+      cpBest,
+      cpPlayed
+    });
   assert.equal(row(400, 0).k, 'miss', '+4.00 thrown back to level is a miss');
   assert.equal(row(400, 250).k !== 'miss', true, 'keeping most of the win is not a miss');
   assert.equal(row(80, -50).k !== 'miss', true, 'a small edge lost is not a miss');

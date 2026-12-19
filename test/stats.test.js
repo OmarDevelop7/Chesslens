@@ -1,9 +1,21 @@
 'use strict';
 // The numbers on the statistics screen. Every one of them is a claim the user reads.
-const test = require('node:test'), assert = require('node:assert');
+const test = require('node:test'),
+  assert = require('node:assert');
 const { statsFrom, accuracyOf } = require('../app/js/domain/stats.js');
 
-const g = (o) => Object.assign({ id: 'x', w: 'Omar', b: 'Karim', res: '1-0', open: 'Italian Game', S: { aw: 80, ab: 70, cw: { mistake: 1, blunder: 0 }, cb: { mistake: 2, blunder: 1 }, pw: [1, 2, 3], pb: [4, 5, 6] } }, o);
+const g = o =>
+  Object.assign(
+    {
+      id: 'x',
+      w: 'Omar',
+      b: 'Karim',
+      res: '1-0',
+      open: 'Italian Game',
+      S: { aw: 80, ab: 70, cw: { mistake: 1, blunder: 0 }, cb: { mistake: 2, blunder: 1 }, pw: [1, 2, 3], pb: [4, 5, 6] }
+    },
+    o
+  );
 const NAMES = ['omar'];
 
 test('accuracy reads both shapes a game can carry', () => {
@@ -15,11 +27,11 @@ test('accuracy reads both shapes a game can carry', () => {
 
 test('wins, draws and losses are counted from the side you played', () => {
   const games = [
-    g({ id: '1', res: '1-0' }),                        // white, won
-    g({ id: '2', res: '0-1' }),                        // white, lost
-    g({ id: '3', res: '1/2-1/2' }),                    // draw
+    g({ id: '1', res: '1-0' }), // white, won
+    g({ id: '2', res: '0-1' }), // white, lost
+    g({ id: '3', res: '1/2-1/2' }), // draw
     g({ id: '4', res: '0-1', w: 'Karim', b: 'Omar' }), // black, won
-    g({ id: '5', res: '1-0', w: 'Karim', b: 'Omar' })  // black, lost
+    g({ id: '5', res: '1-0', w: 'Karim', b: 'Omar' }) // black, lost
   ];
   const s = statsFrom(games, NAMES);
   assert.equal(s.n, 5);
@@ -50,7 +62,7 @@ test('an old single-number game does not poison the average', () => {
 
 test('big mistakes are the ones on your side, per game', () => {
   const s = statsFrom([g({ id: '1', S: { aw: 80, ab: 70, cw: { mistake: 2, blunder: 1 }, cb: { mistake: 9, blunder: 9 } } })], NAMES);
-  assert.equal(s.bigPerGame, 3, '2 mistakes + 1 blunder, not the opponent\'s');
+  assert.equal(s.bigPerGame, 3, "2 mistakes + 1 blunder, not the opponent's");
 });
 
 test('mistakes by phase add up and share out', () => {
@@ -86,8 +98,8 @@ test('games that are not yours are not counted', () => {
 test('with no username set, each game says which side was yours', () => {
   const games = [
     g({ id: '1', me: 'w', res: '1-0' }),
-    g({ id: '2', me: 'b', w: 'Karim', b: 'Omar', res: '1-0' }),   // black, lost
-    g({ id: '3', res: '1-0' })                                     // no side recorded
+    g({ id: '2', me: 'b', w: 'Karim', b: 'Omar', res: '1-0' }), // black, lost
+    g({ id: '3', res: '1-0' }) // no side recorded
   ];
   const s = statsFrom(games, [], undefined, true);
   assert.equal(s.n, 2, 'the game with no recorded side is not counted');

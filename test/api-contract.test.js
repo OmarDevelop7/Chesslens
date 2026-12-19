@@ -7,24 +7,33 @@
 // renames a field or changes a status fails here instead of in the app.
 //
 // No engine is bundled: the routes that need one are tested for the answer they give without it.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path');
 const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
-let srv = null, base = null;
+let srv = null,
+  base = null;
 
 test.before(async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-contract-'));
   srv = await start({ root: ROOT, engine: path.join(os.tmpdir(), 'no-engine-here'), dataDir });
   base = `http://127.0.0.1:${srv.port}`;
 });
-test.after(() => { if (srv) srv.close(); });
-
-const call = (p, opt = {}) => fetch(base + p, {
-  ...opt,
-  headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) },
+test.after(() => {
+  if (srv) srv.close();
 });
+
+// F03: the page and its files need the token now, so the tests that ask for them present it.
+const page = (p, opt = {}) => fetch(base + p, { ...opt, headers: { 'x-cl-token': /** @type {any} */ (srv).token, ...(opt.headers || {}) } });
+const call = (p, opt = {}) =>
+  fetch(base + p, {
+    ...opt,
+    headers: { 'x-cl-token': srv.token, 'content-type': 'application/json', ...(opt.headers || {}) }
+  });
 const keys = async r => Object.keys(await r.json()).sort();
 const game = (id, pgn = '1. e4 e5 2. Nf3 *') => ({ id, pgn, ev: [[{ cp: 12, pv: ['e2e4'] }]], pm: [{}], w: 'A', b: 'B', S: { aw: 80, ab: 70 } });
 
@@ -65,7 +74,10 @@ test('GET /api/export answers a versioned backup with settings and whole games',
   const b = await r.json();
   assert.deepEqual(Object.keys(b).sort(), ['at', 'games', 'settings', 'v']);
   assert.equal(b.v, 1);
-  assert.ok(b.games.every(g => typeof g.pgn === 'string'), 'a backup carries the games, not the index');
+  assert.ok(
+    b.games.every(g => typeof g.pgn === 'string'),
+    'a backup carries the games, not the index'
+  );
 });
 
 test('PUT /api/settings answers ok, and refuses the shapes the store rejects', async () => {
@@ -107,7 +119,10 @@ test('GET /api/info says the engine failed, in the documented shape', async () =
 test('POST /api/analyze without an engine is 503 no engine, after the FEN is judged', async () => {
   const bad = await call('/api/analyze', { method: 'POST', body: JSON.stringify({ fen: 'not a fen' }) });
   assert.equal(bad.status, 503, 'the engine is booted before the FEN is read, and there is none');
-  const good = await call('/api/analyze', { method: 'POST', body: JSON.stringify({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', depth: 4 }) });
+  const good = await call('/api/analyze', {
+    method: 'POST',
+    body: JSON.stringify({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', depth: 4 })
+  });
   assert.equal(good.status, 503);
 });
 
@@ -121,7 +136,8 @@ test('an import with a site or user the allow-list does not know is 400 bad_requ
 });
 
 test('POST /api/wipe answers ok and leaves an empty library behind', async () => {
-  const r = await call('/api/wipe', { method: 'POST' });
+  // F10: the request has to say what it means, so a stray POST cannot empty the library.
+  const r = await call('/api/wipe', { method: 'POST', body: JSON.stringify({ confirm: 'WIPE' }) });
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { ok: 1 });
   const after = await (await call('/api/store')).json();
@@ -132,31 +148,31 @@ test('an unknown API route is 404 JSON, and an unknown page is not the app', asy
   const api = await call('/api/nothing-here');
   assert.equal(api.status, 404);
   assert.deepEqual(await api.json(), { error: 'not found' });
-  const page = await fetch(base + '/nothing-here');
-  assert.equal(page.status, 404);
-  assert.notEqual(await page.text(), await (await fetch(base + '/')).text(), 'a 404 never serves the app');
+  const nothing = await page('/nothing-here');
+  assert.equal(nothing.status, 404);
+  assert.notEqual(await nothing.text(), await (await page('/')).text(), 'a 404 never serves the app');
 });
 
 test('the page and its scripts keep the headers the renderer depends on', async () => {
-  const page = await fetch(base + '/');
-  assert.equal(page.status, 200);
-  const csp = page.headers.get('content-security-policy') || '';
+  const root = await page('/');
+  assert.equal(root.status, 200);
+  const csp = root.headers.get('content-security-policy') || '';
   assert.match(csp, /default-src 'none'/);
   // 'self' is the floor. Hashes are added for whatever is still inline, and the loop below proves
   // each one is there; a branch that moves every script to a file legitimately drops the hashes.
   assert.match(csp, /script-src 'self'/);
   assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/, 'scripts are never allowed inline without a hash');
-  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal(root.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(root.headers.get('x-frame-options'), 'DENY');
 
   // The script list comes from the page, not from this test: where the renderer keeps its files is
   // a layout decision that changes (clui.js already moved to app/js/ once), and a contract test
   // that hardcodes the paths fails on a move that broke nothing.
-  const html = await page.text();
+  const html = await root.text();
   const external = [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
   assert.ok(external.length >= 3, 'the page loads its scripts from files, not from inline text: ' + external.length);
   for (const src of external) {
-    const r = await fetch(new URL(src, base));
+    const r = await page(src);
     assert.equal(r.status, 200, src + ' is served');
     assert.match(r.headers.get('content-type') || '', /javascript/, src + ' is served as script');
   }

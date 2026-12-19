@@ -1,16 +1,21 @@
 'use strict';
 // Exercises the real Stockfish binary: the point of the fix is process behaviour, which a mock
 // cannot show. Skipped when the engine is not in the tree (CI checks out without it).
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const test = require('node:test'),
+  assert = require('node:assert');
+const { execSync } = require('child_process');
 const { EnginePool, enginePlan } = require('../src/server/index.js');
 
-const EXE = path.join(__dirname, '..', 'engine', process.platform === 'win32' ? 'stockfish.exe' : 'stockfish');
-const have = fs.existsSync(EXE);
+const { EXE, have } = require('./engine-bin.js');
 const FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const children = () => {
-  try { return execSync('ps -o comm= --ppid ' + process.pid, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' }).split('\n').filter(l => /stockfish/i.test(l)).length; }
-  catch (e) { return -1; }
+  try {
+    return execSync('ps -o comm= --ppid ' + process.pid, { encoding: 'utf8', timeout: 10000, killSignal: 'SIGKILL' })
+      .split('\n')
+      .filter(l => /stockfish/i.test(l)).length;
+  } catch (e) {
+    return -1;
+  }
 };
 
 // What the pool asks the machine for. Two processes on four cores used to ask for one thread
@@ -18,8 +23,12 @@ const children = () => {
 // analysis; the Light switch is the opposite end of the same plan.
 test('the plan uses every core from four up, and Light is one thread and 128MB', () => {
   const os = require('os');
-  const cpus = os.cpus, totalmem = os.totalmem;
-  const box = (cores, gb) => { os.cpus = () => new Array(cores).fill({}); os.totalmem = () => gb * 1024 ** 3; };
+  const cpus = os.cpus,
+    totalmem = os.totalmem;
+  const box = (cores, gb) => {
+    os.cpus = () => new Array(cores).fill({});
+    os.totalmem = () => gb * 1024 ** 3;
+  };
   try {
     box(2, 4);
     let p = enginePlan();
@@ -47,7 +56,21 @@ test('the plan uses every core from four up, and Light is one thread and 128MB',
     assert.deepEqual([light.procs, light.threads, light.hash], [1, 1, 128], 'the smallest footprint there is');
     assert.equal(light.light, true);
     assert.equal(enginePlan(false).light, false);
-  } finally { os.cpus = cpus; os.totalmem = totalmem; }
+    // F08: the three profiles, and what an unknown one falls back to.
+    const eco = enginePlan(false, 'eco');
+    assert.deepEqual([eco.procs, eco.threads, eco.hash], [1, 1, 64], 'eco is one process, one thread, 64MB');
+    assert.equal(eco.light, true, 'eco is the Light plan under a newer name');
+    const max = enginePlan(false, 'max');
+    assert.equal(max.procs, Math.min(4, 8 - 1), 'max uses every core but one');
+    assert.equal(max.threads, 7, 'and gives the threads to match');
+    assert.equal(max.profile, 'max');
+    assert.equal(enginePlan(false, 'balanced').profile, 'balanced', 'balanced is the automatic plan');
+    assert.equal(enginePlan(false, 'nonsense').profile, 'balanced', 'an unknown profile is not a failed boot');
+    assert.equal(enginePlan(true, 'max').profile, 'max', 'a stored profile wins over the Light switch');
+  } finally {
+    os.cpus = cpus;
+    os.totalmem = totalmem;
+  }
 });
 
 // The level that goes with that plan. It is the store's rule, not the pool's, but it is the other
@@ -74,12 +97,15 @@ test('an idle restart starts one pool, not one per concurrent request', { skip: 
   const pool = new EnginePool(EXE);
   await pool.ensure();
   assert.equal(pool.engines.length, pool.size, 'pool started');
-  pool.close();                                  // what the idle timer does
+  pool.close(); // what the idle timer does
   assert.equal(pool.engines.length, 0, 'pool closed');
 
   const out = await Promise.all(Array.from({ length: 4 }, () => pool.analyze(FEN, 8, 200)));
   assert.equal(out.length, 4, 'every request answered');
-  assert.ok(out.every(r => Array.isArray(r) && r[0] && typeof r[0].cp === 'number'), 'each answer carries a score');
+  assert.ok(
+    out.every(r => Array.isArray(r) && r[0] && typeof r[0].cp === 'number'),
+    'each answer carries a score'
+  );
   assert.equal(pool.engines.length, pool.size, 'one pool after four concurrent starts');
 
   const n = children();
@@ -93,7 +119,7 @@ test('an engine that dies is replaced, not left taking work', { skip: have ? fal
   const pool = new EnginePool(EXE);
   await pool.ensure();
   pool.engines.forEach(e => e.proc.kill('SIGKILL'));
-  await new Promise(r => setTimeout(r, 400));          // let 'exit' land on every one of them
+  await new Promise(r => setTimeout(r, 400)); // let 'exit' land on every one of them
   const out = await pool.analyze(FEN, 8, 200);
   assert.ok(out[0] && typeof out[0].cp === 'number', 'the search still answers: ' + JSON.stringify(out));
   assert.ok(pool.engines.length && pool.engines.every(e => !e.dead), 'and no dead engine is left in the pool');
@@ -107,7 +133,10 @@ test('a search whose engine dies mid-flight is retried once, and a cancel is not
   // Kill only once the search has actually been handed to an engine: a fixed delay raced the
   // start of the search, and on a slower runner the kill landed before it.
   for (let i = 0; i < 200 && !pool.engines.some(e => e.pending > 0); i++) await new Promise(r => setTimeout(r, 10));
-  assert.ok(pool.engines.some(e => e.pending > 0), 'the search started');
+  assert.ok(
+    pool.engines.some(e => e.pending > 0),
+    'the search started'
+  );
   pool.engines.forEach(e => e.proc.kill('SIGKILL'));
   const out = await long;
   assert.ok(out[0] && typeof out[0].cp === 'number', 'the retry answered: ' + JSON.stringify(out));

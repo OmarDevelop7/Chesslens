@@ -7,5 +7,27 @@ export const $ = s => document.querySelector(s);
 /** Every element matching a selector, as an array. */
 export const $$ = s => [...document.querySelectorAll(s)];
 
+/**
+ * F13: HTML with every interpolation escaped unless it is explicitly marked.
+ *
+ * The page builds its markup with template strings, and safety depended on every author remembering
+ * `esc()` at every hole. This inverts that: `html` escapes each value it interpolates, so forgetting
+ * is safe and being unsafe takes a deliberate `raw()`.
+ *
+ *   html`<div class="tl">${game.w}</div>`             // escaped
+ *   html`<div class="tl">${raw(trustedMarkup)}</div>` // deliberately not
+ *
+ * `raw()` is the only way markup gets through, and it is greppable on purpose.
+ */
+export const raw = s => ({ __html: String(s == null ? '' : s) });
+
+const asHtml = v => {
+  if (v && typeof v === 'object' && '__html' in v) return v.__html;
+  if (Array.isArray(v)) return v.map(asHtml).join('');   // an array of html`` fragments or of raw()
+  return esc(v);
+};
+
+export const html = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? asHtml(values[i]) : ''), '');
+
 /** Text safe to put in HTML: the five characters that would otherwise become markup. */
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

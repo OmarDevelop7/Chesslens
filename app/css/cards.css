@@ -1,0 +1,62 @@
+/* The card (F18): one surface, one radius, one edge, one elevation, one inner
+   rhythm. A screen that needs a different card changes a token here, not the
+   card itself. Screens own their own padding; the component owns the surface. */
+:root {
+  --card-bg: var(--color-surface);
+  --card-radius: var(--radius-card);
+  --card-edge: var(--color-surface-border);
+  --card-elev: 0 1px 0 rgba(255, 255, 255, .03), 0 10px 28px -14px rgba(0, 0, 0, .60);
+}
+
+/* Cards drawn without a real border paint their hairline as an inset shadow,
+   so the 1px edge costs no layout. */
+.cd,
+.gr,
+.card {
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-elev);
+}
+
+/* Cards that carry a real border use the same surface and elevation and let
+   the border be the hairline. */
+.rc,
+.lcard,
+.stcard {
+  background: var(--card-bg);
+  border-color: var(--card-edge);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-elev);
+}
+
+/* The hairline is a gradient, not a flat ring: it catches light at the top
+   edge and falls away at the bottom, the way the surface does. Drawn as a
+   masked pseudo-element so it costs no layout and no extra element. */
+:where(.card, .cd, .gr, .rc, .lcard, .stcard) {
+  position: relative;
+}
+
+.card::before,
+.cd::before,
+.gr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg,
+    rgba(255, 255, 255, .16),
+    rgba(255, 255, 255, .04) 42%,
+    rgba(255, 255, 255, .07));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc {
+    transition: none;
+  }
+}

@@ -63,11 +63,52 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 **The app itself**
 
-- Arabic and English interface, right-to-left layout included, drawn from one set of design tokens in both a light and a dark theme.
+- Arabic and English interface, right-to-left layout included, drawn from one set of design tokens in one dark theme.
 - Four board colour schemes, move sounds (replaceable with your own files), and volume control.
 - Native window with no browser chrome; the UI is the same on any desktop size.
 
 ![ChessLens home screen](docs/screenshots/home.png)
+
+## What's new in 4.2.0
+
+The audit release: what a full read of the code found, fixed. Nothing a user sees was meant to
+change, and every change to the page was checked against the same screenshots - 64 of them, at four
+widths in both languages, including the game view on all three of its tabs.
+
+- **The page is out of its monolith.** `app/app.js` went from 2,081 lines to 1,437. The board
+  drawing, the library, the statistics, the settings and the import screens are modules under
+  `app/js/`, each with its own state and an explicit list of what it takes from the page. The game
+  panel stays in `app.js` with the analysis pipeline it calls into, on purpose: it reads the open
+  game, the judgements and the row on screen on nearly every line, and moving it would have meant
+  either casts that lie about null or a second owner for the analysis state.
+- **Markup goes through one escaping helper.** `html` escapes every interpolation and `raw()` is the
+  deliberate way past it. Fifty-two direct `innerHTML` writes in `app.js` were 30 by the end of the
+  extraction, the rest held by a fixture that fails if the number goes up.
+- **The layout is CSS, not a timer.** The page ran a 400 ms interval and wrote the board's size
+  inline with `!important`, overwriting the stylesheet with the number it already had. The interval
+  is gone and the board is sized by the stylesheet; measured at 420x560, 860x800, 1070x800,
+  1180x800 and 1920x1080 in both languages, it comes out at exactly the same size.
+- **Every gate is a ratchet.** Lint (313 warnings), the typecheck (436 diagnostics), Prettier on the
+  files the branch touches, and line coverage (95.85%) all fail when their number goes up, and the
+  numbers only come down.
+- **A skipped engine test fails where an engine is required.** Eleven tests used to skip themselves
+  when there was no binary, which is every CI job except one. `CL_REQUIRE_ENGINE=1` turns the skip
+  into a failure and the engine job sets it.
+- **The macOS build is opened.** It was the one platform that shipped without anyone launching the
+  installer; it now runs the same packaged smoke as Windows and Linux.
+- **The engine's search line is tested where it is written.** `searchmoves` with more than one move
+  was sent comma-separated, which Stockfish reads as one move it does not know - so a restriction to
+  two moves restricted nothing. A fake child process reads the line now, and the real-engine test
+  gained the two-move case.
+- **The store's integrity.** A game file whose contents belong to another game is refused; the
+  ciphertext is bound to its role and id (v2, with v1 still read so an existing library opens); the
+  temp file is fsynced before the rename; and the wipe needs the word in the request body.
+- **The network layer stops at the cap instead of after it.** Bodies are streamed and aborted at the
+  ceiling, redirects are followed by hand so each hop is checked against the allow-list before it is
+  requested, and the user agent names the app and its real version.
+- **Electron did not move.** The audit proposed the current major; the app's packaged build was
+  verified on 33.4.11 (Node 20.18.3, Chromium 130) and the upgrade is its own piece of work with its
+  own risk, so it is not in this release.
 
 ## What's new in 4.1.0
 
@@ -157,6 +198,11 @@ Windows: run the installer and choose where to install. macOS: open the `.dmg` a
 ```bash
 chmod +x ChessLens-4.1.0.AppImage
 ./ChessLens-4.1.0.AppImage
+
+On Ubuntu 22.04 and newer an AppImage needs FUSE 2, which those releases no longer install by
+default: `sudo apt install libfuse2`. Without it, run the same file with
+`./ChessLens-4.1.0.AppImage --appimage-extract-and-run`, which unpacks it to a temporary folder
+instead.
 ```
 
 Every installer ships with the official Stockfish 19 binary for that platform bundled inside, so there is nothing else to download.
@@ -173,7 +219,7 @@ Builds are produced by the **Build desktop app** workflow, which runs on every `
 
 ## Run from source
 
-Requires [Node.js](https://nodejs.org/) 22 or newer.
+Requires [Node.js](https://nodejs.org/) 20 or newer; 22 is what CI runs and what the workflows pin.
 
 ```bash
 git clone https://github.com/OmarDevelop7/Chesslens.git
@@ -244,18 +290,20 @@ ChessLens/
 │   ├── clui.js             the game screen's frame (rail, columns, panels)
 │   ├── css/                tokens, base, layout, one file per screen
 │   ├── js/
-│   │   ├── main.js         the bootstrap: the 400 ms layout tick, the opening book fetch
+│   │   ├── main.js         the bootstrap: the observers that re-fit the screen, the opening book fetch
 │   │   ├── state/store.js  the page's state, with one owner per value
-│   │   ├── domain/         judge, pgn, fen, openings, stats - pure, no DOM
+│   │   ├── domain/         judge, pgn, fen, openings, stats, the verdict labels - pure, no DOM
+│   │   ├── board/          the board's geometry and the board as it is drawn
+│   │   ├── views/          the library, statistics, settings and import screens
 │   │   ├── services/       api, library-store, engine-files, sound
 │   │   ├── ui/             dom helpers, icons, toast, avatar, chrome, engine note
 │   │   ├── i18n/           every user-facing string, and the language
-│   │   └── util/           the error describer
+│   │   └── util/           the error describer, the date and rating formatters
 │   ├── data/openings.json  the opening book, fetched after the first paint
 │   ├── vendor/chess.js     the vendored chess rules (unmodified)
 │   ├── engine/             the two Stockfish builds the page falls back to, fetched
 │   │                       only when the bundled engine cannot start
-│   ├── fonts/              Cairo, bundled, so the app never reaches for a font
+│   ├── fonts/              Inter and Vazirmatn, bundled, so the app never reaches for a font
 │   ├── assets/             logo and favicon
 │   └── sounds/             move, capture, castle, check, promote, checkmate,
 │                           draw, stalemate, correct, wrong (.mp3)
@@ -280,13 +328,25 @@ ChessLens/
 │   ├── verify-library.js   checks a library folder without opening the app
 │   ├── smoke-packaged.js   opens the built app and analyses a game through it
 │   ├── check-engine.js     fetches the engine and verifies its sha256 before packaging
-│   └── typecheck-gate.js   fails when the typecheck count goes up
+│   ├── typecheck-gate.js   fails when the typecheck count goes up
+│   ├── lint-gate.js        the same ratchet for lint warnings
+│   ├── format-gate.js      Prettier over the files the branch changes
+│   ├── coverage-gate.js    fails when line coverage falls below its floor
+│   ├── screenshot-sweep.js photographs every screen at four widths in both languages
+│   └── layout-measure.js   measures the board and its gutters at the spec's five viewports
 ├── build/                  installer icon
 ├── docs/                   design system, UI migration notes, screenshots
 └── .github/workflows/
     ├── ci.yml              lint, typecheck, tests, and the engine's checksum
     └── build.yml           tests, then builds Windows/macOS/Linux installers
 ```
+
+Restoring a backup sends the whole file in one request, and the server refuses a body over 24MB -
+about 40,000 games. A larger library still backs up; it just cannot be restored in one call yet.
+
+The analysis screen has a progress region whose plumbing exists and is not wired to anything on
+screen: the page draws it and nothing fills it. It is listed here rather than fixed, because the
+screen it belongs to is the one the next design pass replaces.
 
 The library lives in the app's user-data folder: `index.enc` (the list the app opens with),
 `games/<id>.enc` (one game each), `settings.enc` and `key.bin`. A save writes one game and the
@@ -297,7 +357,7 @@ with the old file kept aside.
 
 ![ChessLens settings](docs/screenshots/settings.png)
 
-The app is configured from its **Settings** screen: language, theme, board colours, sound and volume, your Chess.com and Lichess usernames, library backup and restore, and library reset.
+The app is configured from its **Settings** screen: language, board colours, sound and volume, the analysis depth and the low-memory switch, your Chess.com and Lichess usernames, library backup and restore, and library reset.
 
 The local server reads a few environment variables, which is handy when running `npm run serve` by hand:
 
@@ -325,7 +385,7 @@ ChessLens is released under the **GNU General Public License v3.0 or later** —
 - **chess.js** — BSD-2-Clause, © Jeff Hlywa.
 - **Staunty chess pieces** — CC BY-NC-SA 4.0, by sadsnake1. Non-commercial use only; replace them before any commercial use.
 - **Openings** — Lichess `chess-openings`, CC0.
-- **Icons** — [Lucide](https://lucide.dev/), ISC. **Fonts** — Cairo and Press Start 2P, SIL OFL 1.1.
+- **Icons** — [Lucide](https://lucide.dev/), ISC. **Fonts** — [Inter](https://github.com/rsms/inter) and [Vazirmatn](https://github.com/rastikerdar/vazirmatn), both SIL OFL 1.1. The licence texts ship with the app.
 
 See [NOTICE.md](NOTICE.md) for the full third-party notice.
 

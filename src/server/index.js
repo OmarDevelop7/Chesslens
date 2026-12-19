@@ -4,7 +4,11 @@
 // The parts live under src/server/: engine/ (Stockfish), store/ (the library on disk),
 // net/ (the two allow-listed hosts), http/ (the page, its headers, its policy and the router),
 // routes/ (one file per group of endpoints).
-const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const http = require('http'),
+  fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  crypto = require('crypto');
 
 const { EnginePool, enginePlan, ABORTED } = require('./engine/pool.js');
 const { makeNet, HTTP_FOR, USER_RE, UP, UA } = require('./net/upstream.js');
@@ -12,62 +16,107 @@ const { buildIndex } = require('./http/csp.js');
 const { createRouter } = require('./http/router.js');
 const { makeStore } = require('./store/library-store.js');
 
-async function start({ root, engine, port = 0, dataDir, protect, version, fetch: fetchImpl }) {
+async function start({ root, engine, port = 0, dataDir, protect, key, version, fetch: fetchImpl }) {
   // The engine boots in the background. The window must never wait for it: a slow engine used
   // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
   // ready, and the page falls back to its in-page engine only if the native one really failed.
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
-  const store = makeStore(dd, protect), imp = makeNet(fetchImpl || globalThis.fetch);
-  let eng = null, engError = '', booting = null, closed = false;
+  const store = makeStore(dd, protect, key),
+    imp = makeNet(fetchImpl || globalThis.fetch);
+  let eng = null,
+    engError = '',
+    booting = null,
+    closed = false;
   // The Light switch is the user's, not the machine's: it is read before the pool boots and again
   // on every boot, so a change takes effect on the next analysis without restarting the app.
   const lightNow = () => !!(store.index().settings || {}).light;
+  // F08: the stored profile, read at the same moments as the Light switch, so a change takes
+  // effect on the next analysis instead of on the next launch.
+  const profileNow = () => (store.index().settings || {}).engineProfile;
   // A failed boot used to be cached for the life of the process, so the "try again" button could
   // never succeed: every press replayed the same rejection and the app stayed on the slow engine.
   // The promise is cleared on failure, so the next call is a real attempt. CL_ENGINE_PATH lets a
   // test point a boot at a different binary without restarting the server.
-  const bootEngine = () => booting || (booting = (async () => {
-    try {
-      const exe = process.env.CL_ENGINE_PATH || engine;
-      if (!exe) throw new Error('no engine binary is bundled with this build');
-      if (!fs.existsSync(exe)) throw new Error('the engine binary is missing from the install');
-      const pool = new EnginePool(exe, { light: lightNow() });
-      await pool.start();
-      if (closed) { pool.close(); return null; }
-      eng = pool; engError = '';
-    } catch (e) {
-      console.error('Engine failed:', e.message);
-      engError = e.message || String(e);
-      eng = null;
-    }
-    return eng;
-  })().then(v => { if (!v) booting = null; return v; }));
+  const bootEngine = () =>
+    booting ||
+    (booting = (async () => {
+      try {
+        const exe = process.env.CL_ENGINE_PATH || engine;
+        if (!exe) throw new Error('no engine binary is bundled with this build');
+        if (!fs.existsSync(exe)) throw new Error('the engine binary is missing from the install');
+        const pool = new EnginePool(exe, { light: lightNow(), profile: profileNow() });
+        await pool.start();
+        if (closed) {
+          pool.close();
+          return null;
+        }
+        eng = pool;
+        engError = '';
+      } catch (e) {
+        console.error('Engine failed:', e.message);
+        engError = e.message || String(e);
+        eng = null;
+      }
+      return eng;
+    })().then(v => {
+      if (!v) booting = null;
+      return v;
+    }));
   bootEngine();
   const token = crypto.randomBytes(24).toString('hex');
   // The version the About screen shows comes from the build, not from a constant in the page that
   // said 4.0.0 while the installer said 4.0.2. Electron hands us its own; a bare `node server.js`
   // reads the package.
   let ver = version;
-  if (!ver) { try { ver = require('../../package.json').version; } catch (e) { ver = ''; } }
+  if (!ver) {
+    try {
+      ver = require('../../package.json').version;
+    } catch (e) {
+      ver = '';
+    }
+  }
   const index = buildIndex(path.join(root, 'index.html'), token, ver);
   let actualPort = 0;
   const ctx = {
-    root, token, index, store, imp, bootEngine,
+    root,
+    token,
+    index,
+    store,
+    imp,
+    bootEngine,
     port: () => actualPort,
     engine: () => eng,
     engineError: () => engError,
-    secure: () => !!protect,
+    secure: () => !!protect
   };
   const server = http.createServer(createRouter(ctx));
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   actualPort = server.address().port;
-  return { port: actualPort, token, get engine() { return eng; }, engineReady: booting, store, close() { closed = true; server.close(); if (eng) eng.close(); } };
+  return {
+    port: actualPort,
+    token,
+    get engine() {
+      return eng;
+    },
+    engineReady: booting,
+    store,
+    close() {
+      closed = true;
+      server.close();
+      if (eng) eng.close();
+    }
+  };
 }
 
 module.exports = { start, makeStore, EnginePool, enginePlan };
 
-if (require.main === module) {   // standalone: node src/server/index.js [engine-path]
+if (require.main === module) {
+  // standalone: node src/server/index.js [engine-path]
   const exe = process.argv[2] || process.env.ENGINE_PATH;
   start({ root: path.join(__dirname, '..', '..', 'app'), engine: exe, port: +process.env.PORT || 8765, dataDir: process.env.CL_DATA })
-    .then(async s => console.log(`ChessLens: http://127.0.0.1:${s.port}/index.html  engine=${(await s.engineReady) ? s.engine.name : 'none'}`));
+    // The browser has no way to add the header the app's own session adds (F03), so the URL it is
+    // given carries the token once: the server trades it for an HttpOnly cookie and redirects to the
+    // clean address. It is printed to this terminal, not to a served page, and never appears in the
+    // page itself.
+    .then(async s => console.log(`ChessLens: http://127.0.0.1:${s.port}/?t=${s.token}  engine=${(await s.engineReady) ? s.engine.name : 'none'}`));
 }

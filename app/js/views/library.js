@@ -1,0 +1,219 @@
+// The library: one saved game per row, grouped by the week it was played, and the same game as a
+// card on a shelf. Its state is its own - the search text, the page of cards on screen - and it asks
+// the page for the one thing it cannot own, syncing the Game destination in the nav, through the
+// hook app.js wires at boot. Everything else it reads from the store module or takes as an argument.
+
+import { DB, ERRS, SET } from '../state/store.js';
+import { L, CNTn, moreOf } from '../i18n/index.js';
+import { $, esc, html, raw } from '../ui/dom.js';
+import { ic, pcs, chev } from '../ui/icons.js';
+import { avatar } from '../ui/avatar.js';
+import { emptyBox } from '../ui/boxes.js';
+import { toast } from '../ui/toast.js';
+import { store } from '../services/library-store.js';
+import { accuracyOf } from '../domain/stats.js';
+import { desc } from '../util/errors.js';
+import { byNewest, fmtDate } from '../util/format.js';
+
+const hooks = { syncNav: () => {} };
+/** app.js gives the screen the pieces of itself it cannot import. */
+export const wireLibrary = h => Object.assign(hooks, h);
+function syncLibCount(n){const c=/** @type {HTMLElement} */ (document.querySelector('#v-lib .fgHead .c'));if(!c)return;
+ const en=n+' game'+(n===1?'':'s'), ar=CNTn(n,'لعبة واحدة','لعبتين','# ألعاب','# لعبة');
+ c.setAttribute('data-en',en);c.setAttribute('data-ar',ar);c.setAttribute('data-cen',en);c.setAttribute('data-car',ar)}
+/* A library of a few thousand games used to draw a card for every one of them on every visit and
+ on every keystroke in the search box: 2000 cards, 38,000 elements, 184ms per render here and
+ several times that on a slow machine. The list now draws a page of cards and offers the rest. */
+let LIBWIN=60,LIBQ='';
+// What the library had to do to itself to open (rebuilt list, moved-aside file, unreadable key).
+// Silence here reads as "my games are gone", so every one of these says what happened.
+const STORE_NOTICE={
+ key_unreadable:['تعذّر على البرنامج قراءة مفتاح المكتبة. الألعاب كما هي، لكن لن يُحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
+ key_os_locked:['مفتاح المكتبة محمي بخزنة مفاتيح جهاز آخر، فلا يمكن فتحه هنا. الألعاب كما هي ولن يُحفظ أي تغيير جديد.','The library key is protected by another machine\'s credential store, so it cannot be opened here. The games are untouched, but nothing new will be saved.'],
+ pruned:n=>CNTn(n,'حُذف صف واحد من القائمة لأن ملفه غير موجود.','حُذف صفان من القائمة لأن ملفيهما غير موجودين.','حُذفت # صفوف من القائمة لأن ملفاتها غير موجودة.','حُذف # صف من القائمة لأن ملفه غير موجود.'),
+ moved_aside:['تعذّر فكّ تشفير المكتبة فنُقلت جانبًا. الألعاب القديمة لا تزال موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
+ restored_backup:['استُعيدت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
+ index_rebuilt:['أُعيد بناء قائمة المكتبة من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],
+ index_backup:['استُعيدت قائمة المكتبة من النسخة الاحتياطية.','The library list was restored from its backup.'],
+ index_unreadable:['قائمة المكتبة غير مقروءة.','The library list could not be read.'],
+ read_failed:['المكتبة غير مقروءة، فلن يُحفظ أي تغيير.','The library could not be read, so nothing new will be saved.'],
+ settings_unreadable:['الإعدادات غير مقروءة، فأُعيدت القيم الافتراضية.','The settings could not be read, so they are back at their defaults.'],
+ renamed:n=>CNTn(n,
+  'لعبة واحدة كان معرّفها غير صالح فتم تغييره.','لعبتان كان معرّفهما غير صالح فتم تغييره.',
+  '# ألعاب كانت معرّفاتها غير صالحة فتم تغييرها.','# لعبة كانت معرّفاتها غير صالحة فتم تغييرها.'),
+ partial:n=>CNTn(n,
+  'تعذّر نقل لعبة واحدة إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل لعبتين إلى الشكل الجديد، والملف القديم كما هو.',
+  'تعذّر نقل # ألعاب إلى الشكل الجديد، والملف القديم كما هو.','تعذّر نقل # لعبة إلى الشكل الجديد، والملف القديم كما هو.')};
+// A count in the notice has to be said the way the language says it: one, two, 3-10, 11+.
+const STORE_EN={pruned:n=>n===1?'1 row in the library list had no game file behind it and was removed.':n+' rows in the library list had no game file behind them and were removed.',
+ renamed:n=>n===1?'1 game had an id this version cannot use and was given a new one.':n+' games had ids this version cannot use and were given new ones.',
+ partial:n=>n===1?'1 game could not be moved to the new layout; the old file is untouched.':n+' games could not be moved to the new layout; the old file is untouched.'};
+function drawNotice(){const box=$('#libnotice');if(!box)return;
+ const n=DB.notice, t=n&&STORE_NOTICE[n.code];
+ if(!t){box.hidden=true;box.innerHTML='';return}
+ const ar=typeof t==='function'?t(n.n||0):t[0];
+ const en=typeof t==='function'?(STORE_EN[n.code]||t)(n.n||0):t[1];
+ box.innerHTML=html`${raw(`<svg class="i"><use href="#i-triangle-alert"/></svg><div>${esc(L(ar,en))}</div>`
+  +(DB.writable===false?`<button type="button" class="btn sm" data-newlib="1">${L('ابدأ مكتبة جديدة','Start a new library')}</button>`:''))}`;
+ box.hidden=false;
+ const nb=box.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
+/* The way out of a library this machine cannot open. The files are moved into a folder beside the
+   library, not deleted, so nothing is lost if the machine that made them comes back. Two clicks,
+   the same as deleting, because the app comes up empty afterwards. */
+// The sentence that says where the games are about to go. The path is its own element, isolated
+// left-to-right, because a folder path inside an Arabic sentence scrambles its slashes otherwise.
+function newLibWhere(where){
+ const ar=SET.lang==='ar';
+ // Its own row, whatever the box around it lays out with: the notice is a flex row, so the sentence
+ // takes a full-width basis instead of squeezing in beside the button.
+ const line=document.createElement('div');line.dataset.newlibpath='1';line.className='mu';
+ line.style.cssText='flex-basis:100%;width:100%;margin:8px 0 0;font-size:12px;line-height:1.5';
+ line.append(document.createTextNode(ar?'ستُنقل المكتبة الحالية كلها إلى ':'Your whole library will be moved to '));
+ // The path is one left-to-right block of its own inside the sentence: inline-block so it can wrap
+ // at 420px, and isolated so an Arabic sentence around it cannot reorder the segments of the path.
+ const path_=document.createElement('span');path_.dir='ltr';
+ path_.style.cssText='display:inline-block;max-width:100%;unicode-bidi:isolate;font-family:ui-monospace,monospace;overflow-wrap:anywhere';
+ path_.textContent=where||(ar?'مجلد بجانب المكتبة':'a folder beside the library');
+ line.append(path_,document.createTextNode(ar?' ولا يُحذف منها شيء.':' and nothing in it is deleted.'));
+ return line}
+async function askNewLibrary(btn){
+ const was=btn.parentNode&&btn.parentNode.querySelector('[data-newlibpath]');if(was)was.remove();
+ if(!btn.dataset.sure){
+  // The folder is asked for and named here, before the click that moves anything, and the server
+  // uses the same name when it comes: what the second click is about to do is on screen first.
+  let where='';
+  try{where=(await store.previewSetAside()).asidePath}catch(e){/* the sentence still names a folder */}
+  btn.dataset.sure='1';btn.textContent=L('متأكد؟ اضغط مرة أخرى','Sure? Click again');
+  // Below the whole notice rather than inside it: the notice is a narrow row at 420px, and a folder
+  // path in a column that narrow comes out as five fragments.
+  const holder=btn.closest('#libnotice')||btn;
+  holder.insertAdjacentElement('afterend',newLibWhere(where));return}
+ try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+(r.asidePath||r.aside)+' وبدأت مكتبة جديدة.','The old library is kept in '+(r.asidePath||r.aside)+' and a new one has started.'));location.reload()}
+ catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
+/* ---------- the library ----------
+   One row per saved game, grouped by the week it was played, the way the design lays the
+   library out. Every value on the row is one the app already stores: the two names and their
+   ratings, the result, the date, the opening, and the accuracy the analysis produced. */
+function libDate(e){
+ const m=String(e.date||'').replace(/[.\/]/g,'-').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+ if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+ if(e.t)return new Date(e.t);
+ return null;
+}
+// Monday of the week a game belongs to, as a sortable key.
+function libWeek(e){
+ const d=libDate(e);if(!d)return 'old';
+ const mon=new Date(d.getTime());mon.setHours(0,0,0,0);
+ mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+ return mon.getFullYear()+'-'+String(mon.getMonth()+1).padStart(2,'0')+'-'+String(mon.getDate()).padStart(2,'0');
+}
+const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
+function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
+ if(me.includes(w))return 'w';if(me.includes(b))return 'b';
+ // With no username set the row still knows which side was yours: the game was saved with it.
+ if(e.me==='w'||e.me==='b')return e.me;
+ return null}
+// The saved meta does not always carry the time control; the PGN header always does.
+function tcOf(e){
+ const m=/\[TimeControl "([^"]+)"\]/.exec(e.pgn||'');
+ if(!m)return '';
+ const v=m[1],t=/^(\d+)\+(\d+)$/.exec(v);
+ if(!t)return v==='-'?'':v;
+ const base=+t[1],inc=+t[2];
+ return base%60===0?`${base/60}+${inc}`:`${base}+${inc}`;
+}
+function libRow(e){
+ const c=libSide(e),res=String(e.res||'');
+ const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
+ const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
+ const draw=/^1\/2|^½/.test(res);
+ const badge=won?`<span class="rs w">✓ ${L('كسبت','Won')}</span>`
+  :lost?`<span class="rs l">✕ ${L('خسرت','Lost')}</span>`
+  :draw?`<span class="rs d">= ${L('تعادل','Draw')}</span>`
+  :`<span class="rs mu">${esc(res||'—')}</span>`;
+ const opp=c==='w'?e.b:c==='b'?e.w:'';
+ const nm=opp?esc(opp):`${esc(e.w||'?')} ${L('ضد','vs')} ${esc(e.b||'?')}`;
+ const elo=c==='w'?e.be:c==='b'?e.we:'';
+ const tc=((e.meta||{}).tc)||tcOf(e);
+ const meta=[c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,window.innerWidth<=560)].filter(Boolean).join(' · ');
+ const acc=accuracyOf(e)||[];
+ const mine=c==='b'?acc[1]:acc[0];
+ const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
+ // #75a53c is --color-accent in tokens.css; this lands in an inline style string.
+ const col=pct===null?'':pct>=75?'#75a53c':pct>=65?'#FFD60A':'#FF9F0A';
+ const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
+ return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
+  +badge
+  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
+  +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
+  +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
+  +`<span class="cv">${chev()}</span></button>`
+  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
+}
+/* The library as a grid of square cards, the way a video site shows a shelf: the picture first,
+   the facts under it. The picture is the two players - your own account's avatar and the
+   opponent's, which is a letter on the app's own colour when the site never gave us a picture.
+   A game that came in as a bare PGN has no players to draw, so it gets a white pawn on the card
+   surface rather than an empty square, which would read as a card that failed to load. */
+function libCard(e){
+ const c=libSide(e),res=String(e.res||'');
+ const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
+ const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
+ const draw=/^1\/2|^½/.test(res);
+ const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw','=']:['mu',res||'—',res||'—',''];
+ const opp=c==='w'?e.b:c==='b'?e.w:'';
+ const elo=c==='w'?e.be:c==='b'?e.we:'';
+ const tc=((e.meta||{}).tc)||tcOf(e);
+ const acc=accuracyOf(e)||[];const mine=c==='b'?acc[1]:acc[0];
+ const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
+ const col=pct===null?'#4a5a50':pct>=75?'#75a53c':pct>=65?'#FFD60A':'#FF9F0A';
+ const mineName=c==='b'?e.b:c==='w'?e.w:'';
+ const myAcct=(SET.acct&&(SET.acct['c']||SET.acct['l']))||null;
+ const myAv=(myAcct&&myAcct.profile&&myAcct.profile.avatar)||null;
+ const thumb=c
+  ?`<span class="lpair">${avatar(mineName,myAv,1)}<span class="lvs">${L('ضد','vs')}</span>${avatar(opp||'?',null,1)}</span>`
+  :`<span class="lpawn">${pcs('wP')}</span>`;
+ return `<div class="lcard"><button type="button" class="lcbtn" data-open="${esc(e.id)}">`
+  +`<span class="lthumb">${thumb}<span class="lres ${rs[0]}">${rs[3]?rs[3]+' ':''}${L(rs[1],rs[2])}</span></span>`
+  +`<span class="lbody">`
+  +`<span class="lop">${esc(e.open||L('لعبة','Game'))}</span>`
+  +`<span class="lwho"><span class="lnm">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
+  +`<span class="lacc"><span class="n laccn" style="color:${col}">${pct===null?'—':pct.toFixed(1)+'%'}</span><span class="lbar"><i style="width:${pct===null?0:Math.max(3,Math.min(100,pct)).toFixed(1)}%;background:${col}"></i></span></span>`
+  +`<span class="ldate">${esc([c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,window.innerWidth<=560)].filter(Boolean).join(' · '))}</span>`
+  +`</span></button>`
+  +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
+}
+export function renderLib(){hooks.syncNav();const q=($('#lsrch').value||'').toLowerCase(),a=DB.games.filter(e=>!q||[e.w,e.b,e.open].join(' ').toLowerCase().includes(q)).sort(byNewest);
+ if(q!==LIBQ){LIBQ=q;LIBWIN=60}
+ syncLibCount(DB.games.length);
+ drawNotice();
+ const bar=$('#lsrch')&&$('#lsrch').closest('.libbar');if(bar)bar.hidden=!DB.games.length;
+ const la=$('#libadd');if(la)la.innerHTML=html`${raw(DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'')}`;
+ const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
+ // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
+ const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
+ for(const e of shown){let h='';try{h=libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
+  const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
+ const left=a.length-rows;
+ if(rows){
+  const now=Date.now(),thisK=libWeek({t:now}),lastK=libWeek({t:now-7*864e5});
+  const keys=[...groups.keys()].sort().reverse();
+  const list=keys.map(k=>{
+   // One system for every heading: they are all weeks. The two nearest are said the way a person
+   // says them, and every older one is "Week of <date>" - the list used to mix "This week" with a
+   // bare date, which read as a day rather than a week.
+   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week')
+    :L('أسبوع '+fmtDate(k),'Week of '+fmtDate(k));
+   return `<div class="wk"><div class="hd">${esc(label)}</div><div class="gr">${groups.get(k).join('')}</div></div>`}).join('')
+   +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
+  lg.innerHTML=html`${raw(list)}`;
+ }else{
+  const blank=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
+   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
+   :emptyBox('folder',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
+  lg.innerHTML=html`${raw(blank)}`;
+ }
+ const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
+ const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
+ const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()});
+ const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}

@@ -7,8 +7,11 @@
 //
 // The engine here is a stub that sleeps before it answers `uci`, so the boot really is slow
 // without needing a real binary in the tree.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), os = require('os'), path = require('path');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path');
 const { start } = require('../src/server/index.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
@@ -18,7 +21,9 @@ const SLOW_MS = 2000;
 function slowEngine() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-slow-'));
   const js = path.join(dir, 'slow-engine.js');
-  fs.writeFileSync(js, `
+  fs.writeFileSync(
+    js,
+    `
 const readline = require('readline');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 readline.createInterface({ input: process.stdin }).on('line', async line => {
@@ -27,7 +32,8 @@ readline.createInterface({ input: process.stdin }).on('line', async line => {
   else if (line === 'quit') process.exit(0);
   else if (line.startsWith('go')) process.stdout.write('bestmove e2e4\\n');
 });
-`);
+`
+  );
   const sh = path.join(dir, 'slow-engine');
   fs.writeFileSync(sh, '#!/usr/bin/env node\n' + fs.readFileSync(js, 'utf8'));
   fs.chmodSync(sh, 0o755);
@@ -36,20 +42,26 @@ readline.createInterface({ input: process.stdin }).on('line', async line => {
 
 // Every upstream call the import makes answers 404, so the import finishes by itself.
 const notFoundFetch = async url => ({
-  ok: false, status: 404, url: String(url),
+  ok: false,
+  status: 404,
+  url: String(url),
   headers: { get: () => null },
-  text: async () => '{}', json: async () => ({}),
+  text: async () => '{}',
+  json: async () => ({})
 });
 
-const ms = async fn => { const t = Date.now(); const v = await fn(); return { v, ms: Date.now() - t }; };
+const ms = async fn => {
+  const t = Date.now();
+  const v = await fn();
+  return { v, ms: Date.now() - t };
+};
 
 // Windows cannot spawn a script stub: Node refuses a .cmd without a shell and the server spawns the
 // engine binary itself, so this file's slow engine cannot exist there. The behaviour it tests is
 // not left unmeasured on Windows - the packaged-app smoke in build.yml opens the built exe and
 // analyses a game through a real engine boot.
-const NO_STUB_ON_WINDOWS = process.platform === 'win32'
-  ? 'a script stub cannot be spawned directly on Windows; the packaged-app smoke covers a real boot there'
-  : false;
+const NO_STUB_ON_WINDOWS =
+  process.platform === 'win32' ? 'a script stub cannot be spawned directly on Windows; the packaged-app smoke covers a real boot there' : false;
 
 test('the store, the page and an import answer while the engine is still booting', { skip: NO_STUB_ON_WINDOWS }, async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-slow-data-'));
@@ -66,7 +78,8 @@ test('the store, the page and an import answer while the engine is still booting
     assert.equal(store.v.status, 200, 'the store answers');
     assert.ok(store.ms < 1000, 'the store did not wait for the engine: ' + store.ms + ' ms');
 
-    const page = await ms(() => fetch(base + '/'));
+    // F03: the page needs the token too, so this presents it the way the app's session does.
+    const page = await ms(() => fetch(base + '/', { headers: { 'x-cl-token': srv.token } }));
     assert.equal(page.v.status, 200, 'the page is served');
     assert.ok(page.ms < 1000, 'the page did not wait for the engine: ' + page.ms + ' ms');
 
@@ -85,7 +98,9 @@ test('the store, the page and an import answer while the engine is still booting
     // finished. A duration floor here measured how fast the three calls before it were - 1750ms
     // on a macOS runner against a 2000ms stub - which is not what this file is about.
     assert.ok(srv.engine, 'and the pool exists once info has answered');
-  } finally { srv.close(); }
+  } finally {
+    srv.close();
+  }
 });
 
 test('a second request while the engine boots does not start a second boot', { skip: NO_STUB_ON_WINDOWS }, async () => {
@@ -100,5 +115,7 @@ test('a second request while the engine boots does not start a second boot', { s
     assert.equal((await a.json()).name, 'Slowfish');
     assert.equal((await b.json()).name, 'Slowfish');
     assert.equal(srv.engine.size, srv.engine.engines.length, 'one pool, sized once');
-  } finally { srv.close(); }
+  } finally {
+    srv.close();
+  }
 });

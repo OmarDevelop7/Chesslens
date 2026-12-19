@@ -6,10 +6,20 @@
  * unreadable, refuse and touch nothing" and "the key is fine". Keeping the primitives keyless means
  * two stores in one process still get their own keys, and the policy stays where it is.
  */
-const fs = require('fs'), crypto = require('crypto');
+const fs = require('fs'),
+  crypto = require('crypto');
 
+// The additional authenticated data binds a ciphertext to what it is for. v1 is one constant for
+// every file, so a ciphertext is not tied to the file it lives in; v2 names the kind and the id.
+// F10: both are READ (v2 first, then v1, so a file written by a future build is never unreadable),
+// and v1 is what this release WRITES. That is deliberate: with v1 writes, a user can go back to the
+// build that worked and their library still opens. Flipping the write is one constant, below.
 const AAD = Buffer.from('chesslens-v1');
-const KEY_BYTES = 32, IV_BYTES = 12, MODE_PRIVATE = 0o600;
+const AAD_WRITE = AAD; // <- the one line that changes when v2 writes ship
+const aadV2 = (kind, id) => Buffer.from(`chesslens-v2|${kind}|${id}`);
+const KEY_BYTES = 32,
+  IV_BYTES = 12,
+  MODE_PRIVATE = 0o600;
 
 // A missing key file means "first run" and we mint one. Any other read error (EACCES, EBUSY, a
 // locked handle) means the key is there and we simply cannot see it: minting a new key over it
@@ -28,7 +38,11 @@ function readKeyFile(raw) {
   const txt = raw.toString('utf8').trim();
   if (!txt.startsWith('{"v":2,"form":"')) return null;
   let j;
-  try { j = JSON.parse(txt); } catch (e) { return null; }
+  try {
+    j = JSON.parse(txt);
+  } catch (e) {
+    return null;
+  }
   if (!j || j.v !== 2 || (j.form !== 'os' && j.form !== 'raw') || typeof j.key !== 'string') return null;
   const bytes = Buffer.from(j.key, 'base64');
   return bytes.length ? { form: j.form, bytes } : null;
@@ -43,12 +57,36 @@ const keyBytes = b => {
 // this machine will not: a different computer, or a desktop session with no keyring. It is its own
 // code because the way out is different: nothing is corrupt, the file simply belongs to a machine
 // this is not.
-const osLocked = why => Object.assign(new Error('the key file is protected by the system credential store and cannot be opened here (' + why + ')'), { code: 'key_os_locked' });
+const osLocked = why =>
+  Object.assign(new Error('the key file is protected by the system credential store and cannot be opened here (' + why + ')'), { code: 'key_os_locked' });
+
+// What is on disk, and nothing about what to do with it: both the synchronous path below and the
+// asynchronous one the host uses read the file through this, so they cannot disagree about what a
+// key file means.
+function readKeyState(keyFile) {
+  let raw;
+  try {
+    raw = fs.readFileSync(keyFile);
+  } catch (e) {
+    if (e.code === 'ENOENT') return { kind: 'missing' };
+    throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
+  }
+  const marked = readKeyFile(raw);
+  if (marked) return { kind: marked.form, bytes: marked.bytes, raw };
+  return { kind: 'legacy', raw };
+}
+
+function writeFreshKey(keyFile, body) {
+  const tmp = keyFile + '.tmp';
+  fs.writeFileSync(tmp, body, { mode: MODE_PRIVATE });
+  fs.renameSync(tmp, keyFile);
+}
 
 function loadKey(keyFile, protect) {
   let raw;
-  try { raw = fs.readFileSync(keyFile); }
-  catch (e) {
+  try {
+    raw = fs.readFileSync(keyFile);
+  } catch (e) {
     if (e.code !== 'ENOENT') throw Object.assign(new Error('the key file could not be read (' + e.code + ')'), { code: 'key_unreadable' });
     const fresh = crypto.randomBytes(KEY_BYTES);
     // Written to a temporary file and renamed into place. A torn write here is the one unrecoverable
@@ -67,28 +105,100 @@ function loadKey(keyFile, protect) {
     if (marked.form === 'raw') return keyBytes(marked.bytes);
     if (!protect) throw osLocked('there is no credential store on this machine');
     let out;
-    try { out = protect.dec(marked.bytes); } catch (e) { throw osLocked('the credential store refused it'); }
+    try {
+      out = protect.dec(marked.bytes);
+    } catch (e) {
+      throw osLocked('the credential store refused it');
+    }
     return keyBytes(out);
   }
   // A file written before the marker: either the bare key or the OS blob, and the only way to tell
   // is to try both. A raw key on a machine that now offers a credential store used to be handed to
   // it and refused; it opens here, and it is left exactly as it is rather than rewritten.
   if (protect) {
-    try { const k = protect.dec(raw); if (k && k.length === KEY_BYTES) return k; } catch (e) {}
+    try {
+      const k = protect.dec(raw);
+      if (k && k.length === KEY_BYTES) return k;
+    } catch (e) {}
   }
   if (raw.length === KEY_BYTES) return raw;
   throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
 }
 
-function seal(key, obj) {
-  const iv = crypto.randomBytes(IV_BYTES), c = crypto.createCipheriv('aes-256-gcm', key, iv); c.setAAD(AAD);
+// The same policy as loadKey, for the one caller that cannot call it synchronously: the utility
+// process that owns the store in a packaged build. A utility process gets `net` and
+// `systemPreferences` from Electron, not `safeStorage`, so the credential store is reached over the
+// message port instead: `io.unlock` hands main a blob and gets the key back, `io.seal` hands it a
+// fresh key and gets the blob to write. Two calls at startup and nothing after them.
+//
+// Failure is the same failure as a key that cannot be read: key_os_locked, read-only, never a
+// plaintext fallback and never a fresh key written over an existing library.
+async function resolveKey(keyFile, io) {
+  const st = readKeyState(keyFile);
+  if (st.kind === 'missing') {
+    const fresh = crypto.randomBytes(KEY_BYTES);
+    if (!io || !io.seal) {
+      writeFreshKey(keyFile, JSON.stringify({ v: 2, form: 'raw', key: fresh.toString('base64') }));
+      return fresh;
+    }
+    let sealed;
+    try {
+      sealed = await io.seal(fresh);
+    } catch (e) {
+      throw osLocked('the credential store refused it');
+    }
+    writeFreshKey(keyFile, JSON.stringify({ v: 2, form: 'os', key: Buffer.from(sealed).toString('base64') }));
+    return fresh;
+  }
+  if (st.kind === 'raw') return keyBytes(st.bytes);
+  if (st.kind === 'os') {
+    if (!io || !io.unlock) throw osLocked('there is no credential store on this machine');
+    let out;
+    try {
+      out = await io.unlock(st.bytes);
+    } catch (e) {
+      throw osLocked('the credential store refused it');
+    }
+    return keyBytes(out && Buffer.from(out));
+  }
+  // A file written before the marker: either the bare key or the OS blob, and the only way to tell
+  // is to try both, exactly as loadKey does.
+  if (io && io.unlock) {
+    try {
+      const k = await io.unlock(st.raw);
+      if (k && Buffer.from(k).length === KEY_BYTES) return Buffer.from(k);
+    } catch (e) {}
+  }
+  if (st.raw.length === KEY_BYTES) return st.raw;
+  throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
+}
+
+function seal(key, obj, aad) {
+  const iv = crypto.randomBytes(IV_BYTES),
+    c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  c.setAAD(aad || AAD_WRITE);
   const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
   return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
 }
 
-function open(key, txt) {
-  const j = JSON.parse(txt), d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(j.iv, 'base64')); d.setAAD(AAD); d.setAuthTag(Buffer.from(j.tag, 'base64'));
-  return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
+// Open a sealed file with any of the additional-data values that could have written it. The caller
+// passes what it knows - v2 with this file's kind and id, and v1 - and the first that authenticates
+// wins. A file that only opens under v1 is simply a file from an older build; it still opens.
+function open(key, txt, aads) {
+  const j = JSON.parse(txt);
+  const tries = Array.isArray(aads) && aads.length ? aads : [AAD_WRITE];
+  let last;
+  for (const aad of tries) {
+    try {
+      const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(j.iv, 'base64'));
+      d.setAAD(aad);
+      d.setAuthTag(Buffer.from(j.tag, 'base64'));
+      return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
 }
 
-module.exports = { loadKey, seal, open, AAD, readKeyFile };
+module.exports = { loadKey, resolveKey, readKeyState, seal, open, AAD, AAD_WRITE, aadV2, readKeyFile };

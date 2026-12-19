@@ -14,13 +14,23 @@ on:
     # a branch push builds without anyone dispatching by hand; only a tag publishes.
     # v3.0.0-design was deleted after the 4.0.0 merge, which left this trigger pointing at a
     # branch that no longer exists: pushes to the working branches built nothing.
-    branches: [main, phase1-blockers, backend-hardening]
+    branches: [main]
 
+# Read-only by default: only the release job needs to write, and it says so itself. Before this,
+# every job - including the ones that run third-party install scripts - carried a write token.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    # Attestation needs two scopes of its own: it mints an OIDC token and writes an attestation.
+    # Without them the step fails with "Unable to get ID token" - the job had only contents: read,
+    # which is right for everything else it does. They are granted here, on the one job that
+    # attests, and not on the workflow.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -43,9 +53,9 @@ jobs:
             flag: --mac --universal
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
 
@@ -77,12 +87,22 @@ jobs:
           "./engine/${{ matrix.exe }}" <<< "uci
           quit" | head -n 2 || true
 
-      - run: npm install
+      # npm ci, not npm install: the lockfile is the contract, and an installer built from a tree
+      # that resolved its own versions is not reproducible.
+      - run: npm ci --no-audit --no-fund
 
       # The judging maths, the store and the engine pool, on every platform. The engine tests
       # skip themselves when the binary is not in the tree.
       - name: Test
         run: npm test
+
+      # A dependency advisory must fail the build, not scroll past in a log. Runtime dependencies
+      # are zero, so this only ever fires on the toolchain - which is exactly what ships.
+      - name: Audit the dependencies that ship
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit the build toolchain (reporting)
+        if: always()
+        run: npm audit || true
 
       # dmg-builder loads dmg-license as an optional dependency; npm does not
       # install macOS-only optional packages from a lockfile written on Linux,
@@ -99,8 +119,8 @@ jobs:
       # bundled engine replies, and a pasted game is analysed. A failure here fails the leg, which is
       # the point: a packaged app that cannot start must not reach a release.
       - name: Node 22 for the smoke
-        if: runner.os == 'Windows'
-        uses: actions/setup-node@v4
+        if: runner.os == 'Windows' || runner.os == 'macOS'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Open the packaged app
@@ -109,8 +129,29 @@ jobs:
         run: |
           set -e
           node scripts/smoke-packaged.js "dist/win-unpacked/ChessLens.exe"
+      # F16: the macOS build was the one that shipped without anyone opening it. Same smoke as the
+      # other two legs - window, page script, server token, bundled engine, a pasted game analysed -
+      # run against the unpacked .app the installer is built from.
+      - name: Open the packaged app (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -e
+          # unquoted on purpose: the folder is mac-arm64 or mac depending on the runner, so the
+          # shell expands the glob and the script is handed the one real binary.
+          node scripts/smoke-packaged.js dist/mac*/ChessLens.app/Contents/MacOS/ChessLens
 
-      - uses: actions/upload-artifact@v4
+      # A signed statement of what produced these bytes, so a download can be traced back to this
+      # run and this commit rather than to whoever had the upload token.
+      - name: Attest the installers' provenance
+        if: runner.os != 'macOS'
+        uses: actions/attest-build-provenance@92c65d2898f1f53cfdc910b962cecff86e7f8fcc # v1.4.4
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/*.AppImage
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: chesslens-${{ matrix.os }}
           if-no-files-found: error
@@ -126,11 +167,11 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
 
       # 22, not the 20 the other jobs use: the smoke script talks to the app over the devtools
       # protocol, and Node 20 has no global WebSocket. It is a test tool, not the app.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -144,7 +185,7 @@ jobs:
           cp "$f" engine/stockfish
           chmod +x engine/stockfish
 
-      - run: npm install
+      - run: npm ci --no-audit --no-fund
 
       - name: Package (unpacked)
         run: npx electron-builder --linux dir --publish never
@@ -155,6 +196,8 @@ jobs:
           node scripts/smoke-packaged.js
 
   release:
+    permissions:
+      contents: write
     # Tagged builds become a public Release with the installers attached. The gate is the two
     # installers we can always build: a platform whose runner never appeared must not hold the
     # other two back, and a later run adds the missing one to the same release.
@@ -162,7 +205,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: installers
 

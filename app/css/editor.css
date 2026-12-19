@@ -92,7 +92,7 @@
 }
 
 #v-board .pr .pl.on {
-  outline: 2px solid #30D158;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -329,7 +329,7 @@ body.fgB #v-board .edfen {
 #v-board .pr .pl.pal-c::after{content:"";position:absolute;inset:-7px 0}
 #v-board .pr .pl{position:relative}
 #v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
-#v-board .pr .pl.pal-c.on{outline:2px solid #30D158;outline-offset:2px;color:var(--color-text-primary)}
+#v-board .pr .pl.pal-c.on{outline:2px solid var(--color-accent);outline-offset:2px;color:var(--color-text-primary)}
 
 /* The board is the screen, so it takes the height the window has: the shared .bwrap rule reserves
    425px for the game screen's header, palette and dock, which on this screen left a 470px board in
@@ -430,7 +430,7 @@ body.fgB #v-board .edfen {
 }
 
 #v-board .pr .pl.on {
-  outline: 2px solid #30D158;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -662,7 +662,7 @@ body.fgB #v-board .edfen {
 #v-board .pr .pl.pal-c::after{content:"";position:absolute;inset:-7px 0}
 #v-board .pr .pl{position:relative}
 #v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
-#v-board .pr .pl.pal-c.on{outline:2px solid #30D158;outline-offset:2px;color:var(--color-text-primary)}
+#v-board .pr .pl.pal-c.on{outline:2px solid var(--color-accent);outline-offset:2px;color:var(--color-text-primary)}
 
 /* The board is the screen, so it takes the height the window has: the shared .bwrap rule reserves
    425px for the game screen's header, palette and dock, which on this screen left a 470px board in

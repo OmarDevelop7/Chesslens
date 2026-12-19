@@ -1,5 +1,5 @@
 /* Bundled faces: Inter for Latin and numbers, Vazirmatn for Arabic. Local files, no CDN.
-   The CSP allows font-src 'self' (see web.js); these paths are served from app/fonts/. */
+   The CSP allows font-src 'self' (see src/server/http/csp.js); these paths are served from app/fonts/. */
 
 @font-face {
   font-family: 'Inter';

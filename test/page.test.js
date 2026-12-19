@@ -2,8 +2,11 @@
 // The page is a lot of JavaScript inside index.html with no build step, so a stray brace is a
 // blank window and nothing catches it before a user does. This compiles the inline blocks, and
 // drives the page's own PGN parser against the chess.js that ships in the same file.
-const test = require('node:test'), assert = require('node:assert');
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const test = require('node:test'),
+  assert = require('node:assert');
+const fs = require('fs'),
+  path = require('path'),
+  vm = require('vm');
 const { execFileSync } = require('node:child_process');
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');
 const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -14,9 +17,8 @@ test('every script the page runs parses, and none of them is inline', () => {
   assert.equal(blocks.length, 0, 'the page has no inline script left');
   for (const src of [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1])) {
     // One copy of the import logic is shared with the server, so it is served from src/, not app/.
-    const file = src === '/implib.js'
-      ? path.join(__dirname, '..', 'src', 'server', 'import', 'normalize.js')
-      : path.join(__dirname, '..', 'app', src.replace(/^\//, ''));
+    const file =
+      src === '/implib.js' ? path.join(__dirname, '..', 'src', 'server', 'import', 'normalize.js') : path.join(__dirname, '..', 'app', src.replace(/^\//, ''));
     assert.ok(fs.existsSync(file), src + ' is a file the page loads');
   }
   // A stray brace in either of these is a blank window, so both are compiled here.
@@ -25,7 +27,16 @@ test('every script the page runs parses, and none of them is inline', () => {
   // node --check reads app/package.json and parses the file as a module, imports and all.
   for (const f of ['js/domain/judge.js', 'js/domain/explain.js', 'js/domain/openings.js', 'js/domain/stats.js', 'clui.js', 'app.js', 'js/main.js']) {
     const file = path.join(__dirname, '..', 'app', f);
-    assert.doesNotThrow(() => execFileSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000, killSignal: 'SIGKILL' }), f + ' parses as a module');
+    assert.doesNotThrow(
+      () =>
+        execFileSync(process.execPath, ['--input-type=module', '--check'], {
+          input: fs.readFileSync(file),
+          stdio: ['pipe', 'pipe', 'pipe'],
+          timeout: 30000,
+          killSignal: 'SIGKILL'
+        }),
+      f + ' parses as a module'
+    );
   }
 });
 
@@ -35,10 +46,12 @@ test('the judgement maths is a separate module the page script imports', () => {
   assert.ok(!/\bMODE\b/.test(app), 'the dead MODE branches are gone');
   assert.ok(html.includes('<script type="module" src="/js/main.js"></script>'), 'the page has one module entry and nothing else to boot');
   const apiLayer = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'services', 'api.js'), 'utf8');
-  assert.ok(apiLayer.includes("document.querySelector('meta[name=cl-token]')"), 'the token comes from the page, not the script text');
+  // F03 reversed this: the page holds no token at all now. The desktop app's session adds the
+  // header, a browser gets an HttpOnly cookie, and nothing served can leak either.
+  assert.ok(!/x-cl-token/.test(apiLayer), 'the page sends no token of its own');
+  assert.ok(!/cl-token/.test(html), 'and the page carries none to send');
   const a = require('../app/js/domain/judge.js');
-  for (const k of ['winPct', 'accPct', 'lossPct', 'judgeOne', 'gameAccuracy', 'cpEq'])
-    assert.equal(typeof a[k], 'function', k + ' is exported');
+  for (const k of ['winPct', 'accPct', 'lossPct', 'judgeOne', 'gameAccuracy', 'cpEq']) assert.equal(typeof a[k], 'function', k + ' is exported');
 });
 
 // chess.js is the page's vendor script and the parser is app/js/domain/pgn.js: the test loads
@@ -47,7 +60,8 @@ function pageContext() {
   // chess.js is the page's vendor script and the parser reads it from the global scope, so the
   // test loads chess.js the same way and then requires the parser module itself.
   const ctx = { console, module: { exports: {} }, exports: {} };
-  ctx.globalThis = ctx; vm.createContext(ctx);
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
   const chess = CHESS_SRC;
   assert.ok(chess, 'chess.js is in the page');
   vm.runInContext(chess, ctx);
