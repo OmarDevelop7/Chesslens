@@ -1234,7 +1234,11 @@ body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-b
   display:block;height:100%;overflow:auto;padding:14px 16px 18px;background:var(--fgc);
   background-image:radial-gradient(circle at 1px 1px,#ffffff14 1px,transparent 0);background-size:18px 18px;
 }
-body.fgB .card,body.fgB .impcard,body.fgB #stc,body.fgB #setc,body.fgB #bpanel{background:var(--fgp);border:1px solid var(--fgl);border-radius:6px;box-shadow:none;padding:0;overflow:hidden}
+/* The screens that are made of cards are not themselves a card. #stc, #setc and #bpanel used to
+   be painted as one by the legacy skin, so stats, settings and the board editor read as a card
+   inside a card: a grey panel around a set of cards. The container is the page now. */
+body.fgB .card,body.fgB .impcard{background:var(--fgp);border:1px solid var(--fgl);border-radius:6px;box-shadow:none;padding:0;overflow:hidden}
+body.fgB #stc,body.fgB #setc,body.fgB #bpanel{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
 body.fgB p.mu,body.fgB .mu{font-size:10.5px;color:var(--fgm)}
 body.fgB .card>p,body.fgB .card>div,body.fgB .card>.row,body.fgB .card>.grid2{padding-inline:12px}
 body.fgB input,body.fgB textarea,body.fgB select{height:24px;border:1px solid var(--fgl);border-radius:5px;background:var(--fgk);color:var(--fgt);font-size:11px;padding:0 7px;box-shadow:none}
