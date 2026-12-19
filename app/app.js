@@ -103,6 +103,10 @@ let CORES=1,JUDGE_D=0,SECURE=false;
 const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
+// The level a machine gets when the user has not chosen one: Strong on four cores or more,
+// Balanced below that, and Balanced on the in-page engine, which cannot afford the deeper pass.
+// It only decides the starting point; the setting stays the user's.
+function autoLevel(){if(SET.diChosen)return;const want=KIND==='native'&&CORES>=4?2:1;if(SET.di!==want)SET.di=want}
 // What the engine is, shown next to the depth control: name, threads, hash. When the native
 // engine cannot start the app says so out loud instead of quietly switching to the slower
 // in-page engine and letting the analysis feel broken.
@@ -114,9 +118,9 @@ async function initPool(){
   const th=n=>n+(n===1?' thread':' threads');
   CORES=Math.max(1,j.cores||j.threads||1);
   ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
-  setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
+  autoLevel();setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
    setEngineNote('',true)}
- await initInline()}
+ await initInline();autoLevel()}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
  const key=fen+'|'+d+'|'+(mt||0)+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
@@ -196,7 +200,10 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
    else{const p=await an(w,fens[i],d,mt,u);L.played=hasLine(p)?p[0].cp:null}}
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
-const BUDGET={18:450,20:900,22:1800,24:3200};   // hard per-position time cap in ms, by level
+// Hard per-position time cap in ms, by level. Measured on the shipped engine: 900 ms stopped the
+// search at depth 18.4 on average (15 at the worst position), so the level's number was a ceiling
+// the analysis never reached. 1500 ms reaches 21, 3000 ms reaches 22: the time is what buys depth.
+const BUDGET={18:600,20:1500,22:3000,24:5000};
 const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,20,22,24]:[12,14,16,18];
 function fillDepth(){const s=$('#dp'),n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')],d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
@@ -889,8 +896,10 @@ async function analyzeText(txt,meta){
   // A budget per position is not a budget per game: at Deep, a 120-move game is 240 positions
   // and would run for over ten minutes. The whole first pass gets a wall clock, and a long game
   // searches each position for less time rather than the analysis being cut off half way.
-  const GAME_CAP=240000;
-  const mt=KIND==='native'?Math.max(120,Math.min(BUDGET[d]||900,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
+  const GAME_CAP=480000;
+  // The floor matters as much as the cap: a 300-position game used to be searched at 600 ms a
+  // position, and a long one at 120 ms, which is not an analysis of anything.
+  const mt=KIND==='native'?Math.max(400,Math.min(BUDGET[d]||1500,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
   prog(0,p.fens.length);
   let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
   if(tk.stop)throw CANC();
@@ -1328,7 +1337,10 @@ function renderSet(){
      row(`<span class="fx">${L('عمق التحليل','Analysis depth')}</span><span class="mu">${DN[di]} · <span class="n">${D2[di]}</span></span><span class="cv">‹</span>`,'k')+
      (ENGT&&!/جارٍ|starting/i.test(ENGT)
        ?row(`<span class="fx">${L('المحرك','Engine')}</span><span class="mu n">${esc(ENGT)}</span>`,'t2')
-       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2')))}
+       :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
+     // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
+     // smallest footprint the app can analyse in, and the slowest analysis it can do.
+     row(`<div class="fx"><div>${L('الوضع الخفيف','Light mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('الوضع الخفيف','Light mode')}" data-set="light:${SET.light?0:1}"></button>`,'t2'))}
 
    ${grp(L('حساباتي','My accounts'),
      row(`<div class="fx"><div>${L('اسمك على المواقع','Your usernames')}</div><div class="sm">${L('يستخدمهما التطبيق ليتعرّف على ألعابك ويبني إحصائياتك.','Used to find your side in games and build your statistics.')}</div>
@@ -1553,7 +1565,11 @@ document.addEventListener('click',e=>{
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
-  else if(k==='snd'){SET.snd=v==='1'}else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  else if(k==='snd'){SET.snd=v==='1'}
+  else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  // The switch is saved first: the server reads it when it builds the pool, and /api/info then
+  // reports the threads and hash the pool really asked for, so the line above stays true.
+  else if(k==='light'){SET.light=v==='1';store.set().then(()=>{POOL=[];KIND='';ENGT='';return ensureEngine()}).then(()=>{fillDepth();renderSet()}).catch(()=>renderSet());return}
   else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
   else if(k==='depthdlg'){dlgDepth();return}

@@ -12,7 +12,10 @@ export const sysLang = () =>
 // One theme, and it is the design's dark one: there is no light palette in 4.0 (design/PROMPT.md
 // item 2), so there is nothing here to persist or to switch. The page is drawn dark by the
 // data-theme attribute on <html> in index.html, which the legacy token layer reads.
-export const SET = { lang: sysLang(), board: 'green', snd: true, vol: 0.7, di: 1, me: { c: '', l: '' }, prof: null, recent: {}, acct: {} };
+// di: the analysis level, 1 = Balanced. diChosen: whether the user picked it himself; until he
+// does, the level is resolved from the machine once the engine is known (see autoLevel in app.js).
+// light: the Light switch - one thread, 128MB, the slowest analysis and the smallest footprint.
+export const SET = { lang: sysLang(), board: 'green', snd: true, vol: 0.7, di: 1, diChosen: false, light: false, me: { c: '', l: '' }, prof: null, recent: {}, acct: {} };
 
 /**
  * A game as the page holds it: the PGN, the engine lines, the judgements and the header. Everything

@@ -10,7 +10,11 @@ import { toast } from '../ui/toast.js';
 import { desc } from '../util/errors.js';
 
 export const store={
- async load(){try{const j=await api('/api/store');DB.games=j.games||[];Object.assign(SET,j.settings||{});DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}},
+ async load(){try{const j=await api('/api/store');DB.games=j.games||[];const saved=j.settings||{};Object.assign(SET,saved);
+  // A saved level other than the old default was a deliberate choice and is kept. The old default
+  // (1 = Balanced) cannot be told apart from "never chosen", so it is resolved from the machine
+  // once the engine is known, which is where the deeper default comes from.
+  SET.diChosen=saved.di!==undefined&&saved.di!==1;DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}},
  async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
   try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}},
  async putMany(list){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;const before=DB.games;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
