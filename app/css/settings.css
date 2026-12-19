@@ -477,12 +477,41 @@ html[dir="rtl"] #v-set .segmented button {
 #v-set .bsws{display:flex;gap:10px;align-items:center}
 #v-set .bsw{width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
 #v-set .bsw.on{outline:2px solid #30D158;outline-offset:2px}
+/* Every control in this card ends on one edge. The rows are label plus control, and the control
+   is one group whatever it holds: the swatches, the switch, or the slider with its reading. The
+   percentage used to sit on its own at the card's edge with the slider's width between them, and
+   the switch above it ended somewhere else. */
+#v-set .ro .ctl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+#v-set .ro .ctl .volpct {
+  min-width: 34px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The design draws the volume as a static track; the real control is a range input wearing it. */
 #v-set .vol{-webkit-appearance:none;appearance:none;width:180px;height:4px;min-height:0;
   border-radius:2px;background:transparent;outline:0;margin:0;flex:none}
 /* the legacy skin gives every range a 22px padded box; this one is just the 4px line */
 #v-set .vol{height:4px!important;min-height:0!important;background:transparent!important;padding:0!important}
-#v-set .vol::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:0;cursor:pointer}
+/* The thumb is drawn in the app's language rather than as a plain white circle: a small accent
+   bead with a light top and a contact shadow, on the same 4px track the design draws. */
+#v-set .vol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;border:0;cursor:pointer;margin-top:-5px;
+  background:radial-gradient(circle at 34% 28%,#D8FBE0,#30D158 58%,#1B8B3C);
+  box-shadow:0 1px 3px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.55)}
+#v-set .vol::-webkit-slider-thumb:hover{box-shadow:0 1px 5px rgba(0,0,0,.55),inset 0 1px 1px rgba(255,255,255,.7)}
+#v-set .vol:focus-visible::-webkit-slider-thumb{outline:2px solid var(--color-accent);outline-offset:2px}
+@media (max-width:560px){
+  #v-set .vol{width:min(180px,50vw)}
+  #v-set .ro .ctl{gap:8px}
+}
 /* the legacy skin paints the native track 6px grey with an inset shadow; the design's is a
    4px line with a green fill up to the knob, so the track is re-stated for this control only */
 #v-set .vol::-webkit-slider-runnable-track{height:4px!important;border-radius:2px!important;

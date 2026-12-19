@@ -425,7 +425,12 @@
 /* ---- Home on the design's own classes (ios.css) ----
    Only what the mock-up did not need: the live segmented platform switch, the collapsed
    paste panel, and the accuracy cards. Everything else is the design's .cd .gr .ro .hd. */
-#v-home .impbar{display:flex;gap:10px;align-items:center;padding:12px}
+/* The import bar holds a source switch, a field and two buttons. It had no wrap, so when the
+   labels grew the pair ran out of the card on the inline-start side and its rounding was cut by
+   the card's own edge. It wraps now, and the field is the item that gives way first. */
+#v-home .impbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px}
+#v-home .impbar .in{flex:1 1 200px;min-width:0}
+#v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b{cursor:pointer}
 #v-home .sg b.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
 #v-home .impbar .in{width:auto}
@@ -502,3 +507,46 @@
 #v-home{height:auto!important;overflow:visible!important}
 
 #v-home #recent{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;width:100%!important;gap:14px!important}
+
+/* The account-games heading is a control now: it opens and closes the list under it, and the
+   count stays on the heading in both states. The chevron is the design's own, pointing down while
+   the list is closed and up while it is open. */
+#v-home .accthd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #9AA89F;
+  font: 400 13px/1.4 inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+#v-home .accthd:hover {
+  color: #C7D0CA;
+}
+
+#v-home .accthd .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transform: rotate(180deg);
+  transition: transform .18s ease;
+}
+
+#v-home .accthd[aria-expanded="false"] .i {
+  transform: rotate(0deg);
+}
+
+/* The box around the list was held at a minimum height for the import spinner; with the list
+   closed that minimum stayed behind as a strip of empty page under the heading. Once the heading
+   is there the box is as tall as what it holds. */
+#v-home #gl:has(.accthd) {
+  min-height: 0;
+}

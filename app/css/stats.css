@@ -141,11 +141,13 @@ body.fgB #v-stats .card {
   box-shadow:inset 0 0 0 1px var(--color-surface-border)}
 .stcard h4{margin:0 0 16px;font:600 15px/1.3 var(--font-ui);color:var(--color-text-primary)}
 /* The account a site tab shows: who it is, the site, and the Refresh that asks the site again. */
-.stacct{display:flex;align-items:center;gap:14px;margin-bottom:var(--space-4)}
+/* The page is the container now, so spacing is the only thing saying where one block ends: 22px
+   between the page-level blocks and between the two columns, 14px between cards in a column. */
+.stacct{display:flex;align-items:center;gap:14px;margin-bottom:var(--space-7)}
 .stacct .row{flex:1;min-width:0}
 .stacct b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stacct .btn{flex:none;margin-inline-start:auto}
-.sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-4)}
+.sthero{display:flex;align-items:center;gap:36px;margin-bottom:var(--space-7)}
 .stheroa{position:relative;width:120px;height:120px;flex:none;display:grid;place-items:center}
 .sting{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}
 .sting .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:9}
@@ -161,7 +163,7 @@ body.fgB #v-stats .card {
 .stmodes{display:flex;gap:56px;margin-top:18px}
 .stmodes span{display:block;font-size:12px;color:var(--color-text-secondary)}
 .stmodes b{display:block;margin-top:2px;font:600 34px/1.1 var(--font-ui);color:var(--color-text-primary)}
-.strow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-4)}
+.strow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-7)}
 .stcolwrap{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
 .stbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
 .stbar i{display:block;height:100%}
