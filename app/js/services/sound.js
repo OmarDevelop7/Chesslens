@@ -26,8 +26,21 @@ export function play(n){if(!settings.snd)return;try{const bf=SBUF[n];
  if(bf){const a=actx(),s=a.createBufferSource(),g=a.createGain();s.buffer=bf;g.gain.value=Math.max(.01,settings.vol);s.connect(g);g.connect(a.destination);s.start()}
  else if(SAUD[n]){const a=SAUD[n].cloneNode();a.volume=Math.max(.01,Math.min(1,settings.vol));a.play().catch(()=>{})}
  else SYN[n]()}catch(e){}}
-export function snd(m){if(!m)return;const s=m.san||'';let k=/O-O/.test(s)?'castle':/=/.test(s)?'promote':(m.cap||m.captured)?'capture':'move';if(/#/.test(s))k='checkmate';else if(/\+/.test(s))k='check';play(k)}
-export const sndEnd=o=>{if(!o)return;const k=o.k==='mate'?'checkmate':o.k==='stale'?'stalemate':'draw';setTimeout(()=>play(k),260)};
+/* A move gets the sound of the move, never the sound of the game ending: a mating move is still a
+   piece landing on a square, and the end of the game is a separate event that sndEnd owns. When
+   this function played the checkmate sound itself, every mate was heard twice - once here and once
+   from the end-of-game call a beat later. */
+export function snd(m){if(!m)return;const s=m.san||'';let k=/O-O/.test(s)?'castle':/=/.test(s)?'promote':(m.cap||m.captured)?'capture':'move';if(/\+/.test(s))k='check';play(k)}
+/* The end of a game is one event and it gets one sound. The guard is the ended position itself:
+   the caller passes an identity for the position it is showing, and a second call for that same
+   position is the same event, so it stays silent. Stepping away from the end passes null and clears
+   it, so coming back to the end plays again. The timer is only the beat that lets the piece land
+   before the chord, not the thing that stops a repeat. */
+let ENDAT=null,ENDT=0;
+export const sndEnd=(o,at)=>{if(!o){ENDAT=null;return}
+ const id=at||(o.w+o.k);if(id===ENDAT)return;ENDAT=id;
+ const k=o.k==='mate'?'checkmate':o.k==='stale'?'stalemate':'draw';
+ clearTimeout(ENDT);ENDT=setTimeout(()=>{if(ENDAT===id)play(k)},200)};
 export const sfx=k=>play(k==='ok'?'correct':k==='bad'?'wrong':k);
 /* sound files: put them in the "sounds" folder next to index.html, named exactly like the events (any of .mp3 .wav .ogg .m4a) */
 export function probeAudio(n){return new Promise(res=>{const ex=['mp3','wav','ogg','m4a'];let i=0;

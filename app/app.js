@@ -419,7 +419,7 @@ class Explorer{
   if(m)this.push(m,g);else this.render()}
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
  push(m,g){this.fut=[];this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
-  if(g.in_checkmate())setTimeout(()=>play('checkmate'),300);else if(g.in_stalemate())setTimeout(()=>play('stalemate'),300);else if(g.in_draw())setTimeout(()=>play('draw'),300);
+  sndEnd(boardStatus(this.fen).end,'b'+this.hist.length);
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze()}
  undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
  redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze()}
@@ -644,7 +644,7 @@ function graphHover(i){const hv=document.getElementById('grhv'),hd=document.getE
  const r=document.getElementById('gr').getBoundingClientRect();
  const w=r.width;tip.hidden=false;tip.style.left=Math.max(34,Math.min(w-34,p[0]/600*w))+'px';tip.textContent=moveNo(i)+'  '+evTxt(l.cp)}
 function mv(i){if(!P||!R)return;if(EX.on){EX.on=false;setRetry(null);EX.note=''}clearAN();const o=cur;setCur(Math.max(0,Math.min(P.moves.length,i)));setViewRow(null);setLine(lineInfo());
- if(cur===o+1){snd(P.moves[cur-1]);if(cur===P.moves.length)sndEnd(outcome())}board(cur===o+1);markMove();graph();dockState()}
+ if(cur===o+1){snd(P.moves[cur-1]);sndEnd(cur===P.moves.length?outcome():null,(P.id||'')+'@'+P.moves.length)}board(cur===o+1);markMove();graph();dockState()}
 /* The transport tells the truth about where you are: nothing to go back to at the start,
    nothing to go on to at the end. */
 function dockState(){const c=$('#ctl');if(!c)return;const last=P?P.moves.length:0;
@@ -1238,7 +1238,7 @@ function acctHead(site){
  // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
  // a Lichess account has the same card as a Chess.com one.
  const u=SET.me[site],A=SET.acct[site];
- return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${eloLine(A&&A.profile)?' · '+eloLine(A.profile):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
+ return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(SET.prof&&SET.prof[site]&&SET.prof[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${SITEN[site]}${A&&A.profile&&A.profile.country?' · '+esc(A.profile.country):''}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
 // The tabs are the accounts that are set up, then the games analysed here. A site with no username
 // has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
 const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
