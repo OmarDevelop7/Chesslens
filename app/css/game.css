@@ -284,3 +284,16 @@ body.fgB #v-game .eb{width:18px!important}
    properties put it over the file letters in Arabic. */
 #v-game .ebt{inset-block-start:100%;margin-top:4px;width:max-content;min-width:0;
   inset-inline-start:auto;left:50%;right:auto;transform:translateX(-50%)}
+
+/* ---------- the header owns its height ----------
+   At 420x560 the two-line meta did not fit the 44px strip: the block was 44 tall while its content
+   was 59 (69 in Arabic), so the second line was painted outside the strip and landed on the board's
+   top edge. The strip sizes to its content at this width, and its block is back in the flow. */
+@media (max-width:760px){
+  /* A block container cannot be shorter than the block inside it, which is what the flex strip
+     managed to be: it measured 0 tall around a 69px child, so the meta line painted over the
+     board. The strip is a block here and its height is the height of its content. */
+  body.fgB #v-game #gh{display:block!important;height:auto!important;min-height:0!important;
+    flex:0 0 auto!important;padding-block:8px;align-items:initial}
+  body.fgB #v-game #gh>div{position:static!important;width:100%;min-width:0}
+}

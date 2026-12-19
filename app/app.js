@@ -633,7 +633,9 @@ function graph(){
   `<circle cx="${Math.max(5,Math.min(595,now[0]))}" cy="${now[1]}" r="4.5" fill="#FF6961"/>`+
   (cur>0?`<text x="${now[0]}" y="${Math.max(12,now[1]-9)}" font-size="10" fill="#9AA89F" text-anchor="middle">${Math.ceil(cur/2)}</text>`:'')+
   `<line id="grhv" x1="0" x2="0" y1="0" y2="${H}" stroke="#30D158" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke" style="display:none"/>`+
-  `<circle id="grhd" cx="0" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
+  // The read-out dot starts on the curve's first point rather than at x=0: a circle centred on the
+  // plot's edge is half outside it, and it read as a stray red tick on the axis.
+  `<circle id="grhd" cx="${Math.max(5,Math.min(595,pts[0]?pts[0][0]:5))}" cy="${M}" r="4.5" fill="#FF6961" style="display:none"/>`;
  // The axis: the two ends of the scale at the side of the plot and the move numbers under it, so
  // the reader knows which way is White and where in the game they are.
  const xa=$('#grx'),ya=$('#gry');
@@ -1515,7 +1517,7 @@ async function exportBackup(){
  // to be kept for the rest of the session, which pinned all of it in memory for nothing.
  setTimeout(()=>URL.revokeObjectURL(url),60000)}
 /* ---------- board editor ---------- */
-const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,flip:false,sel:null,err:'',hist:[],fut:[]};
+const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,palC:'b',flip:false,sel:null,err:'',hist:[],fut:[]};
 const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
@@ -1536,10 +1538,14 @@ function bdUndo(isUndo){
 // in the design's own rows: one above the board, one below it, eight keys of 48px each.
 // noEnds draws the piece keys only: the Select and Clear keys belong to the palette, and drawing
 // them twice (once above the board and once below) made the palette look like two palettes.
-function palRow(c,noEnds){const ends=!noEnds;
- return (ends?`<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`:'')
- +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c}${p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
- +(ends?`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`:'')}
+/* One palette, not two. It was drawn twice - black above the board, white below it - which read as
+   the same row of buttons repeated, and the second row sat under the dock on a phone. The colour is
+   part of the palette now: Select, the colour switch, the six pieces of that colour, Clear. */
+function palRow(){const c=BV.palC==='w'?'w':'b';
+ return `<button type="button" class="pl t pl-lab${BV.pal===''?' on':''}" data-pal="" title="${L('تحديد','Select')}" aria-label="${L('تحديد','Select')}"><span class="pal-arrow">\u2196</span><span class="pl-cap">${L('تحديد','Select')}</span></button>`
+ +`<span class="pal-sw" role="group" aria-label="${L('لون القطعة','Piece colour')}">${[['b',L('أسود','Black')],['w',L('أبيض','White')]].map(([v,t])=>`<button type="button" class="pl t pal-c${BV.palC===v?' on':''}" data-palc="${v}" aria-pressed="${BV.palC===v}" title="${t}">${v==='b'?'\u25CF':'\u25CB'}</button>`).join('')}</span>`
+ +['K','Q','R','B','N','P'].map(p=>`<button type="button" class="pl${c==='w'?' w':''}${BV.pal===c+p?' on':''}" data-pal="${c+p}" title="${L(c==='w'?'قطعة بيضاء':'قطعة سوداء',c==='w'?'White piece':'Black piece')}">${pcs(c+p)}</button>`).join('')
+ +`<button type="button" class="pl t pl-lab${BV.pal==='x'?' on':''}" data-pal="x" title="${L('مربع فارغ','Empty square')}" aria-label="${L('مربع فارغ','Empty square')}"><span class="pal-glyph">\u232B</span><span class="pl-cap">${L('فارغ','Clear')}</span></button>`}
 function renderBoard(){
  const el=$('#bpanel'),ed=BV.mode==='edit',narrow=innerWidth<=860;
  $('#v-board .edgrid').classList.toggle('play',!ed);
@@ -1559,8 +1565,8 @@ function renderBoard(){
   : `<div class="edfoot"><button type="button" class="bt pb edgo" data-b="edit">${ic('pencil')} ${L('تعديل الوضع','Edit position')}</button></div>`;
  el.innerHTML=(ed?turnRow:'')+edRows+fenRow+foot+`<p class="sm edhint">${edHint}</p>`+(BV.err?`<p class="err">${esc(BV.err)}</p>`:'');
  const bp=$('#bpal'),bp2=$('#bpal2');
- if(bp){bp.hidden=!ed;bp.innerHTML=ed?palRow('b'):''}
- if(bp2){bp2.hidden=!ed;bp2.innerHTML=ed?palRow('w',true):''}
+ if(bp){bp.hidden=!ed;bp.innerHTML=ed?palRow():''}
+ if(bp2){bp2.hidden=true;bp2.innerHTML=''}
   if(ed){drawBoard($('#bd2'),{grid:BV.grid,flip:BV.flip,sel:BV.sel});setEval($('#bw2'),0,BV.flip);$('#ln2').innerHTML=''}else EB.render()}
 function bdSq(sq){
  if(BV.mode==='play'){EB.click(sq);return}
@@ -1706,6 +1712,10 @@ document.addEventListener('click',e=>{
   else if(a==='go')bdGo();else if(a==='an')bdAnalyse();else if(a==='cfen')copyTxt(($('#fen').value||'').trim()||EB.fen);
   else if(a==='fen'){const f=($('#fen').value||'').trim(),v=new Chess().validate_fen(f);if(v.valid){bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1]||'w';BV.ep=f.split(' ')[3]||'-';BV.err=gridErr(BV.grid,BV.turn)}else BV.err=L('ملف FEN غير صالح.','Invalid FEN.');renderBoard()}
   return}
+ if(d.palc!==undefined){if(PALDRAG)return;BV.palC=d.palc==='w'?'w':'b';
+  // A piece of the other colour selected from the old palette follows the switch.
+  if(BV.pal&&BV.pal!=='x'&&BV.pal[0]!==BV.palC)BV.pal=BV.palC+BV.pal[1];
+  renderBoard();return}
  if(d.pal!==undefined){if(PALDRAG)return;BV.pal=d.pal||null;BV.sel=null;renderBoard();return}
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
