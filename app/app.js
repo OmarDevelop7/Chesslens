@@ -1187,7 +1187,10 @@ const fetchAccount=(site,user)=>api(`/api/account?site=${site}&user=${encodeURIC
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 // The line under a player's name is the rating, said as a rating: "280 · ELO". The country
 // code that used to sit there read as part of the number.
-const eloLine=p=>{const bits=[];if(p&&p.rating)bits.push(`<span class="n">${esc(p.rating)}</span> · ELO`);if(p&&p.title)bits.push(esc(p.title));return bits.join(' · ')};
+// "280 · ELO" is a value, not a sentence: it reads in the same order in both languages, the way the
+// engine line above the settings card does. Left to the RTL paragraph it came out as "ELO · 280" in
+// Arabic, which put the label first and the number where the eye does not look for it.
+const eloLine=p=>{const bits=[];if(p&&p.rating)bits.push(`<span class="n">${esc(p.rating)}</span> · ELO`);if(p&&p.title)bits.push(esc(p.title));return bits.length?`<span dir="ltr">${bits.join(' · ')}</span>`:''};
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
