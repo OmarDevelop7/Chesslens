@@ -487,7 +487,9 @@ function gameHeader(){
  const side=c=>ms===c?` <span class="sm">${L(c==='w'?'بالأبيض':'بالأسود',c==='w'?'as White':'as Black')}</span>`:'';
  const tc=h.TimeControl?`<span class="n">${esc(h.TimeControl)}</span>`:'';
  const dt=h.Date?`<span class="n">${esc(String(h.Date).replace(/\./g,'-'))}</span>`:'';
- const meta=[P.open?`<span class="op">${esc(P.open)}</span>`:'',tc,dt].filter(Boolean).join(' · ');
+ // The separator is glued to the field before it, so a wrap can never leave a bare bullet at the
+ // start of the second line ("· 600+0 · 2026-12-13").
+ const meta=[P.open?`<span class="op">${esc(P.open)}</span>`:'',tc,dt].filter(Boolean).join('\u00a0\u00b7 ');
  const res=h.Result||'*';
  let v='',k='d',g='=';
  if(ms){const won=(ms==='w'&&res==='1-0')||(ms==='b'&&res==='0-1');
