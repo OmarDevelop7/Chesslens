@@ -113,7 +113,6 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 #nav button.on{color:var(--acc2)}
 .wrap{padding:12px 10px 110px}}
 /* views */
-.view{animation:fade var(--dur-slow) var(--ease-out)}
 .hero{display:flex;align-items:center;gap:16px;margin:6px 0 16px}
 .hero img{height:96px;animation:float 5s ease-in-out infinite}
 /* game list */
@@ -298,7 +297,10 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .gh>div:last-child{order:4;width:100%;margin:0}
 .gh>div:last-child .btn{width:100%}
 .av.lg{width:36px;height:36px;font-size:14px}}
-#sign span{letter-spacing:.14em;background:linear-gradient(90deg,#7fb13c,#e6d26a,#3fbf9a,#7fb13c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+/* The gradient stays; its sweep does not. Animating background-position repaints the text on every
+   frame, forever, on a screen the reader sits on - the one animation in the app that never touched
+   the compositor. */
+#sign span{letter-spacing:.14em;background:linear-gradient(90deg,#7fb13c,#e6d26a,#3fbf9a,#7fb13c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 /* The block after the credit was a cursor, drawn for a pixel face where a blinking block read as
    one. With the app's own family it was a green rectangle sitting after a finished sentence, so it
    is gone. The mark's hop was stepped for the same reason and is smooth now. */
@@ -318,7 +320,6 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 @keyframes pop{from{transform:scale(0)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes float{50%{transform:translateY(-3px)}}
-@keyframes shine{to{background-position:300% 0}}
 @keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:900px){.ctl{position:sticky;bottom:64px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;box-shadow:var(--sh);gap:4px}
@@ -425,8 +426,8 @@ input:hover,select:hover,textarea:hover{border-color:var(--edge-strong)}
   background:linear-gradient(157deg,#ffffff1a,#ffffff00 42%,#0000001f);z-index:3}
 .pc svg,.pc img{filter:drop-shadow(0 1px 1px rgba(0,0,0,.42)) drop-shadow(0 2px 3px rgba(0,0,0,.26))}
 .nav-underline,#nav button.on::after{box-shadow:0 1px 6px #7fb13c99}
-.view{animation:rise var(--dur-slow) var(--ease-out)}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* A view animates in through .enter (shell.css) and not here as well: two rules animating the
+   same element meant the second one played after the first had finished. */
 h2{font-size:23px;letter-spacing:-.4px}
 h3{font-size:13px;letter-spacing:.2px;text-transform:none}
 /* ================= 3.0.2 · visual system v3 ================= */

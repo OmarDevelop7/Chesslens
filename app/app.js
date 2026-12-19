@@ -1512,14 +1512,23 @@ function render(){
 // Moving to a screen is more than drawing it: the arriving view fades in once, the page scrolls to
 // the top, and only then does it draw. Those belong to the move, not to a redraw, which is why they
 // are here and not in render().
+let ROUTETOK=0;
 function route(v){
   setView(v);
   const sec = $('#v-' + v);
   if (sec){
-    // the class is dropped on the last frame so the same view can fade in again next time
-    sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
-    sec.addEventListener('animationend', () => sec.classList.remove('enter'), {once:true});
-    sec.style.animation = 'none'; void sec.offsetWidth; sec.style.animation = '';
+    // One entry animation, and only one. The class is dropped and re-added on the next frame so the
+    // same view can fade in again; the old version also reset the inline animation property between
+    // two forced reflows, which started a second copy of the animation, and when the class came off
+    // the base .view rule played a third. Every switch moved twice, over about 420ms instead of
+    // 160ms, and the two forced layouts ran inside the click.
+    const tok = ++ROUTETOK;
+    sec.classList.remove('enter');
+    requestAnimationFrame(() => {
+      if (tok !== ROUTETOK) return;
+      sec.classList.add('enter');
+      sec.addEventListener('animationend', () => sec.classList.remove('enter'), { once: true });
+    });
   }
   scrollTo(0, 0);
   render();
