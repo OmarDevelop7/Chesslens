@@ -307,6 +307,16 @@ html[dir="rtl"] .navitem {
     max-width: 96px;
   }
 
+  /* The title bar's controls float over the page, and at this width the page scrolls under them:
+     the gear sat on a row's own text and the account chip on a heading, with nothing between. They
+     take the same surface the bottom bar takes, for the same reason - an opaque base rather than a
+     see-through one - so content stops at the pill instead of reading through the controls. */
+  .tbend {
+    background: var(--color-surface), var(--color-bg-base);
+    border-radius: 16px;
+    padding: 0 6px;
+  }
+
   #appnav {
     inset-block-start: auto;
     inset-block-end: 8px;
