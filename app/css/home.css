@@ -425,7 +425,12 @@
 /* ---- Home on the design's own classes (ios.css) ----
    Only what the mock-up did not need: the live segmented platform switch, the collapsed
    paste panel, and the accuracy cards. Everything else is the design's .cd .gr .ro .hd. */
-#v-home .impbar{display:flex;gap:10px;align-items:center;padding:12px}
+/* The import bar holds a source switch, a field and two buttons. It had no wrap, so when the
+   labels grew the pair ran out of the card on the inline-start side and its rounding was cut by
+   the card's own edge. It wraps now, and the field is the item that gives way first. */
+#v-home .impbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px}
+#v-home .impbar .in{flex:1 1 200px;min-width:0}
+#v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b{cursor:pointer}
 #v-home .sg b.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
 #v-home .impbar .in{width:auto}

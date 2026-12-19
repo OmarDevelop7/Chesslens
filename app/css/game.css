@@ -60,6 +60,19 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
    count. Nine tiles do not fit one 380px row: they wrap into three columns that stay aligned
    instead of squeezing the labels into each other. */
 #v-game .vrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;text-align:center}
+/* The tally shows the same round badge the move list uses, one per verdict, above the count. The
+   legacy skin greys every badge on the page; these are data, and the verdict colour is the data,
+   so they keep it here. */
+#v-game .vrow .vc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+#v-game .vrow .vc .bdg{filter:none;opacity:1;margin-bottom:1px}
+#v-game .vrow .vc .sm{line-height:1.35;overflow-wrap:anywhere}
+@media (max-width:760px){
+ #v-game .vrow{gap:8px 4px}
+ #v-game .vrow .vc .bdg{width:18px;height:18px;font-size:8px}
+ #v-game .vrow .vc .bdg .i{width:64%;height:64%}
+ #v-game .vrow .vc .n{font-size:19px!important}
+ #v-game .vrow .vc .sm{font-size:11px}
+}
 #v-game .cd.grg{padding:16px 16px 10px}
 #v-game .grbox{position:relative}
 #v-game #gr{display:block;width:100%;height:64px}

@@ -668,7 +668,9 @@ function renderSum(){
  const acc=['w','b'].map(c=>`<div><div class="num n">${stale?dash:accOf(c).toFixed(1)+'%'}</div><div class="sm">${esc(nm(c))} · ${L('الدقة','Accuracy')}</div></div>`).join('');
  // Every verdict the judge can produce, in the app's own order: a tally that leaves one out is a
  // row that does not add up to the number of moves the side played.
- const counts=ORDER.map(k=>`<div><div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
+ // Each verdict carries the mark the move list and the move rows already use for it: the same
+ // round badge, so the tally and the game say the same thing in the same language.
+ const counts=ORDER.map(k=>`<div class="vc">${bdg(k)}<div class="n" style="font-size:22px;font-weight:700;color:${CL[k].c}">${stale?dash:cnt(ms,k)}</div><div class="sm">${cln(k)}</div></div>`).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
@@ -1649,7 +1651,7 @@ document.addEventListener('pointerdown',e=>{const b=/** @type {HTMLElement} */ (
    Three treatments are kept here because he chooses the mark, not me: 'A' polished, 'B' faceted,
    'C' glossy with a gold edge. They share one palette (the logo's greens, with the credit's gold
    as the accent) and one silhouette, so switching is the constant below and nothing else. */
-const KNIGHT='A';
+const KNIGHT='B';
 const KN_HEAD='M25.192 23.015c-.1654 6.9672-11.758 5.2189-11.516 18.104l22.86.1184c-2.094-6.442 9.69-25.16-11.931-32.258v-.0001s-2.4381-2.601-5.9655-2.8237l.2227 3.5347-4.5583 4.5816c-2.6294 3.1455-8.7347 8.3784-7.7513 9.6111 3.1158 5.3041 6.3306 4.4316 6.3306 4.4316 4.2418-4.5433 5.8193-2.0894 12.309-5.2997z';
 const KN_BASE='M25 36.457s-9.1309.048-11.691 1.6192c-1.7273 1.0602-2.1348 3.6514-1.8998 6.3237h27.182c.235-2.6723-.1725-5.2636-1.8999-6.3237-2.5597-1.5711-11.691-1.6192-11.691-1.6192z';
 const KN_ART={
