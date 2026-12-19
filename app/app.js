@@ -263,7 +263,11 @@ function evaluate(){
  // zero fallback made a move that walks into mate read as free, so it is filled from the
  // board (a checkmate after the move is a mate against the mover) or left unknown.
  const afterCp=i=>{const L=line(i);if(L.played!=null)return L.played;
-  const nx=EV[i+1]&&EV[i+1][0];if(nx&&typeof nx.cp==='number')return nx.cp;
+  // The next position's evaluation is only evidence when the engine actually answered for it.
+  // The protocol's "no line" placeholder is a 0.00, and reading it here made a won position look
+  // like it had been given away for nothing: the played score became a real-looking 0 and the
+  // miss rule fired on a number that does not exist.
+  const nx=hasLine(EV[i+1])?EV[i+1][0]:null;if(nx&&typeof nx.cp==='number')return nx.cp;
   const g=new Chess(P.fens[i+1]||P.fens[i]);if(g.in_checkmate())return g.turn()==='w'?-1e4:1e4;
   return null};
  const wAfter=i=>{const c=afterCp(i);return c==null?wBefore(i):winPct(c*sg(i))}

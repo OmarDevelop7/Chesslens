@@ -26,7 +26,10 @@ test('the placeholder, judged as a real score, is the blunder the fix removes', 
     uci: 'g1f3', best: 'e2e4', alts: [{ uci: 'e2e4', w: wBefore }], legalCount: 20,
     isRecapture: false, sacrifice: false, wBefore, wAfter: wFake, cpBest: 400, cpPlayed: 0
   });
-  assert.equal(wrong.k, 'blunder', 'this is what the app used to print beside a quiet move');
+  // The label changed when the classification set did: a win given away is a miss now, not a
+  // blunder. The point of the case is unchanged - these numbers are a placeholder and must never
+  // be printed as a verdict at all, which is what judgeRow refuses (see the next test).
+  assert.equal(wrong.k, 'miss', 'the new class relabels this arithmetic; the refusal lives in judgeRow');
   assert.ok(wrong.loss > 31 && wrong.loss < 32, 'by ' + wrong.loss.toFixed(1) + ' win% points');
 });
 
@@ -93,4 +96,22 @@ test('a failed desktop engine still shows its warning, and the warning keeps the
   assert.equal(el.textContent, 'Stockfish 19 · 2 threads · 128MB', 'a working engine still reports itself');
   M.setEngineNote('', false);
   assert.equal(el.hidden, true, 'a cleared note hides again');
+});
+
+// The miss class: a win that was there and was not taken. It is the one verdict that is not a size
+// of loss, so it needs its own cases - it may only fire when both scores are real judgements and
+// the mover really had a win to convert.
+test('a miss needs a real winning best move and a real score for the move played', () => {
+  const row = (cpBest, cpPlayed) => J.judgeRow({
+    known: true, ac: cpPlayed, m: { san: 'Nf3', uci: 'g1f3', color: 'w' },
+    best: 'e2e4', alts: [{ uci: 'e2e4', w: J.winPct(cpBest) }], legalCount: 20,
+    isRecapture: false, sacrifice: false,
+    wBefore: J.winPct(cpBest), wAfter: J.winPct(cpPlayed), cpBest, cpPlayed
+  });
+  assert.equal(row(400, 0).k, 'miss', '+4.00 thrown back to level is a miss');
+  assert.equal(row(400, 250).k !== 'miss', true, 'keeping most of the win is not a miss');
+  assert.equal(row(80, -50).k !== 'miss', true, 'a small edge lost is not a miss');
+  // The placeholder the protocol returns for "no line" never reaches the class: judgeRow refuses it
+  // before any verdict is chosen, which is the guard that keeps a fake 0.00 out of the comparison.
+  assert.equal(row(400, null).k, 'none', 'no played score, no verdict at all');
 });
