@@ -51,6 +51,15 @@ if (!isFinite(line)) {
   process.exit(1);
 }
 
+// The per-file table, kept for the failure path only: a total that moved by a hundredth names no
+// file, and the file is what has to be found. A green run stays as quiet as it was.
+const tableOf = text => {
+  const lines = text.split('\n');
+  const a = lines.findIndex(l => l.includes('# start of coverage report'));
+  const b = lines.findIndex(l => l.includes('# end of coverage report'));
+  return a >= 0 && b > a ? lines.slice(a, b + 1).join('\n') : '';
+};
+
 const load = () => {
   try {
     return JSON.parse(fs.readFileSync(FILE, 'utf8'));
@@ -82,6 +91,8 @@ if (!base) {
 }
 if (line + 0.005 < base.line) {
   console.error('COVERAGE GATE FAILED: ' + line + '% lines on node ' + NODE + ', floor is ' + base.line + '%.');
+  const table = tableOf(out);
+  if (table) console.error(table);
   process.exit(1);
 }
 console.log('coverage gate: ' + line + '% lines on node ' + NODE + ', floor ' + base.line + '%' + (line > base.line ? ' - raise it with --set' : ''));
