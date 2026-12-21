@@ -1201,6 +1201,7 @@ document.addEventListener('click',e=>{
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
+   else if(k==='motion'){SET.motion=v;applyMotion()}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
@@ -1224,6 +1225,10 @@ document.addEventListener('click',e=>{
 // Keyboard path for the segmented controls: the selected option is the one tab reaches, Enter or Space
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.
+// Motion: one switch on <html data-motion="full|calm|off">. "System" follows the OS: calm when it asks for reduced motion.
+const MOTION_Q=matchMedia('(prefers-reduced-motion: reduce)');
+function applyMotion(){const m=SET.motion||'system';document.documentElement.dataset.motion=m==='system'?(MOTION_Q.matches?'calm':'full'):m}
+MOTION_Q.addEventListener('change',()=>{if((SET.motion||'system')==='system')applyMotion()});
 document.addEventListener('keydown',e=>{
  const t=e.target&&/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
  const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);
@@ -1366,7 +1371,7 @@ const KN_ART={
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
 (async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe});syncNavGame();
- $('#iuser').value=SET.me.c||'';applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
+ $('#iuser').value=SET.me.c||'';applyMotion();applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:

@@ -631,3 +631,68 @@ html[dir="rtl"] .fx > div + .sm {
 html[dir="rtl"] .pghead .pgt {
   line-height: 1.32 !important;
 }
+
+/* =====================================================================================================
+   Motion. One switch: <html data-motion="full | calm | off">  (Settings -> Animations).
+   "System" resolves to calm when the OS asks for reduced motion, to full otherwise.
+   full : screens rise in, cards lift, buttons press, lists arrive one after another.
+   calm : the same feedback as fades and colour only. Nothing travels across the screen.
+   off  : nothing animates.
+   Nothing below uses a blanket "* { animation: none }": the OS preference only picks the default level.
+   ===================================================================================================== */
+:root {
+  --travel: 10px; --lift: 3px; --stagger: 38ms;
+  --dur-fast: 140ms; --dur: 220ms; --dur-slow: 340ms;
+  --duration-fast: 140ms; --duration: 220ms; --duration-slow: 340ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+html[data-motion="calm"] {
+  --travel: 0px; --lift: 0px; --stagger: 0ms;
+  --dur-fast: 100ms; --dur: 150ms; --dur-slow: 220ms;
+  --duration-fast: 100ms; --duration: 150ms; --duration-slow: 220ms;
+}
+html[data-motion="off"] {
+  --travel: 0px; --lift: 0px; --stagger: 0ms;
+  --dur-fast: 1ms; --dur: 1ms; --dur-slow: 1ms;
+  --duration-fast: 1ms; --duration: 1ms; --duration-slow: 1ms;
+}
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important; scroll-behavior: auto !important;
+}
+
+@keyframes view-in { from { opacity: 0; transform: translateY(var(--travel)); } to { opacity: 1; transform: none; } }
+@keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--travel) * 1.4)); } to { opacity: 1; transform: none; } }
+
+/* the first dozen cards of a screen arrive one after another */
+html[data-motion] main.wrap > section.view.enter .lcard {
+  animation: rise var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(1),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(1){--i:0}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(2),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(2){--i:1}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(3),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(3){--i:2}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(4),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(4){--i:3}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(5),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(5){--i:4}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(6),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(6){--i:5}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(7),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(7){--i:6}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(8),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(8){--i:7}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(9),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(9){--i:8}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(10),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(10){--i:9}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(11),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(11){--i:10}
+html[data-motion] main.wrap > section.view.enter .lcard:nth-child(12),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(12){--i:11}
+
+/* cards answer the pointer; buttons answer the press */
+@media (hover: hover) {
+  html[data-motion] .lcard, html[data-motion] .rc {
+    transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+  }
+  html[data-motion] .lcard:hover, html[data-motion] .rc:hover {
+    transform: translateY(calc(var(--lift) * -1));
+    box-shadow: 0 16px 36px #0009, 0 0 0 1px #7fb13c66;
+  }
+}
+html[data-motion] .lcard:active, html[data-motion] .rc:active { transform: scale(.985); }
+html[data-motion] .bt { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+html[data-motion] .bt:active { transform: scale(.97); }
+html[data-motion] .bt.pb:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #7fb13c55; }

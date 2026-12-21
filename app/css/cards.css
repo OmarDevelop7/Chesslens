@@ -65,8 +65,3 @@
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rc {
-    transition: none;
-  }
-}

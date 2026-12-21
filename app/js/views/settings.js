@@ -56,7 +56,7 @@ export function renderSet(){
  <div class="setgrid2">
   <div class="setcol2">
 
-   ${grp(L('عام','General'),row(`<span class="fx">${L('اللغة','Language')}</span>${seg('lang',[['ar','العربية'],['en','English']])}`))}
+   ${grp(L('عام','General'),row(`<span class="fx">${L('اللغة','Language')}</span>${seg('lang',[['ar','العربية'],['en','English']])}`)+row(`<span class="fx">${L('الحركة','Animations')}</span>${seg('motion',[['system',L('النظام','System')],['full',L('كاملة','Full')],['calm',L('هادئة','Calm')],['off',L('بدون','Off')]])}`))}
 
    ${grp(L('الرقعة والصوت','Board &amp; sound'),
      row(`<span class="fx">${L('ألوان الرقعة','Board colors')}</span><span class="ctl"><span class="bsws">${SW.map(swatch).join('')}</span></span>`,'t2')+
