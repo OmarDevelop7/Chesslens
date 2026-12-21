@@ -23,5 +23,9 @@ export const ORDER=['brilliant','great','book','best','excellent','good','inacc'
 // the blunder red, which is too dark for it.
 const lumOf=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
 export const inkOf=k=>lumOf(CL[k].c)>0.2?'#04200E':'#FFFFFF';
-export const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t,bdg=k=>`<span class="bdg" style="background:${CL[k].c};color:${inkOf(k)}">${clg(k)}</span>`;
+export const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t;
+// The mark is the 3D sprite inlined in index.html (11 symbols, gradient-based). miss and blunder are
+// two different colours there; they used to share one red and be told apart by the glyph alone.
+// width/height are attributes as well as CSS so the row cannot reflow once the sprite resolves.
+export const bdg=(k,n=18)=>`<svg class="bdg" width="${n}" height="${n}" viewBox="0 0 64 64" role="img" aria-label="${cln(k)}"><use href="#mb-${k}"/></svg>`;
 export const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
