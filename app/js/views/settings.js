@@ -85,7 +85,7 @@ export function renderSet(){
      // What this row says is what a reader needs before pressing the red button: how much is there
      // and where it lives. The key store and the cipher belong in About, not beside a delete.
      row(`<div class="fx"><div>${L('المكتبة','Library')}</div><div class="sm"><span class="n" dir="ltr">${n}</span> <span class="smline" dir="${SET.lang==='ar'?'rtl':'ltr'}">${L(CNTn(n,'لعبة واحدة مع تحليلها','لعبتان مع تحليلهما','ألعاب مع تحليلها','لعبة مع تحليلها'),'game'+(n===1?'':'s')+' with analysis')} · ${L('محفوظة على جهازك، ومشفّرة.','On this device, encrypted.')}</span></div></div>`,'t2')+
-     row(`<button type="button" class="bt fx" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt fx" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
+     row(`<button type="button" class="bt btw" data-set="export:1">${L('نسخة احتياطية','Back up')}</button><button type="button" class="bt btw" data-set="restore:1">${L('استعادة','Restore')}</button><input type="file" id="rfile" accept=".json,application/json" hidden>`)+
      row(`<div class="fx"><div>${L('حذف كل الألعاب','Delete all games')}</div><div class="sm">${L('يحذف كل لعبة وكل تحليل على هذا الجهاز. لا يمكن التراجع.','Removes every game and analysis on this device. This cannot be undone.')}</div></div><button type="button" class="bt danger" data-set="wipe:1">${L('احذف الكل','Delete all')}</button>`))}
 
    ${grp(L('عن التطبيق','About'),

@@ -685,3 +685,6 @@ body.fgB #v-board .edfen{field-sizing:content;height:auto!important;min-height:4
 /* Undo and redo are steps through moves, so they sit with the move actions, not inside the
    turn control where they read as part of "whose move is it". */
 #v-board .edtrow{margin-top:2px}
+
+/* The FEN may wrap so the whole string is always readable (the value itself is unchanged). */
+#v-board .edfen { white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: break-all !important; }
