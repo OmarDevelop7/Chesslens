@@ -1,0 +1,42 @@
+name: Health check (real packaged app)
+
+# The gate 4.2.0 did not have: the packaged app is driven over the DevTools protocol and the
+# import, keyboard, motion, layout and console checks are read off the running window. Unit tests
+# with fakes passed while the packaged app could not import a single game, so this job runs beside
+# them and answers the same question the owner asks: does the build I would download work?
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, bin: dist/win-unpacked/ChessLens.exe }
+          - { os: ubuntu-latest, bin: dist/linux-unpacked/chesslens }
+          - { os: macos-latest, bin: dist/mac-universal/ChessLens.app/Contents/MacOS/ChessLens }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: The unpacked, packaged app for this OS
+        # The Stockfish binary is not needed: the checks never ask the engine to analyse.
+        run: npm run dist:dir
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: The gate
+        run: node scripts/health-check.js --bin "${{ matrix.bin }}" --json health.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-${{ matrix.os }}
+          path: health.json

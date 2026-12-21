@@ -1,0 +1,164 @@
+[
+ {
+  "group": "library",
+  "name": "store lists the saved games",
+  "ok": true,
+  "detail": "status 200, 14/14 games"
+ },
+ {
+  "group": "library",
+  "name": "a saved game can be read back (decrypts)",
+  "ok": true,
+  "detail": "status 200"
+ },
+ {
+  "group": "library",
+  "name": "the library screen draws a card per game",
+  "ok": true,
+  "detail": "14 cards"
+ },
+ {
+  "group": "library",
+  "name": "clicking a card opens the game with a board",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "group": "import",
+  "name": "lichess",
+  "ok": true,
+  "detail": "2 games"
+ },
+ {
+  "group": "import",
+  "name": "chess.com",
+  "ok": true,
+  "detail": "3 games"
+ },
+ {
+  "group": "import",
+  "name": "lichess (the host answers with a redirect first)",
+  "ok": false,
+  "detail": "status 502 {\"error\":\"upstream\",\"detail\":\"Redirect was cancelled\"}"
+ },
+ {
+  "group": "import",
+  "name": "chess.com (the host answers with a redirect first)",
+  "ok": false,
+  "detail": "status 502 {\"error\":\"upstream\",\"detail\":\"Redirect was cancelled\"}"
+ },
+ {
+  "group": "import",
+  "name": "the User-Agent names the real app version (not 0.0.0)",
+  "ok": false,
+  "detail": "ChessLens/0.0.0 (+https://github.com/OmarDevelop7/Chesslens)"
+ },
+ {
+  "group": "import",
+  "name": "typing a username and pressing Fetch shows the games on screen",
+  "ok": true,
+  "detail": "3 rows"
+ },
+ {
+  "group": "keys",
+  "name": "ArrowRight steps forward",
+  "ok": true,
+  "detail": "- → e5"
+ },
+ {
+  "group": "keys",
+  "name": "ArrowLeft steps back",
+  "ok": true,
+  "detail": "e5 → e4"
+ },
+ {
+  "group": "keys",
+  "name": "End / Home jump to the last / first move",
+  "ok": true,
+  "detail": "start … d1"
+ },
+ {
+  "group": "keys",
+  "name": "Latin layout: F flips the board",
+  "ok": true,
+  "detail": "a8 → h1"
+ },
+ {
+  "group": "keys",
+  "name": "Latin layout: Ctrl+O opens the PGN dialog",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "group": "keys",
+  "name": "Latin layout: Ctrl+F jumps to the library search",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "group": "keys",
+  "name": "Arabic layout: F flips the board",
+  "ok": false,
+  "detail": "a8 → a8"
+ },
+ {
+  "group": "keys",
+  "name": "Arabic layout: Ctrl+O opens the PGN dialog",
+  "ok": false,
+  "detail": ""
+ },
+ {
+  "group": "keys",
+  "name": "Arabic layout: Ctrl+F jumps to the library search",
+  "ok": false,
+  "detail": ""
+ },
+ {
+  "group": "keys",
+  "name": "Esc leaves a text field, so the shortcuts come back",
+  "ok": "warn",
+  "detail": "focus stays in #iuser"
+ },
+ {
+  "group": "motion",
+  "name": "every screen change starts a screen animation",
+  "ok": true,
+  "detail": "1,1,2,2"
+ },
+ {
+  "group": "motion",
+  "name": "a library card reacts when the pointer is on it",
+  "ok": false,
+  "detail": "nothing moves"
+ },
+ {
+  "group": "motion",
+  "name": "reduced-motion does not switch off every animation in the app",
+  "ok": false,
+  "detail": "2 blanket \"*{animation/transition: none}\" rule(s)"
+ },
+ {
+  "group": "motion",
+  "name": "Settings has an Animations control (system / full / calm / off)",
+  "ok": false,
+  "detail": "not found: add a segmented control data-set=\"motion:system|full|calm|off\""
+ },
+ {
+  "group": "layout",
+  "name": "no layout defects across 36 screens (limit 0)",
+  "ok": false,
+  "detail": "18 found: {\"label-not-centred\":12,\"text-cut-sideways\":6}"
+ },
+ {
+  "group": "layout",
+  "name": "headings have air under them (at least 4px)",
+  "ok": "warn",
+  "detail": "6 tight headings (a heading sits under 4px above the next line)"
+ },
+ {
+  "group": "console",
+  "name": "no uncaught exceptions in the page during the whole run",
+  "ok": true,
+  "detail": ""
+ }
+]

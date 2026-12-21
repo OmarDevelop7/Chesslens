@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+'use strict';
+/* ChessLens health check — drives the REAL app (Electron, not a test double) and fails loudly.
+ *
+ *   node scripts/health-check.js --bin "dist/win-unpacked/ChessLens.exe"      # the packaged app (best)
+ *   node scripts/health-check.js --dev                                         # `electron .` from the repo root
+ *   node scripts/health-check.js --electron <electron binary> --root <repo>    # an unpackaged copy with a chosen Electron
+ *   options: --only import,keys,motion,layout,library   --max-layout 0   --shots out/shots   --json out/health.json
+ *
+ * Why this exists: unit tests with fakes passed while the real app could not import a game (Electron's
+ * net.fetch throws on redirect:'manual'), had dead keyboard shortcuts under an Arabic layout, and went
+ * completely still when Windows had "Animation effects" off. Each check below reproduces one of those in the
+ * running app. Exit code 1 if any check fails, so it can gate a commit and a release.
+ *
+ * Linux without a display: it re-runs itself under xvfb-run automatically if it is installed.
+ */
+const { spawn, spawnSync } = require('child_process');
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
+
+const argv = process.argv.slice(2);
+const opt = (n, d) => { const i = argv.indexOf('--' + n); if (i < 0) return d; const v = argv[i + 1]; return v && !v.startsWith('--') ? v : true; };
+const BIN = opt('bin', ''), ELECTRON = opt('electron', ''), DEV = !!opt('dev', false), ROOT = path.resolve(opt('root', process.cwd()));
+const ONLY = String(opt('only', 'library,import,keys,motion,layout,console')).split(',');
+const MAX_LAYOUT = Number(opt('max-layout', 0)), SHOTS = opt('shots', ''), JSON_OUT = opt('json', '');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+if (!BIN && !DEV && !ELECTRON) { console.error('usage: health-check.js --bin <packaged executable> | --dev [--root <repo>]'); process.exit(2); }
+
+// Linux with no DISPLAY: relaunch under xvfb-run once.
+if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.CL_HC_XVFB) {
+  const r = spawnSync('xvfb-run', ['-a', '--server-args=-screen 0 1400x1000x24', process.execPath, __filename, ...argv], { stdio: 'inherit', env: { ...process.env, CL_HC_XVFB: '1' } });
+  process.exit(r.status === null ? 2 : r.status);
+}
+
+/* ---------- two stand-ins for chess.com and lichess, with a switch that makes them redirect first ---------- */
+function startMock() {
+  const M = { redirect: false, hits: [] };
+  const srv = http.createServer((q, s) => {
+    const u = new URL(q.url, 'http://x'); const base = 'http://127.0.0.1:' + srv.address().port;
+    M.hits.push({ url: q.url, ua: String(q.headers['user-agent'] || '') });
+    const send = (o, ct = 'application/json') => { s.writeHead(200, { 'content-type': ct }); s.end(typeof o === 'string' ? o : JSON.stringify(o)); };
+    const hop = () => { if (M.redirect && !u.searchParams.get('r')) { s.writeHead(301, { location: base + u.pathname + (u.search ? u.search + '&r=1' : '?r=1') }); s.end(); return true; } return false; };
+    const pgn = n => `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.1${n}"]\n[White "alice"]\n[Black "bob"]\n[Result "1-0"]\n[WhiteElo "1500"]\n[BlackElo "1480"]\n[TimeControl "600"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 1-0`;
+    if (/^\/pub\/player\/[^/]+\/games\/archives$/.test(u.pathname)) { if (hop()) return; return send({ archives: [base + u.pathname.replace('/archives', '/2026/12')] }); }
+    if (/^\/pub\/player\/[^/]+\/games\/2026\/12$/.test(u.pathname)) { if (hop()) return; return send({ games: [1, 2, 3].map(n => ({ url: base + '/game/live/' + n, pgn: pgn(n), time_control: '600', time_class: 'rapid', rules: 'chess', end_time: 1797000000 + n, white: { username: 'alice', rating: 1500, result: 'win' }, black: { username: 'bob', rating: 1480, result: 'resigned' } })) }); }
+    if (/^\/pub\/player\/[^/]+\/stats$/.test(u.pathname)) return send({ chess_rapid: { last: { rating: 1500 }, best: { rating: 1550 }, record: { win: 10, loss: 5, draw: 1 } } });
+    if (/^\/pub\/player\/[^/]+$/.test(u.pathname)) return send({ username: 'alice', country: 'https://api.chess.com/pub/country/EG' });
+    if (/^\/api\/games\/user\//.test(u.pathname)) { if (hop()) return; return send([1, 2].map(n => JSON.stringify({ id: 'lg' + n, variant: 'standard', speed: 'blitz', status: 'mate', createdAt: 1797000000000 + n, winner: 'white', clock: { initial: 300, increment: 3 }, opening: { name: 'Italian Game' }, players: { white: { user: { name: 'alice' }, rating: 1600 }, black: { user: { name: 'bob' }, rating: 1580 } }, pgn: pgn(n) })).join('\n'), 'application/x-ndjson'); }
+    if (/^\/api\/user\//.test(u.pathname)) return send({ username: 'alice', perfs: { blitz: { rating: 1600, games: 50 } }, count: { win: 30, loss: 20, draw: 5, all: 55 } });
+    s.writeHead(404); s.end('{}');
+  });
+  return new Promise(res => srv.listen(0, '127.0.0.1', () => res({ srv, M, base: 'http://127.0.0.1:' + srv.address().port })));
+}
+
+/* ---------- launch the real app and talk to it over the DevTools protocol ---------- */
+async function launch(env) {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-health-'));
+  const port = 9300 + Math.floor(Math.random() * 500);
+  const flags = ['--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--force-device-scale-factor=1'];
+  if (process.platform === 'linux' && process.getuid && process.getuid() === 0) flags.push('--no-sandbox');
+  let cmd, args;
+  if (BIN) { cmd = path.resolve(BIN); args = flags; } else { cmd = ELECTRON ? path.resolve(ELECTRON) : require(path.join(ROOT, 'node_modules', 'electron')); args = [ROOT, ...flags]; }
+  const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env }, detached: process.platform !== 'win32' });
+  let log = ''; child.stdout.on('data', c => (log += c)); child.stderr.on('data', c => (log += c));
+  const kill = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else process.kill(-child.pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (x) { /* gone */ } } };
+  const get = u => new Promise((res, rej) => http.get(u, r => { let d = ''; r.on('data', c => (d += c)); r.on('end', () => res(d)); }).on('error', rej));
+  let target = null;
+  for (let i = 0; i < 90 && !target; i++) { await sleep(500); try { target = JSON.parse(await get('http://127.0.0.1:' + port + '/json/list')).find(t => t.type === 'page' && /127\.0\.0\.1:\d+\/index\.html/.test(t.url)); } catch (e) { /* not up yet */ } }
+  if (!target) { kill(); throw new Error('the app never showed its page.\n' + log.slice(-1200)); }
+  const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
+  let id = 1; const pending = new Map(); const events = [];
+  ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method) events.push(m); });
+  const call = (method, params = {}) => new Promise(res => { const n = id++; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params })); });
+  await call('Runtime.enable'); await call('Page.enable');
+  const ev = async x => { const r = await call('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result && r.result.exceptionDetails) { const d = r.result.exceptionDetails; throw new Error('page: ' + ((d.exception && d.exception.description) || d.text)); } return r.result && r.result.result && r.result.result.value; };
+  const until = async (x, what, ms = 15000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await ev(x)) return true; } catch (e) { /* retry */ } await sleep(150); } throw new Error('timed out waiting for ' + what); };
+  await until("!!document.querySelector('#appnav')", 'the app shell', 40000);
+  const api = async (p, init) => { init = init || {}; const h = { 'content-type': 'application/json', ...(init.headers || {}) }; const raw = await ev(`(()=>{const m=document.querySelector('meta[name=cl-token]');const h=${JSON.stringify(h)};if(m&&m.content&&m.content!=='%%TOKEN%%')h['x-cl-token']=m.content;return fetch(${JSON.stringify(p)},Object.assign(${JSON.stringify({ method: init.method, body: init.body })},{headers:h})).then(async r=>JSON.stringify({s:r.status,t:await r.text()}))})()`); return JSON.parse(raw); };
+  const press = async (key, code, vk, mods = 0) => { const text = mods ? undefined : (key.length === 1 ? key : undefined); await call('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods, text }); await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }); await sleep(260); };
+  const shot = async f => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const r = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, f), Buffer.from(r.result.data, 'base64')); };
+  const nav = async to => { await ev(`document.querySelector('[data-nav=${to}]').click()`); await sleep(520); };
+  const close = async () => { try { ws.close(); } catch (e) { /* closed */ } kill(); await sleep(700); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* locked */ } };
+  return { call, ev, until, api, press, shot, nav, close, events, log: () => log };
+}
+
+/* ---------- the layout detector: runs inside the page ---------- */
+const DETECT = `(() => {
+  const view = [...document.querySelectorAll('[id^=v-]')].find(e => !e.hidden && e.offsetParent !== null);
+  if (!view) return { total: 0, issues: [], err: 'no visible view' };
+  const vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > 0.05; };
+  const d = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
+  const out = []; const els = [...view.querySelectorAll('*')].filter(vis);
+  for (const e of els) { if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const c = getComputedStyle(e); if (c.display === 'inline') continue;
+    if (e.scrollWidth > e.clientWidth + 2 && c.textOverflow !== 'ellipsis') out.push({ k: 'text-cut-sideways', el: d(e), text: e.textContent.trim().slice(0, 28) });
+    if (e.scrollHeight > e.clientHeight + 3 && /hidden|clip/.test(c.overflowY)) out.push({ k: 'text-cut-vertically', el: d(e), text: e.textContent.trim().slice(0, 28) }); }
+  const rects = []; const tw = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) if (q.width > 3 && q.height > 3) rects.push({ p, q, t: n.textContent.trim().slice(0, 24) }); }
+  const seen = new Set();
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; if (a.p === b.p || (a.p.contains(b.p) && a.p.childNodes.length === 1)) continue;
+    const ix = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), iy = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top);
+    if (ix > 2 && iy > 4 && ix * iy > 0.25 * Math.min(a.q.width * a.q.height, b.q.width * b.q.height)) { const key = a.t + '|' + b.t; if (!seen.has(key)) { seen.add(key); out.push({ k: 'text-over-text', a: a.t + ' [' + d(a.p) + ']', b: b.t + ' [' + d(b.p) + ']' }); } } }
+  for (const e of els) { const r = e.getBoundingClientRect(); if ((r.right > innerWidth + 2 || r.left < -2) && !e.closest('[style*="overflow"],.scroll,.hs,.tabs')) { const t = e.textContent.trim().slice(0, 20); if (t && e.children.length < 3) out.push({ k: 'outside-window', el: d(e), text: t }); } }
+  for (const e of view.querySelectorAll('button, .bt, [role=button]')) { if (!vis(e)) continue; const tn = [...e.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()) || (e.querySelector('span') && e.querySelector('span').firstChild); if (!tn || tn.nodeType !== 3) continue; const rg = document.createRange(); rg.selectNodeContents(tn); const q = rg.getBoundingClientRect(), r = e.getBoundingClientRect(); const dy = (q.top + q.height / 2) - (r.top + r.height / 2); if (Math.abs(dy) > 3 && r.height > 20) out.push({ k: 'label-not-centred', el: d(e), text: tn.textContent.trim().slice(0, 18), offBy: Math.round(dy) + 'px' }); }
+  for (const x of rects) { if (getComputedStyle(x.p).textOverflow === 'ellipsis') continue; for (let a = x.p; a && a !== view.parentElement; a = a.parentElement) { const c = getComputedStyle(a); if (/hidden|clip/.test(c.overflowX)) { const ar = a.getBoundingClientRect(); if (x.q.right > ar.right + 1.5 || x.q.left < ar.left - 1.5) { out.push({ k: 'text-sliced-by-ancestor', text: x.t, el: d(x.p), clippedBy: d(a) }); break; } } } }
+  const big = rects.filter(x => parseFloat(getComputedStyle(x.p).fontSize) >= 20).sort((a, b) => a.q.top - b.q.top);
+  for (const x of big) { if (/^[\d.,%+\-\u2212:\s\u00b7\/]+$/.test(x.t)) continue; const below = rects.filter(y => y.p !== x.p && y.q.top >= x.q.bottom - 1 && y.q.top - x.q.bottom < 400 && y.q.left < x.q.right && y.q.right > x.q.left).sort((a, b) => a.q.top - b.q.top)[0]; if (below && below.q.top - x.q.bottom < 4 && parseFloat(getComputedStyle(below.p).fontSize) < parseFloat(getComputedStyle(x.p).fontSize)) out.push({ k: 'no-air-under-heading', heading: x.t, next: below.t, gap: Math.round(below.q.top - x.q.bottom) + 'px' }); }
+  const sk = new Set(), dd = []; for (const o of out) { const k = JSON.stringify(o); if (!sk.has(k)) { sk.add(k); dd.push(o); } }
+  return { view: view.id, total: dd.length, issues: dd.slice(0, 12) };
+})()`;
+
+/* ---------- the report ---------- */
+const results = [];
+const rec = (group, name, ok, detail, level) => { const st = ok === true ? true : level === 'warn' ? 'warn' : false; results.push({ group, name, ok: st, detail: detail || '' }); console.log(`${st === true ? '  PASS' : st === 'warn' ? '  WARN' : '  FAIL'}  ${group}: ${name}${detail ? '  — ' + detail : ''}`); };
+const game = (i, name) => { const day = 86400000, now = Date.now(); const [w, b] = name; const res = ['1-0', '0-1', '1/2-1/2'][i % 3];
+  const pgn = ['[Event "Rated Blitz game"]', '[Site "https://lichess.org/abcd1234"]', `[White "${w}"]`, `[Black "${b}"]`, `[Result "${res}"]`, '[WhiteElo "1802"]', '[BlackElo "1771"]', '[TimeControl "300+3"]', `[Date "${new Date(now - i * 2 * day).toISOString().slice(0, 10).replace(/-/g, '.')}"]`, '', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Bg5 h6 8. Bh4 g5 9. Bg3 Bg4 10. h3 Bxf3 11. Qxf3 Nd4 12. Qd1 *'].join('\n');
+  return { id: 'g' + i, t: now - i * 2 * day, w, b, we: String(1500 + i * 17), be: String(1400 + i * 11), res, date: new Date(now - i * 2 * day).toISOString().slice(0, 10).replace(/-/g, '.'), open: ['Italian Game', 'Sicilian Defense: Najdorf Variation, English Attack', "Queen's Gambit Declined", 'Ruy Lopez'][i % 4], pgn, d: 18, meta: {}, v: 4,
+    ev: Array.from({ length: 24 }, (_, k) => [{ cp: (k % 7) * 15 - 20, pv: ['e2e4'] }]), pm: Array.from({ length: 24 }, () => null), S: { aw: 60 + i, ab: 55 + i, cw: { best: 5, good: 3, inaccuracy: 2, mistake: 1, blunder: i % 3 }, cb: { best: 4, good: 4, inaccuracy: 1, mistake: 2, blunder: 1 }, pw: [0, 1, 0], pb: [1, 0, 0] } }; };
+const NAMES = [['thibault', 'anatolii50'], ['MagnusCarlsen', 'Hikaru'], ['عمر_بندارى', 'DrNykterstein'], ['alice_with_a_very_long_username', 'bob'], ['x', 'y']];
+
+async function main() {
+  const mock = await startMock();
+  const app = await launch({ CL_UP_CHESSCOM: mock.base, CL_UP_LICHESS: mock.base });
+  const want = g => ONLY.includes(g);
+  try {
+    // seed a realistic library through the app's own API
+    for (let i = 0; i < 14; i++) await app.api('/api/game', { method: 'PUT', body: JSON.stringify(game(i, NAMES[i % NAMES.length])) });
+    await app.ev('location.reload()'); await sleep(2200); await app.until("!!document.querySelector('#appnav')", 'reload');
+
+    if (want('library')) try {
+      console.log('\n[library]');
+      const st = await app.api('/api/store'); let n = 0; try { n = JSON.parse(st.t).games.length; } catch (e) { /* bad json */ }
+      rec('library', 'store lists the saved games', st.s === 200 && n === 14, `status ${st.s}, ${n}/14 games`);
+      const g0 = await app.api('/api/game?id=g0'); rec('library', 'a saved game can be read back (decrypts)', g0.s === 200 && /"pgn"/.test(g0.t), `status ${g0.s}`);
+      await app.nav('lib'); const cards = await app.ev("document.querySelectorAll('.lcbtn').length"); rec('library', 'the library screen draws a card per game', cards >= 14, `${cards} cards`);
+      await app.ev("document.querySelector('[data-open=g0]').click()");
+      let opened = true; try { await app.until("!document.querySelector('#v-game').hidden && !!document.querySelector('#bd1 .sq')", 'the game screen', 15000); } catch (e) { opened = false; }
+      rec('library', 'clicking a card opens the game with a board', opened);
+    } catch (e) { rec('library', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('import')) try {
+      console.log('\n[import — against two local stand-ins for chess.com and lichess]');
+      await app.nav('home');
+      for (const redirect of [false, true]) {
+        mock.M.redirect = redirect; mock.M.hits.length = 0;
+        for (const [site, label] of [['l', 'lichess'], ['c', 'chess.com']]) {
+          const r = await app.api(`/api/import?site=${site}&user=alice`); let k = 0; try { k = JSON.parse(r.t).games.length; } catch (e) { /* error body */ }
+          rec('import', `${label}${redirect ? ' (the host answers with a redirect first)' : ''}`, r.s === 200 && k > 0, r.s === 200 ? `${k} games` : `status ${r.s} ${r.t.slice(0, 90)}`);
+        }
+      }
+      mock.M.redirect = false;
+      const uas = mock.M.hits.map(h => h.ua); const ua = uas[0] || '';
+      rec('import', 'the User-Agent names the real app version (not 0.0.0)', /^ChessLens\/(?!0\.0\.0)\d+\.\d+\.\d+/.test(ua), ua.slice(0, 60) || '(no request seen)');
+      await app.ev("document.querySelector('#iuser').value='alice'; document.querySelector('#iuser').dispatchEvent(new Event('input',{bubbles:true}))");
+      await app.ev("document.querySelector('#igo').click()");
+      let rows = 0; try { await app.until("document.querySelectorAll('#gl .gr > *').length > 0", 'imported rows', 12000); rows = await app.ev("document.querySelectorAll('#gl .gr > *').length"); } catch (e) { /* none */ }
+      rec('import', 'typing a username and pressing Fetch shows the games on screen', rows > 0, rows ? `${rows} rows` : (await app.ev("(document.querySelector('#gl')||{}).textContent").then(t => String(t).trim().slice(0, 80))));
+      await app.shot('import.png');
+    } catch (e) { rec('import', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('keys')) try {
+      console.log('\n[keyboard — real key events, Latin and Arabic layouts]');
+      await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await app.until("!document.querySelector('#v-game').hidden", 'game', 15000); await sleep(900);
+      const cur = () => app.ev("[...document.querySelectorAll('.mc.cur')].map(e => e.textContent.trim()).join('|')");
+      const first = () => app.ev("document.querySelector('#bd1 .sq').dataset.sq");
+      const dialog = () => app.ev("!document.getElementById('dlgroot').hidden");
+      const lib = () => app.ev("!document.getElementById('v-lib').hidden && document.activeElement && document.activeElement.id === 'lsrch'");
+      await app.ev('document.activeElement && document.activeElement.blur()');
+      const a0 = await cur(); await app.press('ArrowRight', 'ArrowRight', 39); await app.press('ArrowRight', 'ArrowRight', 39); const a1 = await cur();
+      rec('keys', 'ArrowRight steps forward', a1 !== a0 && !!a1, `${a0 || '-'} → ${a1}`);
+      await app.press('ArrowLeft', 'ArrowLeft', 37); const a2 = await cur(); rec('keys', 'ArrowLeft steps back', a2 !== a1, `${a1} → ${a2}`);
+      await app.press('End', 'End', 35); const a3 = await cur(); await app.press('Home', 'Home', 36); const a4 = await cur(); rec('keys', 'End / Home jump to the last / first move', a3 !== a4, `${a4 || 'start'} … ${a3}`);
+      for (const [label, f, o, ff] of [['Latin layout', 'f', 'o', 'f'], ['Arabic layout', 'ب', 'خ', 'ب']]) {
+        const f0 = await first(); await app.press(f, 'KeyF', 70); const f1 = await first(); rec('keys', `${label}: F flips the board`, f0 !== f1, `${f0} → ${f1}`); if (f0 !== f1) await app.press(f, 'KeyF', 70);
+        await app.press(o, 'KeyO', 79, 2); const dOpen = await dialog(); rec('keys', `${label}: Ctrl+O opens the PGN dialog`, dOpen === true); if (dOpen) { await app.press('Escape', 'Escape', 27); }
+        await app.ev("document.querySelector('[data-open=g0]')&&0"); await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(700);
+        await app.ev('document.activeElement && document.activeElement.blur()'); await app.press(ff, 'KeyF', 70, 2); rec('keys', `${label}: Ctrl+F jumps to the library search`, (await lib()) === true);
+        await app.ev("document.activeElement && document.activeElement.blur()"); await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(700);
+      }
+      await app.nav('home'); await app.ev("document.querySelector('#iuser').focus()"); await app.press('Escape', 'Escape', 27);
+      const still = await app.ev("document.activeElement && document.activeElement.id");
+      rec('keys', 'Esc leaves a text field, so the shortcuts come back', still !== 'iuser', still === 'iuser' ? 'focus stays in #iuser' : '', 'warn');
+    } catch (e) { rec('keys', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('motion')) try {
+      console.log('\n[motion — what actually starts when you move around]');
+      const watch = `window.__s=[]; if(!window.__w){window.__w=setInterval(()=>{document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.target;window.__s.push((a.animationName||a.transitionProperty||'?')+'@'+(t&&(t.id||String(t.className).split(' ')[0])||'?'))})},16)}; 0`;
+      const seen = () => app.ev("[...new Set(window.__s)].join(' ; ')");
+      await app.ev(watch);
+      const navs = []; for (const to of ['lib', 'stats', 'set', 'home']) { await app.ev('window.__s=[]'); await app.ev(`document.querySelector('[data-nav=${to}]').click()`); await sleep(650); navs.push((await seen()).split(' ; ').filter(x => x && !/navitem/.test(x))); }
+      rec('motion', 'every screen change starts a screen animation', navs.every(x => x.length > 0), navs.map(x => x.length).join(','));
+      await app.nav('lib'); await sleep(500); await app.ev('window.__s=[]');
+      const box = await app.ev("(()=>{const b=document.querySelector('.lcbtn').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()");
+      await app.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box[0], y: box[1] }); await sleep(420);
+      rec('motion', 'a library card reacts when the pointer is on it', (await seen()).length > 0, (await seen()) || 'nothing moves');
+      const blanket = await app.ev(`(()=>{const bad=[];for(const s of document.styleSheets){let rs;try{rs=s.cssRules}catch(e){continue}for(const r of rs){if(r.type===CSSRule.MEDIA_RULE&&/prefers-reduced-motion/.test(r.conditionText)){for(const x of r.cssRules){if(x.selectorText&&/^\\*/.test(x.selectorText.trim())&&/(animation|transition)(-duration)?:\\s*(none|1ms)/.test(x.cssText))bad.push(x.selectorText)}}}}return bad.length})()`);
+      rec('motion', 'reduced-motion does not switch off every animation in the app', blanket === 0, blanket ? `${blanket} blanket "*{animation/transition: none}" rule(s)` : '');
+      await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await app.nav('set'); const hasCtl = await app.ev("!!document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]')");
+      rec('motion', 'Settings has an Animations control (system / full / calm / off)', hasCtl === true, hasCtl ? '' : 'not found: add a segmented control data-set="motion:system|full|calm|off"');
+      if (hasCtl) { await app.ev("document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]').click()"); await sleep(300); await app.ev('window.__s=[]'); await app.ev("document.querySelector('[data-nav=lib]').click()"); await sleep(650); const s2 = (await seen()).split(' ; ').filter(x => x && !/navitem/.test(x)); rec('motion', 'with the OS asking for reduced motion, choosing "Full" in the app still animates', s2.length > 0, s2.join(' ; ')); }
+      await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('layout')) try {
+      console.log('\n[layout — overlaps, cut-off text, off-centre labels, no air under headings]');
+      let total = 0; const byKind = {}; const sample = {};
+      for (const lang of ['en', 'ar']) {
+        await app.nav('set'); await app.ev(`(document.querySelector('[data-lang=${lang}]')||{click(){}}).click()`); await sleep(500);
+        for (const [w, h] of [[1180, 800], [860, 800], [420, 560]]) {
+          await app.call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(420);
+          for (const s of ['home', 'lib', 'stats', 'set', 'board', 'game']) {
+            if (s === 'game') { await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(800); } else await app.nav(s);
+            const r = await app.ev(DETECT); total += r.total;
+            for (const i of r.issues) { byKind[i.k] = (byKind[i.k] || 0) + 1; (sample[i.k] = sample[i.k] || []).push(`${lang} ${w}x${h} ${s}: ${JSON.stringify(i)}`); }
+            if (SHOTS && r.total) await app.shot(`layout-${lang}-${w}x${h}-${s}.png`);
+          }
+        }
+      }
+      await app.call('Emulation.clearDeviceMetricsOverride');
+      const soft = byKind['no-air-under-heading'] || 0, hard = total - soft; delete byKind['no-air-under-heading'];
+      rec('layout', `no layout defects across 36 screens (limit ${MAX_LAYOUT})`, hard <= MAX_LAYOUT, `${hard} found: ${JSON.stringify(byKind)}`);
+      rec('layout', 'headings have air under them (at least 4px)', soft === 0, soft ? `${soft} tight headings (a heading sits under 4px above the next line)` : '', 'warn');
+      for (const [k, v] of Object.entries(sample)) console.log(`        e.g. ${k}: ${v[0].slice(0, 230)}`);
+    } catch (e) { rec('layout', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('console')) try {
+      console.log('\n[console]');
+      const errs = app.events.filter(e => e.method === 'Runtime.exceptionThrown').map(e => ((e.params.exceptionDetails.exception || {}).description || e.params.exceptionDetails.text || '').split('\n')[0]);
+      rec('console', 'no uncaught exceptions in the page during the whole run', errs.length === 0, errs.slice(0, 3).join(' | '));
+    } catch (e) { rec('console', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+  } finally { await app.close(); mock.srv.close(); }
+
+  const failed = results.filter(r => r.ok === false);
+  console.log(`\n${results.length} checks: ${results.filter(r => r.ok === true).length} passed, ${results.filter(r => r.ok === 'warn').length} warnings, ${failed.length} FAILED`);
+  if (JSON_OUT) { fs.mkdirSync(path.dirname(path.resolve(JSON_OUT)), { recursive: true }); fs.writeFileSync(JSON_OUT, JSON.stringify(results, null, 1)); }
+  process.exit(failed.length ? 1 : 0);
+}
+main().catch(e => { console.error('health-check crashed:', e.message); process.exit(2); });
