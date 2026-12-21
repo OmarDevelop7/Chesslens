@@ -1,5 +1,61 @@
 # Changelog
 
+## 4.2.1 - the recovery: it works, it moves, it is legible
+
+Everything here was reproduced in a **packaged** build and re-checked there after the fix, by
+driving the running window over the DevTools protocol (`scripts/health-check.js`). The 4.2.0
+baseline of that gate was 27 checks, 15 passed, 2 warnings, **10 failed**; 4.2.1 is 28 checks,
+27 passed, 1 warning, **0 failed**.
+
+### Importing games works again
+
+- **A host that answers with a redirect no longer kills the import.** The hop-by-hop allow-list
+  asked for `redirect:'manual'`, but the server process was given Electron's `net.fetch`, which
+  rejects that with *Redirect was cancelled*: every redirect became
+  `502 {"error":"upstream","detail":"Redirect was cancelled"}`. The server now gets a
+  `fetch`-shaped wrapper over `net.request` (`src/main/electron-fetch.js`), which reports each
+  redirect so the allow-list can still check every hop. Confirmed against a real Windows PC's
+  own network with `scripts/net-probe.js`.
+- **The User-Agent names the app.** The server was built without its version, so every request
+  said `ChessLens/0.0.0`. It now says `ChessLens/4.2.1 (+https://github.com/OmarDevelop7/Chesslens)`.
+
+### The keyboard works on an Arabic layout
+
+- Letters are matched by the physical key (`e.code`), not the character the layout types, so
+  F, Ctrl+F and Ctrl+O work when the layout is Arabic. Named keys still match `e.key`.
+- Esc leaves a text field first, so the shortcuts come back without clicking outside.
+
+### Motion, and the reason there was none
+
+- Four blanket rules - two of them `* { animation: none !important }` under
+  `prefers-reduced-motion` - meant that when Windows reported "reduce" (Animation effects off,
+  battery saver, remote desktop) the whole app went still, with no way to get motion back.
+- One switch now: `<html data-motion="full|calm|off">`, with Settings -> General -> **Animations**
+  (System / Full / Calm / Off). *System* resolves to **Calm** when the OS asks for reduced motion
+  - fades and colour, nothing travels - and to Full otherwise. Full adds staggered card rise-in,
+  card hover lift and button press.
+
+### Settings and layout
+
+- Back up / Restore no longer carry the row-label class, which pinned their labels 9px above the
+  centre of the button.
+- The FEN field may wrap instead of being cut sideways.
+- The page title gets air before the first group label.
+- 18 hard layout defects across 36 screens (2 languages x 3 widths x 6 screens) -> 0.
+- A long player name ends in an ellipsis inside its library card.
+
+### Move badges
+
+- The flat discs are replaced by the kit's 3D sprite (11 symbols, gradient-based, inlined):
+  *miss* and *blunder* are now two different colours, as are *best* and *excellent*. Sizes stay
+  where they were (17 / 22 / 24 / 28), the text label stays beside the icon.
+
+### The gate
+
+- `scripts/health-check.js` drives the packaged app and is the gate; `docs/health-baseline.json`
+  and `docs/health-after.json` are the two runs. `.github/workflows/health.yml` runs it on
+  Windows, Linux and macOS.
+
 ## 4.1.0
 
 The code moved, the layout held, and the Arabic was rewritten. This release also rolls up 4.0.1
