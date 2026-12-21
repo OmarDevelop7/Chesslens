@@ -1274,15 +1274,17 @@ const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(
 const flipBtn=()=>/** @type {HTMLElement} */ (document.querySelector('[data-a=f]'));
 document.addEventListener('keydown',e=>{
  const mod=e.ctrlKey||e.metaKey,k=e.key;
- if(k==='Escape'){if(busy&&ABORT){e.preventDefault();cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}return}
+ // Letters are matched by the physical key (e.code), not by the character it types: on an Arabic layout F types "ب".
+ const ch=/^Key[A-Z]$/.test(e.code||'')?e.code.slice(3).toLowerCase():String(k).toLowerCase();
+ if(k==='Escape'){if(typing(e)){e.target.blur();return}if(busy&&ABORT){e.preventDefault();cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}return}
  // #pup is disabled while the import lock is on - a fresh start, or the engine still booting -
  // and a synthetic click on a disabled button is swallowed, so the shortcut did nothing at all.
  // The dialog is opened directly instead; the lock is the dialog's own business.
- if(mod&&(k==='o'||k==='O')){e.preventDefault();dlgPaste();return}
+ if(mod&&ch==='o'){e.preventDefault();dlgPaste();return}
  // route() draws the screen, so focusing on the next line reached an input that was not in the
  // document yet and the caret went nowhere. The focus waits for the frame the render commits in,
  // and tries once more after it in case the list is still being built.
- if(mod&&(k==='f'||k==='F')){e.preventDefault();if(VIEW!=='lib')route('lib');
+ if(mod&&ch==='f'){e.preventDefault();if(VIEW!=='lib')route('lib');
   const grab=()=>{const s=$('#lsrch');if(s&&s.offsetParent!==null){s.focus();s.select();return true}return false};
   requestAnimationFrame(()=>{if(!grab())setTimeout(grab,80)});return}
  if(typing(e)||mod)return;
@@ -1291,7 +1293,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='ArrowRight'){e.preventDefault();mv(cur+1)}
   else if(k==='Home'){e.preventDefault();mv(0)}
   else if(k==='End'){e.preventDefault();mv(1e9)}
-  else if(k==='f'||k==='F'){const b=flipBtn();if(b)b.click()}
+  else if(ch==='f'){const b=flipBtn();if(b)b.click()}
  }});
 document.addEventListener('paste',e=>{
  if(typing(e))return;
