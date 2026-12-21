@@ -400,3 +400,7 @@ html[dir="rtl"] .lres{right:10px;left:auto}
    inset edge, so the rule above has to undo the paint as well as the box, or an empty fourth cell
    reads as a card that failed to load. */
 #lib .wk > .gr{background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
+
+/* A long player name ends in an ellipsis inside the card instead of running under its edge. */
+.lcard { min-width: 0; }
+.lwho .lnm { flex: 1 1 auto; display: block; max-width: 100%; }
