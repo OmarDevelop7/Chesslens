@@ -62,7 +62,7 @@ parent.on('message', ev => {
       dataDir,
       key,
       version,
-      fetch: (u, o) => net.fetch(u, o)
+      fetch: require('./electron-fetch.js').makeElectronFetch(net)
     });
     parent.postMessage({ type: 'ready', port: srv.port, token: srv.token });
   } catch (e) {
