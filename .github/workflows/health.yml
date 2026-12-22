@@ -47,7 +47,9 @@ jobs:
         id: bin
         shell: bash
         run: |
-          p=$(ls -d dist/win-unpacked/ChessLens.exe dist/linux-unpacked/chesslens dist/mac*/*.app/Contents/MacOS/* 2>/dev/null | head -1)
+          p=$(ls -d dist/win-unpacked/ChessLens.exe dist/linux-unpacked/chesslens dist/mac*/*.app/Contents/MacOS/* 2>/dev/null || true)
+          p=$(printf '%s\n' "$p" | head -1)
+          if [ -z "$p" ]; then echo "no packaged binary was built"; ls -R dist | head -40; exit 1; fi
           echo "path=$p" >> "$GITHUB_OUTPUT"
           echo "the gate runs: $p"
       - name: The gate
