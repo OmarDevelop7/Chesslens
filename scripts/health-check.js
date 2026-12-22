@@ -255,6 +255,12 @@ async function main() {
       const dlgAnim = await app.ev("(()=>{const d=document.querySelector('.dlgroot:not([hidden]) .dlg');if(!d)return '';return [...new Set(d.getAnimations().map(a=>a.animationName||a.transitionProperty||'?'))].join(' ; ')})()");
       await app.press('Escape', 'Escape', 27);
       rec('motion', 'a dialog arrives with a motion instead of blinking in', /cl-dlg-in|opacity/.test(String(dlgAnim)), String(dlgAnim).slice(0, 80) || 'no animation on the dialog');
+      // Numbers count up: the accuracy figures on the game summary, measured by the counter the
+      // count-up itself increments.
+      await app.nav('lib'); await sleep(500);
+      await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(1400);
+      const cu = await app.ev('window.__cu||0');
+      rec('motion', 'the accuracy figures count up instead of appearing', cu > 0, cu ? cu + ' count-up(s)' : 'no count-up ran');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 

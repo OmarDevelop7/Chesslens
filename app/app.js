@@ -23,6 +23,7 @@ import { desc } from './js/util/errors.js';
 import { byNewest, fmtDate, nameRating } from './js/util/format.js';
 import { CL, cln, ORDER, bdg, evTxt } from './js/domain/labels.js';
 import { SHORTCUTS, shortcutFor } from './js/input/shortcuts.js';
+import { countUpAll } from './js/ui/countup.js';
 import { renderLib, wireLibrary } from './js/views/library.js';
 import { renderStats, wireStats, refreshAcct } from './js/views/stats.js';
 import { renderSet, exportBackup, wireSettings } from './js/views/settings.js';
@@ -687,6 +688,8 @@ function renderSum(){
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
   `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;
  graph();flt();
+ // The accuracy figures arrive instead of appearing. Full only; Calm and Off leave them as they are.
+ countUpAll($('#p-sum'),'.accrow .num, .num');
 }
 
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
