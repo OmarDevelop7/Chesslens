@@ -33,11 +33,13 @@ if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.CL_HC_X
 
 /* ---------- two stand-ins for chess.com and lichess, with a switch that makes them redirect first ---------- */
 function startMock() {
-  const M = { redirect: false, fail: false, hits: [] };
+  const M = { redirect: false, fail: false, rate: 0, hits: [] };
   const srv = http.createServer((q, s) => {
     const u = new URL(q.url, 'http://x'); const base = 'http://127.0.0.1:' + srv.address().port;
     M.hits.push({ url: q.url, ua: String(q.headers['user-agent'] || '') });
     const send = (o, ct = 'application/json') => { s.writeHead(200, { 'content-type': ct }); s.end(typeof o === 'string' ? o : JSON.stringify(o)); };
+    // A throttle, once, to prove the import retries it instead of ending.
+    if (M.rate > 0 && /\/api\/games\/user\//.test(u.pathname)) { M.rate--; s.writeHead(429, { 'retry-after': '1', 'content-type': 'application/json' }); s.end('{}'); return; }
     // R3: a host that refuses, so the page's own error surface can be read off the screen.
     if (M.fail && /\/games\/archives|\/api\/games\/user\//.test(u.pathname)) { s.writeHead(403, { 'content-type': 'application/json' }); s.end('{"message":"forbidden"}'); return; }
     const hop = () => { if (M.redirect && !u.searchParams.get('r')) { s.writeHead(301, { location: base + u.pathname + (u.search ? u.search + '&r=1' : '?r=1') }); s.end(); return true; } return false; };
@@ -148,7 +150,11 @@ async function main() {
           rec('import', `${label}${redirect ? ' (the host answers with a redirect first)' : ''}`, r.s === 200 && k > 0, r.s === 200 ? `${k} games` : `status ${r.s} ${r.t.slice(0, 90)}`);
         }
       }
-      mock.M.redirect = false;
+      // A throttle on the one call lichess needs: the import has to retry it, not end.
+      mock.M.redirect = false; mock.M.rate = 1; mock.M.hits.length = 0;
+      const rl = await app.api('/api/import?site=l&user=alice'); let rlk = 0; try { rlk = JSON.parse(rl.t).games.length; } catch (e) { /* error body */ }
+      rec('import', 'a lichess 429 is retried, not turned into a failed import', rl.s === 200 && rlk > 0, rl.s === 200 ? `${rlk} games after one 429` : `status ${rl.s} ${rl.t.slice(0, 90)}`);
+      mock.M.rate = 0;
       const uas = mock.M.hits.map(h => h.ua); const ua = uas[0] || '';
       rec('import', 'the User-Agent names the real app version (not 0.0.0)', /^ChessLens\/(?!0\.0\.0)\d+\.\d+\.\d+/.test(ua), ua.slice(0, 60) || '(no request seen)');
       await app.ev("document.querySelector('#iuser').value='alice'; document.querySelector('#iuser').dispatchEvent(new Event('input',{bubbles:true}))");

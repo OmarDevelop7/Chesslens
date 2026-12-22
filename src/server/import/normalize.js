@@ -81,7 +81,19 @@
     async function importLichess(user, before) {
       const enc = encodeURIComponent(user), b = parseInt(before, 10);
       const url = `${UP.lichess}/api/games/user/${enc}?max=30&pgnInJson=true&opening=true&clocks=false&evals=false${b > 0 ? '&until=' + (b - 1) : ''}`;
-      const [nd, prof] = await Promise.all([getText(url, 'application/x-ndjson'), getJSON(`${UP.lichess}/api/user/${enc}`).catch(() => ({ username: user }))]);
+      // One page of games is one request, so a 429 here ends the whole lichess import: the upstream
+      // layer has already waited out its own ladder by the time this throws, and there is no other
+      // call to carry on with. So a throttle gets one more try of its own, honouring Retry-After,
+      // before the import gives up - a reader who was throttled mid-scan keeps the games.
+      let nd;
+      for (let a = 0; ; a++) {
+        try { nd = await getText(url, 'application/x-ndjson'); break; }
+        catch (e) {
+          if (e.code !== 'rate_limited' || a >= 1) throw e;
+          await new Promise(r => setTimeout(r, Math.min(30000, e.retryAfter || 2000)));
+        }
+      }
+      const prof = await getJSON(`${UP.lichess}/api/user/${enc}`).catch(() => ({ username: user }));
       const u = user.toLowerCase(), list = [];
       // How many games the page actually carried, before the filters below drop the variants and the
       // aborted ones. "more" has to answer that question: a page of thirty with three variants in it
