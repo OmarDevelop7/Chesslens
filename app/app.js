@@ -1232,7 +1232,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   else if(k==='restore'){$('#rfile').click();return}
   else if(k==='depthdlg'){dlgDepth();return}
   else if(k==='export'){exportBackup();return}
-  else if(k==='wipe'){if(b.dataset.sure){store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))})}else{b.dataset.sure=1;b.lastChild.textContent=' '+L('هل أنت متأكد؟ اضغط مرة أخرى','Sure? Click again');return}}
+  else if(k==='wipe'){dlgWipe();return}
   store.set();if(k!=='lang')renderSet();return}
  if(b.id==='igo'){doImport();return}
  if(b.id==='go'){analyzeText($('#pgn').value);return}
@@ -1476,6 +1476,25 @@ function dlgDelete(id){
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok>${DLG_T('احذف','Delete')}</button></div>`,p=>{
   p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{renderLib();renderRecent()})});
   dlgWire(p);
+ });
+}
+
+/* Delete all games. Two clicks was the old guard, and it was the only one - the request then went
+   out without the word the server insists on, so it failed anyway. The dialog shows how much is
+   about to go and takes the word before the button does anything. */
+function dlgWipe(){
+ const n=DB.games.length;
+ dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('حذف كل الألعاب','Delete all games')}</div>
+  <div class="sm" style="line-height:1.7">${DLG_T('ستُحذف كل لعبة وكل تحليل على هذا الجهاز، ولا يمكن التراجع.','Every game and every analysis on this device will be removed. This cannot be undone.')}</div>
+  <div class="gr" style="margin-top:10px"><div class="ro" style="min-height:46px;border-bottom:0"><div class="fx"><div class="nm"><span class="n">${n}</span> ${DLG_T(n===1?'لعبة':'ألعاب',n===1?'game':'games')}</div></div></div></div>
+  <label class="sm" style="display:block;margin-top:12px">${DLG_T('اكتب WIPE للتأكيد','Type WIPE to confirm')}
+   <input class="in n" id="wipeword" dir="ltr" autocomplete="off" spellcheck="false" style="margin-top:6px"></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok disabled>${DLG_T('احذف الكل','Delete all')}</button></div>`,p=>{
+  const w=p.querySelector('#wipeword'),ok=p.querySelector('[data-ok]');
+  w.addEventListener('input',()=>{ok.disabled=w.value.trim().toUpperCase()!=='WIPE'});
+  ok.addEventListener('click',()=>{if(w.value.trim().toUpperCase()!=='WIPE')return;dlgClose();store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))}).catch(()=>{})});
+  dlgWire(p);
+  setTimeout(()=>w.focus(),30);
  });
 }
 

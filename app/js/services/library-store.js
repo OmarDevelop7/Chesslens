@@ -25,7 +25,10 @@ export const store={
  // beside itself and an empty one starts here. Nothing is deleted.
  async previewSetAside(){const j=await api('/api/library/set-aside');return {aside:j.aside||'',asidePath:j.asidePath||''}},
  async setAside(){const j=await api('/api/library/set-aside',{method:'POST',body:'{}'});return {aside:j.aside||'',asidePath:j.asidePath||''}},
- async wipe(){try{await api('/api/wipe',{method:'POST',body:'{}'})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
+ // The server refuses a wipe that does not carry {"confirm":"WIPE"} - and this sent '{}', so
+  // "Delete all games" could never have worked: every press ended in "Could not delete". The word
+  // the reader types in the dialog is checked here and again on the server.
+  async wipe(){try{await api('/api/wipe',{method:'POST',body:JSON.stringify({confirm:'WIPE'})})}catch(e){toast(L('تعذّر المسح','Could not delete'));throw e}DB.games=[]},
  // The backup goes straight from the socket into a Blob. Parsing it and stringifying it again held
  // the whole library in the page three times over (text, objects, text again), which at 5,000 games
  // was most of a weak PC's memory; this holds it once, and only the last few bytes are read, for

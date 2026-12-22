@@ -20,7 +20,7 @@ const http = require('http'), fs = require('fs'), os = require('os'), path = req
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf('--' + n); if (i < 0) return d; const v = argv[i + 1]; return v && !v.startsWith('--') ? v : true; };
 const BIN = opt('bin', ''), ELECTRON = opt('electron', ''), DEV = !!opt('dev', false), ROOT = path.resolve(opt('root', process.cwd()));
-const ONLY = String(opt('only', 'library,import,errors,keys,motion,layout,console')).split(',');
+const ONLY = String(opt('only', 'library,import,errors,keys,motion,layout,console,settings')).split(',');
 const MAX_LAYOUT = Number(opt('max-layout', 0)), SHOTS = opt('shots', ''), JSON_OUT = opt('json', '');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!BIN && !DEV && !ELECTRON) { console.error('usage: health-check.js --bin <packaged executable> | --dev [--root <repo>]'); process.exit(2); }
@@ -304,6 +304,26 @@ async function main() {
       const errs = app.events.filter(e => e.method === 'Runtime.exceptionThrown').map(e => ((e.params.exceptionDetails.exception || {}).description || e.params.exceptionDetails.text || '').split('\n')[0]);
       rec('console', 'no uncaught exceptions in the page during the whole run', errs.length === 0, errs.slice(0, 3).join(' | '));
     } catch (e) { rec('console', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+    // WP5: the wipe the server actually requires. Last, because a 200 wipes the seeded library.
+    if (want('settings')) try {
+      console.log('\n[settings - the wipe guard]');
+      const WSEL = '[data-set="wipe:1"]';
+      const bare = await app.api('/api/wipe', { method: 'POST', body: '{}' });
+      rec('settings', 'a wipe without the word is refused', bare.s === 400, 'status ' + bare.s);
+      await app.nav('set'); await sleep(400);
+      const hasDlg = await app.ev(`!!document.querySelector('${WSEL}')`);
+      if (hasDlg) { await app.ev(`document.querySelector('${WSEL}').click()`); await sleep(350); }
+      const word = await app.ev("!!document.querySelector('#wipeword')");
+      const blocked = await app.ev("(()=>{const b=document.querySelector('[data-ok]');return !b || b.disabled})()");
+      const count = String(await app.ev("(()=>{const e=document.querySelector('.dlgroot:not([hidden]) .n');return e?e.textContent:''})()")).trim();
+      rec('settings', 'the delete dialog asks for the word and starts with the button disabled', hasDlg === true && word === true && blocked === true, word ? 'dialog shows ' + count + ' game(s), button disabled until the word' : 'no dialog');
+      await app.ev("(()=>{const w=document.querySelector('#wipeword');if(w){w.value='WIPE';w.dispatchEvent(new Event('input',{bubbles:true}))}})()");
+      await sleep(150);
+      const armed = await app.ev("(()=>{const b=document.querySelector('[data-ok]');return !!b && !b.disabled})()");
+      rec('settings', 'typing the word arms the button', armed === true);
+      const okWipe = await app.api('/api/wipe', { method: 'POST', body: JSON.stringify({ confirm: 'WIPE' }) });
+      rec('settings', 'a wipe that carries the word is accepted', okWipe.s === 200, 'status ' + okWipe.s);
+    } catch (e) { rec('settings', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
   } finally { await app.close(); mock.srv.close(); }
 
   const failed = results.filter(r => r.ok === false);
