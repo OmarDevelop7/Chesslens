@@ -99,7 +99,7 @@
   "group": "errors",
   "name": "a failure is written to the log with its code, not as a network fault",
   "ok": true,
-  "detail": "2026-12-22T00:19:36.362Z import c code=blocked status=502 detail=upstream 403"
+  "detail": "2026-12-22T00:30:19.756Z import c code=blocked status=502 detail=upstream 403"
  },
  {
   "group": "keys",
@@ -165,7 +165,7 @@
   "group": "motion",
   "name": "every screen change starts a screen animation",
   "ok": true,
-  "detail": "2,1,2,2"
+  "detail": "2,1,2,1"
  },
  {
   "group": "motion",
@@ -190,6 +190,24 @@
   "name": "with the OS asking for reduced motion, choosing \"Full\" in the app still animates",
   "ok": true,
   "detail": "box-shadow@lcard ; transform@lcard ; view-in@v-lib ; rise@lcard"
+ },
+ {
+  "group": "motion",
+  "name": "a button answers the press, not only the hover",
+  "ok": true,
+  "detail": "box-shadow ; filter ; transform"
+ },
+ {
+  "group": "motion",
+  "name": "a dialog arrives with a motion instead of blinking in",
+  "ok": true,
+  "detail": "cl-dlg-in"
+ },
+ {
+  "group": "motion",
+  "name": "the accuracy figures count up instead of appearing",
+  "ok": true,
+  "detail": "7 count-up(s)"
  },
  {
   "group": "layout",
