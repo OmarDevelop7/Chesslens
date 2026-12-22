@@ -9,7 +9,8 @@ export function countUp(el, ms) {
   const to = parseFloat(m[2].replace('\u2212', '-'));
   if (motion !== 'full' || !isFinite(to)) return;
   const pre = m[1], post = m[3], dec = (m[2].split('.')[1] || '').length, t0 = performance.now();
-  window.__cu = (window.__cu || 0) + 1;   // the health check reads this: the count-up really ran
+  const W = /** @type {any} */ (window);
+  W.__cu = (W.__cu || 0) + 1;   // the health check reads this: the count-up really ran
   const step = t => {
     const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3);
     el.textContent = pre + (to * e).toFixed(dec) + post;
