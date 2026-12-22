@@ -56,6 +56,54 @@ baseline of that gate was 27 checks, 15 passed, 2 warnings, **10 failed**; 4.2.1
   and `docs/health-after.json` are the two runs. `.github/workflows/health.yml` runs it on
   Windows, Linux and macOS.
 
+## 4.2.0 - the interface release (tagged, never published)
+
+4.2.0 was tagged but no release was ever published, so everything in this section arrives with
+4.2.1. Someone coming from 4.1.0 gets both releases at once.
+
+### Home, navigation and the frame
+
+- A new accent, a navigation bar and cards drawn on it, in both languages.
+- The header owns its height at the 560px window, and its second line breaks after the separator
+  instead of wherever the width ends.
+- The window's own controls sit on a surface when the page runs under them.
+- The credit is the wordmark he chose - INSTINCT - in the app's own type, and the icon is its
+  knight, with depth.
+- One screen switch moves once instead of three times.
+
+### The board screen
+
+- The verdict table is both players in the chess.com shape: two figures and a mark, no label text.
+- The transport stays above the dock at 420x560 in both languages, mirrors in Arabic, and its next
+  button sits level with the other four.
+- The editor board carries coordinates, the palette is one palette at every width, and the delete
+  is red.
+- The evaluation gauge's caption stays on its bar, and no dot sits on the axis.
+- An accuracy bar, and a move in the move list you can click.
+
+### Statistics
+
+- The stats screen is a page, not a card inside a card. The account-games heading folds, and the
+  box under it closes with it.
+- The account card says 280 · ELO the same way on Home and on Stats, in both languages.
+- The linked-account tiles take the width their container gives them, so large figures are not
+  cropped.
+
+### The engine and the analysis
+
+- The engine gets the whole machine, and the depth budget buys the depth it was pretending to have.
+  The depth ceiling is a real ceiling.
+- The analysis refuses to judge a move it has no number for, and says so instead of showing a
+  figure it does not have.
+- The end-of-game sound fires once: the guard is the position, not a timer.
+
+### Library, settings and the import
+
+- A grouped-list rule, so the same list follows its class rather than the screen it is on.
+- The Light switch keeps its promise and its place in the card.
+- About: the keyboard shortcuts get their own heading.
+- The import bar stays inside its card.
+
 ## 4.1.0
 
 The code moved, the layout held, and the Arabic was rewritten. This release also rolls up 4.0.1

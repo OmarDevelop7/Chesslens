@@ -222,9 +222,19 @@ jobs:
         run: |
           set -e
           find installers -type f -printf '%p %s\n'
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-                 --title "ChessLens $GITHUB_REF_NAME" --generate-notes
+          # A tag may carry its own notes (docs/release-notes/<tag>.md). When it does, they are the
+          # page: a release that only rolls up commit subjects does not tell someone coming from an
+          # older release what changed for them, or what to expect from an unsigned installer.
+          NOTES="docs/release-notes/$GITHUB_REF_NAME.md"
+          if [ -f "$NOTES" ]; then
+            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+                   --title "ChessLens $GITHUB_REF_NAME" --notes-file "$NOTES"
+          else
+            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+                   --title "ChessLens $GITHUB_REF_NAME" --generate-notes
+          fi
           find installers -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) \
             -exec gh release upload "$GITHUB_REF_NAME" {} --repo "$GITHUB_REPOSITORY" --clobber \;
 
