@@ -269,6 +269,11 @@ async function main() {
       await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
       const ebAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .ebw');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')})()");
       rec('motion', 'the evaluation bar eases to its new height', /height/.test(String(ebAnim)), String(ebAnim).slice(0, 70) || 'no transition on the eval bar');
+      // A move badge pops in with an overshoot in Full, fades in Calm, and does neither in Off.
+      await app.nav('lib'); await sleep(500);
+      await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(500);
+      const badgeAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .vline .bdg');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.animationName||a.transitionProperty||'?'))].join(' ; ')})()");
+      rec('motion', 'a move badge pops in instead of appearing', /cl-badge-in|cl-fade-in/.test(String(badgeAnim)), String(badgeAnim).slice(0, 70) || 'no animation on the badge');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
