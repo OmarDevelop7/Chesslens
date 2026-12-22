@@ -371,7 +371,7 @@ function libDelete(id) {
   if (host) host.style.display = 'none';
   const el = document.createElement('div');
   el.className = 'lundo';
-  el.innerHTML = `<span class="sm">${L('حُذفت اللعبة','Game deleted')}</span><button type="button" class="bt sm" data-undo="1">${L('تراجع','Undo')}</button><i class="lundo-bar"></i>`;
+  el.innerHTML = html`${raw(`<span class="sm">${L('حُذفت اللعبة','Game deleted')}</span><button type="button" class="bt sm" data-undo="1">${L('تراجع','Undo')}</button><i class="lundo-bar"></i>`)}`;
   document.body.appendChild(el);
   const drop = () => { try { el.remove(); } catch (e) { /* gone */ } };
   const commit = () => {

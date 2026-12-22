@@ -99,7 +99,7 @@
   "group": "errors",
   "name": "a failure is written to the log with its code, not as a network fault",
   "ok": true,
-  "detail": "2026-12-22T07:45:28.977Z import c code=blocked status=502 detail=upstream 403"
+  "detail": "2026-12-22T08:05:27.066Z import c code=blocked status=502 detail=upstream 403"
  },
  {
   "group": "keys",
@@ -165,13 +165,13 @@
   "group": "motion",
   "name": "every screen change starts a screen animation",
   "ok": true,
-  "detail": "2,1,2,1"
+  "detail": "3,1,2,1"
  },
  {
   "group": "motion",
   "name": "a library card reacts when the pointer is on it",
   "ok": true,
-  "detail": "box-shadow@lcard ; transform@lcard"
+  "detail": "lskel@lmini ; box-shadow@lcard ; transform@lcard"
  },
  {
   "group": "motion",
@@ -189,7 +189,7 @@
   "group": "motion",
   "name": "with the OS asking for reduced motion, choosing \"Full\" in the app still animates",
   "ok": true,
-  "detail": "box-shadow@lcard ; view-in@v-lib ; rise@lcard"
+  "detail": "box-shadow@lcard ; view-in@v-lib ; rise@lcard ; lskel@lmini"
  },
  {
   "group": "motion",
@@ -220,6 +220,12 @@
   "name": "a move badge pops in instead of appearing",
   "ok": true,
   "detail": "cl-badge-in"
+ },
+ {
+  "group": "motion",
+  "name": "the board animates a move: the piece slides and the last-move square fades",
+  "ok": true,
+  "detail": "height ; cl-lm-fade ; pop ; cl-badge-in ; animate"
  },
  {
   "group": "layout",

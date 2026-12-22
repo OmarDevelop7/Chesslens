@@ -343,7 +343,17 @@ test('the analysis pipeline stores what it judged', { skip }, async () => {
   const errors = o => (o.blunder || 0) + (o.mistake || 0) + (o.inacc || 0);
   assert.ok(errors(S.cb) >= 1, 'the side that lost material has an error recorded: ' + JSON.stringify(S.cb));
 
-  // The screen agrees with the record: the two accuracies it prints are the two it stored.
+  // The screen agrees with the record: the two accuracies it prints are the two it stored. They
+  // count up from zero over 600ms (app/js/ui/countup.js), so this reads once the figure has stopped
+  // changing - reading mid-animation measured the animation, not the screen's agreement with the file.
+  const readAcc = () => ev("[...document.querySelectorAll('#p-sum .accrow .num')].map(e=>e.textContent.trim()).join(',')");
+  let prev = '';
+  for (let i = 0; i < 25; i++) {
+    const now = await readAcc();
+    if (now && now === prev) break;
+    prev = now;
+    await new Promise(r => setTimeout(r, 120));
+  }
   const shown = await ev("[...document.querySelectorAll('#p-sum .accrow .num')].map(e=>e.textContent.trim())");
   assert.equal(shown.length, 2, 'the summary prints both accuracies');
   const want = [S.aw, S.ab].map(v => (Math.round(v * 10) / 10).toFixed(1) + '%');
