@@ -261,6 +261,14 @@ async function main() {
       await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(1400);
       const cu = await app.ev('window.__cu||0');
       rec('motion', 'the accuracy figures count up instead of appearing', cu > 0, cu ? cu + ' count-up(s)' : 'no count-up ran');
+      // The evaluation bar eases to its new height rather than jumping to it.
+      await app.nav('lib'); await sleep(500);
+      await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(1500);
+      await app.ev('document.activeElement && document.activeElement.blur()');
+      await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
+      await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
+      const ebAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .ebw');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')})()");
+      rec('motion', 'the evaluation bar eases to its new height', /height/.test(String(ebAnim)), String(ebAnim).slice(0, 70) || 'no transition on the eval bar');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 

@@ -345,3 +345,8 @@ body.fgB #v-game .eb{width:18px!important}
     flex:0 0 auto!important;padding-block:8px;align-items:initial}
   body.fgB #v-game #gh>div{position:static!important;width:100%;min-width:0}
 }
+
+/* The evaluation bar eases to its new height instead of jumping. The kit's table asks for it by
+   height, and it is one element with a transform-free paint, so the cost is a single layout of a
+   14px strip. Tokens decide the length: Full 340ms, Calm 220ms, Off 1ms. */
+html[data-motion] #v-game .ebw { transition: height var(--dur-slow) var(--ease-out); }
