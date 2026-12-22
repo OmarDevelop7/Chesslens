@@ -64,6 +64,10 @@ export function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelect
  // measured 0px wide), so the bar carried no figure and read as a scrollbar.
  if(t){t.style.top='';t.style.bottom=''}}
 export function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
+ // The slide is the liveliest thing in the app, so it obeys the same switch as everything else:
+ // Full slides, Calm and Off put the piece down where it landed.
+ const motion=document.documentElement.dataset.motion||'full';
+ if(motion!=='full')return;
  const fx='abcdefgh'.indexOf(from[0])-'abcdefgh'.indexOf(to[0]),fy=(+to[1])-(+from[1]);
  // a short eased slide with a small lift, so the piece reads as picked up and set down
  // Motion blur: the piece smears while it travels and is sharp the instant it lands, so the

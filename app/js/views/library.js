@@ -359,3 +359,55 @@ export function renderLib(){hooks.syncNav();
  const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb));
  // The positions arrive after the rows: the list is readable first, then the cards fill in.
  fillThumbs()}
+
+/* ---------- delete with five seconds to change your mind ----------
+   The card goes at once, the file does not: the delete is committed when the bar runs out. Until
+   then nothing has happened that cannot be undone by one click, which is the only honest way to
+   offer a delete that cannot be undone afterwards. */
+let UNDO = null;
+function libDelete(id) {
+  const open = document.querySelector(`[data-open="${id}"]`);
+  const host = open && open.closest('.lcard, .ro');
+  if (host) host.style.display = 'none';
+  const el = document.createElement('div');
+  el.className = 'lundo';
+  el.innerHTML = `<span class="sm">${L('حُذفت اللعبة','Game deleted')}</span><button type="button" class="bt sm" data-undo="1">${L('تراجع','Undo')}</button><i class="lundo-bar"></i>`;
+  document.body.appendChild(el);
+  const drop = () => { try { el.remove(); } catch (e) { /* gone */ } };
+  const commit = () => {
+    if (!UNDO || UNDO.id !== id) return;
+    UNDO = null; drop();
+    store.del(id).then(() => { renderLib(); }).catch(() => { renderLib(); });
+  };
+  const t = setTimeout(commit, 5000);
+  UNDO = { id, t };
+  el.querySelector('[data-undo]').addEventListener('click', () => {
+    clearTimeout(t); UNDO = null; drop();
+    if (host) host.style.display = '';
+  });
+}
+// Capture phase, so the page's own two-step delete never sees a library card's delete.
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('#lib [data-del]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  libDelete(b.dataset.del);
+}, true);
+// Arrows walk the cards, Enter opens, Delete asks - the list is a list, so it behaves like one.
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('v-lib') || document.getElementById('v-lib').hidden) return;
+  const t = e.target;
+  if (t && (t.id === 'lsrch' || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const items = [...document.querySelectorAll('#lib [data-open]')];
+  if (!items.length) return;
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i <= 0 ? 0 : i - 1);
+    items[n].focus();
+  } else if (e.key === 'Enter' && i >= 0) {
+    e.preventDefault(); items[i].click();
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && i >= 0) {
+    e.preventDefault(); libDelete(items[i].dataset.open);
+  }
+});

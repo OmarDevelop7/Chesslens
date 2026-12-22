@@ -359,3 +359,8 @@ html[data-motion] #v-game .ebw { transition: height var(--dur-slow) var(--ease-o
 html[data-motion="full"] #v-game .vline .bdg, html[data-motion="full"] #v-game .mv .bdg { animation: cl-badge-in 260ms var(--ease-out) both; }
 html[data-motion="calm"] #v-game .vline .bdg, html[data-motion="calm"] #v-game .mv .bdg { animation: cl-fade-in 220ms linear both; }
 @keyframes cl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* The last move fades in rather than snapping on, so the eye can see where the piece came from.
+   Full only: Calm and Off keep the highlight, they just do not animate it. */
+@keyframes cl-lm-fade { from { opacity: .35; } to { opacity: 1; } }
+html[data-motion="full"] #v-game .sq.h, html[data-motion="full"] #v-board .sq.h { animation: cl-lm-fade 240ms var(--ease-out); }

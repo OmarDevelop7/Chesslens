@@ -274,6 +274,18 @@ async function main() {
       await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(500);
       const badgeAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .vline .bdg');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.animationName||a.transitionProperty||'?'))].join(' ; ')})()");
       rec('motion', 'a move badge pops in instead of appearing', /cl-badge-in|cl-fade-in/.test(String(badgeAnim)), String(badgeAnim).slice(0, 70) || 'no animation on the badge');
+      // A piece slides to its square and the last-move highlight fades in: both are Element.animate
+      // or CSS animations on the board, so the page can be asked what it is running.
+      await app.nav('lib'); await sleep(500);
+      await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(1600);
+      await app.ev('document.activeElement && document.activeElement.blur()');
+      // The slide is 190ms and the fade 240ms, so the sample has to be taken inside them: press()
+      // waits 260ms after the key, which is longer than both.
+      await app.call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+      await app.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+      await sleep(70);
+      const boardAnim = await app.ev("[...new Set(document.getAnimations().map(a=>a.animationName||a.transitionProperty||'animate'))].join(' ; ')");
+      rec('motion', 'the board animates a move: the piece slides and the last-move square fades', /cl-lm-fade|animate/.test(String(boardAnim)), String(boardAnim).slice(0, 80) || 'nothing animates on the board');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
