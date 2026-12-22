@@ -234,6 +234,18 @@ async function main() {
       await app.nav('set'); const hasCtl = await app.ev("!!document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]')");
       rec('motion', 'Settings has an Animations control (system / full / calm / off)', hasCtl === true, hasCtl ? '' : 'not found: add a segmented control data-set="motion:system|full|calm|off"');
       if (hasCtl) { await app.ev("document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]').click()"); await sleep(300); await app.ev('window.__s=[]'); await app.ev("document.querySelector('[data-nav=lib]').click()"); await sleep(650); const s2 = (await seen()).split(' ; ').filter(x => x && !/navitem/.test(x)); rec('motion', 'with the OS asking for reduced motion, choosing "Full" in the app still animates', s2.length > 0, s2.join(' ; ')); }
+      // Press feedback: a button answers the press, not only the hover. Measured by holding the
+      // pointer down on a real button and reading what the page says is animating.
+      await app.nav('home'); await sleep(500);
+      const bb = await app.ev("(()=>{const b=document.querySelector('#v-home .bt')||document.querySelector('.bt');if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()");
+      if (bb) {
+        await app.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: bb[0], y: bb[1] });
+        await app.call('Input.dispatchMouseEvent', { type: 'mousePressed', x: bb[0], y: bb[1], button: 'left', clickCount: 1 });
+        await sleep(120);
+        const pressAnim = await app.ev("[...new Set(document.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')");
+        await app.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bb[0], y: bb[1], button: 'left', clickCount: 1 });
+        rec('motion', 'a button answers the press, not only the hover', /transform|scale/.test(String(pressAnim)), String(pressAnim).slice(0, 90) || 'nothing animates on press');
+      }
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
