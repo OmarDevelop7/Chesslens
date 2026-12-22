@@ -1207,6 +1207,16 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
    else if(k==='motion'){SET.motion=v;applyMotion()}
+  // R3's other half: the same two requests the import makes, through the server's own net layer, so
+  // "can this machine reach them" is answered by the app rather than by a browser on the side.
+  else if(k==='netcheck'){
+   const out=$('#netchkout'),txt=$('#netchktxt'),b=/** @type {HTMLButtonElement} */ (d);
+   if(out&&txt){out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');b.disabled=true;
+    api('/api/netcheck').then(r=>{
+     const line=['chesscom','lichess'].map(h=>h+' '+(r&&r[h]&&r[h].ok?'OK':'FAILED'+(r[h]&&r[h].code?' ('+r[h].code+')':''))).join(' · ');
+     txt.textContent=line;
+    }).catch(e=>{txt.textContent=L('تعذّر الفحص','The check could not run')+' ('+(e&&e.code||'')+')'}).finally(()=>{b.disabled=false})}
+   return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}

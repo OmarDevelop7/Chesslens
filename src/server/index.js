@@ -21,7 +21,8 @@ async function start({ root, engine, port = 0, dataDir, protect, key, version, f
   // to hold the whole app back before the first paint. /api/info answers as soon as the pool is
   // ready, and the page falls back to its in-page engine only if the native one really failed.
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
-  const store = makeStore(dd, protect, key),
+  const log = require('./log.js').makeLog(dd),
+    store = makeStore(dd, protect, key),
     imp = makeNet(fetchImpl || globalThis.fetch, version);
   let eng = null,
     engError = '',
@@ -83,6 +84,7 @@ async function start({ root, engine, port = 0, dataDir, protect, key, version, f
     index,
     store,
     imp,
+    log,
     bootEngine,
     port: () => actualPort,
     engine: () => eng,

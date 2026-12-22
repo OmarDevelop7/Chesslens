@@ -83,7 +83,7 @@ async function launch(env) {
   const shot = async f => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const r = await call('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, f), Buffer.from(r.result.data, 'base64')); };
   const nav = async to => { await ev(`document.querySelector('[data-nav=${to}]').click()`); await sleep(520); };
   const close = async () => { try { ws.close(); } catch (e) { /* closed */ } kill(); await sleep(700); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* locked */ } };
-  return { call, ev, until, api, press, shot, nav, close, events, log: () => log };
+  return { call, ev, until, api, press, shot, nav, close, events, profile, log: () => log };
 }
 
 /* ---------- the layout detector: runs inside the page ---------- */
@@ -178,6 +178,18 @@ async function main() {
       rec('errors', 'the technical line carries the status, the code and the host', /HTTP \d{3}/.test(tech) && /chess\.com/.test(tech), tech.slice(0, 120));
       rec('errors', 'the technical line can be copied in one click', copyBtn === true);
       mock.M.fail = false;
+      // The same question the reader asks after that box: can this machine reach the hosts at all?
+      const nc = await app.api('/api/netcheck'); let ncj = {}; try { ncj = JSON.parse(nc.t); } catch (e) { /* not json */ }
+      rec('errors', 'the connection check asks both hosts through the app\'s own net layer', nc.s === 200 && !!(ncj.chesscom && ncj.chesscom.ok) && !!(ncj.lichess && ncj.lichess.ok), nc.s === 200 ? 'chess.com ' + (ncj.chesscom && ncj.chesscom.ok ? 'OK' : 'FAILED') + ', lichess ' + (ncj.lichess && ncj.lichess.ok ? 'OK' : 'FAILED') : 'status ' + nc.s);
+      await app.nav('set'); await sleep(400);
+      const hasBtn = await app.ev("!!document.querySelector('[data-set=\"netcheck:1\"]')");
+      if (hasBtn) { await app.ev("document.querySelector('[data-set=\"netcheck:1\"]').click()"); }
+      let uiTxt = ''; try { await app.until("(()=>{const e=document.querySelector('#netchktxt');return !!e && e.textContent.length>6 && !/جارٍ|Checking/.test(e.textContent)})()", 'the connection check result', 15000); uiTxt = String(await app.ev("(document.querySelector('#netchktxt')||{}).textContent||''")); } catch (e) { /* none */ }
+      rec('errors', 'Settings -> About shows the result of the connection check', hasBtn === true && /chesscom/.test(uiTxt) && /lichess/.test(uiTxt), uiTxt.slice(0, 80) || 'no result line');
+      // The log has to hold the failure, with the host and the code, or the box is all anyone has.
+      let logged = '';
+      try { logged = fs.readFileSync(path.join(app.profile, 'logs', 'chesslens.log'), 'utf8'); } catch (e) { /* no file */ }
+      rec('errors', 'a failure is written to the log with its code, not as a network fault', /code=blocked/.test(logged) || /code=rate_limited/.test(logged), logged ? logged.trim().split('\n').slice(-1)[0].slice(0, 110) : 'no log file');
       await app.nav('home');
     } catch (e) { rec('errors', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
