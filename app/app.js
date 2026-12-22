@@ -1213,7 +1213,10 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
    else if(k==='motion'){SET.motion=v;applyMotion()}
   // R3's other half: the same two requests the import makes, through the server's own net layer, so
   // "can this machine reach them" is answered by the app rather than by a browser on the side.
-  else if(k==='keytest'){if(VIEW==='set'){drawKeyLog();const o=$('#ktout');if(o)o.hidden=false}}
+  // `return` matters: without it the handler falls through to store.set() and renderSet(), which
+  // rewrites the About card and puts a fresh hidden #ktout back - the list was drawn and then
+  // thrown away, which is what made this look broken twice.
+  else if(k==='keytest'){if(VIEW==='set')drawKeyLog();return}
   else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
@@ -1340,6 +1343,9 @@ document.addEventListener('keydown',e=>{
  (KEYRUN[hit.id]||(()=>{}))(e);
 });
 function drawKeyLog(){const o=$('#ktout');if(!o)return;
+ // Drawing the list is the whole point of the box, so it is shown here rather than by whoever
+ // asked for it: the button, a key press and a re-render all end up in this one place.
+ o.hidden=false;
  o.innerHTML=KEYLOG.length?KEYLOG.map(k=>`<div class="kb"><kbd>${esc(k.key||'')}</kbd><span class="sm n" dir="ltr">${esc(k.code||'-')} · ${esc(k.target||'-')} · ${esc(k.outcome)}</span></div>`).join(''):`<div class="kb"><span class="sm">${L('اضغط أي زر…','Press any key…')}</span></div>`}
 document.addEventListener('paste',e=>{
  if(typing(e))return;

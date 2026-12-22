@@ -99,6 +99,12 @@ export function renderSet(){
       <div class="ro" id="netchkout" hidden><span class="sm" id="netchktxt" dir="ltr"></span></div>
       <div class="ro kbhead"><span class="fx">${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</span></div>
       <div class="ro kbrow"><div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></div>`+
+     /* The key tester: press a key and see what the page received and what it did with it. It is the
+        one way to tell "the shortcut does not work" apart from "the keyboard is not reaching us",
+        which is the difference between a bug in the app and a bug in the layout or the OS. The list
+        is drawn by app.js, which is where the key handling and the log live. */
+     row(`<span class="fx">${L('فاحص المفاتيح','Key tester')}</span><button type="button" class="bt" id="ktbtn" data-set="keytest:1">${L('ابدأ','Start')}</button>`)+
+     `<div class="ro" id="ktout" hidden></div>`+
      row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
      row(`<span class="sm">${libLine}</span>`,'t2')+
      `<div class="ro t2" id="aboutgrp"></div>`)}
