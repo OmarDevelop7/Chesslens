@@ -246,6 +246,15 @@ async function main() {
         await app.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bb[0], y: bb[1], button: 'left', clickCount: 1 });
         rec('motion', 'a button answers the press, not only the hover', /transform|scale/.test(String(pressAnim)), String(pressAnim).slice(0, 90) || 'nothing animates on press');
       }
+      // A dialog arrives rather than blinking into place. Ctrl+O opens a real one, and the page is
+      // asked what it is running.
+      await app.nav('home'); await sleep(400);
+      await app.ev('document.activeElement && document.activeElement.blur()');
+      await app.press('o', 'KeyO', 79, 2);
+      await sleep(140);
+      const dlgAnim = await app.ev("(()=>{const d=document.querySelector('.dlgroot:not([hidden]) .dlg');if(!d)return '';return [...new Set(d.getAnimations().map(a=>a.animationName||a.transitionProperty||'?'))].join(' ; ')})()");
+      await app.press('Escape', 'Escape', 27);
+      rec('motion', 'a dialog arrives with a motion instead of blinking in', /cl-dlg-in|opacity/.test(String(dlgAnim)), String(dlgAnim).slice(0, 80) || 'no animation on the dialog');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 

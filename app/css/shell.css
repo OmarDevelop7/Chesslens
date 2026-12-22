@@ -696,3 +696,11 @@ html[data-motion] .lcard:active, html[data-motion] .rc:active { transform: scale
 html[data-motion] .bt { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
 html[data-motion] .bt:active { transform: scale(.97); }
 html[data-motion] .bt.pb:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #7fb13c55; }
+
+/* Toast and dialog: the two surfaces that appear while you are doing something else, so they have to
+   arrive rather than blink into place. Same tokens as everything else - Full travels, Calm only fades
+   (--travel is 0 there), Off is 1ms. */
+@keyframes cl-dlg-in { from { opacity: 0; transform: translateY(var(--travel)); } to { opacity: 1; transform: none; } }
+@keyframes cl-toast-in { from { opacity: 0; transform: translateY(calc(var(--travel) * .6)); } to { opacity: 1; transform: none; } }
+html[data-motion] .dlgroot:not([hidden]) .dlg { animation: cl-dlg-in var(--dur) var(--ease-out) both; }
+html[data-motion] #toast.on { animation: cl-toast-in var(--dur) var(--ease-out) both; }
