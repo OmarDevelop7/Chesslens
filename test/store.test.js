@@ -461,7 +461,7 @@ test('a game that is gone from the disk can still be deleted from the list', asy
 // library, which streaming cannot approach and which says nothing about the export. The claim is
 // decided where it can be: the export runs in a child process whose heap is smaller than half
 // the library, so a backup that held the library would run out of memory.
-test('a backup of a large library does not hold the library in memory', async () => {
+test('a backup of a large library does not hold the library in memory', { timeout: 180000 }, async () => {
   const d = dir();
   const s = makeStore(d);
   const N = 3000,

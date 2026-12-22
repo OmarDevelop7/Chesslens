@@ -53,11 +53,14 @@ test('a rotation that cannot rename is swallowed, and the app carries on', () =>
   const log = makeLog(dir);
   fs.mkdirSync(path.dirname(log.at), { recursive: true });
   fs.writeFileSync(log.at, 'y'.repeat(1048576));
-  fs.chmodSync(path.dirname(log.at), 0o555); // a full file, and a folder that will not allow a rename
+  // The OS refusing the rename is what is under test, and a read-only folder only says that on
+  // POSIX: Windows ignores the mode and renames anyway. So the refusal is made explicit here.
+  const real = fs.renameSync;
+  fs.renameSync = () => { throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' }); };
   try {
     assert.doesNotThrow(() => log.note('the folder is read-only'));
   } finally {
-    fs.chmodSync(path.dirname(log.at), 0o755);
+    fs.renameSync = real;
   }
   assert.ok(!fs.existsSync(log.at + '.1'), 'nothing rotated');
   assert.ok(fs.statSync(log.at).size > 1048576, 'the note landed on top of the full file instead');
