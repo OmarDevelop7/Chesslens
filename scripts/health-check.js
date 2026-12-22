@@ -20,7 +20,7 @@ const http = require('http'), fs = require('fs'), os = require('os'), path = req
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf('--' + n); if (i < 0) return d; const v = argv[i + 1]; return v && !v.startsWith('--') ? v : true; };
 const BIN = opt('bin', ''), ELECTRON = opt('electron', ''), DEV = !!opt('dev', false), ROOT = path.resolve(opt('root', process.cwd()));
-const ONLY = String(opt('only', 'library,import,keys,motion,layout,console')).split(',');
+const ONLY = String(opt('only', 'library,import,errors,keys,motion,layout,console')).split(',');
 const MAX_LAYOUT = Number(opt('max-layout', 0)), SHOTS = opt('shots', ''), JSON_OUT = opt('json', '');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!BIN && !DEV && !ELECTRON) { console.error('usage: health-check.js --bin <packaged executable> | --dev [--root <repo>]'); process.exit(2); }
@@ -33,11 +33,13 @@ if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.CL_HC_X
 
 /* ---------- two stand-ins for chess.com and lichess, with a switch that makes them redirect first ---------- */
 function startMock() {
-  const M = { redirect: false, hits: [] };
+  const M = { redirect: false, fail: false, hits: [] };
   const srv = http.createServer((q, s) => {
     const u = new URL(q.url, 'http://x'); const base = 'http://127.0.0.1:' + srv.address().port;
     M.hits.push({ url: q.url, ua: String(q.headers['user-agent'] || '') });
     const send = (o, ct = 'application/json') => { s.writeHead(200, { 'content-type': ct }); s.end(typeof o === 'string' ? o : JSON.stringify(o)); };
+    // R3: a host that refuses, so the page's own error surface can be read off the screen.
+    if (M.fail && /\/games\/archives|\/api\/games\/user\//.test(u.pathname)) { s.writeHead(403, { 'content-type': 'application/json' }); s.end('{"message":"forbidden"}'); return; }
     const hop = () => { if (M.redirect && !u.searchParams.get('r')) { s.writeHead(301, { location: base + u.pathname + (u.search ? u.search + '&r=1' : '?r=1') }); s.end(); return true; } return false; };
     const pgn = n => `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.1${n}"]\n[White "alice"]\n[Black "bob"]\n[Result "1-0"]\n[WhiteElo "1500"]\n[BlackElo "1480"]\n[TimeControl "600"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 1-0`;
     if (/^\/pub\/player\/[^/]+\/games\/archives$/.test(u.pathname)) { if (hop()) return; return send({ archives: [base + u.pathname.replace('/archives', '/2026/12')] }); }
@@ -155,6 +157,23 @@ async function main() {
       rec('import', 'typing a username and pressing Fetch shows the games on screen', rows > 0, rows ? `${rows} rows` : (await app.ev("(document.querySelector('#gl')||{}).textContent").then(t => String(t).trim().slice(0, 80))));
       await app.shot('import.png');
     } catch (e) { rec('import', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
+
+    if (want('errors')) try {
+      console.log('\n[errors - a failing import has to say why]');
+      await app.nav('home');
+      mock.M.redirect = false; mock.M.fail = true;
+      await app.ev("document.querySelector('#iuser').value='alice'; document.querySelector('#iuser').dispatchEvent(new Event('input',{bubbles:true}))");
+      await app.ev("document.querySelector('#igo').click()");
+      let boxed = true; try { await app.until("!!document.querySelector('#impdet')", 'the error box', 12000); } catch (e) { boxed = false; }
+      const sentence = String(await app.ev("(document.querySelector('.st-rule .sm')||{}).textContent||''")).trim();
+      const tech = String(await app.ev("(document.querySelector('#imptech')||{}).textContent||''")).trim();
+      const copyBtn = await app.ev("!!document.querySelector('#impcopy')");
+      rec('errors', 'a failed import shows a sentence a person can act on, not the code', boxed && sentence.length > 10 && !/^(blocked|upstream|network|rate_limited)$/.test(sentence), sentence.slice(0, 90));
+      rec('errors', 'the technical line carries the status, the code and the host', /HTTP \d{3}/.test(tech) && /chess\.com/.test(tech), tech.slice(0, 120));
+      rec('errors', 'the technical line can be copied in one click', copyBtn === true);
+      mock.M.fail = false;
+      await app.nav('home');
+    } catch (e) { rec('errors', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
     if (want('keys')) try {
       console.log('\n[keyboard — real key events, Latin and Arabic layouts]');

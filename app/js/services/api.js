@@ -16,17 +16,23 @@ export async function apiRaw(p, o = {}) {
   if (!r.ok) {
     // keep the server's own explanation: a bare "api 503" tells the user nothing
     let c = '',
-      m = '';
+      m = '',
+      d = '';
     try {
       const j = await r.json();
       c = j.error || '';
       m = j.message || '';
+      // R3: the server already says why - "upstream 403", "Redirect was cancelled" - and the page
+      // used to throw that away and show a sentence keyed by the code alone, so a failing import
+      // could not be diagnosed by the person it happened to.
+      d = j.detail || '';
     } catch (_) {
       /* the body was not JSON; the status still says what happened */
     }
-    const e = /** @type {Error & {code?: string, status?: number}} */ (new Error(m || 'api ' + r.status));
+    const e = /** @type {Error & {code?: string, status?: number, detail?: string}} */ (new Error(m || 'api ' + r.status));
     e.code = c;
     e.status = r.status;
+    e.detail = d;
     throw e;
   }
   return r;

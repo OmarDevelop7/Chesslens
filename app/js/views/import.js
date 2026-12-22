@@ -25,7 +25,15 @@ import { accuracyOf } from '../domain/stats.js';
 
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
-const impErrBox=c=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div><button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
+/* What went wrong, in two layers: a sentence a person can act on, and the technical line the person
+   who reports it needs. The second is behind a disclosure and can be copied with one click - the
+   page used to show only the sentence, keyed by the code, so "The import stopped short" was all
+   anyone ever saw of a 502 whose detail said exactly what had failed. */
+const impHost=()=>ISITE==='l'?'lichess.org':'chess.com';
+const impTech=e=>[e&&e.status?'HTTP '+e.status:'',(e&&e.code)||'',impHost(),(e&&e.detail)||''].filter(Boolean).join(' · ');
+const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div>
+ <details class="ro disc" id="impdet"><summary>${L('التفاصيل التقنية','Technical details')}</summary><div class="disc-body"><div class="sm n" id="imptech" dir="ltr" style="word-break:break-word">${esc(impTech(e))}</div><button type="button" class="bt" id="impcopy" data-copy="${esc(impTech(e))}">${L('نسخ','Copy')}</button></div></details>
+ <button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
 export let IMPORTER=null;
 export let IMPST={page:0,before:0,more:false,fold:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
@@ -75,7 +83,7 @@ export async function doImport(more){
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
   pf.innerHTML=html`${raw(profileCard(j.profile))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
- catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code))}`;else toast(acctError(code))}
+ catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else toast(acctError(code))}
  $('#igo').disabled=false}
 /* many games in one PGN (Chess.com "Download games", Lichess export…) */
 export const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));

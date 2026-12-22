@@ -60,6 +60,24 @@
   "detail": "3 rows"
  },
  {
+  "group": "errors",
+  "name": "a failed import shows a sentence a person can act on, not the code",
+  "ok": true,
+  "detail": "The site blocked the request. Try again in a minute."
+ },
+ {
+  "group": "errors",
+  "name": "the technical line carries the status, the code and the host",
+  "ok": true,
+  "detail": "HTTP 502 · blocked · chess.com · upstream 403"
+ },
+ {
+  "group": "errors",
+  "name": "the technical line can be copied in one click",
+  "ok": true,
+  "detail": ""
+ },
+ {
   "group": "keys",
   "name": "ArrowRight steps forward",
   "ok": true,
@@ -123,7 +141,7 @@
   "group": "motion",
   "name": "every screen change starts a screen animation",
   "ok": true,
-  "detail": "2,1,2,2"
+  "detail": "2,1,2,1"
  },
  {
   "group": "motion",

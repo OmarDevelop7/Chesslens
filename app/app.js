@@ -1156,7 +1156,12 @@ document.addEventListener('click',e=>{
  if(d.tab){setTab(d.tab);return}
  const st=/** @type {HTMLElement} */ (e.target).closest('#ststop');
  if(st){cancelAnalysis();return}
- const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
+  const cp=/** @type {HTMLElement} */ (e.target).closest('#impcopy');
+ // The technical line exists so it can be sent to someone; a Copy button is the difference between
+ // "read it off the screen" and "one click". Clipboard writes can be refused, and a silent no-op
+ // reads as a broken button, so the refusal says so.
+ if(cp){const t=/** @type {HTMLElement} */ (cp).dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
+const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(ag){doImport();return}
  const sg=/** @type {HTMLElement} */ (e.target).closest('#stgo');
  if(sg){const u=$('#iuser');if(u){u.focus();u.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
