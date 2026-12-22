@@ -457,3 +457,13 @@ html[data-motion="off"] .lmini.pending{animation:none}
    page keeps its own direction instead of being reordered by the sentence around it. */
 #lib .lnm{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
 #lib .lwho{min-width:0;overflow:hidden}
+
+/* The card body was 19px wider than the card it sits in - it started left of the card's own edge -
+   which is what clipped a long name in the Arabic grid even though the name itself was ellipsised
+   inside its span. Measured: card 243, body 262. The body now cannot exceed its card. */
+#lib .lcard{overflow:hidden}
+#lib .lcard>.lbody{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+#lib .lcard .lwho{max-width:100%}
+/* The body sits inside the card's button, not beside it, so the rule has to reach through. */
+#lib .lcard .lcbtn{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
+#lib .lcard .lcbtn>.lbody{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
