@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 'use strict';
+/* eslint-disable no-undef, complexity, max-lines-per-function, max-depth, max-params */
+/* A diagnostic harness, not app code: most of what it does is hand expressions to the page through
+ * Runtime.evaluate, where `document`, `fetch` and friends are the page's globals and not Node's, and
+ * its groups are long by nature. The rules it disables here would be counting the strings it sends. */
 /* ChessLens health check — drives the REAL app (Electron, not a test double) and fails loudly.
  *
  *   node scripts/health-check.js --bin "dist/win-unpacked/ChessLens.exe"      # the packaged app (best)

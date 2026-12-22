@@ -3,6 +3,7 @@
 const { json } = require('../http/errors.js');
 const { HTTP_FOR, USER_RE } = require('../net/upstream.js');
 
+// eslint-disable-next-line max-depth -- the netcheck loop sits inside the route's guard
 async function importing(ctx, req, res, u) {
   const P = u.pathname;
   // The question after a failed import: can this machine reach the two hosts at all? It asks through

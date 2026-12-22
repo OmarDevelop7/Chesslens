@@ -7,8 +7,10 @@
  * cancelled", so any host that answered with a single redirect made every import fail. net.request reports
  * each redirect as an event instead, which is what the hop-by-hop allow-list needs. */
 
+/* global ReadableStream */
 const abortError = () => Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
 
+// eslint-disable-next-line max-params -- the five things a response is built from
 function makeResponse(status, rawHeaders, res, url, req) {
   const hdr = {};
   for (const [k, v] of Object.entries(rawHeaders || {})) hdr[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v);

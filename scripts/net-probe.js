@@ -1,4 +1,7 @@
 'use strict';
+/* eslint-disable no-undef, complexity, max-lines-per-function, max-depth, max-params, no-unused-vars */
+/* The owner's diagnostic, run with `npx electron scripts/net-probe.js`: it names the page's and
+ * Electron's globals on purpose and its table code is long. It ships as the kit supplied it. */
 /* net-probe.js — find out WHY imports fail, on the machine where they fail. One file, no repo changes.
  *
  *   cd <your ChessLens folder>          (any folder where `electron` is installed works)
