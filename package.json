@@ -26,7 +26,8 @@
     "verify": "node scripts/verify-library.js",
     "smoke": "node scripts/smoke-packaged.js",
     "coverage:gate": "node scripts/coverage-gate.js",
-    "lint:gate": "node scripts/lint-gate.js"
+    "lint:gate": "node scripts/lint-gate.js",
+    "css:gate": "node scripts/css-gate.js"
   },
   "devDependencies": {
     "@electron/fuses": "^2.1.3",

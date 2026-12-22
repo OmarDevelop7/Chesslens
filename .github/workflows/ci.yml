@@ -36,6 +36,10 @@ jobs:
         # warnings open when the ratchet was armed, and it only comes down. The number lives in
         # that file rather than in this comment, because a comment drifts and nothing catches it.
         run: npm run lint:gate
+      - name: CSS ratchet
+        # R8: the stylesheet may not grow more duplicate selectors or more !important declarations
+        # than the baseline. It only comes down, like the lint and typecheck ratchets beside it.
+        run: npm run css:gate
       - name: Typecheck
         # A ratchet, not a clean bill of health. The count open when the gate was armed is in
         # typecheck-baseline.json, and the step fails when the count rises above it. That blocks

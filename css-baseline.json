@@ -1,0 +1,55 @@
+{
+ "duplicateSelectors3plus": 162,
+ "important": 317,
+ "rules": 2058,
+ "worst": [
+  [
+   ":root",
+   12
+  ],
+  [
+   "#gh .res2 .rs",
+   8
+  ],
+  [
+   "body.fgB #v-board",
+   8
+  ],
+  [
+   ".card",
+   7
+  ],
+  [
+   "#gh .res2",
+   7
+  ],
+  [
+   "#gh .res2 small",
+   7
+  ],
+  [
+   "#v-home #recent",
+   7
+  ],
+  [
+   "#v-board .bwrap",
+   7
+  ],
+  [
+   "#hd .in",
+   6
+  ],
+  [
+   ".rc",
+   6
+  ],
+  [
+   ".bd",
+   6
+  ],
+  [
+   "#gh",
+   6
+  ]
+ ]
+}

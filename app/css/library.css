@@ -452,3 +452,8 @@ html[dir="rtl"] .lundo-bar{transform-origin:right}
 .lmini.pending{background:linear-gradient(100deg,#131a16 30%,#1d2620 50%,#131a16 70%);background-size:200% 100%;animation:lskel 1.1s linear infinite}
 @keyframes lskel{from{background-position:120% 0}to{background-position:-20% 0}}
 html[data-motion="off"] .lmini.pending{animation:none}
+
+/* A name is one line, ellipsised at its logical end, and isolated so a Latin name inside an Arabic
+   page keeps its own direction instead of being reordered by the sentence around it. */
+#lib .lnm{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+#lib .lwho{min-width:0;overflow:hidden}
