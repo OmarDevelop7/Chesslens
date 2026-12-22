@@ -3,12 +3,13 @@
 // src/server/ and starts them. Each step lives in its own module so this file stays a table of
 // contents: security.js (what the renderer may not do), window.js (geometry and the window),
 // lifecycle.js (one instance, shutdown), engine-path.js (where Stockfish is).
-const { app, ipcMain, safeStorage, utilityProcess } = require('electron');
+const { app, ipcMain, net, safeStorage, utilityProcess } = require('electron');
 const path = require('path');
 
 const { engineBinary } = require('./src/main/engine-path.js');
 const { sweep } = require('./src/main/engine-sweep.js');
 const { startHost } = require('./src/main/host.js');
+const { makeElectronFetch } = require('./src/main/electron-fetch.js');
 const { lockDownWebContents, registerWindowCommands, refusePermissions, injectToken } = require('./src/main/security.js');
 const { createWindow, initialBounds, persistBounds, SAVE_DELAY_MS } = require('./src/main/window.js');
 const { install } = require('./src/main/lifecycle.js');
@@ -43,6 +44,8 @@ app.whenReady().then(async () => {
     srv = await startHost({
       fork: () => utilityProcess.fork(path.join(__dirname, 'src/main/server-host.js'), [engine, dataDir, path.join(__dirname, 'app'), app.getVersion()]),
       safeStorage,
+      // The server's network runs here, not in its own process: see src/main/remote-fetch.js.
+      fetchUpstream: makeElectronFetch(net),
       log: m => console.log('server: ' + m),
       onRestart: info => {
         srv = { ...info, close: srv && srv.close };

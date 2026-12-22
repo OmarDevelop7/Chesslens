@@ -33,6 +33,9 @@ function makeResponse(status, rawHeaders, res, url, req) {
   return {
     status, ok: status >= 200 && status < 300, url,
     headers: { get: k => (hdr[String(k).toLowerCase()] ?? null) },
+    // The whole header set, for the caller that has to hand this response across a process
+    // boundary (src/main/remote-fetch.js): a Response object cannot cross it, its fields can.
+    rawHeaders: hdr,
     body,
     async arrayBuffer() { const b = await drain(); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); },
     async text() { return (await drain()).toString('utf8'); }

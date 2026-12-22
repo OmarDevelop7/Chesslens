@@ -6,9 +6,9 @@
  * `systemPreferences` from Electron, not `safeStorage`. So the key is resolved through main, once,
  * before the store exists - see resolveKey in src/server/store/crypto.js. */
 const path = require('path');
-const { net } = require('electron');
 
 const { start } = require('../server/index.js');
+const { makeRemoteFetch } = require('./remote-fetch.js');
 const { resolveKey } = require('../server/store/crypto.js');
 
 const [engine, dataDir, root, version] = process.argv.slice(2);
@@ -17,6 +17,11 @@ const parent = process.parentPort;
 let nextId = 1;
 const waiting = new Map();
 let srv = null;
+
+// A message with no reply: used to stop a request that is already running in main.
+function post(type, data) {
+  parent.postMessage({ type, id: 0, data });
+}
 
 function ask(type, data) {
   return new Promise((resolve, reject) => {
@@ -62,7 +67,9 @@ parent.on('message', ev => {
       dataDir,
       key,
       version,
-      fetch: require('./electron-fetch.js').makeElectronFetch(net)
+      // The request itself is made in the main process: on Windows the utility process does not
+      // share main's network context, and every upstream came back net::ERR_FAILED from here.
+      fetch: makeRemoteFetch(ask, post)
     });
     parent.postMessage({ type: 'ready', port: srv.port, token: srv.token });
   } catch (e) {

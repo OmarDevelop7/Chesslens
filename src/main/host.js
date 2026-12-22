@@ -30,6 +30,7 @@ const STABLE_MS = 30000;
 function startHost({
   fork,
   safeStorage,
+  fetchUpstream,
   onRestart,
   onFatal,
   log = (/** @type {string} */ _m) => {},
@@ -38,6 +39,8 @@ function startHost({
   setTimer = setTimeout
 }) {
   /** @type {any} */ let child = null;
+  // Requests the server process has running here, by the id it chose, so it can stop one.
+  const inflight = new Map();
   /** @type {any} */ let lastError = null;
   let stopped = false,
     attempt = 0;
@@ -50,7 +53,59 @@ function startHost({
     }
   };
 
+  /* The server process asks for network work through this channel. It used to do its own requests,
+     and on Windows that failed for every host with net::ERR_FAILED: a utility process does not share
+     the main process's network context (proxy, certificate store). Main answers instead, and the
+     caller keeps the same fetch-shaped answer it had before. */
+  function runFetch(c, m) {
+    const d = (m && m.data) || {};
+    if (typeof fetchUpstream !== 'function') {
+      c.postMessage({ id: m.id, ok: false, error: 'no network in the main process', code: 'network' });
+      return;
+    }
+    const ctl = new AbortController();
+    inflight.set(d.id, ctl);
+    const to = setTimer(() => {
+      try {
+        ctl.abort();
+      } catch (_) {
+        /* already stopped */
+      }
+    }, d.timeoutMs || 20000);
+    Promise.resolve()
+      .then(() => fetchUpstream(d.url, { method: d.method || 'GET', headers: d.headers || {}, redirect: d.redirect || 'follow', signal: ctl.signal }))
+      .then(async r => {
+        const body = Buffer.from(await r.arrayBuffer());
+        c.postMessage({ id: m.id, ok: true, data: { status: r.status, headers: r.rawHeaders || {}, body: body.toString('base64') } });
+      })
+      .catch(e => c.postMessage({ id: m.id, ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'network' }))
+      .finally(() => {
+        clearTimeout(to);
+        inflight.delete(d.id);
+      });
+  }
+
+  // The two network messages, kept out of answer() so it stays a flat table of the messages this
+  // process understands.
+  function answerNet(c, m) {
+    if (m.type === 'fetch') {
+      runFetch(c, m);
+      return true;
+    }
+    if (m.type !== 'fetch-abort') return false;
+    const ctl = inflight.get(m.data);
+    if (ctl) {
+      try {
+        ctl.abort();
+      } catch (_) {
+        /* already stopped */
+      }
+    }
+    return true;
+  }
+
   function answer(c, m) {
+    if (answerNet(c, m)) return true;
     if (m.type === 'key-store') {
       c.postMessage({ id: m.id, ok: true, data: canProtect() });
       return true;
