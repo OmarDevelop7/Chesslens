@@ -99,7 +99,7 @@
   "group": "errors",
   "name": "a failure is written to the log with its code, not as a network fault",
   "ok": true,
-  "detail": "2026-12-22T00:30:19.756Z import c code=blocked status=502 detail=upstream 403"
+  "detail": "2026-12-22T00:34:55.636Z import c code=blocked status=502 detail=upstream 403"
  },
  {
   "group": "keys",
@@ -210,6 +210,18 @@
   "detail": "7 count-up(s)"
  },
  {
+  "group": "motion",
+  "name": "the evaluation bar eases to its new height",
+  "ok": true,
+  "detail": "height"
+ },
+ {
+  "group": "motion",
+  "name": "a move badge pops in instead of appearing",
+  "ok": true,
+  "detail": "cl-badge-in"
+ },
+ {
   "group": "layout",
   "name": "no layout defects across 36 screens (limit 0)",
   "ok": true,
@@ -226,5 +238,29 @@
   "name": "no uncaught exceptions in the page during the whole run",
   "ok": true,
   "detail": ""
+ },
+ {
+  "group": "settings",
+  "name": "a wipe without the word is refused",
+  "ok": true,
+  "detail": "status 400"
+ },
+ {
+  "group": "settings",
+  "name": "the delete dialog asks for the word and starts with the button disabled",
+  "ok": true,
+  "detail": "dialog shows 14 game(s), button disabled until the word"
+ },
+ {
+  "group": "settings",
+  "name": "typing the word arms the button",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "group": "settings",
+  "name": "a wipe that carries the word is accepted",
+  "ok": true,
+  "detail": "status 200"
  }
 ]
