@@ -404,3 +404,37 @@ html[dir="rtl"] .lres{right:10px;left:auto}
 /* A long player name ends in an ellipsis inside the card instead of running under its edge. */
 .lcard { min-width: 0; }
 .lwho .lnm { flex: 1 1 auto; display: block; max-width: 100%; }
+
+/* ---------- Appendix D: the controls, the thumbnail, the ring, the list ---------- */
+.libtools{margin:10px 0 6px}
+.ltrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ltsep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.lchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--color-text-secondary);border-radius:999px;padding:5px 10px;font:500 12px/1 var(--font-ui);cursor:pointer}
+.lchip.on{background:var(--acc);border-color:var(--acc);color:#0b0d10}
+.lchip .i{width:14px;height:14px}
+/* The thumbnail is the game's last position, drawn from its own PGN. */
+#lib .lthumb{display:block;padding:0;overflow:hidden}
+.lmini{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;background:#0e1512}
+.lms{display:flex;align-items:center;justify-content:center;background:#e8eee9}
+.lms.d{background:#7f9a76}
+.lmp{width:80%;height:80%}
+.lring{flex:none}
+.wkc{font-weight:400;margin-inline-start:6px}
+/* The list view: one 56px row a game, the same facts as the card, read across. */
+#lib .gr.rows{display:block}
+#lib .gr.rows>.ro{min-height:56px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);position:relative}
+#lib .gr.rows>.ro .lpx{opacity:0}
+#lib .gr.rows>.ro:hover .lpx,#lib .gr.rows>.ro:focus-within .lpx{opacity:1}
+/* Long groups are not drawn until they are near the viewport. */
+#lib .lcard{content-visibility:auto;contain-intrinsic-size:240px 365px}
+
+/* The list row at every width: the same facts as the card, read across, and nothing that cannot fit
+   is drawn rather than squeezed into a collision. */
+#lib .gr.rows .rok{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;text-align:start}
+#lib .gr.rows .rok>*{min-width:0}
+#lib .gr.rows .rok .fx,#lib .gr.rows .rok .lgo,#lib .gr.rows .rok .acw{overflow:hidden}
+#lib .gr.rows .rok .nmt,#lib .gr.rows .rok .sm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lib .gr.rows .rok .rs{justify-self:start;white-space:nowrap}
+#lib .gr.rows .rok .cv{justify-self:end}
+@media (max-width:900px){#lib .gr.rows .rok .lgo{display:none}#lib .gr.rows .rok{grid-template-columns:auto minmax(0,1fr) auto auto}}
+@media (max-width:560px){#lib .gr.rows .rok .acw{display:none}}
