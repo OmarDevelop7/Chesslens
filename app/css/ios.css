@@ -236,17 +236,17 @@ html[dir="rtl"] #v-lib .rok .sm.el {
    Nothing the reader has to read is set below 12px. The legacy skin's quiet text (10.5px), the
    dock labels (11px) and the signature (9.5px, at 1.13:1 against the card) were all under it; the
    signature keeps its tracking and gets the secondary ink, which measures 6.16:1 on the card's
-   lightest end. */
-body.fgB p.mu,
+   lightest end. */body.fgB p.mu,
 body.fgB .mu,
 body.fgB .sm,
 #v-set .mu,
 #v-lib .mu,
-#v-stats .mu { font-size: 12px; }
-
+#v-stats .mu,
 .navitem,
 #nav button,
 .it { font-size: 12px; }
+
+
 
 /* The credit used to be type, and this skin set it a size up. It is a drawing now and lives in one
    row, so its size is set once, in that row's own rule (css/settings.css). */

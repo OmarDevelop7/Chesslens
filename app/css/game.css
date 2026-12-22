@@ -156,9 +156,9 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
 #v-game .ro .bdx{width:26px;display:flex;justify-content:center;flex:none}
 #v-game .gvside .ro .cv{margin-inline-start:10px;flex:none}
 
-/* Rows that take you to a move are controls, so they say so. */
-#v-game .ro.k{cursor:pointer}
-#v-game .mv .mc{cursor:pointer}
+/* Rows that take you to a move are controls, so they say so. */#v-game .ro.k,
+#v-game .mv .mc {cursor:pointer}
+
 #v-game .mv .mc:hover{background:rgba(255,255,255,.05)}
 #v-game .mv .mc.cur{background:var(--color-accent-soft);box-shadow:inset 0 0 0 1px var(--color-accent);border-radius:8px}
 #v-game .mv .mc{padding:6px 10px;min-height:32px}

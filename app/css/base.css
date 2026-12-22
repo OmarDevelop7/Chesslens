@@ -966,9 +966,9 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 /* Home: the paste action is a normal primary button, not a hero */
 #v-home #go{flex:0 0 auto!important;padding:9px 16px!important}
 #v-home .hero{padding:14px 20px}
-/* the green radial that sat on the top right of every figure card: there is no light source for it */
-.st4>div::after{content:none!important}
-#v-home .hero::before{content:none!important}
+/* the green radial that sat on the top right of every figure card: there is no light source for it */.st4>div::after,
+#v-home .hero::before {content:none!important}
+
 #v-home .hero .sub{max-width:62ch}
 /* ---- Stats: two columns of real content, and a totals bar that is a rule, not an alarm ---- */
 #v-stats .st2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 36px;align-items:start;flex:0 0 auto;min-height:0}
@@ -1359,10 +1359,10 @@ html[dir="rtl"] #v-set .vol{direction:rtl}
    existed (18px, then 24px on a phone), so the last row of the Free board - the FEN box - came to
    rest exactly where the dock sits and could not be reached at all: the page had already ended.
    The clearance is the dock's height plus the home-bar inset. */
-@media (max-width:900px){
-  body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-board{
+@media (max-width:900px){body.fgB #v-home,body.fgB #v-lib,body.fgB #v-stats,body.fgB #v-set,body.fgB #v-board,
+#v-game {
     padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-  #v-game{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  
 }
 @media (max-width:900px){
   /* The board view's own bottom padding is set with !important by the skin, so the clearance goes
