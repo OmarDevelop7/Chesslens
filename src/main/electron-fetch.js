@@ -42,9 +42,15 @@ function makeResponse(status, rawHeaders, res, url, req) {
   };
 }
 
+// Chromium reports a request that never reached the network as net::ERR_FAILED. On Windows that is
+// what a request made while the network service is still coming up looks like, and it is not a
+// statement about the host. One retry, once, turns that into a working import instead of an error
+// box - and the second failure is still reported honestly.
+const RETRY_MS = 400;
+const isNetFailure = e => /^net::ERR_FAILED\b/.test(String((e && e.message) || e));
+
 function makeElectronFetch(net) {
-  return function electronFetch(url, init = {}) {
-    return new Promise((resolve, reject) => {
+  const once = (url, init) => new Promise((resolve, reject) => {
       const { signal, headers = {}, redirect = 'follow', method = 'GET' } = init;
       if (signal && signal.aborted) return reject(abortError());
       let settled = false; let req;
@@ -62,6 +68,11 @@ function makeElectronFetch(net) {
       req.on('response', res => finish(resolve, makeResponse(res.statusCode, res.headers, res, url, req)));
       req.on('error', e => finish(reject, e));
       req.end();
+    });
+  return function electronFetch(url, init = {}) {
+    return once(url, init).catch(e => {
+      if (!isNetFailure(e) || (init.signal && init.signal.aborted)) throw e;
+      return new Promise(r => setTimeout(r, RETRY_MS)).then(() => once(url, init));
     });
   };
 }
