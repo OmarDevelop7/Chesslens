@@ -281,12 +281,19 @@ test('the analysis pipeline stores what it judged', { skip }, async () => {
   // costs the Strong budget (seconds a position, plus the second pass), and the test would be
   // paying for an engine benchmark inside a 90-second guard. The index is found by value, so the
   // order of the levels is not something this test depends on.
-  const depth = await ev(`(()=>{const s=document.querySelector('#dp');
+  // What is pinned is the LEVEL, and a level is an index. The depth number under an index is not a
+  // constant: depths() is [12,14,16,18] while the in-page engine is the one running and
+  // [18,22,26,30] once the desktop engine is up, and the first analysis is exactly when that
+  // handover happens - so asserting a depth value here measured which engine answered first, not
+  // the app. That is why this assertion failed on an untouched 4.2.0 as well as on the recovery
+  // branch, with the values inverted between two machines. The index is what the user set and what
+  // has to survive; the depth in force is asserted against the app's own value below.
+  const level = await ev(`(()=>{const s=document.querySelector('#dp');
     const fastest=[...s.options].map((o,i)=>[+o.value,i]).sort((a,b)=>a[0]-b[0])[0];
     s.selectedIndex=fastest[1];s.dispatchEvent(new Event('change'));
     const t=document.querySelector('#pgn');t.value=${JSON.stringify(PGN)};t.dispatchEvent(new Event('input',{bubbles:true}));
-    return +s.value})()`);
-  assert.equal(depth, Math.min(...(await ev('[...document.querySelectorAll("#dp option")].map(o=>+o.value)'))), 'the fastest level is the one pinned');
+    return s.selectedIndex})()`);
+  assert.equal(await ev("+document.querySelector('#dp').selectedIndex"), level, 'the fastest level is the one pinned');
 
   await ev("document.querySelector('#go').click()");
   await waitFor("!document.body.classList.contains('analysing') && !document.querySelector('#v-game').hidden", 'the analysed game', 300000);
@@ -299,8 +306,9 @@ test('the analysis pipeline stores what it judged', { skip }, async () => {
 
   // The depth the app says it is on, after the analysis: the select is rebuilt from the stored
   // setting, so if the setting had been lost this would disagree with the record.
-  assert.equal(await ev("+document.querySelector('#dp').value"), depth, 'the depth setting held');
-  assert.equal(g.d, depth, 'stored at the depth it was analysed at');
+  assert.equal(await ev("+document.querySelector('#dp').selectedIndex"), level, 'the level setting held');
+  // The record and the screen have to agree on the depth in force now, whichever engine is running.
+  assert.equal(g.d, await ev("+document.querySelector('#dp').value"), 'stored at the depth the app says it is on');
   assert.equal(g.ev.length, SANS.length + 1, 'one entry per position: every move plus the start');
   for (const [i, lines] of g.ev.entries()) {
     assert.ok(Array.isArray(lines) && lines.length, 'position ' + i + ' has engine lines');
