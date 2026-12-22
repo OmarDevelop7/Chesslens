@@ -22,6 +22,7 @@ import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
 import { byNewest, fmtDate, nameRating } from './js/util/format.js';
 import { CL, cln, ORDER, bdg, evTxt } from './js/domain/labels.js';
+import { SHORTCUTS, shortcutFor } from './js/input/shortcuts.js';
 import { renderLib, wireLibrary } from './js/views/library.js';
 import { renderStats, wireStats, refreshAcct } from './js/views/stats.js';
 import { renderSet, exportBackup, wireSettings } from './js/views/settings.js';
@@ -1209,6 +1210,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
    else if(k==='motion'){SET.motion=v;applyMotion()}
   // R3's other half: the same two requests the import makes, through the server's own net layer, so
   // "can this machine reach them" is answered by the app rather than by a browser on the side.
+  else if(k==='keytest'){if(VIEW==='set'){drawKeyLog();const o=$('#ktout');if(o)o.hidden=false}}
   else if(k==='netcheck'){
    const out=$('#netchkout'),txt=$('#netchktxt'),b=/** @type {HTMLButtonElement} */ (d);
    if(out&&txt){out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');b.disabled=true;
@@ -1292,29 +1294,47 @@ document.addEventListener('click',e=>{const g=/** @type {HTMLElement} */ (e.targ
  const r=g.getBoundingClientRect();mv(Math.round((e.clientX-r.left)/r.width*(EV.length-1)))});
 const typing=e=>{const t=e.target;return !!t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable)};
 const flipBtn=()=>/** @type {HTMLElement} */ (document.querySelector('[data-a=f]'));
-document.addEventListener('keydown',e=>{
- const mod=e.ctrlKey||e.metaKey,k=e.key;
- // Letters are matched by the physical key (e.code), not by the character it types: on an Arabic layout F types "ب".
- const ch=/^Key[A-Z]$/.test(e.code||'')?e.code.slice(3).toLowerCase():String(k).toLowerCase();
- if(k==='Escape'){if(typing(e)){e.target.blur();return}if(busy&&ABORT){e.preventDefault();cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}return}
- // #pup is disabled while the import lock is on - a fresh start, or the engine still booting -
- // and a synthetic click on a disabled button is swallowed, so the shortcut did nothing at all.
- // The dialog is opened directly instead; the lock is the dialog's own business.
- if(mod&&ch==='o'){e.preventDefault();dlgPaste();return}
+/* What each shortcut does. The keys themselves live in app/js/input/shortcuts.js, which is also what
+   Settings renders, so this map only answers "when this one fires, what happens". */
+const KEYRUN={
+ prev:()=>mv(cur-1),
+ next:()=>mv(cur+1),
+ first:()=>mv(0),
+ last:()=>mv(1e9),
+ flip:()=>{const b=flipBtn();if(b)b.click()},
+ // #pup is disabled while the import lock is on - a fresh start, or the engine still booting - and a
+ // synthetic click on a disabled button is swallowed, so the shortcut did nothing at all. The dialog
+ // is opened directly instead; the lock is the dialog's own business.
+ open:()=>dlgPaste(),
+ paste:()=>{},   // handled by the paste event; listed so Settings can document it
  // route() draws the screen, so focusing on the next line reached an input that was not in the
- // document yet and the caret went nowhere. The focus waits for the frame the render commits in,
- // and tries once more after it in case the list is still being built.
- if(mod&&ch==='f'){e.preventDefault();if(VIEW!=='lib')route('lib');
+ // document yet and the caret went nowhere. The focus waits for the frame the render commits in, and
+ // tries once more after it in case the list is still being built.
+ find:()=>{if(VIEW!=='lib')route('lib');
   const grab=()=>{const s=$('#lsrch');if(s&&s.offsetParent!==null){s.focus();s.select();return true}return false};
-  requestAnimationFrame(()=>{if(!grab())setTimeout(grab,80)});return}
- if(typing(e)||mod)return;
- if(VIEW==='game'&&R){
-  if(k==='ArrowLeft'){e.preventDefault();mv(cur-1)}
-  else if(k==='ArrowRight'){e.preventDefault();mv(cur+1)}
-  else if(k==='Home'){e.preventDefault();mv(0)}
-  else if(k==='End'){e.preventDefault();mv(1e9)}
-  else if(ch==='f'){const b=flipBtn();if(b)b.click()}
- }});
+  requestAnimationFrame(()=>{if(!grab())setTimeout(grab,80)})},
+ cancel:()=>{if(busy&&ABORT){cancelAnalysis();return}if(EX.on&&!RT){EX.on=false;EX.note='';board()}}
+};
+// The key tester in Settings -> About reads this: what was pressed, what the app made of it, and why
+// it did nothing if it did nothing. A Windows-only failure is then one screenshot, not a guess.
+const KEYLOG=[];
+function noteKey(e,outcome){
+ KEYLOG.push({key:e.key,code:e.code||'',target:(e.target&&(e.target.id||e.target.tagName))||'',outcome});
+ if(KEYLOG.length>5)KEYLOG.shift();
+ if(VIEW==='set'&&$('#ktout'))drawKeyLog();
+}
+document.addEventListener('keydown',e=>{
+ const hit=shortcutFor(e);
+ if(!hit){noteKey(e,'no shortcut');return}
+ // Esc is the one key that acts while typing, and what it does there is leave the field.
+ if(hit.id==='cancel'&&typing(e)){noteKey(e,'typing');e.target.blur();return}
+ if(typing(e)&&!hit.mod){noteKey(e,'typing');return}
+ if(hit.when==='game'&&!(VIEW==='game'&&R)){noteKey(e,'no game');return}
+ e.preventDefault();noteKey(e,'handled');
+ (KEYRUN[hit.id]||(()=>{}))(e);
+});
+function drawKeyLog(){const o=$('#ktout');if(!o)return;
+ o.innerHTML=KEYLOG.length?KEYLOG.map(k=>`<div class="kb"><kbd>${esc(k.key||'')}</kbd><span class="sm n" dir="ltr">${esc(k.code||'-')} · ${esc(k.target||'-')} · ${esc(k.outcome)}</span></div>`).join(''):`<div class="kb"><span class="sm">${L('اضغط أي زر…','Press any key…')}</span></div>`}
 document.addEventListener('paste',e=>{
  if(typing(e))return;
  const cd=e.clipboardData||window.clipboardData;const t=cd?cd.getData('text'):'';

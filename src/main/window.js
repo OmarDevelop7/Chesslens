@@ -37,7 +37,7 @@ function initialBounds(app) {
 // our header.
 function createWindow(app, bounds) {
   const isMac = process.platform === 'darwin';
-  return new BrowserWindow({
+  const win = new BrowserWindow({
     x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
     minWidth: MIN_W, minHeight: MIN_H, title: 'ChessLens', backgroundColor: '#14161a', show: false,
     icon: path.join(__dirname, '..', '..', 'build', 'icon.png'),
@@ -45,6 +45,17 @@ function createWindow(app, bounds) {
     trafficLightPosition: isMac ? { x: 16, y: 15 } : undefined,
     webPreferences: { preload: path.join(__dirname, '..', '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, devTools: !app.isPackaged, spellcheck: false }
   });
+  // A frameless window can be shown before the page has keyboard focus, and until it does, every
+  // shortcut in the app is dead until the user clicks inside it. Giving the page focus whenever the
+  // window gets it costs nothing and removes a Windows-only "the keys do not work" report.
+  win.on('focus', () => {
+    try {
+      win.webContents.focus();
+    } catch (e) {
+      /* the window is going away */
+    }
+  });
+  return win;
 }
 
 // Remember where the user leaves it; store the normal bounds while maximised.
