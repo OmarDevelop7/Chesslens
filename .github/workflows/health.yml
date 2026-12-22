@@ -59,3 +59,44 @@ jobs:
         with:
           name: health-${{ matrix.os }}
           path: health.json
+
+  net-real:
+    # The gate above points the app at a local mock (CL_UP_CHESSCOM / CL_UP_LICHESS), so every
+    # request in it is plain HTTP to 127.0.0.1: no TLS handshake, no system proxy, no OS certificate
+    # store, and an answer in microseconds. 4.2.1 passed that gate on all three platforms and then
+    # failed every import on Windows with net::ERR_FAILED, because none of those things were in the
+    # path. This job asks the real hosts through the app's own net layer instead. It is a separate
+    # job so a red here means "the network", not "the app".
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest }
+          - { os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:dir
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Let the runner's sandbox helper run the packaged app
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root dist/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 dist/linux-unpacked/chrome-sandbox
+      - name: Find the packaged binary
+        id: bin
+        shell: bash
+        run: |
+          p=$(ls -d dist/win-unpacked/ChessLens.exe dist/linux-unpacked/chesslens 2>/dev/null || true)
+          p=$(printf '%s\n' "$p" | head -1)
+          if [ -z "$p" ]; then echo "no packaged binary was built"; exit 1; fi
+          echo "path=$p" >> "$GITHUB_OUTPUT"
+      - name: The real hosts
+        # No CL_UP_* here on purpose: the app has to talk to api.chess.com and lichess.org itself.
+        run: node scripts/health-check.js --bin "${{ steps.bin.outputs.path }}" --real-net

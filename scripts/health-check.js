@@ -18,6 +18,9 @@
  *
  * Linux without a display: it re-runs itself under xvfb-run automatically if it is installed.
  */
+/* eslint-disable max-lines -- the gate is one file on purpose: it is read as a whole, run by hand
+   and by CI, and the checks share the launch and the page helpers. It is over 300 lines because it
+   covers nine areas of the app, not because any one check is long. */
 const { spawn, spawnSync } = require('child_process');
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 
@@ -120,6 +123,39 @@ const DETECT = `(() => {
   return { view: view.id, total: dd.length, issues: dd.slice(0, 12) };
 })()`;
 
+/* ---------- the real hosts, not a mock ----------
+ * Everything above points the app at a mock over plain HTTP (CL_UP_CHESSCOM / CL_UP_LICHESS), which
+ * answers in microseconds and never does a TLS handshake, uses the system proxy or touches the OS
+ * certificate store. That is why 4.2.1 could pass the whole gate and still fail every import on a
+ * real Windows machine with net::ERR_FAILED: the check could not reach the failure. This mode asks
+ * the real hosts through the app's own net layer, and it is the check that would have caught it.
+ *   node scripts/health-check.js --bin <packaged executable> --real-net
+ */
+async function realNet() {
+  const app = await launch({});
+  try {
+    const nc = await app.api('/api/netcheck');
+    /** @type {any} */
+    let j = {};
+    try {
+      j = JSON.parse(nc.t);
+    } catch (e) {
+      /* not json: the status line below carries it */
+    }
+    const one = k => nc.s === 200 && !!(j[k] && j[k].ok === true);
+    const said = k => (one(k) ? 'OK' : 'FAILED' + (j[k] && j[k].code ? ' (' + j[k].code + ')' : ''));
+    const detail = nc.s === 200 ? 'chess.com ' + said('chesscom') + ', lichess ' + said('lichess') : 'status ' + nc.s + ' ' + String(nc.t).slice(0, 140);
+    rec('net', "the real chess.com and lichess answer through the app's own net layer", one('chesscom') && one('lichess'), detail);
+  } catch (e) {
+    rec('net', 'the real hosts could not be asked', false, String(e.message).split('\n')[0].slice(0, 160));
+  } finally {
+    await app.close();
+  }
+  const failed = results.filter(r => r.ok === false);
+  console.log(`\n${results.length} checks: ${results.filter(r => r.ok === true).length} passed, ${failed.length} FAILED`);
+  process.exit(failed.length ? 1 : 0);
+}
+
 /* ---------- the report ---------- */
 const results = [];
 const rec = (group, name, ok, detail, level) => { const st = ok === true ? true : level === 'warn' ? 'warn' : false; results.push({ group, name, ok: st, detail: detail || '' }); console.log(`${st === true ? '  PASS' : st === 'warn' ? '  WARN' : '  FAIL'}  ${group}: ${name}${detail ? '  — ' + detail : ''}`); };
@@ -130,6 +166,7 @@ const game = (i, name) => { const day = 86400000, now = Date.now(); const [w, b]
 const NAMES = [['thibault', 'anatolii50'], ['MagnusCarlsen', 'Hikaru'], ['عمر_بندارى', 'DrNykterstein'], ['alice_with_a_very_long_username', 'bob'], ['x', 'y']];
 
 async function main() {
+  if (argv.includes('--real-net')) return realNet();
   const mock = await startMock();
   const app = await launch({ CL_UP_CHESSCOM: mock.base, CL_UP_LICHESS: mock.base });
   const want = g => ONLY.includes(g);
