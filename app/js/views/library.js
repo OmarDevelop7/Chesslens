@@ -11,6 +11,7 @@ import { avatar } from '../ui/avatar.js';
 import { emptyBox } from '../ui/boxes.js';
 import { toast } from '../ui/toast.js';
 import { store } from '../services/library-store.js';
+import { api } from '../services/api.js';
 import { accuracyOf } from '../domain/stats.js';
 import { desc } from '../util/errors.js';
 import { byNewest, fmtDate } from '../util/format.js';
@@ -204,24 +205,51 @@ function finalFen(pgn) {
   FEN_CACHE.set(pgn, fen);
   return fen;
 }
-let MINI_BUDGET = 24;   // mini boards are 64 nodes each; a page of them must not cost a page of boards
-function miniBoard(e) {
-  if (MINI_BUDGET <= 0) return `<span class="lpawn">${pcs('wP')}</span>`;
-  const fen = finalFen(e.pgn);
-  if (!fen) return `<span class="lpawn">${pcs('wP')}</span>`;
-  MINI_BUDGET--;
+/* The index row the library draws from does not carry the PGN - only the per-game file does - so a
+   card cannot draw its position at render time. It draws a placeholder that carries the game's id,
+   and fillThumbs() fetches the first screenful of games and swaps the real position in. Twelve
+   fetches, in fours, once per id, cached: a library of a thousand games still opens instantly. */
+const THUMB_CACHE = new Map();
+function miniBoardFrom(fen) {
+  if (!fen) return '';
   const rows = fen.split(' ')[0].split('/');
   let out = '';
   for (let r = 0; r < 8; r++) {
     let f = 0;
     for (const ch of rows[r]) {
-      if (/\d/.test(ch)) { f += +ch; continue; }
+      // A digit is that many empty squares, and they have to be drawn: skipping them collapsed the
+      // board to its pieces, which is why the first attempt showed four ragged rows of them.
+      if (/\d/.test(ch)) {
+        for (let k = 0; k < +ch; k++) { out += `<i class="lms${(r + f) % 2 ? ' d' : ''}"></i>`; f++; }
+        continue;
+      }
       const black = ch === ch.toLowerCase(), t = ch.toUpperCase();
       out += `<i class="lms${(r + f) % 2 ? ' d' : ''}"><svg class="lmp"><use href="#${black ? 'b' : 'w'}${t}"/></svg></i>`;
       f++;
     }
   }
   return `<span class="lmini" aria-hidden="true">${out}</span>`;
+}
+const miniBoard = e => `<span class="lmini pending" data-fen-for="${esc(e.id)}" aria-hidden="true">${pcs('wP')}</span>`;
+async function fillThumbs() {
+  const holders = [...document.querySelectorAll('.lmini.pending[data-fen-for]')].slice(0, 12);
+  for (let i = 0; i < holders.length; i += 4) {
+    await Promise.all(holders.slice(i, i + 4).map(async h => {
+      const id = h.dataset.fenFor;
+      if (!id) return;
+      let fen = THUMB_CACHE.get(id);
+      if (fen === undefined) {
+        try {
+          const g = await api('/api/game?id=' + encodeURIComponent(id));
+          fen = finalFen((g && g.pgn) || '');
+        } catch (e) { fen = ''; }
+        if (THUMB_CACHE.size > 500) THUMB_CACHE.clear();
+        THUMB_CACHE.set(id, fen);
+      }
+      const board = miniBoardFrom(fen);
+      if (board && h.parentNode) h.outerHTML = board;
+    }));
+  }
 }
 /* An accuracy ring on the same colour scale as the Home rings, so a number means the same thing on
    both screens. One helper, not a second copy of the thresholds. */
@@ -300,7 +328,6 @@ export function renderLib(){hooks.syncNav();
  // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
  const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
  const asRow=libView()==='list';
- MINI_BUDGET=24;
  for(const e of shown){let h='';try{h=asRow?libRow(e):libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
   const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
  const left=a.length-rows;
@@ -329,4 +356,6 @@ export function renderLib(){hooks.syncNav();
  const lh=$('#libhint');if(lh)lh.textContent=a.length?L(CNTn(a.length,'لعبة واحدة محفوظة · اضغط عليها لفتحها','لعبتان محفوظتان · اضغط على أي منهما لفتحها','# ألعاب محفوظة · اضغط على أي منها لفتحها','# لعبة محفوظة · اضغط على أي منها لفتحها'),`${a.length} saved ${a.length===1?'game':'games'} · click any one to open it again`):'';
  const cb=lg.querySelector('[data-libclear]');if(cb)cb.addEventListener('click',()=>{$('#lsrch').value='';renderLib();$('#lsrch').focus()});
  const mb=lg.querySelector('[data-libmore]');if(mb)mb.addEventListener('click',()=>{LIBWIN+=60;renderLib()});
- const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb))}
+ const nb=lg.querySelector('[data-newlib]');if(nb)nb.addEventListener('click',()=>askNewLibrary(nb));
+ // The positions arrive after the rows: the list is readable first, then the cards fill in.
+ fillThumbs()}

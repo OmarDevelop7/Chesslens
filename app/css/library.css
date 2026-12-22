@@ -413,11 +413,12 @@ html[dir="rtl"] .lres{right:10px;left:auto}
 .lchip.on{background:var(--acc);border-color:var(--acc);color:#0b0d10}
 .lchip .i{width:14px;height:14px}
 /* The thumbnail is the game's last position, drawn from its own PGN. */
-#lib .lthumb{display:block;padding:0;overflow:hidden}
-.lmini{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;background:#0e1512}
-.lms{display:flex;align-items:center;justify-content:center;background:#e8eee9}
+#lib .lthumb{position:relative;display:block;padding:0;overflow:hidden;aspect-ratio:1/1}
+.lmini{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);background:#0e1512}
+.lms{position:relative;display:block;background:#e8eee9}
 .lms.d{background:#7f9a76}
-.lmp{width:80%;height:80%}
+.lmp{position:absolute;inset:6%;width:88%;height:88%}
+.lmini.pending{display:flex;align-items:center;justify-content:center;background:transparent}
 .lring{flex:none}
 .wkc{font-weight:400;margin-inline-start:6px}
 /* The list view: one 56px row a game, the same facts as the card, read across. */
