@@ -22,7 +22,7 @@ import { toast } from './js/ui/toast.js';
 import { desc } from './js/util/errors.js';
 import { byNewest, fmtDate, nameRating } from './js/util/format.js';
 import { CL, cln, ORDER, bdg, evTxt } from './js/domain/labels.js';
-import { SHORTCUTS, shortcutFor } from './js/input/shortcuts.js';
+import { shortcutFor } from './js/input/shortcuts.js';
 import { countUpAll } from './js/ui/countup.js';
 import { renderLib, wireLibrary } from './js/views/library.js';
 import { renderStats, wireStats, refreshAcct } from './js/views/stats.js';
@@ -1214,14 +1214,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   // R3's other half: the same two requests the import makes, through the server's own net layer, so
   // "can this machine reach them" is answered by the app rather than by a browser on the side.
   else if(k==='keytest'){if(VIEW==='set'){drawKeyLog();const o=$('#ktout');if(o)o.hidden=false}}
-  else if(k==='netcheck'){
-   const out=$('#netchkout'),txt=$('#netchktxt'),b=/** @type {HTMLButtonElement} */ (d);
-   if(out&&txt){out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');b.disabled=true;
-    api('/api/netcheck').then(r=>{
-     const line=['chesscom','lichess'].map(h=>h+' '+(r&&r[h]&&r[h].ok?'OK':'FAILED'+(r[h]&&r[h].code?' ('+r[h].code+')':''))).join(' · ');
-     txt.textContent=line;
-    }).catch(e=>{txt.textContent=L('تعذّر الفحص','The check could not run')+' ('+(e&&e.code||'')+')'}).finally(()=>{b.disabled=false})}
-   return}
+  else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
@@ -1242,11 +1235,21 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
+// The two requests the Connection check makes, in one place so the click handler stays flat.
+function runNetcheck(btn){
+ const out=$('#netchkout'),txt=$('#netchktxt');
+ if(!out||!txt)return;
+ out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');btn.disabled=true;
+ api('/api/netcheck').then(r=>{
+  txt.textContent=['chesscom','lichess'].map(h=>h+' '+(r&&r[h]&&r[h].ok?'OK':'FAILED'+(r[h]&&r[h].code?' ('+r[h].code+')':''))).join(' · ');
+ }).catch(err=>{txt.textContent=L('تعذّر الفحص','The check could not run')+' ('+(err&&err.code||'')+')'}).finally(()=>{btn.disabled=false});
+}
+
 // Keyboard path for the segmented controls: the selected option is the one tab reaches, Enter or Space
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.
 // Motion: one switch on <html data-motion="full|calm|off">. "System" follows the OS: calm when it asks for reduced motion.
-const MOTION_Q=matchMedia('(prefers-reduced-motion: reduce)');
+const MOTION_Q=window.matchMedia('(prefers-reduced-motion: reduce)');
 function applyMotion(){const m=SET.motion||'system';document.documentElement.dataset.motion=m==='system'?(MOTION_Q.matches?'calm':'full'):m}
 MOTION_Q.addEventListener('change',()=>{if((SET.motion||'system')==='system')applyMotion()});
 document.addEventListener('keydown',e=>{
@@ -1304,7 +1307,7 @@ const KEYRUN={
  next:()=>mv(cur+1),
  first:()=>mv(0),
  last:()=>mv(1e9),
- flip:()=>{const b=flipBtn();if(b)b.click()},
+ flip:()=>{const fb=flipBtn();if(fb)fb.click()},
  // #pup is disabled while the import lock is on - a fresh start, or the engine still booting - and a
  // synthetic click on a disabled button is swallowed, so the shortcut did nothing at all. The dialog
  // is opened directly instead; the lock is the dialog's own business.

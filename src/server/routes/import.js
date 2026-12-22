@@ -3,26 +3,26 @@
 const { json } = require('../http/errors.js');
 const { HTTP_FOR, USER_RE } = require('../net/upstream.js');
 
-// eslint-disable-next-line max-depth -- the netcheck loop sits inside the route's guard
+// The question after a failed import: can this machine reach the two hosts at all? It asks through
+// the same net layer the import uses, so the answer is about this app on this machine - a browser
+// reaching chess.com says nothing about it.
+async function netcheck(ctx) {
+  const out = {};
+  for (const [key, site] of [['chesscom', 'c'], ['lichess', 'l']]) {
+    try {
+      const p = site === 'c' ? await ctx.imp.accountChesscom('hikaru') : await ctx.imp.accountLichess('DrNykterstein');
+      out[key] = { ok: true, name: (p && (p.name || p.username)) || '' };
+    } catch (e) {
+      out[key] = { ok: false, code: e.code || 'upstream', detail: String(e.message).slice(0, 80) };
+      if (ctx.log) ctx.log.note('netcheck ' + key + ' failed: ' + out[key].code + ' ' + out[key].detail);
+    }
+  }
+  return out;
+}
+
 async function importing(ctx, req, res, u) {
   const P = u.pathname;
-  // The question after a failed import: can this machine reach the two hosts at all? It asks through
-  // the same net layer the import uses, so the answer is about this app on this machine - a browser
-  // reaching chess.com says nothing about it.
-  if (P === '/api/netcheck' && req.method === 'GET') {
-    const out = {};
-    for (const [key, site] of [['chesscom', 'c'], ['lichess', 'l']]) {
-      try {
-        const p = site === 'c' ? await ctx.imp.accountChesscom('hikaru') : await ctx.imp.accountLichess('DrNykterstein');
-        out[key] = { ok: true, name: (p && (p.name || p.username)) || '' };
-      } catch (e) {
-        out[key] = { ok: false, code: e.code || 'upstream', detail: String(e.message).slice(0, 80) };
-        if (ctx.log) ctx.log.note('netcheck ' + key + ' failed: ' + out[key].code + ' ' + out[key].detail);
-      }
-    }
-    json(res, 200, out);
-    return true;
-  }
+  if (P === '/api/netcheck' && req.method === 'GET') { json(res, 200, await netcheck(ctx)); return true; }
   if (!((P === '/api/import' || P === '/api/account') && req.method === 'GET')) return false;
   const site = u.searchParams.get('site'), user = u.searchParams.get('user') || '';
   if (!USER_RE.test(user) || (site !== 'c' && site !== 'l')) { json(res, 400, { error: 'bad_request' }); return true; }
