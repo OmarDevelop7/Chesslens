@@ -9,6 +9,7 @@ const fs = require('fs'),
   path = require('path'),
   http = require('http');
 const { start } = require('../src/server/index.js');
+const { mapError } = require('../src/server/http/errors.js');
 
 const ROOT = path.join(__dirname, '..', 'app');
 let srv = null,
@@ -271,4 +272,20 @@ test('twenty saves at once all land', async () => {
   const s = await (await call('/api/store')).json();
   const ids = new Set(s.games.map(g => g.id));
   for (const g of games) assert.ok(ids.has(g.id), g.id + ' is in the list');
+});
+
+test('an error nobody mapped becomes a 500 with a short message, and a reply that cannot be written does not throw', () => {
+  const sent = [];
+  const res = {
+    setHeader() {},
+    writeHead(code) { this.code = code; },
+    end(body) { sent.push([this.code, body]); }
+  };
+  mapError(res, new Error('x'.repeat(200)));
+  assert.strictEqual(sent[0][0], 500, 'an unexpected failure is a server error, not a 400');
+  const body = JSON.parse(sent[0][1]);
+  assert.strictEqual(body.error.length, 80, 'the message is cut to 80 characters');
+  assert.ok(!/\n\s+at /.test(sent[0][1]), 'no stack in the reply');
+  // The socket can be gone by the time the error is mapped: writing the reply then must not throw.
+  assert.doesNotThrow(() => mapError({ setHeader() {}, writeHead() { throw new Error('socket gone'); }, end() {} }, new Error('boom')));
 });

@@ -37,9 +37,13 @@ if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.CL_HC_X
 
 /* ---------- two stand-ins for chess.com and lichess, with a switch that makes them redirect first ---------- */
 function startMock() {
+  /** @type {{redirect:boolean, fail:boolean, rate:number, hits:{url:string|undefined, ua:string}[]}} */
   const M = { redirect: false, fail: false, rate: 0, hits: [] };
+  // The server's own port, once it is listening: address() is null before that and a pipe name
+  // when it is not TCP, so the number is read through one place instead of at each call site.
+  const port = () => { const a = srv.address(); return a && typeof a === 'object' ? a.port : 0; };
   const srv = http.createServer((q, s) => {
-    const u = new URL(q.url, 'http://x'); const base = 'http://127.0.0.1:' + srv.address().port;
+    const u = new URL(q.url || '/', 'http://x'); const base = 'http://127.0.0.1:' + port();
     M.hits.push({ url: q.url, ua: String(q.headers['user-agent'] || '') });
     const send = (o, ct = 'application/json') => { s.writeHead(200, { 'content-type': ct }); s.end(typeof o === 'string' ? o : JSON.stringify(o)); };
     // A throttle, once, to prove the import retries it instead of ending.
@@ -56,7 +60,7 @@ function startMock() {
     if (/^\/api\/user\//.test(u.pathname)) return send({ username: 'alice', perfs: { blitz: { rating: 1600, games: 50 } }, count: { win: 30, loss: 20, draw: 5, all: 55 } });
     s.writeHead(404); s.end('{}');
   });
-  return new Promise(res => srv.listen(0, '127.0.0.1', () => res({ srv, M, base: 'http://127.0.0.1:' + srv.address().port })));
+  return new Promise(res => srv.listen(0, '127.0.0.1', () => res({ srv, M, base: 'http://127.0.0.1:' + port() })));
 }
 
 /* ---------- launch the real app and talk to it over the DevTools protocol ---------- */
@@ -69,9 +73,10 @@ async function launch(env) {
   if (BIN) { cmd = path.resolve(BIN); args = flags; } else { cmd = ELECTRON ? path.resolve(ELECTRON) : require(path.join(ROOT, 'node_modules', 'electron')); args = [ROOT, ...flags]; }
   const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env }, detached: process.platform !== 'win32' });
   let log = ''; child.stdout.on('data', c => (log += c)); child.stderr.on('data', c => (log += c));
-  const kill = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else process.kill(-child.pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (x) { /* gone */ } } };
+  const pid = child.pid || 0;
+  const kill = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F']); else process.kill(-pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (x) { /* gone */ } } };
   const get = u => new Promise((res, rej) => http.get(u, r => { let d = ''; r.on('data', c => (d += c)); r.on('end', () => res(d)); }).on('error', rej));
-  let target = null;
+  /** @type {any} */ let target = null;
   for (let i = 0; i < 90 && !target; i++) { await sleep(500); try { target = JSON.parse(await get('http://127.0.0.1:' + port + '/json/list')).find(t => t.type === 'page' && /127\.0\.0\.1:\d+\/index\.html/.test(t.url)); } catch (e) { /* not up yet */ } }
   if (!target) { kill(); throw new Error('the app never showed its page.\n' + log.slice(-1200)); }
   const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });

@@ -189,8 +189,13 @@ const libBlunders = e => {
   const c = libSide(e), S = e.S || {}, t = c === 'b' ? S.cb : S.cw;
   return (t && t.blunder) || 0;
 };
+/** @type {[number, string][]} */
 const ACC_STOPS = [[75, '#75a53c'], [65, '#FFD60A'], [0, '#FF9F0A']];
-const accColour = p => (p === null ? '#4a5a50' : ACC_STOPS.find(([min]) => p >= min)[1]);
+const accColour = p => {
+  if (p === null) return '#4a5a50';
+  const stop = ACC_STOPS.find(([min]) => p >= min);
+  return stop ? stop[1] : '#FF9F0A';
+};
 
 /* A real position instead of a pawn on a checker: the last move of the game, drawn from its own
    PGN through the chess.js the page already loads. A game whose PGN will not parse keeps the pawn -
@@ -201,7 +206,9 @@ function finalFen(pgn) {
   if (FEN_CACHE.has(pgn)) return FEN_CACHE.get(pgn);
   let fen = '';
   try {
-    const g = new window.Chess();
+    // chess.js is a plain script tag, so the page carries the constructor rather than a module export.
+    const ChessCtor = /** @type {any} */ (window).Chess;
+    const g = new ChessCtor();
     if (g.load_pgn) g.load_pgn(pgn); else if (g.loadPgn) g.loadPgn(pgn);
     fen = g.fen();
   } catch (e) { fen = ''; }
@@ -236,7 +243,7 @@ function miniBoardFrom(fen) {
 }
 const miniBoard = e => `<span class="lmini pending" data-fen-for="${esc(e.id)}" aria-hidden="true">${pcs('wP')}</span>`;
 async function fillThumbs() {
-  const holders = [...document.querySelectorAll('.lmini.pending[data-fen-for]')].slice(0, 12);
+  const holders = [...document.querySelectorAll('.lmini.pending[data-fen-for]')].filter(h => h instanceof window.HTMLElement).slice(0, 12);
   for (let i = 0; i < holders.length; i += 4) {
     await Promise.all(holders.slice(i, i + 4).map(async h => {
       const id = h.dataset.fenFor;
@@ -367,10 +374,12 @@ export function renderLib(){hooks.syncNav();
    The card goes at once, the file does not: the delete is committed when the bar runs out. Until
    then nothing has happened that cannot be undone by one click, which is the only honest way to
    offer a delete that cannot be undone afterwards. */
+/** @type {{id:string, t:any}|null} */
 let UNDO = null;
 function libDelete(id) {
   const open = document.querySelector(`[data-open="${id}"]`);
-  const host = open && open.closest('.lcard, .ro');
+  const found = open && open.closest('.lcard, .ro');
+  const host = found instanceof window.HTMLElement ? found : null;
   if (host) host.style.display = 'none';
   const el = document.createElement('div');
   el.className = 'lundo';
@@ -384,26 +393,30 @@ function libDelete(id) {
   };
   const t = setTimeout(commit, 5000);
   UNDO = { id, t };
-  el.querySelector('[data-undo]').addEventListener('click', () => {
+  const undoBtn = el.querySelector('[data-undo]');
+  if (undoBtn) undoBtn.addEventListener('click', () => {
     clearTimeout(t); UNDO = null; drop();
     if (host) host.style.display = '';
   });
 }
 // Capture phase, so the page's own two-step delete never sees a library card's delete.
 document.addEventListener('click', e => {
-  const b = e.target && e.target.closest && e.target.closest('#lib [data-del]');
-  if (!b) return;
+  const hit = e.target instanceof window.Element ? e.target.closest('#lib [data-del]') : null;
+  if (!(hit instanceof window.HTMLElement)) return;
+  const b = hit;
   e.preventDefault(); e.stopPropagation();
   libDelete(b.dataset.del);
 }, true);
 // Arrows walk the cards, Enter opens, Delete asks - the list is a list, so it behaves like one.
 document.addEventListener('keydown', e => {
-  if (!document.getElementById('v-lib') || document.getElementById('v-lib').hidden) return;
+  const view = document.getElementById('v-lib');
+  if (!view || view.hidden) return;
   const t = e.target;
-  if (t && (t.id === 'lsrch' || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-  const items = [...document.querySelectorAll('#lib [data-open]')];
+  if (t instanceof window.HTMLElement && (t.id === 'lsrch' || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const items = [...document.querySelectorAll('#lib [data-open]')].filter(el => el instanceof window.HTMLElement);
   if (!items.length) return;
-  const i = items.indexOf(document.activeElement);
+  const act = document.activeElement;
+  const i = act ? items.findIndex(el => el === act) : -1;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const n = e.key === 'ArrowDown' ? Math.min(items.length - 1, i + 1) : Math.max(0, i <= 0 ? 0 : i - 1);
