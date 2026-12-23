@@ -182,7 +182,10 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .eb{width:12px;border-radius:0;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid var(--line);border-right:0;box-shadow:inset 0 0 0 1px #00000018}
 .ebw{position:absolute;bottom:0;left:0;right:0;height:100%;background:#f2f2f2;transform-origin:bottom;transform:scaleY(0);transition: transform var(--m-slow) var(--m-move)}
 .eb.fl .ebw{top:0;bottom:auto;transform-origin:top}
-.ebt{position:absolute;left:0;right:0;font-size:8px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:-.1px;writing-mode:vertical-rl;text-orientation:mixed;line-height:1}
+.ebt{display:none;position:absolute;left:0;right:0;font-size:8px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:-.1px;writing-mode:vertical-rl;text-orientation:mixed;line-height:1}
+/* The board's bar is a meter, not a label: its score sat in 8px vertical text inside a 6px rail,
+   unreadable at any size, while the badge on the piece carries the same number. The analysis screen
+   draws its own horizontal label above a wider bar and keeps it. */
 /* Dead level is half the bar, so it gets a hairline: light above, dark below, which reads against
    both the white fill and the dark track. A close game then reads at a glance instead of by
    measuring where the fill stops. */
