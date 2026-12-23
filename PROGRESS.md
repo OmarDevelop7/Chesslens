@@ -117,3 +117,28 @@ reload photographs the empty states.
 - **2.2 Import sometimes disconnects** — not started. Next: cover timeout, offline, 429 with
   Retry-After and a partial failure; keep the games already loaded, and offer a retry that resumes
   from where it stopped.
+
+### 2.2 what the code already does, and what is left
+
+Read before changing anything: the page's importer already has a 20s abort (`getText`), turns the
+failure into a code (`timeout`, `network`, `rate_limited`, `blocked`, `not_found`, `upstream`), shows
+a card with a plain sentence, the technical line behind a disclosure and its own "Try again", and the
+server's `src/server/net/upstream.js` already honours `Retry-After` on a 429 with a growing backoff
+(`rate_limited` is carried through as its own code, not as a network fault). "Load older games"
+already resumes from where it stopped, because `IMPST` only moves on success.
+
+The one real gap: when a *paging* request fails, the screen says so in a toast that disappears, and
+the row that failed looks exactly like one that was never pressed. The fix is a row that stays in the
+list - "Could not load older games" + the reason + a Try again that re-asks the same page - which is
+written and measured but not landed, because of the trap below.
+
+### Trap: the typecheck gate counts moved diagnostics as new
+
+`scripts/typecheck-gate.js` matches diagnostics by position. Adding or removing lines before an
+existing diagnostic makes it "move", and the gate reports a higher count (437 against a baseline of
+435) even though no new error exists. The 2.2 edit as written shifted two long-standing diagnostics
+in `app/js/views/import.js` (an `Error.code` in `getText` and the `SET.prof` assignment). Either land
+that change with line-neutral edits (no new lines above those two statements - the state can live on
+`IMPST` as a cast, which is how it was done) or make the change after deciding, with the owner's
+agreement, that the baseline should be regenerated for a pure move. Do not silently raise the
+baseline to get green.
