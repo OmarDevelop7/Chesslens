@@ -24,7 +24,7 @@ const res = () => {
   return out;
 };
 const req = (method, body) => {
-  const r = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]);
+  const r = /** @type {any} */ (Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]));
   r.method = method;
   return r;
 };
