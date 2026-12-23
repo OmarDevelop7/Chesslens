@@ -159,3 +159,40 @@ test('a miss needs a real winning best move and a real score for the move played
   // before any verdict is chosen, which is the guard that keeps a fake 0.00 out of the comparison.
   assert.equal(row(400, null).k, 'none', 'no played score, no verdict at all');
 });
+
+test('a failed engine with a reason behind it offers the reason, and a note with no home makes one', async () => {
+  // The first note of a session can arrive before the row exists: the module then puts the note
+  // after the depth control itself, which is the branch that leaves a build saying nothing when it
+  // falls back. The reason is a disclosure, so it is only there when there is a reason to show.
+  /** @type {any} */
+  const parent = { children: /** @type {any[]} */ ([]), insertAdjacentElement(pos, n) { this.children.push([pos, n]); return n; } };
+  /** @type {any} */
+  const dp = { parentNode: parent, insertAdjacentElement(pos, n) { parent.children.push([pos, n]); return n; } };
+  /** @type {any[]} */
+  const made = [];
+  globalThis.document = /** @type {any} */ ({
+    querySelector: s => (s === '#dp' ? dp : s === '#engnote' ? made.find(n => n.id === 'engnote') || null : null),
+    createElement: tag => {
+      const n = { tag, className: '', dataset: {}, textContent: '', style: {}, children: /** @type {any[]} */ ([]), innerHTML: '', append(...k) { this.children.push(...k); }, appendChild(k) { this.children.push(k); } };
+      made.push(n);
+      return n;
+    }
+  });
+  const M = await import('../app/js/ui/engine-note.js');
+  M.setEngineNote('EACCES on the engine binary', true);
+  const note = made.find(n => n.id === 'engnote');
+  assert.ok(note, 'the note element is created when the row is not there yet');
+  assert.equal(parent.children.length, 1, 'and put next to the depth control');
+  assert.equal(parent.children[0][0], 'afterend');
+  assert.match(note.textContent, /slower in-page engine/);
+  const details = note.children.find(c => c.tag === 'details');
+  assert.ok(details, 'the reason is offered behind a disclosure');
+  const flat = (n, out = []) => {
+    out.push(n);
+    for (const c of n.children || []) flat(c, out);
+    return out;
+  };
+  const code = flat(details).find(c => c.id === 'engwhy');
+  assert.equal(code.textContent, 'EACCES on the engine binary', 'with the reason the server gave');
+  assert.equal(code.dir, 'ltr', 'and the path in it is not mirrored by the Arabic layout');
+});
