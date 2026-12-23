@@ -812,7 +812,10 @@ function renderMoves(){
  const ev=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
  const l=EV[cur]&&EV[cur][0],best=l&&l.pv&&l.pv[0]?sanOf(cur,l.pv[0]):'';
  const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;const ln=/** @type {any} */ (EV?.[j+1]?.[0]),evs=ln&&ln.pv&&ln.pv.length?evTxt(ln.cp):'';
-  return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${bdg(r.k)}${evs?`<span class="ev">${evs}</span>`:''}</div>`};
+  // Move, then its score, then the verdict mark. The mark keeps the auto margin the design gives it
+  // so the marks still line up in a column; the score has to stay beside its move at every width,
+  // which is why it is not pushed to the end of the cell with the mark.
+  return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${evs?`<span class="ev">${evs}</span>`:''}${bdg(r.k)}</div>`};
  let rows='';
  for(let i=0;i<R.length;i+=2)rows+=`<div class="mv"><span class="mn0 n">${i/2+1}</span>${cell(i)}${cell(i+1)}</div>`;
  $('#p-mv').innerHTML=

@@ -284,3 +284,16 @@ What was missing was any way to see that. Landed on `4.3.0`:
   433 against a baseline of 435 instead of 436 over it. Two of the remaining TS2532s are in the new
   code and are the same shape as the rest of the file.
 - The move list score sits beside its move rather than at the far edge of a wide cell.
+
+### Phase 3: the two wide-window faults he found
+
+- The score sat beside its move only in narrow windows. `.mv .bdg` carries `margin-inline-start:auto`
+  in base.css (the design keeps the verdict marks in a column), so anything after the mark was pushed
+  to the cell's end and the score followed it. The cell is now drawn move, score, mark: the mark keeps
+  its auto margin and its column, the score stays beside the move. Measured after the change at
+  1900x1060 and at 1180x800, English and Arabic, both columns: the score starts 14px after its move
+  every time.
+- The summary card was a 1113px box with its content at one edge on a maximised window, which read as
+  an empty card. The side panel had `max-width:none`; it is 780px now and the board/panel pair is
+  centred, so the cards and the move list keep a reading width. Card content verified inside the card
+  in both languages (780 wide at 1900, 401 at 1180).

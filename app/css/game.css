@@ -22,9 +22,11 @@ body.fgB #v-game #gh{background:none!important;border:0!important;box-shadow:non
 #v-game .gvh{display:flex;justify-content:space-between;align-items:center;gap:16px}
 #v-game .gvh .gvp{font-size:20px;font-weight:700}
 
-#v-game .gvbody{display:flex;gap:24px;align-items:flex-start;min-width:0}
+/* The pair is centred and the panel has a reading width: on a maximised window it used to take over
+   a thousand pixels, so its cards read as wide empty boxes with their content stranded at one edge. */
+#v-game .gvbody{display:flex;gap:24px;align-items:flex-start;min-width:0;justify-content:center}
 #v-game .gvleft{display:flex;flex-direction:column;align-items:center;width:calc(var(--bw) + 35px);flex:none;direction:ltr}
-#v-game .gvside{max-width:none}
+#v-game .gvside{max-width:780px}
 
 /* The design's mock-up draws the board without coordinates, but the app has printed rank and file
    labels since 3.2.2 and they belong to the board, not to the design's frame. They live in the
