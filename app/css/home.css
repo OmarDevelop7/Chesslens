@@ -209,9 +209,14 @@
   display: flex;
   justify-content: center;
   min-height: 46px;
+  width: 100%;
   align-items: center;
-  color: var(--color-accent);
+  gap: 6px;
+  background: none;
+  border: 0;
+  font: inherit;
   font-weight: 500;
+  color: var(--color-accent);
   cursor: pointer;
 }
 

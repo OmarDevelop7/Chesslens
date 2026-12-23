@@ -333,6 +333,67 @@ test('1.4c the slide stays inside its square when flipped and in a small window'
   await call('Emulation.clearDeviceMetricsOverride', {});
 });
 
+// 2.2: a paging failure keeps the games that are already on screen, and says so where the reader was
+// looking. The import host is stubbed: the first page answers, the "older games" call answers 429,
+// and the retry the row offers is pressed once the stub is willing again.
+test('2.2 a failed "older games" keeps the list and offers a retry in place', { skip }, async () => {
+  const { ev, waitFor } = /** @type {any} */ (app);
+  const g = (i, opp) => ({
+    t: 1700000000000 - i * 86400000,
+    w: { n: 'OmarBendary', r: '1874', a: '' },
+    b: { n: opp, r: '1800', a: '' },
+    res: i % 2 ? '1-0' : '0-1',
+    me: 'w',
+    date: '2026.12.' + String(20 - i).padStart(2, '0'),
+    tc: '600+0',
+    open: 'Italian Game',
+    url: 'https://www.chess.com/game/live/' + i
+  });
+  const r = await ev(`(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    const real=window.fetch;
+    let calls=0;
+    const page=(games,more)=>new Response(JSON.stringify({games,more,profile:{name:'OmarBendary',avatar:'',ratings:{}}}),{status:200,headers:{'content-type':'application/json'}});
+    window.fetch=(u,o)=>{
+      const s=String((u&&u.url)||u);
+      if(s.indexOf('/api/import')<0)return real(u,o);
+      calls++;
+      if(calls===1)return Promise.resolve(page([${JSON.stringify(g(1, 'Alpha'))},${JSON.stringify(g(2, 'Bravo'))}],true));
+      if(calls===2)return Promise.resolve(new Response(JSON.stringify({error:'rate_limited',message:'slow down'}),{status:429,headers:{'content-type':'application/json','retry-after':'30'}}));
+      return Promise.resolve(page([${JSON.stringify(g(3, 'Charlie'))}],false));
+    };
+    document.querySelector('[data-nav="home"]').click();
+    await w(400);
+    const u=document.querySelector('#iuser');
+    u.value='OmarBendary';
+    document.querySelector('#igo').click();
+    await w(1200);
+    const loaded=document.querySelectorAll('#gl .ro[data-open-card]').length;
+    const older=document.querySelector('#imore');
+    const hadOlder=!!older;
+    if(older)older.click();
+    await w(1200);
+    const fail=document.querySelector('#impfail');
+    const state={loaded,hadOlder,failRow:!!fail,retry:!!(fail&&fail.querySelector('[data-impretry]')),
+      keptAfterFail:document.querySelectorAll('#gl .ro[data-open-card]').length,
+      text:fail?fail.textContent.trim().slice(0,120):''};
+    const btn=fail&&fail.querySelector('[data-impretry]');
+    if(btn)btn.click();
+    await w(1200);
+    state.afterRetry=document.querySelectorAll('#gl .ro[data-open-card]').length;
+    state.failGone=!document.querySelector('#impfail');
+    state.calls=calls;
+    window.fetch=real;
+    return state})()`);
+  assert.equal(r.loaded, 2, 'the first page draws its games');
+  assert.ok(r.hadOlder, 'the page offers older games');
+  assert.ok(r.failRow, 'a failed page leaves a row that stays on screen');
+  assert.ok(r.retry, 'and the row carries a retry');
+  assert.equal(r.keptAfterFail, 2, 'the games already loaded are still there');
+  assert.equal(r.failGone, true, 'the retry clears the failure row when it succeeds');
+  assert.equal(r.afterRetry, 3, 'and the games that were waiting arrive: ' + r.calls + ' calls');
+});
+
 // 2.1: the desktop engine gets more than one attempt, and the app says so when it gives up. The
 // engine cannot start in this environment (no binary in the tree), which is exactly the state the
 // retry is for: the test counts the /api/info calls the page makes and reads the notice it shows.

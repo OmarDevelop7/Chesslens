@@ -72,21 +72,21 @@ export function renderGames(head){
  const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
  $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
-  +(left>0?`<div class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</div>`:'')
-  +(IMPST.more?`<div class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</div>`:'')+'</div>')}`}
+  +(left>0?`<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</button>`:'')
+  +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+(IMPST.more?`<button type="button" class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')+'</div>')}`}
 export async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=html`${raw(emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username')))}`;return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
  if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="dlgsp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
- try{const j=await fetchImport(ISITE,u,page,before);
+ try{const j=await fetchImport(ISITE,u,page,before);/** @type {any} */ (IMPST).fail=null;
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
   SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
   pf.innerHTML=html`${raw(profileCard(j.profile))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
- catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else toast(acctError(code))}
+ catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
 /* many games in one PGN (Chess.com "Download games", Lichess export…) */
 export const splitPgn=t=>String(t).replace(/\r/g,'').trim().split(/\n\s*(?=\[Event )/).filter(x=>/\[White /.test(x));
