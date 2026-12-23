@@ -109,13 +109,11 @@ function paintFilters() {
 async function searchOlder() {
   if (IMPQ.busy) return;
   IMPQ.busy = true; IMPQ.stop = false;
-  const paint = n => {
-    const el = $('#impsearch');
-    if (el) el.innerHTML = html`${raw(`<span>${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${n}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`)}`;
-  };
+  // The empty block paints the searching line itself, so a page arriving only redraws the list.
+  const paint = () => renderGames();
   try {
     while (IMPST.more && !IMPQ.stop) {
-      paint(IG.length);
+      paint();
       await doImport(true);
       if (filterImport(IG, IMPQ.q, IMPQ.tc, IMPQ.res).length || !IMPST.more) break;
       await new Promise(r => setTimeout(r, 400));
@@ -126,12 +124,23 @@ async function searchOlder() {
   }
 }
 /** The line under an empty result: what was searched, and the way further back. */
-function emptySearchBox() {
-  const what = IMPQ.q ? `«${esc(IMPQ.q)}»` : L('هذه الفلاتر', 'these filters');
-  return `<div class="ro"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
-   <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div></div>`
-    + (IMPST.more ? `<button type="button" class="showmore" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '');
+function olderButton() {
+  return IMPST.more && !(/** @type {any} */ (IMPST).fail)
+    ? `<button type="button" class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم', 'Load older games')}</button>` : '';
 }
+
+function emptySearchBox() {
+  const more = IMPST.more && !(/** @type {any} */ (IMPST).fail);
+  const what = IMPQ.q ? `«${esc(IMPQ.q)}»` : L('هذه الفلاتر', 'these filters');
+  // One block, one state: while the search is running it says where it has got to and offers Stop;
+  // otherwise it offers the single action that goes further back.
+  const action = IMPQ.busy
+    ? `<span class="sm" id="impsearch"><span class="dlgsp"></span> ${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
+    : more ? `<button type="button" class="bt" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '';
+  return `<div class="ro" id="impempty"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
+   <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div>${action}</div>`;
+}
+
 
 /* A big account brings back 1500 games in one go, and every card is two avatars and a row of
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
@@ -141,9 +150,16 @@ export function renderGames(head){
  paintFilters();
  const hits=filterImport(IG,IMPQ.q,IMPQ.tc,IMPQ.res);
  const shown=hits.slice(0,IMPWIN),left=hits.length-shown.length;
+  // One state at a time under the list. When nothing matches, the empty block carries the way
+  // forward itself: the search-in-progress line, or the one action that goes further back. The
+  // "load older games" button belongs to a list that has games in it, not to an empty answer.
+  const tail = hits.length
+    ? (left > 0 ? `<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(40, left), IG.length)}</button>` : '')
+      + olderButton()
+    : emptySearchBox();
  $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
-  +(left>0?`<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</button>`:'')
+  +tail
   +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+(IMPST.more&&!(/** @type {any} */ (IMPST).fail)?`<button type="button" class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')+(hits.length?'':emptySearchBox())+'</div>')}`}
 // The bar's own listeners, wired once: the elements are in the page, not in a render.
 (function wireFilterBar(){
@@ -173,9 +189,11 @@ export async function doImport(more){
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);/** @type {any} */ (IMPST).fail=null;
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
-  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:j.profile};
+  // A page further back has no rating of its own (only page 0 does), so the stored profile is merged
+  // rather than replaced: replacing it blanked the account card as soon as the reader paged back.
+  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:{...((SET.prof||{})[ISITE]||{}),...j.profile}};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
-  pf.innerHTML=html`${raw(profileCard(j.profile))}`;
+  pf.innerHTML=html`${raw(profileCard((SET.prof||{})[ISITE]||j.profile))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}

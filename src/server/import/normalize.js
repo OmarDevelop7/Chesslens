@@ -90,7 +90,10 @@
         try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
       }
       const profile = await profileOf(prof, user, av[u]);
-      if (mine) profile.rating = mine.me === 'w' ? mine.w.r : mine.b.r;
+      // Only the first page sets the account's rating. Every page has a game of its own at the top of
+      // its slice, so letting older pages overwrite it made the card drift as the reader paged back
+      // (1508, then 1445). The account's rating is the one the page the reader arrived on shows.
+      if (mine && pg === 0) profile.rating = mine.me === 'w' ? mine.w.r : mine.b.r;
       return { profile, games: list, more: start > 0 };
     }
 

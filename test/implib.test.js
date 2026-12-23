@@ -137,3 +137,24 @@ test('an account adds its records up', async () => {
   assert.equal(out.stats.total.games, 21);
   assert.equal(out.stats.modes.blitz.rating, 1500);
 });
+
+test('paging an account back keeps the rating its newest games show', async () => {
+  // chess.com pages three months at a time and every page has a "most recent game" of its own. The
+  // account's rating is the one its newest games show, so only the first page may set it: reading it
+  // off each page made the card drift (1508 on the first page, 1445 after paging back).
+  const game = (url, rating, end) => ({ url, pgn: pgn('U', 'B'), rules: 'chess', white: { username: 'U', rating, result: 'win' }, black: { username: 'B', rating: 1400 }, time_control: '180', time_class: 'blitz', end_time: end });
+  const { ctx: c } = ctx({
+    months: {
+      '2025/12': [game('g-back', 1400, 1)],
+      '2025/11': [game('g-b', 1500, 2)],
+      '2025/10': [game('g-c', 1550, 3)],
+      '2025/09': [game('g-first', 1600, 0)]
+    }
+  });
+  const im = IMP.mk(c);
+  const first = await im.importChesscom('u', 0);
+  assert.equal(first.profile.rating, 1600, 'the newest games set the card');
+  const back = await im.importChesscom('u', 1);
+  assert.equal(back.profile.rating, undefined, 'an older page does not carry a rating of its own');
+  assert.ok(back.games.length, 'the older page still returns its games');
+});
