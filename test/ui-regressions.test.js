@@ -505,7 +505,7 @@ test('2.1 the desktop engine is retried before the slow engine is used, and the 
   // The note shows up while the engine is still being retried and grows its Retry when the last
   // attempt fails. On a two-core runner that is later than the note itself, so wait for the button
   // rather than for the box: the assertions below are about what the reader can press.
-  await waitFor("!!document.querySelector('#engnote [data-act=\"retryeng\"]')", 'the retry in the notice');
+  await waitFor("!!document.querySelector('#engnote [data-act=\"retryeng\"]')", 'the retry in the notice', 15000);
   const r = await ev(`(async()=>{
     const w=ms=>new Promise(r=>setTimeout(r,ms));
     let n=0;const real=window.fetch;
