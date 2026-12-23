@@ -78,10 +78,20 @@ reload photographs the empty states.
   with `snapBack` (1.4b), and the flipped board and the 420x560 window (1.4c). The drag ghost was
   the same overhang in another place - 1.18 of a square, sitting 6% above the cursor - so it is a
   square wide and centred on the cursor now; `snapBack` carries the same centring through.
-- The screenshot sweep after the fixes differs from the baseline on the free-board screen at
-  860x800 and 1920x1080. That screen is not touched by these four fixes, so it is either capture
-  timing (the sweep photographs a window that is still settling after the resize) or something
-  shared. Run the sweep twice on the same commit and compare the second run before believing it.
+- Settled: the free-board difference was real and it was mine. Widening the design .sg rule to
+  .sg button also resized the other segmented controls, the free board Turn pair among them, and
+  that moved the whole screen by a few pixels. The button form is styled under #isite only now.
+  Two sweeps on one commit now differ by 155 px in the top-left corner (the cold logo rasterisation
+  the sweep README describes), and against the baseline the only differences left are the source
+  switch and the library grid.
+
+## Environment notes worth keeping
+
+- electron-builder --linux dir over an existing dist/ produces a package whose libffmpeg.so is
+  missing, and the app then fails to start. rm -rf dist before building.
+- This clone .git picked up one corrupt loose object (a sandbox restart landed mid-write). The
+  branch tip, the log and the pushes are fine; if git starts refusing to read history, clone fresh
+  and check out 4.3.0 rather than repairing objects by hand.
 
 ## Owner must verify
 
