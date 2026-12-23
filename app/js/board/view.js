@@ -78,10 +78,13 @@ export function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="$
  // Motion blur: the piece smears while it travels and is sharp the instant it lands, so the
  // eye reads speed without the final position ever being soft. Small radius, short hold.
  const tx=(fl?-fx:fx)*100,ty=(fl?-fy:fy)*100;
- d.animate([{transform:`translate(${tx}%,${ty}%) scale(1.06)`,filter:'blur(0px)',offset:0},
-            {transform:`translate(${(tx*.42).toFixed(2)}%,${(ty*.42).toFixed(2)}%) scale(1.04)`,filter:'blur(1.7px)',offset:.34},
-            {transform:'translate(0,0) scale(1.02)',filter:'blur(.5px)',offset:.8},
-            {transform:'none',filter:'blur(0px)',offset:1}],{duration:parseFloat(mTok('--m-base'))||160,easing:mTok('--m-move')})}
+ // The piece never grows past its square: at 1.06 the painted box was wider than the square on
+ // every side, and a blurred copy of it was drawn over the squares next door (and cut off on the
+ // board's edge). The slide alone reads as a picked-up piece.
+ d.animate([{transform:`translate(${tx}%,${ty}%)`},
+            {transform:`translate(${(tx*.42).toFixed(2)}%,${(ty*.42).toFixed(2)}%)`,offset:.34},
+            {transform:'translate(0,0)',offset:.8},
+            {transform:'none',offset:1}],{duration:parseFloat(mTok('--m-base'))||160,easing:mTok('--m-move')})}
 export function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
  if(g.in_checkmate())o.end={w:g.turn()==='w'?'b':'w',k:'mate'};
  else if(g.in_stalemate())o.end={w:'d',k:'stale'};
