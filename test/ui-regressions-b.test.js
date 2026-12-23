@@ -2,7 +2,9 @@
 // Game, import, motion and drawing regressions (2.x, 3.x, 4.0, 6.4).
 // The shared boot lives in helpers/ui-app.js so the Electron boots are spread across files and
 // each file has its own budget; the tests themselves are unchanged.
-const { test, assert, boot, closeAll, skip, GAME, sleep } = require('./helpers/ui-app');
+const test = require('node:test'),
+  assert = require('node:assert');
+const { boot, closeAll, skip, GAME, sleep } = require('./helpers/ui-app');
 
 /** @type {{ev:Function,waitFor:Function,close:Function}|null} */
 let app = null;
