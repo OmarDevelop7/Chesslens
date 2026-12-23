@@ -438,7 +438,7 @@ class Explorer{
   // cannot be drawn outside the board on an edge file. The number is White's point of view,
   // the same as the eval bar beside it.
   const wcp=this.cp;   // the lines the page keeps are already White's point of view, like the eval bar
-  const evb=this.lm&&wcp!=null?{sq:this.lm.to,text:evTxt(wcp)}:null;
+  const evb=moveBadge(this,wcp);
   drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
   promoLayer($(c.bd),this.promo,fl,this);
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
@@ -446,7 +446,7 @@ class Explorer{
   const el=$(c.lines);if(!el)return;
   const mvs=this.hist.map((h,i)=>`<span class="btn sm mvi" style="pointer-events:none">${h.judge?bdg(h.judge.k,15):'<span class="dlgsp"></span>'}${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}${h.judge?`<span class="n ev" style="color:${CL[h.judge.k].c}">${evTxt(h.judge.cp)}</span>`:''}</span>`).join('');
   const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${this.fut.length?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="dlgsp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${this.fut.length?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs&&!c.noChips?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="dlgsp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Solution')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
@@ -1163,7 +1163,7 @@ const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,palC:'b',flip
 // from, and Undo stayed disabled with a move in the history. The explorer reports every change
 // to the position, and these three lines are what keeps the panel telling the truth.
 const ebSync=x=>{const f=$('#fen');if(f)f.value=x.fen;const u=$('#bpanel [data-b="undo"]'),r=$('#bpanel [data-b="redo"]');if(u)u.disabled=!(x.hist||[]).length;if(r)r.disabled=!(x.fut||[]).length};
-const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,sync:ebSync,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
+const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,noChips:true,flip:()=>BV.flip,sync:ebSync,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
  const host=$('#aboutgrp')||$('#setc');if(!host)return;
@@ -1736,3 +1736,15 @@ document.addEventListener('change',e=>{
 
 // What the bootstrap and the frame use. Everything else in this file is private to it.
 export { $, DB, L, CNTn, D, nm, gameHeader, board, graph, mv, OP, opInit, P, SET, cur };
+
+/* The badge on the square the move landed on: the verdict's own icon beside the score, and on a move
+   the book knows the icon is the book. It belongs to the piece that moved, so stepping back and
+   forward carries it, and it is the square's own child, so flipping the board moves it too. */
+function moveBadge(ex,wcp){
+ const last=/** @type {any} */ (ex.hist.length?ex.hist[ex.hist.length-1].judge:null);
+ let inBook=false;
+ try{opInit();inBook=!!ex.hist.length&&CLOpenings.analyse(ex.hist.map(h=>String(h.san).replace(/[+#]/g,'')),/** @type {any} */ (OP),/** @type {any} */ (OPRE)).depth>=ex.hist.length}catch(e){inBook=false}
+ const mark=inBook?'book':last?last.k:'';
+ if(!ex.lm||(wcp==null&&!mark))return null;
+ return {sq:ex.lm.to,text:wcp!=null?evTxt(wcp):'',icon:mark?bdg(mark,13):''};
+}

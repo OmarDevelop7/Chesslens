@@ -77,7 +77,7 @@ test('a failed batch leaves the games and drops only the flags', async () => {
   const imp = mk({
     getText: async () => nd,
     getJSON: async () => ({ username: 'u' }),
-    postJSON: async () => { const e = new Error('upstream 500'); e.code = 'upstream'; throw e; }
+    postJSON: async () => { const e = /** @type {any} */ (new Error('upstream 500')); e.code = 'upstream'; throw e; }
   });
   const out = await imp.importLichess('u', 0);
   assert.equal(out.games.length, 1, 'the game survives');
