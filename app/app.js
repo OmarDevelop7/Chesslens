@@ -1596,7 +1596,7 @@ const KN_ART={
  <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
-(async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe});syncNavGame();
+(async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
  $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

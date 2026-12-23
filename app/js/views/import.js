@@ -193,6 +193,10 @@ export async function doImport(more){
   // rather than replaced: replacing it blanked the account card as soon as the reader paged back.
   SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:{...((SET.prof||{})[ISITE]||{}),...j.profile}};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
+  // The import answer carries the name and the country but not the picture, so the chip kept the pawn
+  // until the next launch asked the site again. The account refresh is the same call the statistics
+  // screen makes, and it is cached, so the picture arrives with the games.
+  {const h=/** @type {any} */ (hooks);if(h.refreshAcct)h.refreshAcct(ISITE)}
   pf.innerHTML=html`${raw(profileCard((SET.prof||{})[ISITE]||j.profile))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
