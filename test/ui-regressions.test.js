@@ -529,3 +529,32 @@ test('2.1 the desktop engine is retried before the slow engine is used, and the 
   assert.equal(r.copy.trim(), r.why, 'the copy button carries the same line: copy='+JSON.stringify(r.copy)+' why='+JSON.stringify(r.why));
   assert.ok(!/home\/|Users\\/.test(r.why), 'with no home directory in it: ' + r.why);
 });
+
+// 4.0: the motion switch is the operating system's. The app has no setting for it, and when the
+// machine asks for less motion every token collapses and the attribute the CSS keys on changes with
+// it. The emulated media feature is the only way to drive it without changing the machine.
+test('4.0 the OS reduced-motion setting is obeyed, and there is no switch in Settings', { skip }, async () => {
+  const { ev, waitFor, call } = /** @type {any} */ (app);
+  const read = () => ev(`(()=>{const cs=getComputedStyle(document.documentElement);
+    const nav=document.querySelector('#appnav .navitem');
+    const sw=document.querySelector('#v-set [data-set^="motion"]');
+    return {motion:document.documentElement.dataset.motion,fast:cs.getPropertyValue('--m-fast').trim(),
+      navT:nav?getComputedStyle(nav).transitionDuration:null,switchFound:!!sw}})()`);
+  await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await ev('location.reload()');
+  await sleep(2500);
+  await waitFor("!!document.querySelector('#appnav')", 'the app with reduced motion');
+  const reduced = await read();
+  assert.equal(reduced.motion, 'reduced', 'the attribute the CSS keys on says reduced');
+  assert.equal(reduced.fast, '1ms', 'and the tokens are instant: ' + reduced.fast);
+  const ds=String(reduced.navT).split(',').map(x=>x.trim()).filter(Boolean);
+  assert.ok(ds.length && ds.every(d=>d==='0.001s'||d==='1ms'), 'every transition really is instant: ' + reduced.navT);
+  assert.equal(reduced.switchFound, false, 'and Settings has no switch of its own');
+  await call('Emulation.setEmulatedMedia', { features: [] });
+  await ev('location.reload()');
+  await sleep(2500);
+  await waitFor("!!document.querySelector('#appnav')", 'the app with motion back');
+  const normal = await read();
+  assert.equal(normal.motion, 'full', 'motion comes back when the setting does');
+  assert.equal(normal.fast, '120ms', 'with the tokens back: ' + normal.fast);
+});

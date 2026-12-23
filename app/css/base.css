@@ -332,7 +332,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
    centre line of every row it was in, which is what a user sees as a button hanging low. Scoped
    here so the bar keeps its box and no button can pick it up. */
 .pb:not(.bt){height:5px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:12px}
-.pb i{display:block;height:100%;width:0;background:var(--acc2);transition: width var(--m-base)}
+.pb i{display:block;height:100%;width:100%;background:var(--acc2);transform:scaleX(0);transform-origin:left;transition:transform var(--m-base) var(--m-fade)}
 .err{color:var(--danger)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 @keyframes dotIn{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}

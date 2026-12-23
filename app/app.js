@@ -951,18 +951,23 @@ const hs=s=>{let a=5381,b=52711;for(const c of s){const k=c.charCodeAt(0);a=((a<
 function mySide(){const n=[SET.me.c,SET.me.l].filter(Boolean).map(x=>x.toLowerCase()),w=String(P.hd.White||'').toLowerCase(),b=String(P.hd.Black||'').toLowerCase();return n.includes(w)?'w':n.includes(b)?'b':null}
 /* The card is as tall as what it has to say, and the page below rides up once when it appears:
    a transition, not a jump, and never a card keeping the height of the block it replaced. */
-function pbShow(){const pb=$('#pbw');if(!pb)return;pb.hidden=false;pb.style.overflow='hidden';
- const h=pb.getBoundingClientRect().height;
- if(!pb.animate){pb.style.overflow='';return}
- const a=pb.animate([{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3},{height:h+'px',opacity:1}],
-  {duration:mMs('--m-slow'),easing:mTok('--m-move')});
- a.onfinish=()=>{pb.style.overflow=''}}
-function pbHide(){const pb=$('#pbw');if(!pb)return;pb.style.overflow='hidden';
- if(!pb.animate){pb.hidden=true;pb.style.overflow='';return}
- const h=pb.getBoundingClientRect().height;
- const a=pb.animate([{height:h+'px',opacity:1},{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3}],
+/* The card arrives and leaves with a fade and a small lift, not by growing its own height: an
+   animated height relaid the whole page under it on every frame, which is the jank this pass is
+   about. Opacity and transform are the only two things that move. */
+/* One place that sets how full the analysis bar is: the fill is scaled rather than resized, because
+   a width that changes every frame relayouts the card it sits in. The origin follows the language,
+   so the bar fills from the side the text starts on. */
+function pbSet(pi,f){if(!pi)return;pi.style.transformOrigin=document.documentElement.dir==='rtl'?'right':'left';
+ pi.style.transform='scaleX('+Math.max(0,Math.min(1,f||0)).toFixed(4)+')'}
+function pbShow(){const pb=$('#pbw');if(!pb)return;pb.hidden=false;
+ if(!pb.animate)return;
+ pb.animate([{opacity:0,transform:'translateY(calc(var(--m-travel) * -1))'},{opacity:1,transform:'none'}],
+  {duration:mMs('--m-slow'),easing:mTok('--m-move')})}
+function pbHide(){const pb=$('#pbw');if(!pb)return;
+ if(!pb.animate){pb.hidden=true;return}
+ const a=pb.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(calc(var(--m-travel) * -1))'}],
   {duration:mMs('--m-base'),easing:mTok('--m-fade')});
- a.onfinish=()=>{pb.hidden=true;pb.style.overflow=''}}
+ a.onfinish=()=>{pb.hidden=true}}
 async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
  let p;try{p=parse(txt)}catch(e){
@@ -984,7 +989,7 @@ async function analyzeText(txt,meta){
   if(mv)mv.innerHTML=cur?fig(cur.san,cur.color,(Math.floor(Math.min(n,tot-1)/2)+1)+'.'):'';   // pnum() needs a loaded game; this card runs before there is one
   if(tm)tm.textContent=L('مضى '+el+' ث',el+'s elapsed');
   if(msg.textContent)msg.textContent='';   // the card replaces the "starting engine" line
-  pi.style.width=(tot?n/tot*100:0)+'%'};
+  pbSet(pi,tot?n/tot:0)};
  try{msg.innerHTML=`<span class="dlgsp"></span> ${L('يتم تجهيز المحرك…','Starting engine…')}`;await ensureEngine();
   if(tk.stop)throw CANC();
   const d=KIND==='native'?+$('#dp').value:Math.min(+$('#dp').value,KIND==='asm'?10:18);setDepth(d);JUDGE_D=0;
@@ -999,7 +1004,7 @@ async function analyzeText(txt,meta){
   // position, and a long one at 120 ms, which is not an analysis of anything.
   const mt=KIND==='native'?mainBudget(d,p.fens.length,GAME_CAP):0;
   prog(0,p.fens.length);
-  let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
+  let ev=await analyzeAll(p.fens,d,n=>{pbSet(pi,n/p.fens.length);prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
   if(tk.stop)throw CANC();
   // Second pass. The quick search is good enough to draw an eval bar, but a label is a claim
   // about the move, so every verdict that lands near a boundary, and every candidate for
@@ -1019,13 +1024,13 @@ const deeper=recheckDepth(d,KIND==='native');
    JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
-    pi.style.width=(n/tot*100)+'%'},recheckBudget(d,deeper,{flagged:flagged.length,cap:vCap(),native:KIND==='native',cores:CORES}),vCap());
+    pbSet(pi,n/tot)},recheckBudget(d,deeper,{flagged:flagged.length,cap:vCap(),native:KIND==='native',cores:CORES}),vCap());
    if(tk.stop)throw CANC()}
   setGame(p);P.pgn=txt;setEV(ev);evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
   if(e.code==='aborted'){msg.className='mu';msg.textContent=L('أُلغي التحليل.','Analysis cancelled.')}
   else{msg.className='err';msg.textContent=L('حدث خطأ: ','Error: ')+desc(e)+(ERRS.length?' ['+ERRS.join(' | ')+']':'')}}
- finally{busy=false;ANST=null;$('#go').disabled=false;impLock(false);pbHide();pi.style.width='0';document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null;syncHomeState()}}
+ finally{busy=false;ANST=null;$('#go').disabled=false;impLock(false);pbHide();pbSet(pi,0);document.body.classList.remove('analysing');if(ABORT===tk)ABORT=null;syncHomeState()}}
 async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true;
  const msg=$('#msg');msg.className='mu';msg.textContent=L('يتم إيقاف التحليل…','Stopping…');
  try{await api('/api/stop',{method:'POST',body:'{}'})}catch(e){}
@@ -1415,10 +1420,20 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
    the transition beside it by 80ms is the "two speeds" this pass exists to remove. */
 function mTok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 const mMs=n=>parseFloat(mTok(n))||0;
-// Motion is always on. There is no switch, no stored preference and nothing that reads one: the
-// attribute stays on "full" so every rule that asks for motion matches, and a preference left behind
-// by an older build is dropped on load rather than obeyed.
-function applyMotion(){document.documentElement.dataset.motion='full';const st=/** @type {any} */ (SET);delete st.motion}
+// The switch is the operating system's, not ours: there is no setting in the app for this, and a
+// preference stored by an older build is dropped on load rather than obeyed. When the machine asks
+// for less motion the attribute goes to "reduced", which is what the CSS rules keyed on "full" and
+// the piece slide and the count-up all read, and the tokens are set on the root element so every
+// transition that reads them becomes instant in the same frame. The two loops are slowed rather than
+// stopped: a spinner is the only thing saying the engine is working, and a spinner at 1ms is a
+// flicker, not a calmer spinner.
+const REDUCED={'--m-fast':'1ms','--m-base':'1ms','--m-slow':'1ms','--m-travel':'0px','--m-lift':'0px','--m-stagger':'0ms','--m-spin':'2s','--m-shimmer':'2s'};
+function applyMotion(){
+ const q=window.matchMedia('(prefers-reduced-motion: reduce)'),root=document.documentElement;
+ const tokens=on=>Object.keys(REDUCED).forEach(k=>{if(on)root.style.setProperty(k,REDUCED[k]);else root.style.removeProperty(k)});
+ const set=()=>{root.dataset.motion=q.matches?'reduced':'full';tokens(q.matches)};
+ set();if(q.addEventListener)q.addEventListener('change',set);
+ const st=/** @type {any} */ (SET);delete st.motion}
 document.addEventListener('keydown',e=>{
  const t=e.target&&/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
  const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);

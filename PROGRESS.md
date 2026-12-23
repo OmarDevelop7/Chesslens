@@ -297,3 +297,36 @@ What was missing was any way to see that. Landed on `4.3.0`:
   an empty card. The side panel had `max-width:none`; it is 780px now and the board/panel pair is
   centred, so the cards and the move list keep a reading width. Card content verified inside the card
   in both languages (780 wide at 1900, 401 at 1180).
+
+## Phase 4 - one motion system
+
+Profile first, at 6x CPU throttle (CDP Emulation.setCPUThrottlingRate), timing each nav switch from
+the click to the second painted frame and collecting long tasks:
+
+| switch            | before  | after this pass |
+|-------------------|---------|-----------------|
+| library (first)   | 189 ms  | 172 ms          |
+| game              | 54 ms   | 19 ms           |
+| stats (first)     | 140 ms  | 154 ms          |
+| home              | 38 ms   | 40 ms           |
+| library (again)   | 127 ms  | 130 ms          |
+| stats (again)     | 69 ms   | 68 ms           |
+| long tasks > 50ms | 7       | 5               |
+
+What the long frames were: the library and the stats screen render their whole list and their charts
+synchronously in one task (129-154 ms at 6x), and the analysis card animated its own height, which
+relaid the page under it on every frame.
+
+Changed in this pass:
+- Reduced motion is the operating system's setting, not ours. applyMotion() reads
+  prefers-reduced-motion and keeps listening, sets data-motion to full or reduced, and puts the
+  motion tokens on the root element as 1ms / 0px when reduced, so every transition that reads them
+  is instant in the same frame. The piece slide, the count-up and the badge animations already read
+  data-motion, so they stop with it. No switch in Settings, and a preference stored by an older
+  build is still dropped on load.
+- The analysis progress card no longer animates height and padding (a full page relayout per frame):
+  it fades and lifts, opacity and transform only. The progress bar itself is now a scaleX() fill
+  with a language-aware origin instead of a width that changes every frame.
+- Eight copies of the same long transition list in stats.css - each animating width, height and
+  stroke-dasharray - are gone. Those elements now share the app's single transition rule: transform,
+  background-color, border-color, box-shadow.

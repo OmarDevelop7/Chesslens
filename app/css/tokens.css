@@ -126,6 +126,8 @@
   --m-spin: 700ms;
   --m-shimmer: 1100ms;
   --m-countdown: 5s;
+}
+
 
   /* ---------- board colour schemes (the board's own, unchanged) ---------- */
   --board-light: #ebecd0;
