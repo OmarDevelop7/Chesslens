@@ -76,6 +76,11 @@
 
 #v-board .edgrid.play #ln2 {
   width: min(100%, calc(100dvh - 400px));
+  /* A fixed height, not a max: the grid centres its two columns against each other, so anything
+     under the board that grows - a second engine line, a hint that wraps - made the column taller
+     and pulled the board up with it. His board shook on every move because of exactly that. The
+     strip keeps its box and scrolls inside it, so the board cannot move whatever it prints. */
+  height: 132px;
   max-height: 34dvh;
   overflow: auto;
   margin: 0 auto;
