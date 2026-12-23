@@ -1746,5 +1746,8 @@ function moveBadge(ex,wcp){
  try{opInit();inBook=!!ex.hist.length&&CLOpenings.analyse(ex.hist.map(h=>String(h.san).replace(/[+#]/g,'')),/** @type {any} */ (OP),/** @type {any} */ (OPRE)).depth>=ex.hist.length}catch(e){inBook=false}
  const mark=inBook?'book':last?last.k:'';
  if(!ex.lm||(wcp==null&&!mark))return null;
- return {sq:ex.lm.to,text:wcp!=null?evTxt(wcp):'',icon:mark?bdg(mark,13):''};
+  // The book is the one mark the board badge shows on its own: the disc sprite reads as a smudge at
+ // 22px, so the badge carries the open-book glyph itself, at the size of the score beside it.
+ const icon=mark==='book'?'<svg class="i" style="width:15px;height:15px;flex:none"><use href="#i-book-open"/></svg>':(mark?bdg(mark,20):'');
+ return {sq:ex.lm.to,text:wcp!=null?evTxt(wcp):'',icon};
 }
