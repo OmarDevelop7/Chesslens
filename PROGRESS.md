@@ -142,3 +142,34 @@ that change with line-neutral edits (no new lines above those two statements - t
 `IMPST` as a cast, which is how it was done) or make the change after deciding, with the owner's
 agreement, that the baseline should be regenerated for a pure move. Do not silently raise the
 baseline to get green.
+
+### 2.2 landed
+
+`7e82144`. Two paging controls ("Load older games", "show more") were divs, and the page's delegated
+click handler only accepts a button, an a[data-nav], a [data-set], a [role=button], a [data-i] or a
+[data-act] - so both were dead to the mouse and the retry that resumes a stopped import could not be
+reached at all. They are buttons now. A failed page keeps the games already on screen and leaves a
+row with the reason and a Try again that asks for the same page again; while that row is up the row
+that failed is not drawn again underneath it. Covered by the 2.2 test (stubbed import host: page one
+answers, "older games" answers 429, the retry answers again), which fails on the tree before it.
+
+### Two more from the owner, both in Phase 2
+
+- **The re-check pass** (`d55fc1a`). The second pass that decides every mistake and the accuracy
+  figures was given a flat `max(800, min(4000, 600*cores))` ms per position while the first pass at
+  Max had 15000, so the re-checked moves came back shallower than the depth printed beside the
+  accuracy. The budget rules live in `app/js/domain/budget.js` now: the re-check asks for a deeper
+  depth (never above the ceiling) and gets at least what the first pass had for the same position.
+  `test/budget.test.js` holds it and fails on the old flat figure (2400ms against a 15000ms pass).
+  The depth shown still comes from `JUDGE_D`, which is set to the depth every position really got.
+- **The engine name** (`d55fc1a`). Settings printed a version the page could not know: the two
+  strings were typed into `app/app.js` by hand - `Stockfish 19 Lite` for the wasm build and
+  `Stockfish 10` for the asm one. His crop read "المحرك / Stockfish 10", which is the asm string, so
+  his app was on the in-page SF10 fallback, not on the bundled Stockfish 19. The name now comes from
+  the engine's own UCI `id name` answer (`app/js/services/engine-name.js`, tested against a fake
+  worker, 1.2s cap so a silent worker cannot hold the boot). In this environment the row reads
+  `Stockfish 19 Lite WASM · 1 thread`; with the desktop engine up it reads that binary's own name.
+  The analysis line no longer prints a guessed `Stockfish` when nothing is known yet.
+  **Owner must verify** the row on his machine once the desktop engine starts there - it should name
+  the Stockfish 19 build, and if it still says Stockfish 10 then the app is still on the asm
+  fallback and that is the thing to chase, not the label.
