@@ -333,6 +333,43 @@ test('1.4c the slide stays inside its square when flipped and in a small window'
   await call('Emulation.clearDeviceMetricsOverride', {});
 });
 
+// 3: the score of the move that landed, on the square it landed on. The badge is the square's own
+// child, so it cannot be painted outside the board - which is what this measures on an edge file,
+// with the board flipped, and after the move is taken back.
+test('3.0 the played move shows its score on the destination square, inside the board', { skip }, async () => {
+  const { ev, waitFor } = /** @type {any} */ (app);
+  await ev("document.querySelector('[data-nav=\"lib\"]').click()");
+  await waitFor("!!document.querySelector('#lib [data-open]')", 'the library card');
+  await ev("document.querySelector('#lib [data-open]').click()");
+  await waitFor('!!document.querySelector(\'#bd1 .sq[data-sq="a2"] .pc\')', 'the game board');
+  const r = await ev(`(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    const ex=document.querySelector('[data-act="explore"]');
+    if(!ex)return {err:'no explorer'};
+    ex.click();await w(2600);
+    const bd=document.querySelector('#bd1'),sq=s=>bd.querySelector('.sq[data-sq="'+s+'"]');
+    const click=s=>{const el=sq(s);if(!el)return false;const q=el.getBoundingClientRect();
+      const o={bubbles:true,cancelable:true,clientX:q.left+q.width/2,clientY:q.top+q.height/2,pointerId:1,pointerType:'mouse',button:0,buttons:1,isPrimary:true};
+      el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',{...o,buttons:0}));return true};
+    const read=()=>{const b=sq('a4')&&sq('a4').querySelector('.evb');const br=bd.getBoundingClientRect();
+      if(!b)return null;const q=b.getBoundingClientRect();
+      return {text:b.textContent.trim(),inside:q.left>=br.left-0.5&&q.right<=br.right+0.5&&q.top>=br.top-0.5&&q.bottom<=br.bottom+0.5}};
+    click('a2');await w(150);click('a4');await w(2600);
+    const upright=read();
+    const f=document.querySelector('[data-a="f"]');if(f)f.click();await w(800);
+    const flipped=read();
+    const undo=document.querySelector('[data-x="undo"]');if(undo)undo.click();await w(2200);
+    const afterUndo=read();
+    return {upright,flipped,afterUndo}})()`);
+  assert.ok(!r.err, 'the explorer opened');
+  assert.ok(r.upright, 'the move that landed carries a score on its square');
+  assert.match(r.upright.text, /[0-9]/, 'and it is a number: ' + r.upright.text);
+  assert.equal(r.upright.inside, true, 'drawn inside the board on the a-file');
+  assert.ok(r.flipped, 'still there with the board flipped');
+  assert.equal(r.flipped.inside, true, 'and still inside the board');
+  assert.equal(r.afterUndo, null, 'taking the move back takes the badge with it');
+});
+
 // 2.2: a paging failure keeps the games that are already on screen, and says so where the reader was
 // looking. The import host is stubbed: the first page answers, the "older games" call answers 429,
 // and the retry the row offers is pressed once the stub is willing again.

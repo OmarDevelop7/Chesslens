@@ -25,6 +25,10 @@ export function drawBoard(el,o){
   const f=fl?7-x:x,rk=fl?y:7-y,n='abcdefgh'[f]+(rk+1),p=gr[n];let b='';
   if(o.end&&(n===o.end.ws||n===o.end.bs))b=endBadge(o.end,n===o.end.ws?'w':'b');
   else if(o.badge&&n===o.badge.sq)b=`<u style="background:${CL[o.badge.k].c}">${clg(o.badge.k)}</u>`;
+  // The score of the move that landed here, on the square it landed on: the same figure the eval bar
+  // shows, in the place the eye already is. It is drawn inside the square, so an edge square cannot
+  // push it off the board, and it is the square's own child, so flipping moves it with the piece.
+  else if(o.evb&&n===o.evb.sq)b=`<b class="evb">${o.evb.text}</b>`;
   h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}${o.an&&o.an.sq&&o.an.sq.has(n)?' an':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${b}</div>`}
  el.className='bd '+(SET.board||'green');
  el.innerHTML=html`${raw(h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+((o.an&&o.an.ar)?o.an.ar.map(a=>arrowSvg(a,fl,'#ffb43a')).join(''):'')+'</svg>')}`;

@@ -230,3 +230,19 @@ What was missing was any way to see that. Landed on `4.3.0`:
   in-page engine is being used. Try again / Technical details / the engine binary is missing from the
   install / Copy", and the log holds one line per attempt (five lines for the first boot: one try and
   four retries).
+
+## Phase 3 — "Try moves with the engine's evaluation" (in progress)
+
+- **Done: the score badge on the destination square.** Every move played in the explorer now carries
+  the engine's score for the position it landed in, drawn inside the square it landed on (so an edge
+  file cannot push it off the board, and flipping moves it with the piece). It reads the same number
+  the eval bar beside it reads - White's point of view, the app's own convention - and it is the
+  square's own child, so it is never painted outside the board. Taking the move back takes the badge
+  with it, and a fresh move replaces it. Covered by the 3.0 test (plays a2-a4, flips, undoes).
+- **Still to do:** the classification icon and the score beside each move in the explorer's move list
+  (reusing `judgeOne` from `app/js/domain/judge.js` and the verdict icons the game analysis already
+  draws), the per-history-entry record so undo/redo keep the right verdicts, the pending state while
+  a move is being judged, and the same treatment on the free board's explorer.
+- Note for whoever picks this up: `judgeOne` needs the position *before* the move (its best move and
+  cp) and the score of the move played. The explorer keeps the before-position lines in `this.lines`
+  but as SAN; the raw uci lines are what a verdict needs, so keep them as well when wiring it.

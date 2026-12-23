@@ -403,7 +403,13 @@ class Explorer{
    this.cp=Ls[0].cp;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
   if(tk===this.tok)this.render()}
  render(anim){const c=this.c,fl=c.flip(),gr=fenGrid(this.fen),st=boardStatus(this.fen),K=kingsOf(gr),tg=this.sel?new Set(this.movesFor(this.sel).map(m=>m.to)):null;
-  drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
+  // The move that landed, and what the engine thinks of the position it landed in: the badge
+  // belongs to the destination square, so it travels with the board when it is flipped and it
+  // cannot be drawn outside the board on an edge file. The number is White's point of view,
+  // the same as the eval bar beside it.
+  const wcp=this.cp;   // the lines the page keeps are already White's point of view, like the eval bar
+  const evb=this.lm&&wcp!=null?{sq:this.lm.to,text:evTxt(wcp)}:null;
+  drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
   promoLayer($(c.bd),this.promo,fl,this);
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
   if(anim&&this.lm)animMove($(c.bd),this.lm.from,this.lm.to,fl);
