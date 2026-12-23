@@ -401,3 +401,12 @@ Changed in this pass:
 
 Still open in Phase 6: the rest of the review sweep, including the Arabic import screen and its
 empty/searching states in Arabic.
+
+6.3 review sweep at a small window (done):
+- Every screen was opened at 900x620 in English and Arabic: Home, Library, Free board, Statistics,
+  Settings. Alignment, spacing, overflow, truncation and mixed Arabic/Latin text held up in both
+  directions, and the Arabic import screen now has its empty and searching states captured.
+- One fault found and fixed: the account tab of the statistics screen printed "0% avg accuracy" and
+  "Last game 0%" for an account with 14,457 games but no analysed game behind the number. The hero
+  says a dash until there is a game to average, so the screen no longer claims the reader plays at
+  zero.

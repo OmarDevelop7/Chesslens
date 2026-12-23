@@ -91,6 +91,10 @@ export function renderStats(quiet){
  const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
  const total=resT.w+resT.d+resT.l;
  const acc=Math.round(S.avgAcc||0);
+ // No analysed game means no accuracy at all. Printing 0% in the hero of an account tab with
+ // fourteen thousand games said the reader plays at zero, which is a claim the app cannot make:
+ // the figure is a dash until there is a game behind it.
+ const hasAcc=!!(S.n&&S.avgAcc!=null);
  // One population for the whole screen: the games the app can credit to this user. The hero, the
  // trend and the last-game figure all read it, so no card can say "nothing here" over a chart
  // drawn from the raw library.
@@ -100,9 +104,9 @@ export function renderStats(quiet){
  const importBtn=`<button type="button" class="btn pri" data-nav="home">${ic('plus')} ${L('حلّل لعبة','Analyse a game')}</button>`;
  // One shape for every empty card: what is missing, one line of why, and the action that fills it.
  const emptyCard=(h,line,act)=>`<div class="stcard"><h4>${h}</h4><div class="stempty"><p class="stquiet">${line}</p>${act||''}</div></div>`;
- const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(acc*3.267).toFixed(1)} 327"/></svg>`;
- const hero=(S.n||total)?`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
-  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1&&delta!==0?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
+ const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(hasAcc?acc*3.267:0).toFixed(1)} 327"/></svg>`;
+ const hero=(S.n||total)?`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${hasAcc?acc+'%':'—'}</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
+  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc?lastAcc+'%':'—'}</b></span>${S.n>1&&delta!==0&&hasAcc?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
   ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
    :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`
   // "Analyse at least one game" is only true when there is nothing analysed. When the library
