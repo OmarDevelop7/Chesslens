@@ -74,8 +74,10 @@ reload photographs the empty states.
 
 - Regression tests for 1.1-1.4: written and proven. `test/ui-regressions.test.js` is in `npm test`
   (220 pass / 0 fail with it) and all four fail on the tree before the fixes (15a9d92).
-- The 1.4 check was made on click-to-move and on the transport; drag, illegal drop (`snapBack`),
-  flipped board and the small-window sizes are still to be measured the same way.
+- 1.4 is now covered end to end: click-to-move and the transport (1.4), drag plus an illegal drop
+  with `snapBack` (1.4b), and the flipped board and the 420x560 window (1.4c). The drag ghost was
+  the same overhang in another place - 1.18 of a square, sitting 6% above the cursor - so it is a
+  square wide and centred on the cursor now; `snapBack` carries the same centring through.
 - The screenshot sweep after the fixes differs from the baseline on the free-board screen at
   860x800 and 1920x1080. That screen is not touched by these four fixes, so it is either capture
   timing (the sweep photographs a window that is still settling after the resize) or something

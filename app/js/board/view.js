@@ -98,7 +98,10 @@ export const isPalDragging = () => PALDRAG;
 export const setPalDragging = v => {
   PALDRAG = v;
 };
-export function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.18)+'px';g.innerHTML=html`${raw(`<use href="#${pid}"/>`)}`;document.body.appendChild(g);return g}
+/* The piece under the cursor is the size of the square it will land on. It was 1.18 of a square,
+   so a dragged pawn was visibly wider than the board's own squares - the same overhang the slide
+   had - and it sat 6% high on the cursor, which is not where the drop will put it. */
+export function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=size+'px';g.innerHTML=html`${raw(`<use href="#${pid}"/>`)}`;document.body.appendChild(g);return g}
 /* a drop that isn't a legal move sends the piece back to its square instead of vanishing */
 export function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getBoundingClientRect(),n=r.width/8,f='abcdefgh'.indexOf(sq[0]),rk=+sq[1]-1;
  // The ghost travels back on a transform, not on left/top: the same return, without a layout pass
@@ -106,7 +109,7 @@ export function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getB
  const tx=r.left+(fl?7-f:f)*n+n/2,ty=r.top+(fl?rk:7-rk)*n+n/2;
  const cx=parseFloat(g.style.left)||0,cy=parseFloat(g.style.top)||0;
  g.style.transition=`transform ${mTok('--m-fast')} ${mTok('--m-move')},opacity ${mTok('--m-fast')} ${mTok('--m-fade')}`;
- g.style.transform=`translate(calc(-50% + ${tx-cx}px), calc(-56% + ${ty-cy}px))`;
+ g.style.transform=`translate(calc(-50% + ${tx-cx}px), calc(-50% + ${ty-cy}px))`;
  g.style.opacity='0';
  setTimeout(()=>g.remove(),(parseFloat(mTok('--m-fast'))||120)+40)}
 export const hover=(el,t)=>{el.querySelectorAll('.sq.ho').forEach(x=>x.classList.remove('ho'));if(t){const q=el.querySelector(`.sq[data-sq="${t}"]`);if(q)q.classList.add('ho')}};
