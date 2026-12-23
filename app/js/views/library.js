@@ -330,7 +330,7 @@ export function renderLib(){hooks.syncNav();
   parts.push(h);rows++}
  const left=a.length-rows;
  if(rows){
-  const list=`<div class="gr${asRow?' rows':''}">${parts.join('')}</div>`
+  const list=`<div class="${asRow?'gr rows':'lgrid'}">${parts.join('')}</div>`
    +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
   lg.innerHTML=html`${raw(list)}`;
  }else{

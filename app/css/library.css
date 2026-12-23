@@ -339,8 +339,7 @@
 /* ---------- the library shelf: square cards in a grid ---------- */
 /* The group is a grid of cards now, not a card holding rows: leaving its own surface and border
    on drew a fourth empty box beside the three cards whenever the row did not fill. */
-#lib .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:stretch;
-  background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
+#lib .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:stretch}
 .lcard{position:relative;background:var(--color-surface);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;transition:transform var(--m-fast) var(--m-move),background-color var(--m-fast) var(--m-fade),border-color var(--m-fast) var(--m-fade),box-shadow var(--m-fast) var(--m-fade)}
 /* Every card in a row is the same height, and the text sits on the floor of the card, so the
    accuracy line and the date line are level across the row whatever the opening name does. */
@@ -388,7 +387,7 @@ html[dir="rtl"] .lres{right:14px;left:auto}
 .lbar i{display:block;height:100%;border-radius:2px}
 .lcard .lpx{position:absolute;inset-block-start:8px;inset-inline-end:8px;opacity:0;transition: opacity var(--m-fast)}
 .lcard:hover .lpx,.lcard:focus-within .lpx{opacity:1}
-@media (max-width:560px){#lib .gr{grid-template-columns:1fr;gap:12px}}
+@media (max-width:560px){#lib .lgrid{grid-template-columns:1fr;gap:12px}}
 
 /* The group was a card and is a grid of cards now. The skin paints every .gr with a gradient and an
    inset edge, so the rule above has to undo the paint as well as the box, or an empty fourth cell
