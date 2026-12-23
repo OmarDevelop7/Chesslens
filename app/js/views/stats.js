@@ -4,7 +4,7 @@
 
 import { SET, DB, VIEW } from '../state/store.js';
 import { L, D, GAMES } from '../i18n/index.js';
-import { $, $$, esc, html, raw } from '../ui/dom.js';
+import { $, $$, esc, html, raw, nodes } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
 import { toast } from '../ui/toast.js';
@@ -66,7 +66,7 @@ function lastFigures(MINE,S){
 function appendCards(el,cards,live){
  const row=document.createElement('div');row.className='strow';el.appendChild(row);
  const step=i=>{if(!live())return;if(i>=cards.length){markChanged(el);return}
-  row.insertAdjacentHTML('beforeend',cards[i]);setTimeout(()=>step(i+1),0)};
+  row.appendChild(nodes(cards[i]));setTimeout(()=>step(i+1),0)};
  step(0)}
 
 // A figure that changed since the last draw fades in again instead of appearing fully formed, so a

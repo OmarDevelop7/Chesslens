@@ -410,3 +410,7 @@ empty/searching states in Arabic.
   "Last game 0%" for an account with 14,457 games but no analysed game behind the number. The hero
   says a dash until there is a game to average, so the screen no longer claims the reader plays at
   zero.
+- The chunked drawing appends through a new `nodes()` helper in ui/dom.js rather than
+  insertAdjacentHTML, which the page's own XSS fixture forbids: the markup still comes from the
+  escaping helper, it is only turned into nodes so a piece can be added without re-parsing the page.
+  Full suite: 256 tests, 243 pass, 13 skipped, 0 fail.

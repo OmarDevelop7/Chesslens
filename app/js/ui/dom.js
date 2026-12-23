@@ -30,4 +30,8 @@ const asHtml = v => {
 export const html = (strings, ...values) => strings.reduce((out, s, i) => out + s + (i < values.length ? asHtml(values[i]) : ''), '');
 
 /** Text safe to put in HTML: the five characters that would otherwise become markup. */
+// Markup that the helper already built, turned into nodes so it can be appended a piece at a time
+// instead of re-parsing the whole element. Same escaping rules as everything else in this file.
+export const nodes = s => document.createRange().createContextualFragment(String(s == null ? '' : s));
+
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

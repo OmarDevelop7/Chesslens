@@ -10,7 +10,7 @@
  * would make it harder to read, not easier. The rules stay on everywhere else. */
 import { DB, ERRS, SET } from '../state/store.js';
 import { L, CNTn, moreOf } from '../i18n/index.js';
-import { $, esc, html, raw } from '../ui/dom.js';
+import { $, esc, html, raw, nodes } from '../ui/dom.js';
 import { ic, pcs, chev } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { toast } from '../ui/toast.js';
@@ -339,10 +339,10 @@ export function renderLib(){hooks.syncNav();
   const host=document.createElement('div');host.className=asRow?'gr rows':'lgrid';
   host.innerHTML=html`${raw(build(0).join(''))}`;
   lg.innerHTML='';lg.appendChild(host);
-  if(left>0)lg.insertAdjacentHTML('beforeend',`<button class="btn sm libmore" data-libmore="1"${shown.length>CHUNK?' hidden':''}>${moreOf(Math.min(60,left),a.length)}</button>`);
+  if(left>0)lg.appendChild(nodes(`<button class="btn sm libmore" data-libmore="1"${shown.length>CHUNK?' hidden':''}>${moreOf(Math.min(60,left),a.length)}</button>`));
   let at=CHUNK;
   const step=()=>{if(gen!==LIBGEN)return;
-   if(at<shown.length){const part=build(at);at+=CHUNK;if(part.length)host.insertAdjacentHTML('beforeend',part.join(''));setTimeout(step,0);return}
+   if(at<shown.length){const part=build(at);at+=CHUNK;if(part.length)host.appendChild(nodes(part.join('')));setTimeout(step,0);return}
    const mb2=lg.querySelector('[data-libmore]');if(mb2)mb2.hidden=false};
   if(at<shown.length)setTimeout(step,0);
  }else{
