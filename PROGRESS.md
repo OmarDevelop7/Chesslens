@@ -269,3 +269,18 @@ What was missing was any way to see that. Landed on `4.3.0`:
   hidden at window heights above 900px by an older CSS rule, so in explore mode the chips only show
   in short windows. The Moves tab carries the same verdicts and is always visible. Decide whether
   the chips should show at every height.
+
+### Phase 3 follow-ups (same day)
+
+- Chip row: `#ln` was created with the `hidden` attribute and only revealed by a
+  `@media(max-height:900px){body.x-on #ln{display:block}}` rule, so at any window taller than 900px
+  the strip the phase is about was invisible. The attribute and the rule are both gone; the row now
+  renders at every height. Measured after the change, with no overlap and no horizontal overflow:
+  1180x800 (board 552, move list 401x661), 1900x1060 (board 560, move list 1113x679), 420x800
+  (board 324 stacked above the list, which starts at y=623). In explore mode the chip row sits at the
+  bottom of the summary panel, which scrolls: at 800px height it is below the fold until the panel is
+  scrolled. Whether it should move above the key moments list is a design call for him.
+- Typecheck: the new `judgeLast` is now documented and its array accesses are typed, so the count is
+  433 against a baseline of 435 instead of 436 over it. Two of the remaining TS2532s are in the new
+  code and are the same shape as the rest of the file.
+- The move list score sits beside its move rather than at the far edge of a wide cell.

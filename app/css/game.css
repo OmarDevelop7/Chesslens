@@ -163,6 +163,9 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
    scaled down to 17px with an 8px glyph inside it. */
 #v-game .mv .mc .bdg{transform:none;width:20px;height:20px;font-size:10px;flex:none}
 #v-game .mv .mc .bdg .i{width:12px;height:12px}
+/* The score sits beside its move, not at the far edge of the cell: on a wide window the list is
+   over a thousand pixels across, and a score pinned to the edge reads as a separate column. */
+#v-game #p-mv .mc .ev{margin-inline-start:8px}
 
 #v-game .cd .num.n{font-size:32px}
 

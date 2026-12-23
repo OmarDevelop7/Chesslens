@@ -371,9 +371,6 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .sq.ho{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.85)}
 .sq.ck{background-image:radial-gradient(circle at 50% 50%,rgba(255,42,42,.78) 14%,rgba(214,20,20,.55) 44%,rgba(214,20,20,0) 72%)}
 .bd{width:100%;margin-inline:auto}
-/* try-a-move and practice put their controls in #ln; at short window heights that box was hidden,
-   so the mode was on with nothing on screen to say so, and no way back except Escape. */
-@media(max-height:900px){body.x-on #ln{display:block}}
 @media (max-height:780px){.bwrap{width:min(100%,calc(100dvh - 430px))}}
 @media (max-height:840px){.ctl{margin:8px 0}}
 .bd{touch-action:none}

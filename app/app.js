@@ -371,7 +371,7 @@ function lineInfo(){
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
  constructor(c){this.c=c;this.on=false;this.note='';this.reset(START)}
- reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.fut=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.raw=null;this.tok=0;this.status=''}
+ reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=/** @type {any[]} */ ([]);this.fut=/** @type {any[]} */ ([]);this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.raw=null;this.tok=0;this.status=''}
  start(fen){this.reset(fen);this.on=true;this.render();this.analyze()}
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
  movesFor(sq){const g=this.gameFor(sq);return g?g.moves({square:sq,verbose:true}):[]}
@@ -411,19 +411,26 @@ class Explorer{
   if(tk===this.tok)this.judgeLast(tk)}
  // The move that produced this position, judged with the same maths the game analysis uses
  // (judgeOne), from the position before it and the position after: no second classifier.
+ /**
+  * Judge the move that produced the position on the board and hang the verdict on its history entry.
+  * @param {number} tk the analysis token this search belongs to; a newer search makes this one stale
+  * @returns {Promise<void>}
+  */
  async judgeLast(tk){
-  const e=this.hist[this.hist.length-1];
-  if(!e||e.judge||!this.raw)return;
+  const e=/** @type {any} */ (this.hist.slice(-1)[0]||null),raw=/** @type {any[]} */ (this.raw);
+  if(!e||e.judge||!raw||!raw.length)return;
   try{
+   /** @type {any[]} */
    let before=e.rawBefore;
-   if(!before){before=await an(POOL[0],e.fenBefore,Math.min(DEPTH,18),900);if(tk!==this.tok)return}
-   if(!before||!before[0])return;
-   const sg=e.color==='w'?1:-1,cpBest=sg*before[0].cp,cpPlayed=sg*this.raw[0].cp;
-   const j=judgeOne({uci:e.uci,best:(before[0].pv||[])[0]||'',legalCount:e.legal,forced:e.legal<=1,isRecapture:false,sacrifice:false,
+   if(!before){before=/** @type {any[]} */ (await an(POOL[0],e.fenBefore,Math.min(DEPTH,18),900));if(tk!==this.tok)return}
+   const b0=before&&before[0];
+   if(!b0)return;
+   const sg=e.color==='w'?1:-1,cpBest=sg*b0.cp,cpPlayed=sg*raw[0].cp;
+   const j=judgeOne({uci:e.uci,best:(b0.pv||[])[0]||'',legalCount:e.legal,forced:e.legal<=1,isRecapture:false,sacrifice:false,
     wBefore:winPct(cpBest),wAfter:winPct(cpPlayed),cpBest,cpPlayed,
     alts:before.map(l=>({uci:(l.pv||[])[0]||'',w:winPct(sg*l.cp)}))});
-   e.judge={k:j.k,cp:this.raw[0].cp,loss:j.loss};
-  }catch(err){e.judge={k:'none',cp:this.raw?this.raw[0].cp:0,loss:0}}
+   e.judge={k:j.k,cp:raw[0].cp,loss:j.loss};
+  }catch(err){e.judge={k:'none',cp:raw&&raw[0]?raw[0].cp:0,loss:0}}
   if(tk===this.tok)this.render()}
  render(anim){const c=this.c,fl=c.flip(),gr=fenGrid(this.fen),st=boardStatus(this.fen),K=kingsOf(gr),tg=this.sel?new Set(this.movesFor(this.sel).map(m=>m.to)):null;
   // The move that landed, and what the engine thinks of the position it landed in: the badge
@@ -772,7 +779,7 @@ function renderSum(){
   `<div class="cd"><div class="hd" style="padding:0 0 8px">${L('التصنيف','Verdicts')}</div><div class="vrow">${counts}</div></div>`+
   evalCard+bestWorst+
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
-  `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;
+  `<div id="lnhost"></div><div id="ln"></div><div id="fl"></div>`;
  graph();flt();paintFilterFrame();
  // The accuracy figures arrive instead of appearing. Full only; Calm and Off leave them as they are.
  countUpAll($('#p-sum'),'.accrow .num, .num');
@@ -804,7 +811,7 @@ function renderMoves(){
  // it, then the move table with the current move lit.
  const ev=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
  const l=EV[cur]&&EV[cur][0],best=l&&l.pv&&l.pv[0]?sanOf(cur,l.pv[0]):'';
- const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;const ln=EV?.[j+1]?.[0],evs=ln?.pv?.length?evTxt(ln.cp):'';
+ const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;const ln=/** @type {any} */ (EV?.[j+1]?.[0]),evs=ln&&ln.pv&&ln.pv.length?evTxt(ln.cp):'';
   return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${bdg(r.k)}${evs?`<span class="ev">${evs}</span>`:''}</div>`};
  let rows='';
  for(let i=0;i<R.length;i+=2)rows+=`<div class="mv"><span class="mn0 n">${i/2+1}</span>${cell(i)}${cell(i+1)}</div>`;
