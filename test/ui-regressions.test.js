@@ -1,8 +1,8 @@
 'use strict';
-// The four Phase 1 bugs, each driven the way a person drives them: a real click on the element the
-// page renders, and the reading taken from the page afterwards. They are here so the fixes stay
-// fixed - a unit test of a handler would not have caught any of them, because every one was about
-// the element the click landed on, or about what the animation painted.
+// The bugs fixed in 4.3.0 that only show up in the running app, each driven the way a person drives
+// them: a real click on the element the page renders, and the reading taken from the page afterwards.
+// They are here so the fixes stay fixed - a unit test of a handler would not have caught any of them,
+// because every one was about the element the click landed on, or about what the animation painted.
 const test = require('node:test'),
   assert = require('node:assert');
 const fs = require('fs'),
@@ -331,4 +331,30 @@ test('1.4c the slide stays inside its square when flipped and in a small window'
   const small = await ev(measure);
   assert.ok(small <= 1.0, '420x560: ' + small);
   await call('Emulation.clearDeviceMetricsOverride', {});
+});
+
+// 2.1: the desktop engine gets more than one attempt, and the app says so when it gives up. The
+// engine cannot start in this environment (no binary in the tree), which is exactly the state the
+// retry is for: the test counts the /api/info calls the page makes and reads the notice it shows.
+test('2.1 the desktop engine is retried before the slow engine is used, and the notice offers a retry', { skip }, async () => {
+  const { ev, waitFor } = /** @type {any} */ (app);
+  await waitFor("!!document.querySelector('#engnote')", 'the engine note');
+  const r = await ev(`(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    let n=0;const real=window.fetch;
+    window.fetch=(u,o)=>{const s=String((u&&u.url)||u);
+      if(s.indexOf('/api/info')>=0){n++;return Promise.resolve(new Response(JSON.stringify({error:'engine_failed',message:'no engine'}),{status:503,headers:{'content-type':'application/json'}}))}
+      return real(u,o)};
+    const note=()=>{const e=document.querySelector('#engnote');return e?{hidden:e.hidden,text:e.textContent||'',retry:!!e.querySelector('[data-act="retryeng"]')}:null};
+    const before=note();
+    const b=document.querySelector('#engnote [data-act="retryeng"]');
+    if(b)b.click();else return {before,clicked:false};
+    await w(6500);
+    const after=note();
+    window.fetch=real;
+    return {before,clicked:true,n,after}})()`);
+  assert.ok(r.clicked, 'the notice offers a retry to press');
+  assert.ok(r.n >= 4, 'the desktop engine is tried more than once before the slow one is used: ' + r.n);
+  assert.equal(r.after.retry, true, 'and the notice is still there, with its retry, when it gives up again');
+  assert.match(r.after.text, /engine/i, 'the notice names the engine: ' + r.after.text);
 });

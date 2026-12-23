@@ -128,21 +128,56 @@ function autoLevel(){SET.di=levelFor(KIND==='native',CORES,SET.diChosen,SET.di)}
 // in-page engine and letting the analysis feel broken.
 // The engine note is a state, not a string: it is re-drawn when the language changes, so an
 // Arabic sentence never survives into the English UI (and the raw server error never ships).
+// The desktop engine gets more than one chance. A single failed /api/info used to end it for the
+// rest of the session: the app dropped to the in-page engine and stayed there, so one slow boot (a
+// busy disk, an antivirus scan, a machine coming back from sleep) cost every later analysis. The
+// attempts are bounded and spaced, the real reason is logged where a bug report can find it, and
+// the sentence the reader sees is the one the Retry button already raises.
+const NATIVE_WAIT=[400,1200,2500];
+let NATIVE_TIMER=/** @type {any} */ (0),NATIVE_FAILS=0;
+async function startNative(){
+ const j=await api('/api/info');
+ if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
+ POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
+ const th=n=>n+(n===1?' thread':' threads');
+ CORES=Math.max(1,j.cores||j.threads||1);
+ ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
+ return j}
 async function initPool(){
- try{const j=await api('/api/info');if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
-  POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
-  const th=n=>n+(n===1?' thread':' threads');
-  CORES=Math.max(1,j.cores||j.threads||1);
-  ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
-  autoLevel();setEngineNote(ENGT,false);return}catch(e){ERRS.push('native: '+desc(e));
-   setEngineNote('',true)}
- await initInline();autoLevel()}
+ for(let i=0;i<=NATIVE_WAIT.length;i++){
+  if(i)await new Promise(r=>setTimeout(r,NATIVE_WAIT[i-1]));
+  try{await startNative();NATIVE_FAILS=0;autoLevel();setEngineNote(ENGT,false);return}
+  catch(e){NATIVE_FAILS++;ERRS.push('native attempt '+(i+1)+': '+desc(e));console.warn('desktop engine attempt '+(i+1)+' failed:',desc(e))}
+ }
+ setEngineNote('',true);
+ await initInline();autoLevel();watchForNative()}
+// On the in-page engine the app keeps asking for the desktop one in the background - after 15s, then
+// further apart, up to two minutes - and takes it back the moment it answers. It never switches
+// under a running analysis: one game's numbers have to come from one engine.
+function watchForNative(){
+ clearTimeout(NATIVE_TIMER);
+ const wait=Math.min(120000,15000*Math.pow(2,Math.max(0,NATIVE_FAILS-3)));
+ NATIVE_TIMER=setTimeout(async()=>{
+  if(KIND==='native')return;
+  if(busy){watchForNative();return}
+  try{await startNative();NATIVE_FAILS=0;autoLevel();fillDepth();setEngineNote(ENGT,false);toast(L('محرك سطح المكتب يعمل الآن','The desktop engine is running now'))}
+  catch(e){NATIVE_FAILS++;ERRS.push('native retry: '+desc(e));watchForNative()}
+ },wait)}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
  const key=fen+'|'+d+'|'+(mt||0)+(only?'|'+only:'');if(CACHE.has(key))return Promise.resolve(CACHE.get(key));
  const g=new Chess(fen);
  if(g.game_over())return Promise.resolve([{cp:g.in_checkmate()?(g.turn()==='w'?-1e4:1e4):0,pv:[]}]);
- if(w.native)return api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{cacheSet(key,L);return L});
+ if(w.native){
+  const post=()=>api('/api/analyze',{method:'POST',body:JSON.stringify({fen,depth:d,movetime:mt||0,searchmoves:only||''})}).then(L=>{cacheSet(key,L);return L});
+  // The engine process can die in the middle of a game: an OOM kill, a crash, a machine going to
+  // sleep. One restart and one repeat of this position is the difference between losing the whole
+  // analysis and finishing it, and the position is the same one, so the result still belongs to it.
+  return post().catch(async e=>{
+   ERRS.push('native analyze: '+desc(e));console.warn('desktop engine died under an analysis:',desc(e));
+   POOL=[];KIND='';await ensureEngine();
+   if(KIND!=='native')throw e;
+   return post()})}
  const sg=g.turn()==='w'?1:-1;
  return new Promise((ok,no)=>{const Ls=[];WPEND.add(no);
   const h=e=>{const t=e.data;if(typeof t!=='string')return;
@@ -1240,7 +1275,7 @@ document.addEventListener('click',e=>{
  const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
- if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
+ if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{if(KIND!=='native'){setEngineNote('',true);return}fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
