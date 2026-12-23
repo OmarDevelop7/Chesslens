@@ -434,3 +434,45 @@ empty/searching states in Arabic.
      Ctrl+F and Ctrl+O on an Arabic keyboard layout.
   7. With Windows "reduce animations" on, the app is calm; with it off, moves and cards animate.
   8. Library and Statistics on his machine: the list draws immediately and fills in.
+
+## Post-handover round — his four faults, and the screen pass
+
+He tested the 9:59pm candidate at 10:09-10:19pm and found four faults. All four are fixed on
+`4.3.0`, one commit each, pushed as they landed:
+
+- `c845f54` 7.5 — the Free board's three evaluation pills are gone (that Explorer only), and the
+  per-move badge on the board carries the verdict icon and the score, with the book marker on book
+  moves.
+- `1f099c2` 7.6 — the board shook on every move because `#ln2` had only a `max-height` and the
+  grid centres its columns: when the strip grew, the board moved. The strip has a fixed height.
+- `8021ed8` 7.7 — the header chip was drawn from `SET.prof`, which only an import or the Statistics
+  screen filled; boot now asks each saved account for its profile, the Statistics screen writes the
+  live store instead of a module-level copy, and the pawn fallback takes the chip's size with a
+  viewBox that leaves air under its base.
+- `a3ef2d1` 7.9 — the board's evaluation bar keeps its rail, fill and half-way line and loses its
+  8px vertical label, which was unreadable at 6px wide; the analysis screen keeps its own horizontal
+  label above a wider bar.
+
+Found by the screen-by-screen pass that followed (1280x985 and 1180x800, English and Arabic):
+
+- `7a4b3ee` 7.8 — the book on the board badge was the disc sprite at 22% opacity, a pale blob at
+  22px. The badge carries the open-book glyph itself now.
+- `a5599f3` 7.10 — right after an import the chip fell back to the pawn until the next launch: the
+  import answer carries the name and country, not the avatar. The import makes the same cached
+  account refresh the Statistics screen does.
+- `b2412b6` 7.11 — the analysis screen's side column had no height and no overflow while the page
+  itself does not scroll there, so every verdict row below the fold was unreachable at both sizes.
+- `51fdf90` 7.12 — the UI suite's twelve app boots measure 90.0s, exactly its file budget, so the
+  file subtest was cancelled as a timeout while every test inside it passed. The budget is three
+  minutes now, in `package.json` and in the coverage gate.
+
+Sweep coverage so far: Home (40 imported games), Library, Statistics, Settings, Free board,
+Game/analysis (loading and complete), the depth, delete-everything and paste dialogs, and the
+keyboard shortcuts, at both sizes in both languages. There is one theme only: his spec item 6 asks
+for a single theme, and the light one went in 4.0 (`5f44275`), not here.
+
+Open:
+- The coverage ratchet (94.71 against a 95.75 floor) cannot be measured on this box: the whole
+  suite runs past the command window, so the gate now runs on the Linux leg of the build workflow,
+  where it has time to finish.
+- The game screen's engine-error state needs the engine made to fail on demand; not staged yet.
