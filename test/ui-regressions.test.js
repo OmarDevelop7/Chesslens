@@ -501,6 +501,19 @@ test('2.2 a failed "older games" keeps the list and offers a retry in place', { 
 // retry is for: the test counts the /api/info calls the page makes and reads the notice it shows.
 test('2.1 the desktop engine is retried before the slow engine is used, and the notice offers a retry', { skip }, async () => {
   const { ev, waitFor } = /** @type {any} */ (app);
+  // The premise is a machine where the engine cannot start. CI downloads the bundled Stockfish
+  // before it runs the suite (ci.yml, the checks job), so there the engine is up, the note says
+  // what it is, and there is nothing to retry: driving the failure would mean deleting the binary
+  // the same job just verified. The retry itself is held by test/engine-retry.test.js.
+  const infoStatus = await ev("fetch('/api/info').then(r=>r.status).catch(()=>0)");
+  if (infoStatus === 200) {
+    // Where the engine is up there is no failure to drive, so the test holds the other half of the
+    // same note: it says which engine is running, from the engine's own answer.
+    await waitFor("!!document.querySelector('#engnote')", 'the engine note', 15000);
+    const up = await ev("(()=>{const e=document.querySelector('#engnote');return e&&!e.hidden?e.textContent.trim():''})()");
+    assert.match(String(up), /stockfish/i, 'with the engine up the note names it: ' + JSON.stringify(up));
+    return;
+  }
   await waitFor("!!document.querySelector('#engnote')", 'the engine note');
   // The note shows up while the engine is still being retried and grows its Retry when the last
   // attempt fails. On a two-core runner that is later than the note itself, so wait for the button
