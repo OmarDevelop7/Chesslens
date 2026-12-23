@@ -431,8 +431,9 @@
 #v-home .impbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px}
 #v-home .impbar .in{flex:1 1 200px;min-width:0}
 #v-home .impbar .bt{flex:0 1 auto;max-width:100%}
-#v-home .sg b{cursor:pointer}
-#v-home .sg b.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
+#v-home .sg b,#v-home .sg button{cursor:pointer}
+#v-home .sg b.on,#v-home .sg button.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
+#isite button{background:none;border:0;font-family:inherit;line-height:inherit;appearance:none}
 #v-home .impbar .in{width:auto}
 /* Above the compact breakpoint the bar is one line, and the field is the only thing that gives:
    the source switch and the two buttons keep their size. It used to wrap from 761 to 820 in

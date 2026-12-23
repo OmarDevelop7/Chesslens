@@ -1259,7 +1259,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(pt){const c=$('#pgnc');c.hidden=!c.hidden;pt.setAttribute('aria-expanded',String(!c.hidden));if(!c.hidden){const t=$('#pgn');if(t)t.focus()}return}
  const ep=/** @type {HTMLElement} */ (e.target).closest('[data-empty-pgn]');
  if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
- if(d.s&&b.parentNode.id==='isite'){$$('#isite b').forEach(x=>x.classList.toggle('on',x===b));
+ if(d.s&&b.parentNode.id==='isite'){$$('#isite [data-s]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
   setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
