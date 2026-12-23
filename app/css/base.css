@@ -20,8 +20,6 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
   --t-xs:11px;--t-sm:13px;--t-md:14px;--t-lg:16px;--t-xl:20px;--t-2xl:26px;
   --r-sm:8px;--r-md:8px;--r-lg:12px;--r-xl:12px;--r-pill:99px;
   --e1:0 1px 2px #0000000d;--e2:0 4px 14px #00000014;--e3:0 12px 32px #0007;
-  --dur-fast:120ms;--dur:160ms;--dur-slow:220ms;
-  --ease:cubic-bezier(.2,.8,.3,1);--ease-out:cubic-bezier(.16,1,.3,1);
 }
 /* Nothing should move for someone who asked it not to. */
 /* A theme switch is one frame, not a cross-fade. Fading every colour in the document
@@ -46,8 +44,8 @@ html.desktop #hd .in{padding-right:132px}
 html.desktop.mac .wc{display:none}
 html.desktop.mac #hd .in{padding-left:88px;padding-right:16px}
 .wc{direction:ltr}
-.wc button{width:36px;height:28px;border:0;background:none;border-radius:9px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;-webkit-app-region:no-drag;transition:background .15s,color .15s,transform .12s}
-.wc button .i{width:15px;height:15px;stroke-width:2;opacity:.9;transition:opacity .15s,stroke-width .15s}
+.wc button{width:36px;height:28px;border:0;background:none;border-radius:9px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;-webkit-app-region:no-drag;transition: background var(--m-fast),color var(--m-fast),transform var(--m-fast)}
+.wc button .i{width:15px;height:15px;stroke-width:2;opacity:.9;transition: opacity var(--m-fast),stroke-width var(--m-fast)}
 .wc button:hover .i{opacity:1;stroke-width:2.2}
 .wc button:active{transform:scale(.94)}
 .wc button:hover{background:var(--hov);color:var(--ink)}
@@ -72,27 +70,29 @@ h3{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;align-items:cente
 .notice{display:flex;gap:9px;align-items:flex-start;background:color-mix(in srgb,var(--danger) 8%,transparent);border:1px solid color-mix(in srgb,var(--danger) 28%,var(--line));border-radius:var(--r-md);padding:9px 11px;margin:0 0 12px;font-size:var(--t-sm);line-height:1.55}
 .notice[hidden]{display:none}
 .notice .i{color:var(--danger);flex:none;margin-top:2px}
-.mu{color:var(--mute);font-size:13px}
+.mu{color:var(--mute);font-size:13px;line-height:var(--lh-helper)}
 .sub{color:var(--mute);margin:0 0 14px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--chip);border-radius:var(--r-md);padding:8px 14px;transition:transform var(--dur-fast) var(--ease),background var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--chip);border-radius:var(--r-md);padding:8px 14px;transition: transform var(--m-fast) var(--m-move),background var(--m-base) var(--m-move),box-shadow var(--m-base) var(--m-move),border-color var(--m-base) var(--m-move),color var(--m-base) var(--m-move)}
 .btn:hover{background:var(--hov)}
-.btn:active{transform:scale(.97);transition-duration:60ms}
+.btn:active{transform:scale(.97);transition-duration: var(--m-fast)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--color-text-on-accent);font-weight:700}
 .btn.pri:hover{background:var(--color-accent-lo);box-shadow:0 4px 14px rgba(93,138,46,.33)}
 .btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
 .btn.ic{padding:8px 11px}
 .btn:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px;min-width:0;transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),background var(--dur) var(--ease)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 12px;min-width:0;transition: border-color var(--m-base) var(--m-move),box-shadow var(--m-base) var(--m-move),background var(--m-base) var(--m-move)}
 input:focus,select:focus,textarea:focus{border-color:var(--acc2);box-shadow:0 0 0 3px rgba(127,177,60,.22)}
 textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .seg{display:inline-flex;width:max-content;max-width:100%;vertical-align:middle;background:var(--chip);border-radius:12px;padding:3px;gap:2px}
-.seg button{border:0;background:none;border-radius:8px;padding:6px 14px;color:var(--mute);transition:background .15s,color .15s}
+.seg button{border:0;background:none;border-radius:8px;padding:6px 14px;color:var(--mute);transition: background var(--m-fast),color var(--m-fast)}
 .seg button.on{background:var(--srf3);color:var(--ink);font-weight:600;box-shadow:var(--e1),inset 0 0 0 1px var(--edge-strong)}
 .lseg{padding:2px;border-radius:8px}
 .lseg button{padding:4px 9px;border-radius:8px;font-size:13px;line-height:1.2;min-width:30px}
-.av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+/* One rule, not two: the frame's size, colour and type in the same block that makes it a grid.
+   The second half used to be a separate `.av` further down, which is what the ratchet counts. */
+.av{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:center;flex:none;display:inline-grid;place-items:center;line-height:1;text-align:center;padding:0;font-weight:800;font-size:13px;
   background:linear-gradient(180deg,var(--p2a),var(--p2b));color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
 .av.lg{width:44px;height:44px;font-size:16px;border-radius:12px;object-fit:cover;object-position:center}
 /* The picture fills its frame and is cropped from the middle, at every size and whoever renders
@@ -102,9 +102,14 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 /* The picture sits in the middle of its frame at every size: the box is a grid, the letter is a
    block with no baseline to shift it, and the image is centred rather than cover-cropped from a
    corner. On the account cards the avatar read as off-centre because the letter's baseline pushed
-   the glyph down and the image had no object-position. */
-.av{display:inline-grid;place-items:center;line-height:1;text-align:center;padding:0;object-position:center}
-.av img,.av>svg{display:block}
+   the glyph down and the image had no object-position.
+   The frame itself can be the picture: an `img.av` (a real photo avatar) is a block that fills its
+   own box, not a grid with a picture inside it, which is what clipped the photo in the header. */
+.av img,.av>svg,img.av{display:block;object-fit:cover;object-position:center;place-items:unset}
+/* The piece's own ink is 16.7x21.5 inside a 50x50 viewBox, so a 100% box renders as a dot at 24px.
+   65% of the frame is the piece filling about 61% of the circle once the padding is accounted for. */
+.av>svg{width:65%;height:65%}
+.av.av-pawn{background:linear-gradient(180deg,#3D4A42,#2B352F);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 @media (max-width:900px){#hd .in{padding:6px 12px}
 .brand span{display:none}
 #nav{position:fixed;bottom:0;inset-inline:0;z-index:40;margin:0;background:var(--card);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));justify-content:space-around}
@@ -113,11 +118,9 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 #nav button.on{color:var(--acc2)}
 .wrap{padding:12px 10px 110px}}
 /* views */
-.hero{display:flex;align-items:center;gap:16px;margin:6px 0 16px}
-.hero img{height:96px;animation:float 5s ease-in-out infinite}
 /* game list */
 .gl{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto;margin-top:12px}
-.gc{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);transition:border-color .15s,transform .15s;direction:ltr;text-align:left}
+.gc{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);transition: border-color var(--m-fast),transform var(--m-fast);direction:ltr;text-align:left}
 .gc:hover{border-color:var(--acc2);transform:translateY(-1px)}
 .gc .pl{display:flex;align-items:center;gap:8px;min-width:0}
 .gc .pl+.pl{margin-top:4px}
@@ -129,7 +132,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .res.w{background:#5d8a2e}
 .res.l{background:#ca3431}
 .pcol{width:11px;height:11px;border-radius:3px;border:1px solid #8886;flex:none}
-.rc{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px;text-align:start;transition:border-color .15s,transform .15s;display:flex;flex-direction:column;width:100%;height:100%}
+.rc{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px;text-align:start;transition: border-color var(--m-fast),transform var(--m-fast);display:flex;flex-direction:column;width:100%;height:100%}
 .rc:hover{border-color:var(--acc2);transform:translateY(-1px)}
 .rc .t{font-weight:700;text-align:start;padding-inline-end:24px}
 .rc .m{color:var(--mute);font-size:13px;margin-top:2px;text-align:start}
@@ -157,6 +160,11 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .oldn b{display:block;font-size:13px}
 .oldn p{margin:2px 0 0;color:var(--mute);font-size:13px}
 .oldn svg{flex:none}
+/* The row is icon, sentence, button. The sentence is what gives way when the card is narrow: the
+   button keeps its own width and its label stays on one line, in either language. Before this the
+   sentence took the room and the button was crushed to the width of its padding. */
+.oldn>div{min-width:0}
+.oldn .btn{flex:none;white-space:nowrap}
 .gh .pp{display:flex;align-items:center;gap:10px;direction:ltr}
 .gh .pp b{display:block;line-height:1.2}
 .gh .vs{color:var(--mute);font-weight:700}
@@ -172,8 +180,8 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .mv .ev{font-size:11px;color:var(--mute);margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .mv .on .ev{color:#fff;opacity:.85}
 .eb{width:12px;border-radius:0;overflow:hidden;background:#3b3b3b;position:relative;flex:none;border:1px solid var(--line);border-right:0;box-shadow:inset 0 0 0 1px #00000018}
-.ebw{position:absolute;bottom:0;left:0;right:0;background:#f2f2f2;transition:height .35s cubic-bezier(.3,.7,.3,1)}
-.eb.fl .ebw{top:0;bottom:auto}
+.ebw{position:absolute;bottom:0;left:0;right:0;height:100%;background:#f2f2f2;transform-origin:bottom;transform:scaleY(0);transition: transform var(--m-slow) var(--m-move)}
+.eb.fl .ebw{top:0;bottom:auto;transform-origin:top}
 .ebt{position:absolute;left:0;right:0;font-size:8px;font-weight:800;text-align:center;padding:3px 0;letter-spacing:-.1px;writing-mode:vertical-rl;text-orientation:mixed;line-height:1}
 /* Dead level is half the bar, so it gets a hairline: light above, dark below, which reads against
    both the white fill and the dark track. A close game then reads at a glance instead of by
@@ -191,15 +199,22 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 .sq.h::before{content:"";position:absolute;inset:0;background:var(--hl)}
 .sq.s::before{content:"";position:absolute;inset:0;background:rgba(255,214,0,.32)}
 .sq.an::before{content:"";position:absolute;inset:0;background:rgba(255,180,58,.38)}
-.sq.t::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(20,20,20,.16);z-index:1;animation:dotIn var(--dur-fast) var(--ease)}
-.sq.tc::after{left:2%;top:2%;width:96%;height:96%;transform:none;background:none;border:.55cqw solid rgba(20,20,20,.16);animation:dotIn var(--dur-fast) var(--ease)}
+.sq.t::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(20,20,20,.16);z-index:1;animation: dotIn var(--m-fast) var(--m-move)}
+.sq.tc::after{left:2%;top:2%;width:96%;height:96%;transform:none;background:none;border:.55cqw solid rgba(20,20,20,.16);animation: dotIn var(--m-fast) var(--m-move)}
 .pc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .sq i{position:absolute;left:3px;top:1px;z-index:2;font:700 2.6cqw/1.2 Cairo,sans-serif;font-style:normal}
 .sq i.f{left:auto;top:auto;right:3px;bottom:1px}
 .sq.l i{color:var(--dk)}
 .sq.d i{color:var(--lt)}
-.sq u{position:absolute;top:-2px;right:-2px;z-index:4;width:30%;height:30%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 3.4cqw/1 Cairo,sans-serif;color:#fff;text-decoration:none;box-shadow:0 1px 4px #0006;animation:pop .28s cubic-bezier(.3,1.6,.5,1)}
-.sq u .i{width:62%;height:62%;stroke-width:2.6}
+/* The verdict disc in the corner of a moved square. It used to be 30% of the square with its glyph
+   at 3.4cqw: on a 43.5px square that is a 13px disc carrying an 11.8px two-character mark, so the
+   glyph was 91% of the disc and "?!" ran into its own edge. The disc is 34.5% now and the glyph
+   about 60% of it, which is what a disc can hold two characters at, and the four verdicts drawn
+   with an icon get 72% of the disc instead of 62%: at 8px their strokes fell below a pixel.
+   The -2px corner offsets are gone too: at the board's edge the disc was clipped by .bd's
+   overflow:hidden, so a corner square showed a bitten circle. */
+.sq u{position:absolute;top:0;right:0;z-index:4;width:34.5%;height:34.5%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 3.1cqw/1 Cairo,sans-serif;letter-spacing:-.02em;color:#fff;text-decoration:none;box-shadow:0 1px 4px #0006;animation: pop var(--m-base) var(--m-move)}
+.sq u .i{width:76%;height:76%;stroke-width:3.6}
 svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .ctl{display:flex;gap:6px;justify-content:center;margin:12px 0;direction:ltr}
 .ctl .btn{min-width:46px;padding:9px 10px}
@@ -213,9 +228,9 @@ svg.ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .nm2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:700;direction:ltr}
 /* tabs */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px -4px 12px}
-.tabs button{flex:1;border:0;background:none;padding:9px 4px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;position:relative;font-size:var(--t-md);transition:color var(--dur) var(--ease)}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;position:relative;font-size:var(--t-md);transition: color var(--m-base) var(--m-move)}
 .tabs button.on{color:var(--ink);font-weight:700}
-.tabs button.on::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:3px;border-radius:3px;background:var(--acc2);animation:grow var(--dur) var(--ease)}
+.tabs button.on::after{content:"";position:absolute;inset-inline:8px;bottom:-1px;height:3px;border-radius:3px;background:var(--acc2);animation: grow var(--m-base) var(--m-move)}
 .acc{display:flex;gap:10px;direction:ltr}
 .acc>div{flex:1;text-align:center;border-radius:12px;padding:10px 6px;background:var(--chip)}
 .acc small{color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;overflow:hidden;white-space:nowrap}
@@ -227,7 +242,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 td{padding:5px 6px;border-bottom:1px solid var(--line)}
 td.n{text-align:center;width:54px;font-weight:700;direction:ltr}
 tr.th td{color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
-tr.cl{cursor:pointer;transition:background .12s}
+tr.cl{cursor:pointer;transition: background var(--m-fast)}
 tr.cl:hover td,tr.cl.on td{background:var(--chip)}
 .bdg{display:inline-block;width:22px;height:22px;border-radius:50%;flex:none;vertical-align:middle}
 .bdg .i{width:62%;height:62%;stroke-width:2.6}
@@ -267,7 +282,7 @@ tr.cl:hover td,tr.cl.on td{background:var(--chip)}
 .ln div{display:flex;gap:8px;align-items:baseline;background:var(--chip);border-radius:8px;padding:5px 9px;overflow:hidden;white-space:nowrap}
 .ln b{min-width:48px}
 .pal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
-.pal button{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;transition:background .12s,transform .12s}
+.pal button{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px;transition: background var(--m-fast),transform var(--m-fast)}
 .pal button:hover{background:var(--hov)}
 .pal button.on{background:var(--acc);border-color:var(--acc)}
 .pal svg{width:100%;height:100%}
@@ -295,7 +310,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 /* The block after the credit was a cursor, drawn for a pixel face where a blinking block read as
    one. With the app's own family it was a green rectangle sitting after a finished sentence, so it
    is gone. The mark's hop was stepped for the same reason and is smooth now. */
-#sign svg{width:22px;height:22px;animation:hop 1.6s ease-in-out infinite;shape-rendering:geometricPrecision}
+#sign svg{width:22px;height:22px;shape-rendering:geometricPrecision}
 @media (max-width:900px){.gh{gap:8px}
 .gh .pp{flex:1 1 40%}
 .gh .res2{order:3;width:100%}
@@ -305,26 +320,26 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 /* The toast sat 92px off the bottom, which at 420 is exactly the Stats chart's date row: a
    message about a username covered the axis it was drawn over. It hangs under the title bar
    now, where the worst it can cover is the page's own heading. */
-#toast{position:fixed;top:64px;bottom:auto;left:auto;inset-inline-end:24px;transform:translateY(-10px);background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--e2);padding:12px 16px;border-radius:14px;max-width:min(380px,calc(100vw - 32px));font-size:13.5px;line-height:1.5;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:60}
+#toast{position:fixed;top:64px;bottom:auto;left:auto;inset-inline-end:24px;transform:translateY(-10px);background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:var(--e2);padding:12px 16px;border-radius:14px;max-width:min(380px,calc(100vw - 32px));font-size:13.5px;line-height:1.5;opacity:0;transition: opacity var(--m-base) var(--m-fade),transform var(--m-base) var(--m-move);pointer-events:none;z-index:60}
 #toast.on{opacity:1;transform:translateY(0)}
 .pcard{margin-top:12px;padding:12px 14px;border:1px solid var(--line);background:var(--card);border-radius:12px;box-shadow:var(--sh)}
 .pcrow .btn{margin-inline-start:auto}
 .pcard .pb{margin:9px 0 7px}
 .pcard #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
-.sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+.sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation: spin var(--m-spin) var(--m-linear) infinite;vertical-align:middle}
 /* The progress bar. :not(.bt) because .pb is also the primary-button modifier (ios.css) and a
    button that carried both took this rule's 5px height and 12px top margin: it sat 6px below the
    centre line of every row it was in, which is what a user sees as a button hanging low. Scoped
    here so the bar keeps its box and no button can pick it up. */
 .pb:not(.bt){height:5px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:12px}
-.pb i{display:block;height:100%;width:0;background:var(--acc2);transition:width .2s}
+.pb i{display:block;height:100%;width:0;background:var(--acc2);transition: width var(--m-base)}
 .err{color:var(--danger)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 @keyframes dotIn{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}}
-@keyframes pop{from{transform:scale(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes float{50%{transform:translateY(-3px)}}
-@keyframes hop{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (max-width:900px){.ctl{position:sticky;bottom:64px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;box-shadow:var(--sh);gap:4px}
 .ctl .btn{flex:1;min-width:0;padding:9px 0}
@@ -332,7 +347,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .eb{width:18px}}
 
 .rcw .rc{flex:1;min-width:0}
-.x2{position:absolute;top:6px;inset-inline-end:6px;border:0;background:none;color:var(--mute);padding:6px;border-radius:8px;opacity:.5;transition:opacity .12s,color .12s,background .12s}
+.x2{position:absolute;top:6px;inset-inline-end:6px;border:0;background:none;color:var(--mute);padding:6px;border-radius:8px;opacity:.5;transition: opacity var(--m-fast),color var(--m-fast),background var(--m-fast)}
 .rcw:hover .x2,.x2:focus-visible{opacity:1}
 .x2:hover{color:var(--danger);background:var(--chip)}
 .wdl{display:flex;height:10px;border-radius:8px;overflow:hidden;margin:8px 0;direction:ltr;background:var(--chip)}
@@ -342,8 +357,8 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .sr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .sn{direction:ltr;text-align:start}
 .sn small{display:block;color:var(--mute);font-size:13px}
-.promo{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #0007;overflow:hidden;animation:promoIn .14s cubic-bezier(.2,.8,.3,1)}
-.promo button{border:0;background:none;padding:0;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;transition:background .12s}
+.promo{position:absolute;width:12.5%;z-index:6;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px #0007;overflow:hidden;animation: promoIn var(--m-fast) var(--m-move)}
+.promo button{border:0;background:none;padding:0;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;transition: background var(--m-fast)}
 .promo button:hover{background:var(--hov)}
 .promo svg{width:84%;height:84%;pointer-events:none}
 @keyframes promoIn{from{opacity:0;transform:scale(.94)}}
@@ -405,10 +420,14 @@ body{background:var(--amb),var(--bg);background-repeat:no-repeat;background-atta
 .btn.pri:disabled,.btn.pri:disabled:hover{background:var(--chip);border-color:var(--line);color:var(--mute);box-shadow:none}
 .seg{background:var(--chip);border:1px solid var(--edge-soft);box-shadow:inset 0 1px 2px #00000014}
 .seg button.on{background:var(--srf3);box-shadow:var(--e1),inset 0 0 0 1px var(--edge-strong)}
-.dd{position:relative;flex:none}
-.ddb{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--edge);background:var(--srf1);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 2px #00000012}
+/* The strength selector's wrapper also carries the engine caption under it, so the wrapper is
+   taller than the control it shows. Aligned to the top it no longer pulls the analyse button down:
+   the button and the selector are the same height, so they share one centre line and the caption
+   hangs below both without moving either. */
+.dd{position:relative;flex:0 1 auto;min-width:0;align-self:flex-start}
+.ddb{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 min(12px,2vw);border-radius:10px;border:1px solid var(--edge);background:var(--srf1);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 2px #00000012;transition:border-color var(--m-fast) var(--m-fade),background-color var(--m-fast) var(--m-fade)}
 .ddb:hover{border-color:var(--edge-strong)}
-.ddb .ddc{width:14px;height:14px;color:var(--mute);transform:rotate(-90deg);transition:transform .15s var(--ease)}
+.ddb .ddc{width:14px;height:14px;color:var(--mute);transform:rotate(-90deg);transition: transform var(--m-fast) var(--m-move)}
 .dd[data-ddopen="1"] .ddc{transform:rotate(90deg)}
 .ddm{position:absolute;z-index:60;top:calc(100% + 6px);inset-inline-start:0;min-width:100%;padding:5px;border-radius:12px;background:var(--card);border:1px solid var(--edge);box-shadow:0 14px 34px #0007,0 2px 6px #0004;display:flex;flex-direction:column;gap:2px}
 .ddm[hidden]{display:none}
@@ -417,7 +436,7 @@ body{background:var(--amb),var(--bg);background-repeat:no-repeat;background-atta
 .ddm button[aria-selected="true"]{background:var(--srf3);box-shadow:inset 0 0 0 1px var(--edge-strong)}
 .ddm button .tick{width:14px;height:14px;color:var(--acc);opacity:0;flex:none}
 .ddm button[aria-selected="true"] .tick{opacity:1}
-.tip{position:fixed;z-index:400;pointer-events:none;max-width:60vw;padding:5px 9px;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:0 8px 24px #0007,0 2px 6px #0004;font-size:12.2px;font-weight:600;line-height:1.3;opacity:0;transform:translateY(-2px);transition:opacity .12s var(--ease),transform .12s var(--ease)}
+.tip{position:fixed;z-index:400;pointer-events:none;max-width:60vw;padding:5px 9px;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--edge);box-shadow:0 8px 24px #0007,0 2px 6px #0004;font-size:12.2px;font-weight:600;line-height:1.3;opacity:0;transform:translateY(-2px);transition: opacity var(--m-fast) var(--m-move),transform var(--m-fast) var(--m-move)}
 .tip[data-show="1"]{opacity:1;transform:none}
 input,select,textarea{background:var(--srf1);border-color:var(--edge);box-shadow:inset 0 1px 2px #00000012}
 input:hover,select:hover,textarea:hover{border-color:var(--edge-strong)}
@@ -453,7 +472,7 @@ h4{font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--mute)
 .hero h2{font-size:27px;margin:0 0 7px}
 .hero .sub{font-size:14px;color:var(--mute);max-width:62ch;line-height:1.5}
 .card{border-radius:var(--r-xl);padding:18px}
-input,select{min-height:40px;border-radius:11px;padding:0 12px;font-size:14px;transition:border-color .14s,box-shadow .14s}
+input,select{min-height:40px;border-radius:11px;padding:0 12px;font-size:14px;transition: border-color var(--m-fast),box-shadow var(--m-fast)}
 input:focus,select:focus,textarea:focus{border-color:var(--acc2);box-shadow:inset 0 1px 2px #00000012,0 0 0 3px #7fb13c33;outline:none}
 textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;line-height:1.5}
 .btn{min-height:38px;padding:0 14px;border-radius:11px;font-weight:650}
@@ -466,7 +485,7 @@ textarea{border-radius:11px;padding:11px 12px;min-height:104px;font-size:14px;li
 #gl:has(.steps){min-height:0;overflow:visible}
 .gc{border-radius:13px;padding:11px 13px}
 #recent .rc{border-radius:14px}
-.rc{padding:14px;box-shadow:var(--e1),var(--hl);border-radius:14px;transition:transform .16s var(--ease),box-shadow .16s var(--ease),border-color .16s}
+.rc{padding:14px;box-shadow:var(--e1),var(--hl);border-radius:14px;transition: transform var(--m-base) var(--m-move),box-shadow var(--m-base) var(--m-move),border-color var(--m-base)}
 .rc:hover{transform:translateY(-2px);box-shadow:var(--e2),var(--hl);border-color:var(--edge-strong)}
 .rc .t{font-size:14px;font-weight:700;letter-spacing:-.2px}
 .rc .m{font-size:12.5px;color:var(--mute);margin-top:3px}
@@ -518,7 +537,7 @@ nav#nav button{border-radius:10px}
 .rc .a .sw{width:8px;height:8px;border-radius:2px;box-shadow:inset 0 0 0 1px #00000033}
 .rc:hover{border-color:var(--acc2)}
 .rc:active{transform:translateY(0)}
-.rcw .x2{opacity:0;transition:opacity .12s}
+.rcw .x2{opacity:0;transition: opacity var(--m-fast)}
 .rcw:hover .x2,.rcw:focus-within .x2{opacity:.55}
 /* stats tiles */
 .st4{gap:12px}
@@ -609,7 +628,6 @@ input[type=range]::-webkit-slider-thumb:active{transform:scale(1.06)}
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;--sp-8:40px;--sp-9:56px;
   --fs-100:11px;--fs-200:12.5px;--fs-300:14px;--fs-400:17px;--fs-500:21px;--fs-600:26px;--fs-700:34px;
   --r-1:6px;--r-2:10px;--r-3:14px;--r-4:20px;
-  --dur-1:120ms;--dur-2:200ms;--dur-3:320ms;
   --ease-1:cubic-bezier(.2,.7,.3,1);--ease-2:cubic-bezier(.2,.9,.2,1);
   --acc-700:#3f6120;--acc-600:#5d8a2e;--acc-500:#7fb13c;--acc-300:#a8d16a;
   /* plane 0..3, light theme: warm paper, shadows are the paper darkened */
@@ -729,7 +747,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 }
 #v-home .hero::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;
   background:linear-gradient(180deg,var(--acc-500),var(--acc-700))}
-#v-home .hero img{height:62px;width:62px;padding:0;animation:none;background:none;box-shadow:none;border-radius:0;
+#v-home .hero img{height:62px;width:62px;padding:0;animation: none;background:none;box-shadow:none;border-radius:0;
   filter:drop-shadow(0 6px 14px #7fb13c40)}
 #v-home .hero h2{font-size:var(--fs-600);line-height:1.12;letter-spacing:-.022em;margin:0 0 5px}
 #v-home .hero .sub{font-size:var(--fs-300);color:var(--mute);max-width:58ch;line-height:1.45;margin:0}
@@ -745,7 +763,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   background:linear-gradient(180deg,var(--p2b),var(--p2a));
   border:1px solid var(--edge);border-radius:var(--r-2);
   padding:10px 12px;font-size:var(--fs-300);color:var(--ink);
-  box-shadow:inset 0 1px 2px #00000033;transition:border-color var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1);
+  box-shadow:inset 0 1px 2px #00000033;transition: border-color var(--m-fast) var(--m-move),box-shadow var(--m-fast) var(--m-move);
 }
 #v-home input:not([type=file]):focus,#v-home textarea:focus{
   border-color:var(--acc-600);box-shadow:inset 0 1px 2px #00000033,0 0 0 3px #7fb13c33;outline:none}
@@ -763,10 +781,10 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
   border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);padding:11px 13px;
-  transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),border-color var(--dur-1) var(--ease-1);
+  transition: transform var(--m-fast) var(--m-move),box-shadow var(--m-fast) var(--m-move),border-color var(--m-fast) var(--m-move);
 }
 #v-home .gc:hover,#v-home #recent .rc:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
-#v-home .mu{font-size:var(--fs-100);line-height:1.45}
+#v-home .mu{font-size:var(--fs-100);line-height:var(--lh-helper)}
 /* ---- Library: a shelf of records, not a grid of boxes ---- */
 /* !important because a later rule in this sheet zeroes it; verified 708px at 1180x860 */
 #v-lib .card{min-height:calc(100dvh - 152px)!important}
@@ -794,7 +812,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   border:1px solid var(--edge);border-radius:var(--r-2);
   box-shadow:var(--z1),var(--bevel);padding:12px 13px;
   display:flex;flex-direction:column;gap:3px;
-  transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),border-color var(--dur-1) var(--ease-1);
+  transition: transform var(--m-fast) var(--m-move),box-shadow var(--m-fast) var(--m-move),border-color var(--m-fast) var(--m-move);
 }
 #v-lib .rcw .rc:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
 #v-lib .rc .t{padding-inline-end:0;text-align:start;font-size:var(--fs-300);font-weight:600;line-height:1.3;letter-spacing:-.008em;
@@ -806,12 +824,12 @@ body.game-open .wrap{padding-top:var(--sp-4)}
    a game. The card carries an overflow button instead, and the delete lives inside its menu. */
 #v-lib .ovw{display:none}
 #v-lib .ov{width:34px;height:34px;padding:0;border:0;border-radius:9px;background:none;color:var(--mute);
-  display:inline-flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
+  display:inline-flex;align-items:center;justify-content:center;transition: background var(--m-fast),color var(--m-fast)}
 #v-lib .ov:hover,#v-lib .ov[aria-expanded="true"]{background:var(--chip);color:var(--ink)}
 #v-lib .ov .i{width:18px;height:18px}
 #v-lib .ovm{position:absolute;z-index:40;bottom:calc(100% + 6px);inset-inline-end:0;min-width:158px;padding:5px;
   border-radius:12px;background:var(--card);border:1px solid var(--edge);box-shadow:var(--z2);
-  animation:ovIn .12s cubic-bezier(.2,.8,.3,1)}
+  animation: ovIn var(--m-fast) var(--m-move)}
 #v-lib .ovm[hidden]{display:none}
 #v-lib .ovm button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:8px;
   background:none;text-align:start;font-size:var(--fs-200);font-weight:600;color:var(--danger)}
@@ -875,12 +893,12 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   border:0;
   box-shadow:none;
 }
-#v-board .bw>.eb{display:none}
+#v-board .edgrid:not(.play) .bw>.eb{display:none}
+/* In play mode the bar and the lines are the whole point: they are what the engine says back. */
 #v-board .bwrap{position:relative;padding:0;width:100%}
 #v-board .crd-r{left:-20px;top:0;bottom:auto;height:var(--bw);width:13px;font-size:10px;opacity:.55}
 #v-board .crd-f{left:0;right:0;bottom:-20px;height:13px;font-size:10px;opacity:.55}
 #v-board .bd{border-radius:0;box-shadow:none}
-#v-board .gm{align-items:start;gap:var(--sp-5)}
 #v-board .ctl{
   gap:var(--sp-1);margin:var(--sp-3) auto 0;padding:3px;width:min(100%,calc(100dvh - 200px));
   box-sizing:border-box;justify-content:flex-start;
@@ -888,12 +906,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   border:1px solid var(--edge);border-radius:var(--r-3);box-shadow:var(--z2),var(--bevel);
 }
 #v-board .ctl .btn{border:0;background:transparent;box-shadow:none;border-radius:var(--r-2);min-width:44px;height:32px;flex:0 0 auto}
-#v-board .ctl .btn.far{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:0 14px;font-weight:600;font-size:var(--fs-200)}
-#v-board .ctl .btn.far.pri{background:linear-gradient(180deg,var(--acc-500),var(--acc-600));color:#fff;border:1px solid var(--acc-700)}
-#v-board .ctl .btn:disabled{opacity:1;color:var(--mute);cursor:default;background:none!important;box-shadow:none!important}
-#v-board .ctl .btn .rdx{transform:scaleX(-1)}
-/* in play mode the engine's lines sit under the dock, so the board gives them their room */
-#v-board .gm.play .bw,#v-board .gm.play .ctl{width:min(100%,calc(100dvh - 320px))}
+/* The play-mode sizing lives in editor.css, which owns this screen's grid. */
 #v-board .ctl .btn:hover{background:var(--hov);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge-soft)}
 #v-board .card{
   background:linear-gradient(180deg,var(--p1a),var(--p1b));
@@ -910,7 +923,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
   border:1px solid var(--edge);border-radius:var(--r-2);
   background:linear-gradient(180deg,var(--p2a),var(--p2b));
   box-shadow:var(--z1),var(--bevel);padding:8px;
-  transition:transform var(--dur-1) var(--ease-1),box-shadow var(--dur-1) var(--ease-1),border-color var(--dur-1) var(--ease-1);
+  transition: transform var(--m-fast) var(--m-move),box-shadow var(--m-fast) var(--m-move),border-color var(--m-fast) var(--m-move);
 }
 #v-board .pal button:hover{transform:translateY(-1px);box-shadow:var(--z2),var(--bevel);border-color:var(--edge-strong)}
 #v-board .pal button.on{border-color:var(--acc-600);box-shadow:inset 0 0 0 1px var(--acc-600),0 0 0 3px #7fb13c33,var(--z1)}
@@ -924,7 +937,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-board .seg button.on{background:linear-gradient(180deg,var(--p1a),var(--p1b));color:var(--ink);box-shadow:var(--z1),var(--bevel),inset 0 0 0 1px var(--edge-soft)}
 #v-board input{background:linear-gradient(180deg,var(--p2b),var(--p2a));border:1px solid var(--edge);border-radius:var(--r-2);
   padding:9px 12px;font-size:var(--fs-200);color:var(--ink);box-shadow:inset 0 1px 2px #00000033;font-family:ui-monospace,Menlo,Consolas,monospace}
-#v-board .card .mu{font-size:var(--fs-100);line-height:1.45}
+#v-board .card .mu{font-size:var(--fs-100);line-height:var(--lh-helper)}
 /* ---- the panel tabs: the move list as a table with rhythm, not nine equal rows ---- */
 
 /* ---- try-a-move and practice: one coaching block under the board, inside the window ---- */
@@ -945,7 +958,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-stats .grp2{background:none;border:0;box-shadow:none;padding:0;border-radius:0;margin:0 0 22px}
 #v-stats .grp2:last-child{margin-bottom:0}
 /* the engine note carries Arabic next to a monospace control: give it a font that has it */
-#engnote{font-family:Cairo,system-ui,sans-serif;font-size:var(--fs-100);color:var(--mute)}
+#engnote{font-family:Cairo,system-ui,sans-serif;font-size:var(--fs-100);color:var(--mute);width:max-content;max-width:100%}
 /* ---- surfaces: one flat colour, no sheen. Hierarchy is the number and the label, not light. ---- */
 .card,.grp2,.pcard,.rc,.gc,.st4>div,.k2>div{
   background:var(--card)!important;box-shadow:var(--e1)!important;
@@ -964,7 +977,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #v-stats .st4:not(.k2)>div{padding:16px 20px}
 #v-stats .wdl{max-width:none}
 /* Home: the paste action is a normal primary button, not a hero */
-#v-home #go{flex:0 0 auto!important;padding:9px 16px!important}
+#v-home #go{flex:0 0 auto!important;padding:9px 16px!important;align-self:flex-start}
 #v-home .hero{padding:14px 20px}
 /* the green radial that sat on the top right of every figure card: there is no light source for it */.st4>div::after,
 #v-home .hero::before {content:none!important}
@@ -1030,7 +1043,7 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #pbw .anhead{display:flex;align-items:center;justify-content:space-between;gap:18px}
 #pbw .anhead b{font-size:16px;font-weight:700;letter-spacing:-.01em}
 #pbw .anbar{height:10px;border-radius:99px;background:var(--edge);overflow:hidden;margin:10px 0 12px}
-#pbw .anbar i{display:block;height:100%;width:0;background:var(--acc2);border-radius:99px;transition:width .25s}
+#pbw .anbar i{display:block;height:100%;width:0;background:var(--acc2);border-radius:99px;transition: width var(--m-slow)}
 #pbw .anfoot{display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:13px;color:var(--mute);min-height:26px}
 #pbw .anfoot .mu{font-variant-numeric:tabular-nums}
 #pbw #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink);font-weight:600;font-size:13.5px;background:var(--chip);border-radius:8px;padding:3px 9px}
@@ -1202,7 +1215,7 @@ body.analysing #pbw{display:flex;flex-direction:column;justify-content:flex-star
 /* the panel's cut is soft: a 24px fade into the card, only while there is more below */
 .pcard{position:relative}
 .pcard::after{content:"";position:absolute;inset-inline:1px;bottom:1px;height:24px;border-radius:0 0 13px 13px;
-  background:linear-gradient(to top,var(--card) 12%,transparent);pointer-events:none;opacity:0;transition:opacity .15s;z-index:3}
+  background:linear-gradient(to top,var(--card) 12%,transparent);pointer-events:none;opacity:0;transition: opacity var(--m-fast);z-index:3}
 .pcard.more::after{opacity:1}
 /* --- 4.0.0 geometry: the board fills its box, coordinates sit inside the board like the app drew them --- */
 /* The 4.0.0 layer moved the coordinates inside the board but left them underneath it:
@@ -1251,7 +1264,7 @@ body.fgB input,body.fgB textarea,body.fgB select{height:24px;border:1px solid va
 body.fgB textarea{height:auto;min-height:96px;padding:6px 7px;line-height:1.5;font-family:var(--fgmono);font-size:10.5px}
 body.fgB .btn{height:24px;padding:0 8px;font-size:11px;font-weight:500;border:1px solid var(--fgl);background:var(--fgk);border-radius:5px;box-shadow:none;gap:5px}
 body.fgB .btn .i{width:13px;height:13px}
-body.fgB #v-board .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;width:min(calc(100dvh - 240px),100%)!important;max-width:100%}
+body.fgB #v-board .edgrid:not(.play) .bw{position:relative;display:block;padding:0;margin:0;background:none;border:0;border-radius:0;box-shadow:none;outline:1px solid #ffffff1a;max-width:100%}
 body.fgB #v-board .bd{width:100%;border-radius:2px;box-shadow:0 0 0 1px #00000073,0 2px 10px #0000004d}
 body.fgB #v-board .eb{position:absolute;inset-inline-start:-17px;top:0;bottom:0;left:auto;width:6px;border-radius:2px;background:#171717;border:1px solid var(--fgl);box-shadow:none}
 html[dir="ltr"] body.fgB #v-board .eb{left:-17px;right:auto}
@@ -1327,8 +1340,7 @@ body.fgB{--sb:#ffffff2e;--sbh:#ffffff3d;--sba:#ffffff4d}
   body.fgB #v-board .gm{height:auto!important;min-height:0!important;padding-bottom:20px!important}
   body.fgB #v-board .gm>div:first-child{height:auto!important}
 }
-body.fgB #v-board #ln2{display:none}
-body.fgA .i,body.fgB .i{stroke-width:1.7}
+body.fgB #v-board .edgrid:not(.play) #ln2{display:none}
 body.fgA .i,body.fgB .i{stroke-width:1.6}
 
 /* --- the smallest size: chart labels, RTL volume, the gear's touch target, card padding --- */

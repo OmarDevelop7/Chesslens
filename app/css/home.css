@@ -50,7 +50,7 @@
   color: var(--color-text-secondary);
   font: 500 var(--text-label)/1 var(--font-ui);
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-fade), color var(--duration-fast) var(--ease-fade);
+  transition: background-color var(--m-fast) var(--m-fade), color var(--m-fast) var(--m-fade);
 }
 
 #v-home .importbar .segmented button.on {
@@ -71,7 +71,7 @@
   font: 400 var(--text-body)/1 var(--font-ui);
   direction: ltr;
   text-align: start;
-  transition: background-color var(--duration-fast) var(--ease-fade);
+  transition: background-color var(--m-fast) var(--m-fade);
 }
 
 #v-home .btn {
@@ -84,9 +84,9 @@
   font: 500 var(--text-body)/1 var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--duration-fast) var(--ease-fade),
-              color var(--duration-fast) var(--ease-fade),
-              transform var(--duration-fast) var(--ease-move);
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move);
 }
 
 #v-home .btn:active {
@@ -103,7 +103,7 @@
 #v-home .hd {
   margin: 0 0 var(--space-2);
   padding-inline: var(--space-5);
-  font: 400 var(--text-section)/1.4 var(--font-ui);
+  font: 400 var(--text-section)/var(--lh-helper) var(--font-ui);
   color: var(--color-text-secondary);
 }
 
@@ -124,7 +124,7 @@
   border-bottom: 1px solid var(--color-row-divider);
   color: var(--color-text-primary);
   font-size: var(--text-body);
-  transition: background-color var(--duration-fast) var(--ease-fade);
+  transition: background-color var(--m-fast) var(--m-fade);
 }
 
 #v-home .ro:last-child {
@@ -239,8 +239,8 @@
   color: var(--color-text-primary);
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-fade),
-              transform var(--duration-fast) var(--ease-move);
+  transition: background-color var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move);
 }
 
 #v-home #recent .rc:active {
@@ -453,7 +453,7 @@
 #v-home .reccards{display:flex;flex-direction:row;gap:14px;flex-wrap:wrap;align-items:flex-start}
 #v-home .acc-card{flex:0 1 420px;min-width:0;padding:0;position:relative;align-self:flex-start}
 #v-home .acc-open{display:flex;direction:inherit;align-items:center;gap:14px;width:100%;padding:14px 18px;background:none;border:0;
-  text-align:start;cursor:pointer;color:inherit;font:inherit}
+  text-align:start;cursor:pointer;color:inherit;font:inherit;transition:background-color var(--m-fast) var(--m-fade)}
 #v-home .acc-open .fx{display:flex;flex-direction:column;gap:2px;min-width:0}
 #v-home .acc-open .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #v-home .acc-open .rs{flex:none;margin-inline-start:auto}
@@ -483,7 +483,7 @@
 #v-home .st-left{text-align:start;max-width:none;width:100%}
 #v-home .st-narrow{max-width:640px}
 #v-home .st-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:14px 0 8px;overflow:hidden}
-#v-home .st-bar i{display:block;height:8px;border-radius:4px;background:var(--color-accent);transition:width .2s linear}
+#v-home .st-bar i{display:block;height:8px;border-radius:4px;background:var(--color-accent);transition: width var(--m-base) var(--m-linear)}
 #v-home .st-gap{margin:12px 0 18px}
 #v-home .st-rule{border-inline-start:3px solid #FF9F0A;padding-inline-start:14px}
 
@@ -556,7 +556,7 @@
   height: 16px;
   flex: none;
   transform: rotate(180deg);
-  transition: transform .18s ease;
+  transition: transform var(--m-base) var(--m-move);
 }
 
 #v-home .accthd[aria-expanded="false"] .i {
@@ -575,7 +575,7 @@
 #v-home #pgntog{cursor:pointer;justify-content:space-between;gap:10px}
 #v-home #pgntog:hover{background:rgba(255,255,255,.05)}
 #v-home #pgntog .pgtogcv{width:16px;height:16px;color:var(--color-text-secondary);flex:none;
-  transition:transform var(--duration) var(--ease-fade)}
+  transition: transform var(--m-base) var(--m-fade)}
 #v-home #pgntog[aria-expanded="true"] .pgtogcv{transform:rotate(180deg)}
 /* The paste card's own error line sits under the field it belongs to, not below the engine row. */
 #v-home #msg{min-height:0;font-size:12px}

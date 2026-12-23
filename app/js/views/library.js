@@ -18,7 +18,7 @@ import { store } from '../services/library-store.js';
 import { api } from '../services/api.js';
 import { accuracyOf } from '../domain/stats.js';
 import { desc } from '../util/errors.js';
-import { byNewest, fmtDate } from '../util/format.js';
+import { byNewest } from '../util/format.js';
 
 const hooks = { syncNav: () => {} };
 /** app.js gives the screen the pieces of itself it cannot import. */
@@ -96,22 +96,9 @@ async function askNewLibrary(btn){
  try{const r=await store.setAside();toast(L('احتُفظت المكتبة القديمة في '+(r.asidePath||r.aside)+' وبدأت مكتبة جديدة.','The old library is kept in '+(r.asidePath||r.aside)+' and a new one has started.'));location.reload()}
  catch(e){toast(L('تعذّر بدء مكتبة جديدة','Could not start a new library'))}}
 /* ---------- the library ----------
-   One row per saved game, grouped by the week it was played, the way the design lays the
-   library out. Every value on the row is one the app already stores: the two names and their
-   ratings, the result, the date, the opening, and the accuracy the analysis produced. */
-function libDate(e){
- const m=String(e.date||'').replace(/[.\/]/g,'-').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
- if(m)return new Date(+m[1],+m[2]-1,+m[3]);
- if(e.t)return new Date(e.t);
- return null;
-}
-// Monday of the week a game belongs to, as a sortable key.
-function libWeek(e){
- const d=libDate(e);if(!d)return 'old';
- const mon=new Date(d.getTime());mon.setHours(0,0,0,0);
- mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
- return mon.getFullYear()+'-'+String(mon.getMonth()+1).padStart(2,'0')+'-'+String(mon.getDate()).padStart(2,'0');
-}
+   One entry per saved game, drawn as a card in the grid and as a row in the list, in one flat run
+   the reader orders with the sort control. Every value shown is one the app already stores: the two
+   names and their ratings, the result, the opening, and the accuracy the analysis produced. */
 const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
 function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
  if(me.includes(w))return 'w';if(me.includes(b))return 'b';
@@ -140,7 +127,7 @@ function libRow(e){
  const nm=opp?esc(opp):`${esc(e.w||'?')} ${L('ضد','vs')} ${esc(e.b||'?')}`;
  const elo=c==='w'?e.be:c==='b'?e.we:'';
  const tc=((e.meta||{}).tc)||tcOf(e);
- const meta=[c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,window.innerWidth<=560)].filter(Boolean).join(' · ');
+ const meta=[c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc].filter(Boolean).join(' · ');
  const acc=accuracyOf(e)||[];
  const mine=c==='b'?acc[1]:acc[0];
  const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
@@ -149,7 +136,7 @@ function libRow(e){
  const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
  return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
   +badge
-  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span><span class="sm el">${esc(meta)}</span></span>`
+  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span>${meta?`<span class="sm el">${esc(meta)}</span>`:''}</span>`
   +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
   +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
   +`<span class="cv">${chev()}</span></button>`
@@ -296,7 +283,6 @@ function libCard(e){
   +`<span class="lop">${esc(e.open||L('لعبة','Game'))}</span>`
   +`<span class="lwho"><span class="lnm" title="${esc(opp||((e.w||'?')+' vs '+(e.b||'')))}">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
   +`<span class="lacc">${accRing(pct,30)}<span class="n laccn" style="color:${col}">${pct===null?'—':pct.toFixed(1)+'%'}</span></span>`
-  +`<span class="ldate">${esc([c==='w'?L('بالأبيض','as White'):c==='b'?L('بالأسود','as Black'):'',tc,fmtDate(e.date,window.innerWidth<=560)].filter(Boolean).join(' · '))}</span>`
   +`</span></button>`
   +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;
 }
@@ -336,25 +322,15 @@ export function renderLib(){hooks.syncNav();
  const la=$('#libadd');if(la)la.innerHTML=html`${raw(DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'')}`;
  const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
  // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
- const shown=a.slice(0,LIBWIN),groups=new Map();let rows=0;
+ const shown=a.slice(0,LIBWIN),parts=[];let rows=0;
  const asRow=libView()==='list';
+ // One flat run. No week headings, no buckets, no dates: the library is the games, in the order the
+ // reader picked, and nothing else. The grid and the list are the same run in two shapes.
  for(const e of shown){let h='';try{h=asRow?libRow(e):libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
-  const k=libWeek(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);rows++}
+  parts.push(h);rows++}
  const left=a.length-rows;
  if(rows){
-  const now=Date.now(),thisK=libWeek({t:now}),lastK=libWeek({t:now-7*864e5});
-  const keys=[...groups.keys()].sort().reverse();
-  const list=keys.map(k=>{
-   // One system for every heading: they are all weeks. The two nearest are said the way a person
-   // says them, and every older one is "Week of <date>" - the list used to mix "This week" with a
-   // bare date, which read as a day rather than a week.
-   const label=k==='old'?L('أقدم','Earlier'):k===thisK?L('هذا الأسبوع','This week'):k===lastK?L('الأسبوع الماضي','Last week')
-    :L('أسبوع '+fmtDate(k),'Week of '+fmtDate(k));
-   // The heading carries what the group is: how many games, and the average accuracy in it.
-   const gs=shown.filter(e=>libWeek(e)===k), accs=gs.map(libAccOf).filter(v=>v!==null);
-   const avg=accs.length?(accs.reduce((x,y)=>x+y,0)/accs.length):null;
-   const meta=`<span class="n">${gs.length}</span> ${L(gs.length===1?'لعبة':'ألعاب',gs.length===1?'game':'games')}${avg!==null?` · <span class="n">${avg.toFixed(1)}%</span> ${L('متوسط الدقة','avg accuracy')}`:''}`;
-   return `<div class="wk"><div class="hd">${esc(label)} <span class="sm wkc">${meta}</span></div><div class="gr${asRow?' rows':''}">${groups.get(k).join('')}</div></div>`}).join('')
+  const list=`<div class="gr${asRow?' rows':''}">${parts.join('')}</div>`
    +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
   lg.innerHTML=html`${raw(list)}`;
  }else{

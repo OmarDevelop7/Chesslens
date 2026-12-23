@@ -30,7 +30,7 @@ import { renderSet, exportBackup, wireSettings } from './js/views/settings.js';
 import { renderGames, doImport, splitPgn, refuseMultiGame, wireImport, IMPST } from './js/views/import.js';
 import { store } from './js/services/library-store.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
-import { hue, avatar } from './js/ui/avatar.js';
+import { avatar } from './js/ui/avatar.js';
 import { sfText, mkURL, spawn } from './js/services/engine-files.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
 import { play, snd, sndEnd, sfx, loadSounds, useSettings } from './js/services/sound.js';
@@ -56,13 +56,30 @@ const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().v
 /* The judgement maths (win%, accuracy, loss, the nine verdicts, game accuracy) lives in
    analysis.js, loaded before this script: it is pure arithmetic, and keeping it in a file of its
    own is what lets test/analysis.test.js check it against known values. */
-const applyLang=()=>{setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
+/* The flip itself, without the fade: everything that has to happen in the frame the direction
+   changes. */
+function flipLang(){setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
  $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
 // Attributes carry words too: an Arabic screen with an English aria-label reads as English to
 // anyone on a screen reader. They are set here, with the rest of the language.
 const A=[['#appnav',ar?'التنقل':'Main'],['#iuser',ar?'اسم المستخدم':'username'],['.tbgear',ar?'الإعدادات':'Settings'],['#anclr',ar?'امسح الأسهم':'Clear arrows']];
 A.forEach(([q,t])=>{const e=$(q);if(e)e.setAttribute('aria-label',t)});
-$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;syncNavGame();fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render()};
+$('#pgn').dir=$('#pgn').value?'ltr':document.documentElement.dir;syncNavGame();fillDepth();paintEngineNote();renderRecent();if(IG.length)renderGames();else renderImportHint();if(P&&R)renderGameAll();render();syncNavPill(true)}
+/* A language change used to be a cut: the page laid itself out in the other direction between two
+   frames and the eye caught the mirror. Now the shell fades out first, the flip happens while it is
+   invisible, and it fades back in - one opacity, both ways, nothing sliding sideways. At Off it is
+   the old single-frame swap, which is what Off means. */
+let LANGTOK=0;
+const applyLang=(instant)=>{
+ if(instant){flipLang();return}
+ const tok=++LANGTOK;
+ document.body.classList.add('langswap');
+ setTimeout(()=>{
+  if(tok!==LANGTOK)return;
+  flipLang();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tok===LANGTOK)document.body.classList.remove('langswap')}));
+ },120);
+};
 /* ---------- icons / pieces ---------- */
 // SAN is LTR content: inside an RTL sentence the trailing '+' jumps to the front unless the
 // move is isolated, so every move printed inside a sentence goes through here.
@@ -210,7 +227,12 @@ function fillDepth(){const s=$('#dp'),d=depths(),cap=KIND!=='wasm'&&KIND!=='asm'
  // Four names for four values, in both engines: the list and the names have to be the same
  // length, or the last levels print as "undefined" next to a real number.
  const n=[L('سريع','Fast'),L('متوازن','Balanced'),L('قوي','Strong'),L('أقصى','Max')];s.innerHTML=d.map((v,i)=>`<option value="${v}"${i===SET.di?' selected':''}>${n[i]} (${cap?(BUDGET[v]/1000).toFixed(1)+'s · '+v:v})</option>`).join('');syncDD()}
-function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
+// The analyse button carries the level's own words, read from the state (SET.di) every time the
+// level control is drawn: a label painted by the click would be lost on the next render, which is the
+// fault that took the site segment and the verdict frame out earlier tonight.
+const GO_KEY=['go_fast','go_bal','go_strong','go_max'];
+function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';
+ const g=$('#go span[data-l]');if(g){const k=GO_KEY[cur]||'go';g.dataset.l=k;g.textContent=D[k][SET.lang==='ar'?0:1]}m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 /* ---------- the opening book and the judge ---------- */
 let OP,OPRE,BOOK=null;
 function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}
@@ -338,9 +360,9 @@ class Explorer{
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
  push(m,g){this.fut=[];this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   const end=boardStatus(this.fen).end||null;sndEnd(end,this.fen);
-  this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze()}
- undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze()}
- redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze()}
+  this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze();if(this.c.sync)this.c.sync(this)}
+ undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze();if(this.c.sync)this.c.sync(this)}
+ redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze();if(this.c.sync)this.c.sync(this)}
  async analyze(){const tk=++this.tok;this.status='load';this.render();
   try{await ensureEngine();if(tk!==this.tok)return;const Ls=await an(POOL[0],this.fen,Math.min(DEPTH,18),1200);if(tk!==this.tok)return;
    this.cp=Ls[0].cp;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
@@ -460,6 +482,7 @@ function board(anim){
  {const ln=$('#gvmv');if(ln){const rr=cur?R[cur-1]:null,cp2=EV[V?V.bi:cur][0].cp;
   ln.innerHTML=cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>${rr?' '+bdg(rr.k):''} · ${L('التقييم','Eval')} <span class="n">${evTxt(cp2)}</span>`
    :`<span class="mu">${L('الوضع الابتدائي','Starting position')}</span>`}}
+ syncEvalCard();
  if(anim&&lm)animMove($('#bd1'),lm.from,lm.to,flip);
  // The plates, the dock and the spine line up with the board frame exactly, whatever the gauge costs.
  {const fit=()=>{const col=$('#v-game .gm>div'),sl=$('#v-game .bw');
@@ -657,23 +680,22 @@ function renderSum(){
  // measured at 6.16:1 against the card's lightest end, against 13.99:1 for the bright one.
  const counts=`<div class="vhead">${who('w')}<span class="vlab"></span>${who('b')}</div>`
   +ORDER.map(k=>{const w=stale?dash:cnt('w',k),b=stale?dash:cnt('b',k);
-    // The verdict's name sits in the badge cell and shows at the compact width, where there is no
-    // hover to read the title: nine unlabelled rows asked the reader to know the icons by heart.
-    return `<div class="vline" data-cls="${k}" title="${esc(cln(k))} · ${L('اضغط للتصفية','click to filter')}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}<span class="sm vn">${esc(cln(k))}</span></span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
+    // A row is the mark and its two counts, nothing else. The verdict's name is still on the row
+    // for a screen reader and in the tooltip, and it is said in full by the filter heading when the
+    // row is clicked; the row itself does not print it.
+    return `<div class="vline" data-cls="${k}" title="${esc(cln(k))} · ${L('اضغط للتصفية','click to filter')}" aria-label="${esc(cln(k))}"><span class="n cw${w>b?' lead':''}">${w}</span><span class="vmid">${bdg(k)}</span><span class="n cb${b>w?' lead':''}">${b}</span></div>`}).join('');
  const rows=stale?`<div class="ro"><div class="fx"><div class="sm">${L('لم يُقيَّم بعد.','Not rated yet.')}</div></div></div>`
   :(km.length?km.map(i=>{const r=R[i],sg=r.m.color==='w'?1:-1;
     const c1=(EV[i+1]&&EV[i+1][0]?EV[i+1][0].cp:0)*sg;
     return `<div class="ro k" data-i="${i+1}"><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${esc(pnum(i))} ${esc(r.m.san)}</span><span class="n ev" style="color:${CL[r.k].c}">${evTxt(c1)}</span><span class="sm lab">${why(i)[0]}</span></div></div><span class="cv">${chev()}</span></div>`}).join('')
    :`<div class="ro"><div class="fx"><div class="sm">${L('لا توجد أخطاء كبيرة، أداء نظيف.','No big mistakes — a clean game.')}</div></div></div>`);
  // The move you are on, said the way the design's evaluation card says it: the move, its
- // verdict, and the engine's own choice for that position.
- const rr=cur?R[cur-1]:null,cpNow=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
- const bst=EV[cur]&&EV[cur][0]&&EV[cur][0].pv&&EV[cur][0].pv[0]?sanOf(cur,EV[cur][0].pv[0]):'';
- const evalCard=`<div class="cd" style="display:flex;align-items:center;gap:14px;padding:14px 20px">`+
-  (rr?`<span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(rr.k)}</span>`:'')+
-  `<div class="fx"><div class="nm op">${cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>`:L('تقييم الموضع','Position evaluation')}</div>`+
-  `<div class="sm">${rr?cln(rr.k):''}${bst?` · ${L('أفضل نقلة','best')} <b class="n" style="color:#F2F6F3"><bdi dir="ltr">${esc(bst)}</bdi></b>`:''}</div></div>`+
-  `<div class="num n" style="font-size:26px">${evTxt(cpNow)}</div></div>`;
+ // verdict, and the engine's own choice for that position. The card is built by evalCardHTML() and
+ // refreshed on every step by syncEvalCard(): drawn once here it kept the position it was born on,
+ // and a card that says "best move e4" while the reader stands on move five is a lie about the
+ // board in front of him. Nothing is shown for a position the engine has no line for - the score
+ // reads "–" rather than a zero borrowed from a search that never ran.
+ const evalCard=evalCardHTML();
  // The two moves that decided it, picked from the same numbers the table uses, but read the way
  // the accuracy code reads a score: clamped, with a mate worth more than any centipawn gain.
  const bw=pickBestWorst(EV,R);
@@ -687,11 +709,25 @@ function renderSum(){
   evalCard+bestWorst+
   `<div><div class="hd">${L('لحظات حاسمة','Key moments')}</div><div class="gr">${rows}</div></div>`+
   `<div id="lnhost"></div><div id="ln" hidden></div><div id="fl"></div>`;
- graph();flt();
+ graph();flt();paintFilterFrame();
  // The accuracy figures arrive instead of appearing. Full only; Calm and Off leave them as they are.
  countUpAll($('#p-sum'),'.accrow .num, .num');
 }
 
+/* The card under the board, for the position on screen right now. */
+function evalCardHTML(){
+ const rr=cur?R[cur-1]:null;
+ const ln=EV&&EV[cur]&&EV[cur][0]?EV[cur]:null;
+ const cpNow=ln&&hasLine(ln)?ln[0].cp:null;
+ const bst=ln&&ln[0].pv&&ln[0].pv[0]?sanOf(cur,ln[0].pv[0]):'';
+ const known=!!rr&&rr.k!=='none';
+ return `<div class="cd" id="evcard" style="display:flex;align-items:center;gap:14px;padding:14px 20px">`+
+  (known?`<span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(rr.k)}</span>`:'')+
+  `<div class="fx"><div class="nm op">${cur?`${L('النقلة','Move')} <span class="n">${pnum(cur-1)}</span> <b class="n">${esc(P.moves[cur-1].san)}</b>`:L('تقييم الموضع','Position evaluation')}</div>`+
+  `<div class="sm">${known?cln(rr.k):''}${bst?` · ${L('أفضل نقلة','best')} <b class="n" style="color:#F2F6F3"><bdi dir="ltr">${esc(bst)}</bdi></b>`:''}</div></div>`+
+  `<div class="num n" style="font-size:26px">${cpNow==null?'–':evTxt(cpNow)}</div></div>`}
+/* Called from board(), which runs on every step, so the card moves with the board. */
+function syncEvalCard(){const e=$('#evcard');if(e&&P&&R&&EV)e.outerHTML=evalCardHTML()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
@@ -755,7 +791,7 @@ function renderTools(){
  panelEl('tl').innerHTML=
   trainCard+
   `<div class="gr">`+
-  `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('استكشف الموضع','Explore the position')}</div><div class="sm">${L('العب نقلات ضد المحرك من الموضع الحالي','Play moves against the engine from here')}</div></div><span class="cv">${chev()}</span></div>`+
+  `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('جرّب نقلات مع تقييم المحرك',"Try moves with the engine's evaluation")}</div><div class="sm">${L('من الموضع الحالي على الرقعة','From the current position on the board')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">${chev()}</span></div></div>`+
@@ -813,7 +849,7 @@ function fitPage(){const w=/** @type {HTMLElement} */ (document.querySelector('m
  // snap to the nearest card edge below the fold, which left the last card clipped by the frame
  // and a band of dead space above the bar at 420. Content taller than the frame scrolls inside it.
  w.style.height=avail+'px'}
-addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}});
+addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}syncNavPill(true)});
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}setRetry({L:list,k:-1,verdict:null});nextRetry()}
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){setRetry(null);EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
@@ -845,13 +881,13 @@ function pbShow(){const pb=$('#pbw');if(!pb)return;pb.hidden=false;pb.style.over
  const h=pb.getBoundingClientRect().height;
  if(!pb.animate){pb.style.overflow='';return}
  const a=pb.animate([{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3},{height:h+'px',opacity:1}],
-  {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+  {duration:mMs('--m-slow'),easing:mTok('--m-move')});
  a.onfinish=()=>{pb.style.overflow=''}}
 function pbHide(){const pb=$('#pbw');if(!pb)return;pb.style.overflow='hidden';
  if(!pb.animate){pb.hidden=true;pb.style.overflow='';return}
  const h=pb.getBoundingClientRect().height;
  const a=pb.animate([{height:h+'px',opacity:1},{height:'0px',paddingTop:'0px',paddingBottom:'0px',opacity:.3}],
-  {duration:180,easing:'ease'});
+  {duration:mMs('--m-base'),easing:mTok('--m-fade')});
  a.onfinish=()=>{pb.hidden=true;pb.style.overflow=''}}
 async function analyzeText(txt,meta){
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}const msg=$('#msg'),pb=$('#pbw'),pi=$('#pbi');msg.className='mu';msg.textContent='';
@@ -935,17 +971,60 @@ function syncNavGame(){const g=$('#navgame');if(!g)return;
  const id=lastGameId(),has=!!(id&&DB.games&&DB.games.find(x=>x.id===id));
  g.setAttribute('aria-disabled',has?'false':'true');
  g.title=has?L('افتح آخر لعبة فتحتها','Open the last game you opened'):L('افتح لعبة من المكتبة أولًا','Open a game from your library first')}
+/* The pill that marks the destination you are on. It is one element and it is placed from the lit
+   item's own box, measured against the nav's box, which is why it lands correctly in RTL, in LTR and
+   in the bottom bar without a second code path. The move is a transform, so nothing reflows; the
+   items themselves carry no fill, so the shape that leaves is the shape that arrives.
+   `instant` is for the frames where the position changed without the user travelling: the first
+   paint, a resize, a language flip. */
+let PILLSET=false;
+/* The verdict table is a filter, so the row you picked keeps its frame. It used to be painted only
+   by the click that set it: every rebuild of the table - a step, a re-render, a language flip, coming
+   back to the game screen - drew the rows without it and the frame vanished while the filter was
+   still on. Painting it from the state (CF) instead of from the event is what keeps the two together. */
+function paintFilterFrame(){$$('#p-sum .vrow .vline[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k))}
+function syncNavPill(instant){
+ const nav=$('#appnav'),pill=nav&&nav.querySelector('.navpill');
+ if(!nav||!pill)return;
+ const on=nav.querySelector('[data-nav].on');
+ if(!on){pill.style.opacity='0';return}
+ const nr=nav.getBoundingClientRect(),r=on.getBoundingClientRect(),snap=!!instant||!PILLSET;
+ // Below the sidebar breakpoint Settings lives in the title bar, so its bottom-bar item has no box:
+ // there is nothing to sit on, and a pill collapsed to zero would be a dot in the corner.
+ if(!r.width||!r.height){pill.style.opacity='0';PILLSET=true;return}
+ if(snap)pill.classList.add('noanim');
+ pill.style.opacity='1';
+ pill.style.setProperty('--navpill-x',(r.left-nr.left)+'px');
+ pill.style.setProperty('--navpill-y',(r.top-nr.top)+'px');
+ pill.style.setProperty('--navpill-w',r.width+'px');
+ pill.style.setProperty('--navpill-h',r.height+'px');
+ pill.style.setProperty('--navpill-r',getComputedStyle(on).borderRadius);
+ if(snap){void pill.offsetWidth;pill.classList.remove('noanim')}
+ PILLSET=true;
+}
 function setLastGame(id){try{localStorage.setItem('cl.last',id)}catch(e){}syncNavGame()}
 function openLastGame(){const id=lastGameId(),e=id&&DB.games&&DB.games.find(x=>x.id===id);
  if(!e){toast(L('افتح لعبة من المكتبة أولًا.','Open a game from your library first.'));return}
  openEntry(e.id)}
-function openGameView(){setCur(0);setViewRow(null);setLine(null);setConfirm(null);EX.on=false;setRetry(null);EX.note='';const s=mySide();setMineSide(s||'both');setFlip(s==='b');setTabValue('sum');route('game');renderGameAll();mv(0)}
+/* Opening a game clears the position, the line and the training state, but not the verdict filter
+   when it is the same game you were already reading: leaving the game screen for Settings and coming
+   back - which is what a language flip does - used to drop the filter and with it the frame around
+   the row you had picked, so the table looked like it had forgotten what you chose. A different game
+   still starts clean. */
+let OPENEDGAME=null;
+function openGameView(id){
+ setCur(0);setViewRow(null);setLine(null);
+ // A different game (or a fresh analysis, which passes nothing) starts with no filter; the same one
+ // keeps the verdict you picked, and the frame around it.
+ if(id!==OPENEDGAME)setConfirm(null);
+ OPENEDGAME=id||null;
+ EX.on=false;setRetry(null);EX.note='';const s=mySide();setMineSide(s||'both');setFlip(s==='b');setTabValue('sum');route('game');renderGameAll();mv(0)}
 async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
  if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
- try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};setEV(e.ev);if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});setDepth(e.d||DEPTH);evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView()}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
+ try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};setEV(e.ev);if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});setDepth(e.d||DEPTH);evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView(e.id)}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
 // without this the card you just analysed lands at the bottom of the library.
@@ -1000,7 +1079,12 @@ function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
 /* ---------- board editor ---------- */
 const BV={mode:'edit',grid:fenGrid(START),turn:'w',ep:'-',pal:null,palC:'b',flip:false,sel:null,err:'',hist:/** @type {any[]} */ ([]),fut:/** @type {any[]} */ ([])};
-const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
+// Play mode draws the FEN box and the undo/redo buttons once, when the screen is built, so both
+// went stale the moment a move was played: the box still showed the position the mode started
+// from, and Undo stayed disabled with a move in the history. The explorer reports every change
+// to the position, and these three lines are what keeps the panel telling the truth.
+const ebSync=x=>{const f=$('#fen');if(f)f.value=x.fen;const u=$('#bpanel [data-b="undo"]'),r=$('#bpanel [data-b="redo"]');if(u)u.disabled=!(x.hist||[]).length;if(r)r.disabled=!(x.fut||[]).length};
+const EB=new Explorer({bd:'#bd2',wrap:'#bw2',lines:'#ln2',noAct:true,flip:()=>BV.flip,sync:ebSync,btns:x=>`<button class="btn sm" data-b="edit">${ic('eraser')} ${L('تعديل الوضع','Edit position')}</button>`});
 const SIGN_EL=$('#sign');   // keep a reference: rewriting the settings card detaches it
 function renderSetAbout(){
  const host=$('#aboutgrp')||$('#setc');if(!host)return;
@@ -1043,7 +1127,7 @@ function renderBoard(){
  // engine is the same view with the engine answering your moves, and it sits beside it.
  const foot=ed
   ? `<div class="edfoot"><button type="button" class="bt pb edgo" data-b="an">${ic('chart-column')} ${L('حلّل هذا الوضع','Analyse this position')}</button>`+
-    `<button type="button" class="bt edgo" data-b="go">${ic('swords')} ${L('العب ضد المحرك','Play against the engine')}</button></div>`
+    `<button type="button" class="bt edgo" data-b="go">${ic('flask-conical')} ${L('جرّب نقلات مع تقييم المحرك',"Try moves with the engine's evaluation")}</button></div>`
   : `<div class="edfoot"><button type="button" class="bt pb edgo" data-b="edit">${ic('pencil')} ${L('تعديل الوضع','Edit position')}</button></div>`;
  el.innerHTML=(ed?turnRow:'')+edRows+fenRow+foot+`<p class="sm edhint">${edHint}</p>`+(BV.err?`<p class="err">${esc(BV.err)}</p>`:'');
  const bp=$('#bpal'),bp2=$('#bpal2');
@@ -1060,15 +1144,16 @@ function gridErr(g,turn){const ks={w:0,b:0};let pawn=false;for(const s in g){if(
  if(ks.w!==1||ks.b!==1||pawn)return L('الوضع غير صالح: يجب ملك واحد لكل لون، ولا بيادق في الصف الأول أو الأخير.','Invalid position: each side needs exactly one king, and no pawns on the first or last rank.');
  try{if(new Chess(gridFen(g,turn==='w'?'b':'w')).in_check())return L('الوضع غير قانوني: الملك الذي ليس دوره تحت كش.','Illegal position: the side not to move is in check.')}catch(e){return L('الوضع غير صالح.','Invalid position.')}
  return''}
-/* "Analyse this position" and "Play against the engine" are the same board with the engine on it;
-   what differs is what the panel says the reader is doing. The analysis is the default because it
-   is what the screen is for. */
+/* "Analyse this position" and "Try moves with the engine's evaluation" are the same board with the
+   engine on it; what differs is what the panel says the reader is doing. The analysis is the default
+   because it is what the screen is for. The second button used to promise an opponent the app does
+   not have: the engine evaluates the moves you play, it never plays one back. */
 function bdAnalyse(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
  BV.err='';BV.mode='play';EB.on=true;EB.note=L('يحلّل المحرك هذا الوضع ويعرض أفضل الخطوط. العب نقلة لترى ما بعدها.','The engine evaluates this position and shows the best lines. Play a move to see what follows.');EB.start(fen);renderBoard()}
 function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
- BV.err='';BV.mode='play';EB.on=true;EB.note=L('العب ضد المحرك من هذا الوضع.','Play against the engine from this position.');EB.start(fen);renderBoard()}
+ BV.err='';BV.mode='play';EB.on=true;EB.note=L('جرّب نقلاتك ويقيّم المحرك كل وضع.','Try your moves; the engine evaluates each position.');EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
 // The screens, in one table. Each entry says what shell the screen wears while it is on, and what
 // it draws. A screen with nothing to draw (the game view draws itself when a game is opened) has no
@@ -1095,6 +1180,7 @@ function render(){
   SHELL_CLASSES.forEach(c => document.body.classList.toggle(c, shell.includes(c)));
   $$('main > section').forEach(sec => { sec.hidden = sec.id !== 'v-' + v });
   $$('#appnav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v));
+  syncNavPill();
   if (screen.render) screen.render();
 }
 
@@ -1140,7 +1226,7 @@ document.addEventListener('click',e=>{
  // (.cls .cr[data-cls]) long after the scoreline replaced it, so the table looked clickable and
  // was not.
  const tr=/** @type {HTMLElement} */ (e.target).closest('#p-sum .vrow .vline[data-cls]');
- if(tr){const sp=/** @type {HTMLElement} */ (e.target).closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});$$('#p-sum .vrow .vline[data-cls]').forEach(r=>r.classList.toggle('on',!!CF&&r.dataset.cls===CF.k));flt();return}
+ if(tr){const sp=/** @type {HTMLElement} */ (e.target).closest('.cw,.cb'),k=tr.dataset.cls,s=sp?(sp.classList.contains('cw')?'w':'b'):null;setConfirm(CF&&CF.k===k&&CF.s===s?null:{k,s});paintFilterFrame();flt();return}
  // The brand is a link, not a button, and it carries data-nav like the rail items: let it
  // route the same way they do instead of falling through to nothing.
  // The design's segmented controls are <b> elements, not buttons (Settings > Language), so the
@@ -1185,10 +1271,20 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;setRetry(null);EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
   if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('لا يوجد PGN محفوظ','No saved PGN'));return}
+  // The statistics empty state points at the username field, so the click goes there rather than
+  // leaving the reader to find it: it is the one thing that turns those games into their figures.
+  // When a name is already set and still matches none of the saved games, the screen has no field
+  // of its own, and the field the label promises is the one in Settings. Going there is the same
+  // click doing what it says; returning without it left the button dead in that state.
+  if(a==='myusername'){const u=$('#stuser');if(u){u.focus();u.scrollIntoView({block:'center',behavior:'smooth'});return}
+   route('set');const f=$('#sme-c');if(f){f.focus();f.scrollIntoView({block:'center',behavior:'smooth'})}return}
   if(a==='new'){route('home')}else if(a==='train')startRetry(misList());else if(a==='retry1')startRetry([+d.i]);
   else if(a==='explore')startExplore();else if(a==='trainw')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='w'));else if(a==='trainb')startRetry(R.map((r,i)=>i).filter(i=>R[i].loss>=10&&R[i].m.color==='b'));
   else if(a==='cpgn')copyTxt(annotated());else if(a==='cfen')copyTxt(curFen());
-  else if(a==='tobd'){const f=curFen();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.ep=f.split(' ')[3]||'-';BV.mode='play';EB.on=true;EB.note='';EB.start(f);route('board')}
+  // The row is called "Open in the board editor", and it used to open the position in play mode:
+  // the explorer was started and the palette stayed hidden, so the one thing the row promises
+  // was the one thing missing. It opens the position for editing now, which is what it says.
+  else if(a==='tobd'){const f=curFen();bdSnap();BV.grid=fenGrid(f);BV.turn=f.split(' ')[1];BV.ep=f.split(' ')[3]||'-';BV.mode='edit';EB.on=false;EB.note='';BV.err='';BV.sel=null;BV.pal=null;BV.fut=[];route('board')}
   return}
  if(d.a){if(!P||!R)return;const a=d.a;if(a==='s')mv(0);else if(a==='p')mv(cur-1);else if(a==='n')mv(cur+1);else if(a==='e')mv(1e9);else if(a==='f'){setFlip(!flip);board()}
   return}
@@ -1210,14 +1306,12 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.turn){BV.turn=d.turn;renderBoard();return}
  if(d.set){const[k,v]=d.set.split(':');
   if(k==='lang'){SET.lang=v;applyLang()}
-   else if(k==='motion'){SET.motion=v;applyMotion()}
   // R3's other half: the same two requests the import makes, through the server's own net layer, so
   // "can this machine reach them" is answered by the app rather than by a browser on the side.
   // `return` matters: without it the handler falls through to store.set() and renderSet(), which
   // rewrites the About card and puts a fresh hidden #ktout back - the list was drawn and then
   // thrown away, which is what made this look broken twice.
   else if(k==='keytest'){if(VIEW==='set')drawKeyLog();return}
-  else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
@@ -1238,23 +1332,17 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
-// The two requests the Connection check makes, in one place so the click handler stays flat.
-function runNetcheck(btn){
- const out=$('#netchkout'),txt=$('#netchktxt');
- if(!out||!txt)return;
- out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');btn.disabled=true;
- api('/api/netcheck').then(r=>{
-  txt.textContent=['chesscom','lichess'].map(h=>h+' '+(r&&r[h]&&r[h].ok?'OK':'FAILED'+(r[h]&&r[h].code?' ('+r[h].code+')':''))).join(' · ');
- }).catch(err=>{txt.textContent=L('تعذّر الفحص','The check could not run')+' ('+(err&&err.code||'')+')'}).finally(()=>{btn.disabled=false});
-}
-
 // Keyboard path for the segmented controls: the selected option is the one tab reaches, Enter or Space
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.
-// Motion: one switch on <html data-motion="full|calm|off">. "System" follows the OS: calm when it asks for reduced motion.
-const MOTION_Q=window.matchMedia('(prefers-reduced-motion: reduce)');
-function applyMotion(){const m=SET.motion||'system';document.documentElement.dataset.motion=m==='system'?(MOTION_Q.matches?'calm':'full'):m}
-MOTION_Q.addEventListener('change',()=>{if((SET.motion||'system')==='system')applyMotion()});
+/* JS-driven motion reads the same tokens the stylesheets use. A WAAPI animation that disagrees with
+   the transition beside it by 80ms is the "two speeds" this pass exists to remove. */
+function mTok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+const mMs=n=>parseFloat(mTok(n))||0;
+// Motion is always on. There is no switch, no stored preference and nothing that reads one: the
+// attribute stays on "full" so every rule that asks for motion matches, and a preference left behind
+// by an older build is dropped on load rather than obeyed.
+function applyMotion(){document.documentElement.dataset.motion='full';const st=/** @type {any} */ (SET);delete st.motion}
 document.addEventListener('keydown',e=>{
  const t=e.target&&/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('.sg [role="radio"]');if(!t)return;
  const items=[...t.parentNode.querySelectorAll('[role="radio"]')],i=items.indexOf(t);
@@ -1418,7 +1506,7 @@ const KN_ART={
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
 (async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe});syncNavGame();
- $('#iuser').value=SET.me.c||'';applyMotion();applyLang();renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
+ $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:
@@ -1426,11 +1514,24 @@ function drawSign(){const svg=$('#pk');
 let DLGON=false;
 function dlgOpen(html,mount){
  const r=$('#dlgroot'),p=$('#dlgpanel');if(!r||!p)return;
+ if(DLGA){try{DLGA.cancel()}catch(e){}DLGA=null}clearTimeout(DLGT);
  p.innerHTML=html;r.hidden=false;DLGON=true;document.body.classList.add('dlgopen');
  const f=p.querySelector('[data-autofocus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},40);
  if(mount)mount(p);
 }
-function dlgClose(){const r=$('#dlgroot');if(r)r.hidden=true;DLGON=false;document.body.classList.remove('dlgopen')}
+/* Closing mirrors opening: the panel leaves with the reverse of the animation it arrived with,
+   read from the same tokens and driven from here, then the root hides. Off collapses the token to
+   1ms, so the branch below hides at once instead of waiting on an animation nobody can see. */
+let DLGT=0,DLGA=null;
+function dlgClose(){const r=$('#dlgroot');if(!r||r.hidden)return;
+ DLGON=false;document.body.classList.remove('dlgopen');
+ const p=$('#dlgpanel'),d=p&&(p.classList.contains('dlg')?p:p.querySelector('.dlg')),ms=mMs('--m-slow');
+ if(!d||ms<20){r.hidden=true;return}
+ try{if(DLGA)DLGA.cancel();
+  DLGA=d.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY('+(mTok('--m-travel')||'-8px')+')'}],
+   {duration:ms,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}catch(e){r.hidden=true;return}
+ clearTimeout(DLGT);
+ DLGT=setTimeout(()=>{r.hidden=true;if(DLGA){try{DLGA.cancel()}catch(e){}DLGA=null}},ms+20)}
 function dlgWire(p){
  p.querySelectorAll('[data-dlgclose]').forEach(b=>b.addEventListener('click',dlgClose));
 }

@@ -61,6 +61,33 @@
   width: 100%;
 }
 
+/* In play mode the board is not alone in this column: the engine's evaluation and its lines sit
+   under it, and they are the only thing the mode has to say. So the board gives them their room
+   instead of filling the window and pushing them past its edge, and the lines scroll inside their
+   own box rather than growing the page. */
+/* The board's size is a custom property the fgB generation feeds into an !important width and
+   height, so it cannot be out-argued by a plain rule here; the property is what changes instead,
+   on the frame and on the two boxes inside it that set it for themselves. */
+#v-board .edgrid.play #bw2,
+#v-board .edgrid.play #bw2 .bwrap,
+#v-board .edgrid.play #bw2 .bd {
+  --bw: min(100%, calc(100dvh - 400px)) !important;
+}
+
+#v-board .edgrid.play #ln2 {
+  width: min(100%, calc(100dvh - 400px));
+  max-height: 34dvh;
+  overflow: auto;
+  margin: 0 auto;
+}
+
+/* The engine's line is a chip on the game screen, one row, clipped at the card's edge. Here it is
+   the reason the mode exists and the box is narrower than the line, so it wraps instead of being
+   cut off mid-move. */
+#v-board .edgrid.play #ln2 .ln div {
+  white-space: normal;
+}
+
 /* the panel is a column of cards, not one card */
 #v-board #bpanel {
   position: static;
@@ -327,7 +354,7 @@ body.fgB #v-board .edfen {
    upwards and downwards only: sideways it would sit on its neighbour's half of the row. */
 #v-board .pr .pl.pal-c{position:relative;width:30px;min-width:30px;font-size:15px;line-height:1;padding:0;color:var(--color-text-secondary)}
 #v-board .pr .pl.pal-c::after{content:"";position:absolute;inset:-7px 0}
-#v-board .pr .pl{position:relative}
+#v-board .pr .pl{position:relative;transition:transform var(--m-fast) var(--m-move),background-color var(--m-fast) var(--m-fade),border-color var(--m-fast) var(--m-fade),box-shadow var(--m-fast) var(--m-fade)}
 #v-board .pr .pl::after{content:"";position:absolute;inset:-4px 0}
 #v-board .pr .pl.pal-c.on{outline:2px solid var(--color-accent);outline-offset:2px;color:var(--color-text-primary)}
 
@@ -688,3 +715,4 @@ body.fgB #v-board .edfen{field-sizing:content;height:auto!important;min-height:4
 
 /* The FEN may wrap so the whole string is always readable (the value itself is unchanged). */
 #v-board .edfen { white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: break-all !important; }
+#v-board .pr .pl:hover{background:rgba(255,255,255,.06)}

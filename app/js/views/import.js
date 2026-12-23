@@ -45,7 +45,10 @@ function siteImporter(){if(IMPORTER)return IMPORTER;
  return IMPORTER=CLIMP.mk({UP,getText,getJSON:async u=>JSON.parse(await getText(u))})}
 const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
-const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px">${avatar(p.name,p.avatar,1)}<div><b>${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
+/* The avatar sits on the card's own centre line, not on the text beside it. The row does not wrap:
+   a long name shortens with an ellipsis instead of pushing the picture onto a line of its own, which
+   is what made the picture look off-centre whenever the name was long or the rating line was empty. */
+const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px;flex-wrap:nowrap">${avatar(p.name,p.avatar,1)}<div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
  // One row per game: result, the opponent and their rating, then mode, date and opening,

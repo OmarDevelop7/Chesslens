@@ -2,17 +2,17 @@ body{margin:0}
 *{box-sizing:border-box}
 .app{width:1180px;height:800px;display:flex;direction:rtl;background:#141A16;color:#F2F6F3;font:400 14px/1.45 'Inter','Vazirmatn','Segoe UI Variable Text',-apple-system,system-ui,sans-serif;overflow:hidden}
 .sb{width:200px;background:#1A211C;border-inline-end:1px solid #2E3A32;padding:16px 10px;display:flex;flex-direction:column;gap:2px}
-.lg{font-weight:700;font-size:15px;padding:6px 10px 14px}
+.lg:not(.av){font-weight:700;font-size:15px;padding:6px 10px 14px}
 .it{display:flex;gap:10px;align-items:center;height:34px;padding:0 10px;border-radius:8px;color:#C7D0CA}
 .it svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .it.on{background:var(--color-accent);color:var(--color-text-on-accent)}
 .mn{flex:1;min-width:0;padding:24px 32px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
 .lt{margin:0;font-size:28px;font-weight:700;line-height:1.2}
 .mu{color:#9AA89F}
-.sm{color:#9AA89F;font-size:13px}
-.hd{font-size:13px;color:#9AA89F;padding:0 16px 6px}
+.sm{color:#9AA89F;font-size:13px;line-height:var(--lh-helper)}
+.hd{font-size:13px;color:#9AA89F;padding:0 16px 6px;line-height:var(--lh-helper)}
 .gr{background:#212A24;border-radius:12px;overflow:hidden}
-.ro{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 16px;border-bottom:1px solid #2E3A32}
+.ro{display:flex;align-items:center;gap:14px;min-height:50px;padding:10px 16px;border-bottom:1px solid #2E3A32}
 .ro:last-child{border-bottom:0}
 .fx{flex:1;min-width:0}
 .sg{display:inline-flex;background:#141A16;border-radius:9px;padding:2px}
@@ -40,8 +40,8 @@ body{margin:0}
    stylesheet's, so it follows the page when the language changes. */
 .cv:empty::before{content:"\203A";display:inline-block}
 html[dir="rtl"] .cv:empty::before{content:"\2039"}
-.sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none;border:0;padding:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
-.sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;background:#fff}
+.sw{width:42px;height:26px;border-radius:13px;background:#3A4A40;position:relative;flex:none;border:0;padding:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;transition:background-color var(--m-base) var(--m-fade)}
+.sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:inset-inline-start var(--m-base) var(--m-move)}
 .sw.on{background:var(--color-accent)}
 .sw.on::after{inset-inline-start:18px}
 .num{font-size:34px;font-weight:700;line-height:1.1}
@@ -57,8 +57,8 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--color-accent);out
 .ro.k:hover{background:#27322B}
 .ro.k{min-height:58px}
 .ro.a{color:var(--color-accent);font-weight:500;min-height:46px}
-.lg{display:flex;align-items:center;gap:10px}
-.lg img{width:28px;height:28px;border-radius:7px}
+.lg:not(.av){display:flex;align-items:center;gap:10px}
+.lg:not(.av) img{width:28px;height:28px;border-radius:7px}
 .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{width:58px;height:6px;border-radius:3px;background:#141A16;display:inline-block}
 .bar i{display:block;height:6px;border-radius:3px}
@@ -68,7 +68,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--color-accent);out
 .bar{background:#2E3A32}
 .app{background:radial-gradient(900px 520px at 88% -8%,#1F4A33 0%,rgba(31,74,51,0) 70%),#0E1511}
 .sb{width:84px;height:calc(100% - 40px);margin:20px 0;margin-inline-start:16px;border-radius:30px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));align-items:center;padding:14px 8px;gap:4px}
-.lg{font-size:0;padding:0 0 12px}
+.lg:not(.av){font-size:0;padding:0 0 12px}
 .it{flex-direction:column;gap:4px;height:60px;width:66px;justify-content:center;font-size:11px;border-radius:20px;padding:0}
 .it.on{box-shadow:0 0 24px var(--color-accent-glow)}
 .cd,.gr{border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -123,7 +123,6 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--color-accent);out
 #v-lib .lpx{flex:none;width:28px;height:28px;margin-inline-end:8px;padding:0;border:0;border-radius:8px;background:none;color:#5A6B60;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none}
 #v-lib .ro:hover .lpx{opacity:1;pointer-events:auto}
 #v-lib .lpx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#v-lib .wk .hd{font:400 13px/1.3 inherit;color:#9AA89F;padding:0 16px 6px;margin:0 0 6px}
 #v-lib #libadd .btn{height:36px;padding:0 16px;border-radius:13px;background:rgba(255,255,255,.09);color:#F2F6F3;font:500 14px inherit;display:inline-flex;align-items:center;gap:6px;box-shadow:none}
 /* Phone width: the row is a two-line grid instead of a squeezed line. The opponent is the one fact
    the row exists for, so it keeps its room and the opening - which used to be dropped here - takes

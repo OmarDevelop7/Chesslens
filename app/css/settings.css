@@ -449,11 +449,11 @@ html[dir="rtl"] #v-set .disc > summary::after {
 #v-set .disc > summary,
 #v-set .disc > summary::after,
 #v-set .acct input {
-  transition: background-color var(--duration-fast) var(--ease-fade),
-              color var(--duration-fast) var(--ease-fade),
-              box-shadow var(--duration-fast) var(--ease-fade),
-              transform var(--duration-fast) var(--ease-move),
-              inset-inline-start var(--duration) var(--ease-move);
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              box-shadow var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move),
+              inset-inline-start var(--m-base) var(--m-move);
 }
 
 #v-set .btn:active,
@@ -491,7 +491,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
 #v-set .bsws{display:flex;gap:10px;align-items:center}
 /* The swatch is 28px because the design says so, and the finger needs 44: the hit area is a
    pseudo-element, the same trick the gear uses, and nothing about the swatch moves. */
-#v-set .bsw{position:relative;width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
+#v-set .bsw{position:relative;width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none;transition:outline-color var(--m-base) var(--m-fade),outline-offset var(--m-base) var(--m-move),transform var(--m-fast) var(--m-move)}
 #v-set .bsw::after{content:"";position:absolute;inset:-8px;border-radius:12px}
 /* The row buttons are 36 tall by the design's measure; the finger gets 44 from a pseudo-element,
    and the button itself does not grow a pixel. */
@@ -518,8 +518,14 @@ html[dir="rtl"] #v-set .disc > summary::after {
 }
 
 /* The design draws the volume as a static track; the real control is a range input wearing it. */
-#v-set .vol{-webkit-appearance:none;appearance:none;width:180px;height:4px;min-height:0;
-  border-radius:2px;background:transparent;outline:0;margin:0;flex:none}
+/* The track shares its row with the row's label. It keeps 180px when the card has the room and gives
+   some of it back when it does not, so the label stays on one line instead of stacking and making
+   this row taller than the ones above it. */
+#v-set .vol{-webkit-appearance:none;appearance:none;width:auto;height:4px;min-height:0;
+  border-radius:2px;background:transparent;outline:0;margin:0;flex:0 1 180px;min-width:70px;max-width:180px}
+/* A settings row's label takes the width its words need before the control gives any up: a label
+   with a zero basis was the first thing to shrink, which is what wrapped "مستوى الصوت" in two. */
+#v-set .ro .fx{flex:0 1 auto}
 /* the legacy skin gives every range a 22px padded box; this one is just the 4px line */
 #v-set .vol{height:4px!important;min-height:0!important;background:transparent!important;padding:0!important}
 /* The thumb is drawn in the app's language rather than as a plain white circle: a small accent
@@ -1048,11 +1054,11 @@ html[dir="rtl"] #v-set .disc > summary::after {
 #v-set .disc > summary,
 #v-set .disc > summary::after,
 #v-set .acct input {
-  transition: background-color var(--duration-fast) var(--ease-fade),
-              color var(--duration-fast) var(--ease-fade),
-              box-shadow var(--duration-fast) var(--ease-fade),
-              transform var(--duration-fast) var(--ease-move),
-              inset-inline-start var(--duration) var(--ease-move);
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              box-shadow var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move),
+              inset-inline-start var(--m-base) var(--m-move);
 }
 
 #v-set .btn:active,
@@ -1090,7 +1096,7 @@ html[dir="rtl"] #v-set .disc > summary::after {
 #v-set .bsws{display:flex;gap:10px;align-items:center}
 /* The swatch is 28px because the design says so, and the finger needs 44: the hit area is a
    pseudo-element, the same trick the gear uses, and nothing about the swatch moves. */
-#v-set .bsw{position:relative;width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none}
+#v-set .bsw{position:relative;width:28px;height:28px;border-radius:8px;border:0;padding:0;cursor:pointer;flex:none;transition:outline-color var(--m-base) var(--m-fade),outline-offset var(--m-base) var(--m-move),transform var(--m-fast) var(--m-move)}
 #v-set .bsw::after{content:"";position:absolute;inset:-8px;border-radius:12px}
 /* The row buttons are 36 tall by the design's measure; the finger gets 44 from a pseudo-element,
    and the button itself does not grow a pixel. */
@@ -1117,8 +1123,8 @@ html[dir="rtl"] #v-set .disc > summary::after {
 }
 
 /* The design draws the volume as a static track; the real control is a range input wearing it. */
-#v-set .vol{-webkit-appearance:none;appearance:none;width:180px;height:4px;min-height:0;
-  border-radius:2px;background:transparent;outline:0;margin:0;flex:none}
+#v-set .vol{-webkit-appearance:none;appearance:none;width:auto;height:4px;min-height:0;
+  border-radius:2px;background:transparent;outline:0;margin:0;flex:0 1 180px;min-width:70px;max-width:180px}
 /* the legacy skin gives every range a 22px padded box; this one is just the 4px line */
 #v-set .vol{height:4px!important;min-height:0!important;background:transparent!important;padding:0!important}
 /* The thumb is drawn in the app's language rather than as a plain white circle: a small accent

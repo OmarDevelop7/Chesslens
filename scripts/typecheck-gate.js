@@ -13,7 +13,16 @@ const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 
 const FILE = path.join(__dirname, '..', 'typecheck-baseline.json');
-const key = line => line.replace(/: error (TS\d+):.*$/, ' $1').trim();
+// The key names the file, the code and the message - not the position. Keyed by position, every
+// diagnostic below an inserted line read as new: adding three lines near the top of app.js reported
+// forty errors that had been there for months, and a real one could hide in that noise.
+const key = line => {
+  const m = /^(.*?)\(\d+,\d+\): error (TS\d+): (.*)$/.exec(line);
+  return m ? m[1] + ' ' + m[2] + ': ' + m[3].trim() : line.trim();
+};
+// Keys written before this change are "file(line,col) TSxxxx" and carry no message, so they match
+// on the file and the code alone until the baseline is next written by --set.
+const legacy = k => k.replace(/\(\d+,\d+\)/, '');
 
 let out = '';
 try {
@@ -39,8 +48,9 @@ if (process.argv.includes('--set')) { save(count); console.log('typecheck baseli
 
 const base = load();
 if (count > base.diagnostics) {
-  const known = new Set(base.keys);
-  const fresh = lines.filter(l => !known.has(key(l)));
+  const known = [...new Set(base.keys.map(legacy))];
+  const isKnown = k => { for (const b of known) if (k === b || k.startsWith(b + ':') || k.startsWith(b + ' ')) return true; return false; };
+  const fresh = lines.filter(l => !isKnown(key(l)));
   console.error('TYPECHECK GATE FAILED: ' + count + ' diagnostics, baseline is ' + base.diagnostics + '.');
   if (fresh.length) { console.error('New since the baseline:'); console.error(fresh.slice(0, 40).join('\n')); }
   else { console.error('The count rose but every diagnostic is one the baseline already had; a move changed a position.'); }

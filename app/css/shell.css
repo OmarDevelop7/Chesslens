@@ -35,6 +35,7 @@ html[dir="rtl"] body.fgA {
    was cut by the bar's bottom edge. The offset is the bar's own height, stated once here, so
    no screen has to reserve it and nothing can start or end up behind the controls. */
 #appbar + main.wrap {
+  transition: opacity var(--m-fast) var(--m-fade);
   height: calc(100vh - var(--shell-titlebar));
   margin-block-start: var(--shell-titlebar);
   margin-inline-start: var(--shell-content-start);
@@ -44,6 +45,7 @@ html[dir="rtl"] body.fgA {
 
 /* ---------- title bar ---------- */
 #appbar {
+  transition: opacity var(--m-fast) var(--m-fade);
   position: static;
 }
 
@@ -122,7 +124,7 @@ html[dir="rtl"] body.fgA {
   overflow: hidden;
 }
 
-.tb #me .av {
+.tb #me .av:not(.av-pawn) {
   width: 22px;
   height: 22px;
   min-width: 22px;
@@ -132,6 +134,7 @@ html[dir="rtl"] body.fgA {
   display: block;
   font-size: 11px;
 }
+
 
 .tb #me span {
   overflow: hidden;
@@ -149,7 +152,7 @@ html[dir="rtl"] body.fgA {
     padding-inline: 3px 9px;
   }
 
-  .tb #me .av {
+  .tb #me .av:not(.av-pawn) {
     width: 20px;
     height: 20px;
     min-width: 20px;
@@ -206,6 +209,7 @@ html.mac .tb {
 /* ---------- pill navigation ---------- */
 #appnav {
   position: fixed;
+  transition: opacity var(--m-fast) var(--m-fade);
   inset-block-start: calc(var(--shell-titlebar) + 8px);
   inset-block-end: var(--shell-nav-inset);
   inset-inline-start: var(--shell-nav-inset);
@@ -222,6 +226,8 @@ html.mac .tb {
 }
 
 .navitem {
+  position: relative;
+  z-index: 1;
   width: var(--shell-nav-item-width);
   height: var(--shell-nav-item-height);
   flex: none;
@@ -257,24 +263,45 @@ html[dir="rtl"] .navitem {
   color: var(--color-text-primary);
 }
 
+/* The item itself carries no fill: the pill behind it is the fill, so that one shape can move from
+   destination to destination instead of two rectangles fading past each other. */
 .navitem.on {
-  background: var(--color-accent);
+  background: none;
   color: var(--color-text-on-accent);
+}
+
+.navitem.on:hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+.navitem.on:active {
+  background: rgba(0, 0, 0, .10);
+}
+
+/* ---------- the destination pill ----------
+   One element marks where you are, and it travels. It is placed from the lit item's own box in JS
+   (syncNavPill), so the same rule works in RTL, in LTR and in the bottom bar with no second code
+   path. Transform only: no layout, and no repaint of the label underneath. */
+#appnav .navpill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--navpill-w, 0px);
+  height: var(--navpill-h, 0px);
+  transform: translate3d(var(--navpill-x, 0px), var(--navpill-y, 0px), 0);
+  border-radius: var(--navpill-r, var(--radius-nav-item));
+  background: var(--color-accent);
   /* F18: the active destination is a lit pill, not a filled rectangle - the halo is the accent's
      own glow at low opacity, so it reads as light coming off the item rather than a second shape.
      A static box-shadow, never a filter: nothing here costs a composite pass. */
   box-shadow:
     0 0 0 1px var(--color-accent-hi) inset,
     0 6px 18px -6px var(--color-accent-glow);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--m-base) var(--m-move);
 }
 
-.navitem.on:hover {
-  background: var(--color-accent-hi);
-}
-
-.navitem.on:active {
-  background: var(--color-accent-lo);
-}
 
 /* A destination with nothing to open is only dimmed, the way the design draws an item it
    cannot open: no border, no marker, just the quieter label. Its title says why. */
@@ -385,9 +412,9 @@ html[dir="rtl"] .navitem {
 .navitem,
 .wctl button,
 .appbrand {
-  transition: background-color var(--duration-fast) var(--ease-fade),
-              color var(--duration-fast) var(--ease-fade),
-              transform var(--duration-fast) var(--ease-move);
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move);
 }
 
 .navitem:active:not([aria-disabled="true"]),
@@ -395,10 +422,54 @@ html[dir="rtl"] .navitem {
   transform: scale(.96);
 }
 
+/* Rows, cells and tabs answer the pointer the way the nav does: a tint over the surface they already
+   sit on, on the fast step, and a press that dips a hair. Nothing moves, so nothing reflows. The two
+   rows that were clickable with no hover at all - key moments and mistakes - now behave like the
+   move cells beside them. Cards keep their own slower lift. */
+html[data-motion] #p-mv .mc,
+html[data-motion] #p-mis .ro[data-i],
+html[data-motion] #fl [data-i],
+html[data-motion] #v-game .ro.k[data-i],
+html[data-motion] #p-sum .vline[data-cls],
+html[data-motion] #tabs b,
+html[data-motion] #v-set .ro,
+html[data-motion] #v-set .sg b,
+html[data-motion] #v-lib .ov {
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              border-color var(--m-fast) var(--m-fade),
+              box-shadow var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move);
+}
+
+@media (hover: hover) {
+  html[data-motion] #p-mv .mc:hover,
+  html[data-motion] #p-mis .ro[data-i]:hover,
+  html[data-motion] #fl [data-i]:hover,
+  html[data-motion] #v-game .ro.k[data-i]:hover,
+  html[data-motion] #tabs b:hover,
+  html[data-motion] #p-sum .vline[data-cls]:hover,
+  html[data-motion] #v-set .ro:hover,
+  html[data-motion] #v-set .sg b:hover {
+    background-color: rgba(255, 255, 255, .06);
+  }
+}
+
+
+/* The language flip. The shell fades, the page lays itself out in the other direction while it is
+   invisible, and it fades back: one opacity both ways, so the mirror is never caught mid-frame and
+   nothing slides sideways. The pill and the lit row are placed again inside that same frame, which
+   is why they land where they belong instead of travelling across the screen. */
+body.langswap main.wrap,
+body.langswap #appbar,
+body.langswap #appnav {
+  opacity: 0;
+}
+
 /* A view arriving: one short fade with a 6px lift, then it is still. Cheap (opacity and
    transform only) and it is what makes a nav switch read as a change rather than a cut. */
 main.wrap > section.view.enter {
-  animation: view-in var(--duration) var(--ease) both;
+  animation: view-in var(--m-slow) var(--m-move) both;
 }
 
 @keyframes view-in {
@@ -590,9 +661,16 @@ main.wrap::-webkit-scrollbar,.view::-webkit-scrollbar,.view *::-webkit-scrollbar
 /* It has to beat each screen's own id-scoped .pgsub/.sm size, so it is stated once here with
    !important rather than repeated in six files. */
 html[dir="rtl"] .sm,
+html[dir="rtl"] .stquiet,
 html[dir="rtl"] .pgsub {
   font-size: 14px !important;
-  line-height: 1.6 !important;
+  line-height: var(--lh-helper) !important;
+}
+
+/* A card's own title sits on the same tight box in Arabic: 1.45em leaves the descender of a ع or a ى
+   resting on the helper line under it. Titles get the leading, not the size. */
+html[dir="rtl"] .tl {
+  line-height: 1.55;
 }
 
 /* The page header is one block on every screen. Home's is a bare .lt + .sm, and the app's main
@@ -622,8 +700,12 @@ html[dir="rtl"] .fx > div {
   line-height: 1.6;
 }
 
+/* The Arabic description used to be pushed down 4px here on top of the 5px gap the row already
+   has, so the same card read 9px apart in Arabic and 5px in English - the line looked like it had
+   been dropped into the card. The line-height below is what gives the Arabic ink its room; the
+   spacing between a title and its description is the row's own gap, in both languages. */
 html[dir="rtl"] .fx > div + .sm {
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 /* The page title's line box is 1.2em, which the Arabic ink overflows: its bottom cleared the
@@ -633,41 +715,21 @@ html[dir="rtl"] .pghead .pgt {
 }
 
 /* =====================================================================================================
-   Motion. One switch: <html data-motion="full | calm | off">  (Settings -> Animations).
-   "System" resolves to calm when the OS asks for reduced motion, to full otherwise.
+   Motion. The scale lives in tokens.css (--m-fast / --m-base / --m-slow, --m-move, --m-fade) and so
+   do the three levels: <html data-motion="full | calm | off">, set from Settings -> Animations.
    full : screens rise in, cards lift, buttons press, lists arrive one after another.
    calm : the same feedback as fades and colour only. Nothing travels across the screen.
-   off  : nothing animates.
-   Nothing below uses a blanket "* { animation: none }": the OS preference only picks the default level.
+   off  : every duration is 1ms.
+   This file only spends those tokens.
    ===================================================================================================== */
-:root {
-  --travel: 10px; --lift: 3px; --stagger: 38ms;
-  --dur-fast: 140ms; --dur: 220ms; --dur-slow: 340ms;
-  --duration-fast: 140ms; --duration: 220ms; --duration-slow: 340ms;
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
-}
-html[data-motion="calm"] {
-  --travel: 0px; --lift: 0px; --stagger: 0ms;
-  --dur-fast: 100ms; --dur: 150ms; --dur-slow: 220ms;
-  --duration-fast: 100ms; --duration: 150ms; --duration-slow: 220ms;
-}
-html[data-motion="off"] {
-  --travel: 0px; --lift: 0px; --stagger: 0ms;
-  --dur-fast: 1ms; --dur: 1ms; --dur-slow: 1ms;
-  --duration-fast: 1ms; --duration: 1ms; --duration-slow: 1ms;
-}
-html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
-  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important; scroll-behavior: auto !important;
-}
 
-@keyframes view-in { from { opacity: 0; transform: translateY(var(--travel)); } to { opacity: 1; transform: none; } }
-@keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--travel) * 1.4)); } to { opacity: 1; transform: none; } }
+
+@keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--m-travel) * 1.4)); } to { opacity: 1; transform: none; } }
 
 /* the first dozen cards of a screen arrive one after another */
 html[data-motion] main.wrap > section.view.enter .lcard {
-  animation: rise var(--dur-slow) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * var(--stagger));
+  animation: rise var(--m-slow) var(--m-move) both;
+  animation-delay: calc(var(--i, 0) * var(--m-stagger));
 }
 html[data-motion] main.wrap > section.view.enter .lcard:nth-child(1),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(1){--i:0}
 html[data-motion] main.wrap > section.view.enter .lcard:nth-child(2),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(2){--i:1}
@@ -685,22 +747,24 @@ html[data-motion] main.wrap > section.view.enter .lcard:nth-child(12),html[data-
 /* cards answer the pointer; buttons answer the press */
 @media (hover: hover) {
   html[data-motion] .lcard, html[data-motion] .rc {
-    transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+    transition: transform var(--m-base) var(--m-move), box-shadow var(--m-base) var(--m-move), border-color var(--m-base) var(--m-move);
   }
   html[data-motion] .lcard:hover, html[data-motion] .rc:hover {
-    transform: translateY(calc(var(--lift) * -1));
+    transform: translateY(calc(var(--m-lift) * -1));
     box-shadow: 0 16px 36px #0009, 0 0 0 1px #7fb13c66;
   }
 }
 html[data-motion] .lcard:active, html[data-motion] .rc:active { transform: scale(.985); }
-html[data-motion] .bt { transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
-html[data-motion] .bt:active { transform: scale(.97); }
+html[data-motion] .bt { transition: transform var(--m-fast) var(--m-move), filter var(--m-fast) var(--m-move), background-color var(--m-fast) var(--m-move), box-shadow var(--m-fast) var(--m-move); }
+html[data-motion] .bt:active,
+html[data-motion] #p-mv .mc:active,
+html[data-motion] #p-mis .ro[data-i]:active,
+html[data-motion] #v-game .ro.k[data-i]:active,
+html[data-motion] #tabs b:active { transform: scale(.97); }
 html[data-motion] .bt.pb:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #7fb13c55; }
 
 /* Toast and dialog: the two surfaces that appear while you are doing something else, so they have to
    arrive rather than blink into place. Same tokens as everything else - Full travels, Calm only fades
    (--travel is 0 there), Off is 1ms. */
-@keyframes cl-dlg-in { from { opacity: 0; transform: translateY(var(--travel)); } to { opacity: 1; transform: none; } }
-@keyframes cl-toast-in { from { opacity: 0; transform: translateY(calc(var(--travel) * .6)); } to { opacity: 1; transform: none; } }
-html[data-motion] .dlgroot:not([hidden]) .dlg { animation: cl-dlg-in var(--dur) var(--ease-out) both; }
-html[data-motion] #toast.on { animation: cl-toast-in var(--dur) var(--ease-out) both; }
+@keyframes cl-dlg-in { from { opacity: 0; transform: translateY(var(--m-travel)); } to { opacity: 1; transform: none; } }
+html[data-motion] .dlgroot:not([hidden]) .dlg { animation: cl-dlg-in var(--m-slow) var(--m-move) both; }

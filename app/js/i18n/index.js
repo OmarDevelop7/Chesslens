@@ -31,6 +31,13 @@ export const D = {
   pgn_up: ['رفع ملف', 'Upload file'],
   pgn_file: ['PGN / ملف', 'PGN / File'],
   go: ['حلّل اللعبة', 'Analyze game'],
+  // The analyse button says what the level beside it is about to spend. One label per level, in the
+  // same register as the level's own name, and no level promises more than it does: the quick level
+  // is 18 plies on a 0.6s cap, so its words say quick rather than deep.
+  go_fast: ['حلّل سريعًا', 'Analyze fast'],
+  go_bal: ['حلّل متوازن', 'Analyze balanced'],
+  go_strong: ['حلّل بقوة', 'Analyze strong'],
+  go_max: ['حلّل بأقصى قوة', 'Analyze max'],
   recent: ['آخر تحليلاتك', 'Recent analyses'],
   tab_sum: ['ملخص', 'Summary'],
   tab_mv: ['الحركات', 'Moves'],

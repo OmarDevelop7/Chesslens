@@ -47,6 +47,9 @@ function acctHead(site){
 // has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
 const acctSites=()=>['c','l'].filter(s=>SET.me[s]);
 let STTAB='c';
+let STASK_SITE='c';
+// The figures the last draw put on the page, so the next draw can tell which of them changed.
+let STLAST=/** @type {string[]|null} */ (null);
 export function renderStats(quiet){
  const el=$('#stc');if(!el)return;
  // A screen with no username used to count nothing and then print that nothing as results: 0%
@@ -62,7 +65,12 @@ export function renderStats(quiet){
  const resT=(site&&A&&A.stats&&A.stats.total)?A.stats.total:{w:S.W,d:S.Dr,l:S.Lo};
  const total=resT.w+resT.d+resT.l;
  const acc=Math.round(S.avgAcc||0);
- const lastG=DB.games.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
+ // One population for the whole screen: the games the app can credit to this user. The hero, the
+ // trend and the last-game figure all read it, so no card can say "nothing here" over a chart
+ // drawn from the raw library.
+ const MINE=CLStats.myGames(DB.games,names,true);
+ const anyAnalysed=DB.games.some(g=>CLStats.accuracyOf(g));
+ const lastG=MINE.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
  // The figure under "Last game" is the accuracy you scored in it. It read the first element of
  // the pair, which is White's number whether or not you were White.
  const lastPA=lastG?CLStats.accuracyOf(lastG):null;
@@ -74,37 +82,51 @@ export function renderStats(quiet){
  const emptyCard=(h,line,act)=>`<div class="stcard"><h4>${h}</h4><div class="stempty"><p class="stquiet">${line}</p>${act||''}</div></div>`;
  const ring=`<svg class="sting" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="val" stroke-dasharray="${(acc*3.267).toFixed(1)} 327"/></svg>`;
  const hero=(S.n||total)?`<div class="stcard sthero"><div class="stheroa">${ring}<div class="stheroacc"><b>${acc}%</b><span>${L('متوسط الدقة','Avg accuracy')}</span></div></div>
-  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
+  <div class="stherob"><div class="stlast"><span>${L('آخر لعبة','Last game')} <b>${lastAcc}%</b></span>${S.n>1&&delta!==0?`<em class="stchip ${delta<0?'neg':'pos'}">${delta>=0?'↑':'↓'} ${Math.abs(delta).toFixed(1)} ${delta>=0?L('فوق متوسطك','above your average'):L('تحت متوسطك','below your average')}</em>`:''}</div>
   ${modes&&['rapid','blitz','bullet'].some(k=>modes[k])?`<div class="stmodes">${['rapid','blitz','bullet'].map(k=>{const m=modes&&modes[k];return m?`<div><span>${modeL(k)}</span><b>${esc(m.rating||'—')}</b></div>`:''}).join('')}</div>`
    :`<div class="stmodes stsrc"><div><span>${L('المصدر','Source')}</span><b>${site?L('حساب '+SITEN[site],SITEN[site]+' account'):L('ألعابك هنا','My games here')}</b></div><div><span>${L('ألعاب محللة','Games analysed')}</span><b>${S.n}</b></div></div>`}</div></div>`
-  :`<div class="stcard sthero stheroempty"><div><div class="tl">${L('لا توجد أرقام بعد','No figures yet')}</div><p class="stquiet">${L('حلّل لعبة واحدة على الأقل، وستجد هنا متوسط دقتك ونتائجك وافتتاحياتك.','Analyse at least one game and your average accuracy, results and openings appear here.')}</p>${importBtn}</div></div>`;
+  // "Analyse at least one game" is only true when there is nothing analysed. When the library
+  // holds analysed games the app cannot credit to anyone, the honest sentence is the one that
+  // says so. There are two ways to be in that state and they need different words: with no
+  // username the field is the card directly above this one, and with a username that matches none
+  // of the saved games the field is the one in Settings, so "above" would be a lie.
+  :`<div class="stcard sthero stheroempty"><div><div class="tl">${anyAnalysed?L('ألعابك هنا، لكننا لا نعرف أي لاعب أنت','Your games are here, but the app cannot tell which player is you'):L('لا توجد أرقام بعد','No figures yet')}</div><p class="stquiet">${anyAnalysed?(names.length?L('الاسم في الإعدادات لا يطابق هذه الألعاب، فلا نعرف أي لاعب أنت. صحّحه هناك وستظهر أرقامك هنا.','The name in Settings does not match these games, so the app cannot tell which player is you. Correct it there and your figures appear here.'):L('هذه الألعاب محللة، لكن التطبيق لا يعرف أي لاعب أنت. اكتب اسمك على Chess.com أو Lichess في الأعلى، وستظهر أرقامك هنا.','These games are analysed, but the app cannot tell which player is you. Type your username for Chess.com or Lichess above and your figures appear here.')):L('حلّل لعبة واحدة على الأقل، وستجد هنا متوسط دقتك ونتائجك وافتتاحياتك.','Analyse at least one game and your average accuracy, results and openings appear here.')}</p>${anyAnalysed?`<button type="button" class="btn pri" data-act="myusername">${L('اكتب اسمك','Type your username')}</button>`:importBtn}</div></div>`;
  const rt=total||1;
  const results=total?`<div class="stcard"><h4>${L('النتائج','Results')}<span class="sttot"><b class="n">${total}</b> ${L('لعبة','games')}</span></h4><div class="stbar"><i class="w" style="width:${resT.w/rt*100}%"></i><i class="d" style="width:${resT.d/rt*100}%"></i><i class="l" style="width:${resT.l/rt*100}%"></i></div>
   <div class="stnums"><div><b class="w">${Math.round(resT.w/rt*100)}%</b><span>${L('فوز','Wins')} <i class="n">${resT.w}</i></span></div><div><b class="d">${Math.round(resT.d/rt*100)}%</b><span>${L('تعادل','Draws')} <i class="n">${resT.d}</i></span></div><div><b class="l">${Math.round(resT.l/rt*100)}%</b><span>${L('خسارة','Losses')} <i class="n">${resT.l}</i></span></div></div></div>`
-  :emptyCard(L('النتائج','Results'),L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),importBtn);
+  :emptyCard(L('النتائج','Results'),anyAnalysed?L('من ألعابك أنت.','From your own games.'):L('لم تُحفظ نتيجة بعد، فلا شيء لتقسيمه.','No result has been saved yet, so there is nothing to divide.'),anyAnalysed?null:importBtn);
  // One list feeds both the bars and the dates. They used to come from two places - the trend from
  // the stats and the dates from every game - so a game without an accuracy shifted every label
  // one column left of its own bar, and the card drew one bar over five empty tracks.
  const mineOf=g=>{const pa=CLStats.accuracyOf(g);if(!pa)return null;
   const b=(g.me==='b'||(SET.me.c&&String(g.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(g.b||'').toLowerCase()===String(SET.me.l).toLowerCase()));
   return Math.round(pa[b?1:0]||0)};
- const trendG=DB.games.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7);
+ const trendG=MINE.slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-7);
  const tr=trendG.map(mineOf),dates=trendG.map(g=>String(g.date||'').slice(5));
  const trN=tr.filter(v=>v!=null).length;
- const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'),importBtn)
+ // Three states, the same three the hero has: nothing analysed, games analysed but none the app
+ // can credit to this user, or a chart. "Analyse a game" was the wrong offer in the middle case -
+ // another analysis changes nothing while the attribution is missing.
+ const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),anyAnalysed?L('من ألعابك أنت، لا من كل المكتبة.','From your own games, not the whole library.'):L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'))
   :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><span class="trk"><i style="height:${v==null?0:Math.max(2,Math.round(v))}%"></i></span><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
- const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${importBtn}</div>`}</div>`;
+ const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="width:${x.p}%"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${anyAnalysed?L('تُحسب من ألعابك أنت.','Counted from your own games.'):L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${anyAnalysed?'':importBtn}</div>`}</div>`;
  const ops=Object.entries(S.openings||{}).filter(([k,v])=>k&&v.n).sort((a,b)=>b[1].n-a[1].n).slice(0,5);
  const open=ops.length?`<div class="stcard"><h4>${L('الافتتاحيات · نسبة الفوز','Openings · win rate')}</h4>${ops.map(([k,v])=>`<div class="stopen"><span>${esc(k)}</span><em>${GAMES(v.n)}</em><b>${Math.round(v.s/v.n*100)}%</b></div>`).join('')}</div>`
-  :emptyCard(L('الافتتاحيات · نسبة الفوز','Openings · win rate'),L('تُقرأ الافتتاحية من اللعبة نفسها، فحلّل لعبة لتظهر هنا.','The opening is read from the game itself, so analyse one and it appears here.'),importBtn);
+  :emptyCard(L('الافتتاحيات · نسبة الفوز','Openings · win rate'),anyAnalysed?L('تُقرأ من ألعابك أنت.','Read from your own games.'):L('تُقرأ الافتتاحية من اللعبة نفسها، فحلّل لعبة لتظهر هنا.','The opening is read from the game itself, so analyse one and it appears here.'),anyAnalysed?null:importBtn);
  const tabs=`<div class="sttabs" role="tablist">${SITES.map(s=>`<button type="button" data-sttab="${s}" class="${STTAB===s?'on':''}" role="tab" aria-selected="${STTAB===s?'true':'false'}">${L('حسابي على '+SITEN[s],'My '+SITEN[s]+' account')}</button>`).join('')}<button type="button" data-sttab="here" class="${STTAB==='here'?'on':''}" role="tab" aria-selected="${STTAB==='here'?'true':'false'}">${L('ألعابي هنا','My games here')}</button></div>`;
  // No username on either site: the figures above are then counted from the side each saved game
  // records, and this card is the one thing on the screen that asks for the username itself.
  const ask=names.length?'':`<div class="stcard stask"><div class="tl">${L('أضف اسمك على الموقع','Add your username')}</div><p class="stquiet">${L('نتائجك وافتتاحياتك تُحسب باسمك على Chess.com أو Lichess. اكتب الاسم مرة واحدة.','Your results and openings are counted against your name on Chess.com or Lichess. Type it once.')}</p>
-  <div class="staskrow"><span class="sg" id="stsite" role="tablist"><b data-stsite="c" class="s" role="tab">Chess.com</b><b data-stsite="l" role="tab">Lichess</b></span><input class="in fx" id="stuser" placeholder="${L('اسم المستخدم','username')}" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="btn pri" data-stuser="1">${L('احفظ','Save')}</button></div></div>`;
+  <div class="staskrow"><span class="sg" id="stsite" role="tablist"><b data-stsite="c"${STASK_SITE==='c'?' class="s"':''} role="tab">Chess.com</b><b data-stsite="l"${STASK_SITE==='l'?' class="s"':''} role="tab">Lichess</b></span><input class="in fx" id="stuser" placeholder="${L(STASK_SITE==='c'?'اسم المستخدم على Chess.com':'اسم المستخدم على Lichess',STASK_SITE==='c'?'Your Chess.com username':'Your Lichess username')}" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="btn pri" data-stuser="1">${L('احفظ','Save')}</button></div></div>`;
  el.innerHTML=html`${raw(`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}${ask}
-  ${site?acctHead(site):''}${hero}<div class="strow"><div class="stcolwrap">${accCard}${mis}</div><div class="stcolwrap">${results}${open}</div></div>`)}`;
+  ${site?acctHead(site):''}${hero}<div class="strow">${accCard}${results}${mis}${open}</div>`)}`;
+ // A figure that changed since the last draw fades in again instead of appearing fully formed, so a
+ // refresh reads as an update rather than the page being rebuilt under the reader.
+ const nums=[...el.querySelectorAll('.stnums b,.sttot b,.stheroacc b,.stcol .pv,.stopen b,.stph em')];
+ const vals=nums.map(n=>/** @type {HTMLElement} */ (n).textContent.trim());
+ const prev=STLAST;if(prev&&prev.length===vals.length)nums.forEach((n,i)=>{if(prev[i]!==vals[i])/** @type {HTMLElement} */ (n).setAttribute('data-chg','1')});
+ STLAST=vals;
  if(!quiet&&site&&!modes)refreshAcct(site);
 }
 // The tab click called a setter that was never written. Every click on a tab threw a
@@ -117,7 +139,10 @@ document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (/** @t
  if(b.dataset.sttab!=='here')refreshAcct(b.dataset.sttab)});
 // The username the statistics screen asks for when none is set. Saving it is the same write the
 // home screen makes, so the account tab and the figures appear from one place.
-let STASK_SITE='c';
+// The site is state, and the card is drawn from it: the segment used to carry a hard-coded lit
+// Chess.com, so every re-render of this screen put the light back on Chess.com while the state
+// still said Lichess - the click worked and the card forgot it.
+
 function saveStUser(){const i=$('#stuser');if(!i)return;const u=String(i.value||'').trim();if(!u){i.focus();return}
  SET.me[STASK_SITE]=u.toLowerCase();store.set();hooks.renderMe();renderStats(true);refreshAcct(STASK_SITE,true);
  toast(L('حُفظ الاسم','Username saved'))}

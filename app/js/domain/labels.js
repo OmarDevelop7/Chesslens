@@ -6,7 +6,7 @@
 import { SET } from '../state/store.js';
 import { ic } from '../ui/icons.js';
 
-export const CL={brilliant:{n:['رائعة','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['عظيمة','Great'],c:'#5c8bb0',t:'!'},book:{n:['كتابية','Book'],c:'#a88865',i:'book'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['عدم دقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},miss:{n:['تفويت','Miss'],c:'#ca3431',t:'X'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
+export const CL={brilliant:{n:['عبقرية','Brilliant'],c:'#1baca6',t:'!!'},great:{n:['رائعة','Great'],c:'#5c8bb0',t:'!'},book:{n:['كتاب','Book'],c:'#a88865',i:'mk-book'},best:{n:['الأفضل','Best'],c:'#81b64c',i:'star'},excellent:{n:['ممتازة','Excellent'],c:'#81b64c',i:'thumbs-up'},good:{n:['جيدة','Good'],c:'#95b776',i:'check'},inacc:{n:['غير دقيقة','Inaccuracy'],c:'#e2b714',t:'?!'},mistake:{n:['خطأ','Mistake'],c:'#e58f2a',t:'?'},miss:{n:['نقلة أضاعت فرصة','Miss'],c:'#ca3431',t:'X'},blunder:{n:['خطأ فادح','Blunder'],c:'#ca3431',t:'??'},
  // Not a tenth verdict: the mark a move carries when the analysis could not judge it at all.
  // It is not in ORDER, so the tally never counts it, and it draws in the muted ink.
  none:{n:['بلا تقييم','Not rated'],c:'#8b8f96',t:'–'}};

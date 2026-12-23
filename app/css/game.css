@@ -80,7 +80,7 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
    where Arabic reads it first. */
 /* The table is one block, not two islands: held to the width the numbers and labels need, the player
    columns stay with their counts instead of drifting to the card's edges. */
-#v-game .vrow{max-width:420px;margin-inline:auto}
+#v-game .vrow{max-width:420px;margin-inline:auto;--vline-air:10px}
 #v-game .vhead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;
   padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 #v-game .vp{display:flex;align-items:center;gap:8px;min-width:0}
@@ -93,7 +93,7 @@ body.fgB #v-game #tabs{align-self:flex-start;display:inline-flex!important;flex-
 /* The scoreline: two large figures with the mark between them, one hairline per row. The counts sit
    on the same outer edges the player header above them sits on, so each number is under the player
    it counts - start/end follow the page, so the Arabic table mirrors with it. */
-#v-game .vline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:9px 0}
+#v-game .vline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:9px var(--vline-air,10px);margin-inline:calc(-1 * var(--vline-air,10px))}
 #v-game .vline .n{font:600 24px/1 var(--font-ui);letter-spacing:-.02em;color:var(--color-text-secondary)}
 #v-game .vline .n.lead{color:var(--color-text-primary)}
 #v-game .vline .vmid .bdg{width:28px;height:28px;font-size:11px}
@@ -112,13 +112,10 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
 /* The tally shows the same round badge the move list uses. The legacy skin greys every badge on
    the page; these are data, and the verdict colour is the data, so they keep it here. */
 #v-game .vline .vmid{display:flex;align-items:center;justify-content:center;min-width:0}
-/* The verdict's name rides in the badge cell at the compact width only: on the wide screen the
-   table is read beside the move list, where the badges are learned once and the numbers are the
-   point. At 420 there is no hover, so the row names itself. */
-#v-game .vline .vmid .vn{display:none}
+/* A tally row is the mark between its two counts: no label, at any width. The name lives in the
+   tooltip, the aria label and the filter heading. */
 @media (max-width:760px){
   #v-game .vline .vmid{gap:7px}
-  #v-game .vline .vmid .vn{display:block;font-size:11.5px;line-height:1.2;color:var(--color-text-secondary);white-space:nowrap}
 }
 #v-game .vline .vmid .bdg{filter:none;opacity:1;flex:none}
 
@@ -126,7 +123,7 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
  #v-game .vhead,#v-game .vline{gap:6px}
  #v-game .vp .av{width:20px;height:20px;font-size:9px}
  #v-game .vpn .nm{font-size:11px}
- #v-game .vline{padding:7px 0}
+ #v-game .vline{padding:7px var(--vline-air,10px)}
  #v-game .vline .n{font-size:20px}
  #v-game .vline .vmid .bdg{width:24px;height:24px;font-size:10px}
  #v-game .vline .vmid .bdg .i{width:64%;height:64%}
@@ -161,7 +158,7 @@ html[dir="rtl"] #v-game .vline .cb{text-align:left}
 
 #v-game .mv .mc:hover{background:rgba(255,255,255,.05)}
 #v-game .mv .mc.cur{background:var(--color-accent-soft);box-shadow:inset 0 0 0 1px var(--color-accent);border-radius:8px}
-#v-game .mv .mc{padding:6px 10px;min-height:32px}
+#v-game .mv .mc{padding:6px 10px;min-height:32px;transition:transform var(--m-fast) var(--m-move),background-color var(--m-fast) var(--m-fade),border-color var(--m-fast) var(--m-fade),box-shadow var(--m-fast) var(--m-fade)}
 /* The mark in the move list is a verdict, not a bullet: 20px with a 10px glyph, not a 22px badge
    scaled down to 17px with an 8px glyph inside it. */
 #v-game .mv .mc .bdg{transform:none;width:20px;height:20px;font-size:10px;flex:none}
@@ -259,8 +256,13 @@ body.game-open #appbar + main.wrap{padding-bottom:var(--space-9)}
   #v-game #gh .sm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 }
 
-/* The verdict table is a filter, so it says so: a row is a control and the filtered one is lit. */
-#v-game .vline{cursor:pointer;border-radius:10px;transition:background-color var(--duration-fast) var(--ease-fade)}
+/* The verdict table is a filter, so it says so: a row is a control and the filtered one is lit.
+   The lit frame has to be wider than the two counts it holds, not drawn tight around them: the row
+   carries the air as padding and gives the same amount back as a negative inline margin, so the
+   frame grows by --vline-air on both sides while the counts stay exactly where they were - and it
+   is padding, not a painted pseudo-element, so the hairline between rows widens with the frame
+   instead of running under a background that would sit on top of the numbers. */
+#v-game .vline{cursor:pointer;border-radius:10px;transition: background-color var(--m-fast) var(--m-fade)}
 #v-game .vline:hover{background:rgba(255,255,255,.045)}
 #v-game .vline.on{background:rgba(117,165,60,.14);box-shadow:inset 0 0 0 1px rgba(117,165,60,.5)}
 
@@ -349,18 +351,17 @@ body.fgB #v-game .eb{width:18px!important}
 /* The evaluation bar eases to its new height instead of jumping. The kit's table asks for it by
    height, and it is one element with a transform-free paint, so the cost is a single layout of a
    14px strip. Tokens decide the length: Full 340ms, Calm 220ms, Off 1ms. */
-html[data-motion] #v-game .ebw { transition: height var(--dur-slow) var(--ease-out); }
+html[data-motion] #v-game .ebw { transition: transform var(--m-slow) var(--m-move); }
 
 /* A move badge pops in with a little overshoot instead of appearing, once per render: 260ms, Full
    only - Calm gets the fade the tokens leave it with, Off gets nothing. The overshoot is the only
    motion in the app that goes past its final value, which is what makes a verdict feel scored
    rather than printed. */
-@keyframes cl-badge-in { from { opacity: 0; transform: scale(.6); } 60% { transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
-html[data-motion="full"] #v-game .vline .bdg, html[data-motion="full"] #v-game .mv .bdg { animation: cl-badge-in 260ms var(--ease-out) both; }
-html[data-motion="calm"] #v-game .vline .bdg, html[data-motion="calm"] #v-game .mv .bdg { animation: cl-fade-in 220ms linear both; }
+@keyframes cl-badge-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+html[data-motion="full"] #v-game .vline .bdg, html[data-motion="full"] #v-game .mv .bdg { animation: cl-badge-in var(--m-base) var(--m-move) both; }
 @keyframes cl-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* The last move fades in rather than snapping on, so the eye can see where the piece came from.
    Full only: Calm and Off keep the highlight, they just do not animate it. */
 @keyframes cl-lm-fade { from { opacity: .35; } to { opacity: 1; } }
-html[data-motion="full"] #v-game .sq.h, html[data-motion="full"] #v-board .sq.h { animation: cl-lm-fade 240ms var(--ease-out); }
+html[data-motion="full"] #v-game .sq.h, html[data-motion="full"] #v-board .sq.h { animation: cl-lm-fade var(--m-base) var(--m-move); }

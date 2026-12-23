@@ -1,10 +1,18 @@
-// A player's picture, or the letter and colour that stand in for one. The colour comes from the
-// name, so the same player looks the same everywhere without storing anything.
+// A player's picture, or the white pawn that stands in for one. The pawn is the app's own piece,
+// the same sprite the board draws, so a player with no picture still looks like part of a chess app.
 
 import { esc } from './dom.js';
 
-export const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 42%)`};
-export function avatar(name,url,lg,side){const n=String(name||'?'),i=esc(n[0].toUpperCase()),c=(lg?' lg':'')+(side?' av-'+side:'');
- if(url&&(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(url)||(/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(url))))return `<img class="av${c}" src="${esc(url)}" data-i="${i}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
- return `<span class="av${c}">${i}</span>`}
-document.addEventListener('error',e=>{const t=/** @type {HTMLImageElement} */ (e.target);if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className;s.textContent=t.dataset.i||'?';s.style.background=hue(t.dataset.i);t.replaceWith(s)}},true);
+// The sprite's box is 50x50, but the white body of the piece is only 16.7 x 21.5 of that (its faint
+// highlight strokes reach wider still), so a box at a share of the circle drew the piece at under
+// half the circle and at 24px it read as a full stop. The viewBox below is a square around the white
+// body - centre 25.0, 27.83, side 22 with a little air - so the box is the piece, and the piece is
+// centred by construction rather than by eye. The use keeps its own 50x50 so the symbol still maps
+// one to one and the drawing is unchanged; only the window onto it moved.
+const PAWN='<svg viewBox="14 16.83 22 22" aria-hidden="true"><use href="#wP" width="50" height="50"/></svg>';
+const pic=u=>/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(u);
+export function avatar(name,url,lg,side){const c=(lg?' lg':'')+(side?' av-'+side:'');
+ if(url&&pic(url))return `<img class="av${c}" src="${esc(url)}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
+ // The pawn keeps the neutral circle: a side-coloured one (av-w) is near-white and would hide it.
+ return `<span class="av av-pawn${lg?' lg':''}">${PAWN}</span>`}
+document.addEventListener('error',e=>{const t=/** @type {HTMLImageElement} */ (e.target);if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className.replace(/\s*av-[wb]\b/g,'')+' av-pawn';s.innerHTML=PAWN;t.replaceWith(s)}},true);

@@ -60,6 +60,10 @@
   --text-num-large: 700 38px/1.1 var(--font-ui);
   --text-num-medium: 700 34px/1.1 var(--font-ui);
   --leading: 1.45;
+  /* A helper line is a sentence, not a label: it wraps, so its leading has to clear the ink above and
+     below it. Latin is comfortable at --leading; Arabic is not, and the Arabic value is set on the
+     root in the same file. */
+  --lh-helper: 1.45;
 
   /* ---------- shape ---------- */
   --radius-card: 22px;
@@ -100,21 +104,41 @@
   --shadow-dialog: 0 24px 60px rgba(0, 0, 0, .45);
   --shadow-nav: 0 10px 30px rgba(0, 0, 0, .28);
 
-  /* ---------- motion ---------- */
-  /* One timing scale for the whole app: a press is fast, a state change is normal, a view
-     arriving is slow. Every transition uses these three, so nothing feels like a different
-     product from one screen to the next. */
-  --duration-fast: 120ms;
-  --duration: 160ms;
-  --duration-slow: 220ms;
-  /* Two curves, used everywhere: movement settles (a decelerating curve that does not
-     overshoot), colour and fades ease out. Nothing bounces, nothing spins. */
-  --ease-move: cubic-bezier(.22, 1, .36, 1);
-  --ease-fade: cubic-bezier(.4, 0, .2, 1);
-  --ease: var(--ease-move);
+  /* ---------- motion ----------
+     One scale for the whole app: every transition and every keyframe in every stylesheet reads
+     these, so a row, a tab, a card and a screen all move with the same hand.
+       fast  a press, a hover, a chip answering the pointer
+       base  a state change: a row, a tab, a segment, a toast
+       slow  something arriving: a view, a card lifting, a dialog
+     The move curve settles and never overshoots; the fade curve is for colour and opacity only.
+     Nothing bounces, nothing hops. The three loops at the end are the only motion that repeats. */
+  --m-fast: 120ms;
+  --m-base: 160ms;
+  --m-slow: 220ms;
+  --m-move: cubic-bezier(.22, 1, .36, 1);
+  --m-fade: cubic-bezier(.4, 0, .2, 1);
+  --m-linear: linear;
+  /* how far a thing travels while it arrives, how far a card lifts, how far apart a list staggers */
+  --m-travel: 8px;
+  --m-lift: 2px;
+  --m-stagger: 24ms;
+  /* the only loops allowed to run: a spinner, a skeleton, a countdown */
+  --m-spin: 700ms;
+  --m-shimmer: 1100ms;
+  --m-countdown: 5s;
 
   /* ---------- board colour schemes (the board's own, unchanged) ---------- */
   --board-light: #ebecd0;
   --board-dark: #739552;
 }
+
+/* Motion levels. "System" is resolved in JS to full or calm; Off forces every duration to 1ms and
+   every loop to a single frame. The level only changes these tokens - no rule is switched off, so
+   there is one code path at every level. */
+/* Arabic ink is taller than Latin at the same point size: at 1.45em the descenders of a helper line
+   sit on the row beneath it. One value on the root, spent by every helper line in the app. */
+html[dir="rtl"] {
+  --lh-helper: 1.9;
+}
+
 

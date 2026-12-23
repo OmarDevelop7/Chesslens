@@ -57,12 +57,17 @@ export function promoLayer(el,promo,fl,ex){
   ex.choosePromotion(b.dataset.promo)});
 }
 export function setEval(w,cp,fl){const eb=w.querySelector('.eb'),b=w.querySelector('.ebw'),t=w.querySelector('.ebt'),h=wpf(cp);
- b.style.height=h+'%';b.style.setProperty('--h',h+'%');eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
+ // The fill is an empty block, so it grows on a transform instead of a height: the same rise, without
+ // a layout pass for every frame of it. --h still carries the percentage for anything that reads it.
+ b.style.transform='scaleY('+(h/100).toFixed(4)+')';b.style.setProperty('--h',h+'%');eb.classList.toggle('fl',fl);t.textContent=evTxt(cp);
  const gv=document.getElementById('ghev');if(gv&&w&&w.id==='bw1')gv.textContent=evTxt(cp);
  // The number is a caption for the whole bar, set in the header's whitespace above it. It used to
  // ride at the fill's boundary inside a 12px column, where it could not be drawn at all (the label
  // measured 0px wide), so the bar carried no figure and read as a scrollbar.
  if(t){t.style.top='';t.style.bottom=''}}
+/* The same tokens the stylesheets spend, read from the document: a piece landing and a card lifting
+   have to be the same length or the app moves at two speeds. */
+const mTok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 export function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="${to}"] .pc`);if(!d||!d.animate)return;
  // The slide is the liveliest thing in the app, so it obeys the same switch as everything else:
  // Full slides, Calm and Off put the piece down where it landed.
@@ -76,7 +81,7 @@ export function animMove(el,from,to,fl){const d=el.querySelector(`.sq[data-sq="$
  d.animate([{transform:`translate(${tx}%,${ty}%) scale(1.06)`,filter:'blur(0px)',offset:0},
             {transform:`translate(${(tx*.42).toFixed(2)}%,${(ty*.42).toFixed(2)}%) scale(1.04)`,filter:'blur(1.7px)',offset:.34},
             {transform:'translate(0,0) scale(1.02)',filter:'blur(.5px)',offset:.8},
-            {transform:'none',filter:'blur(0px)',offset:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
+            {transform:'none',filter:'blur(0px)',offset:1}],{duration:parseFloat(mTok('--m-base'))||160,easing:mTok('--m-move')})}
 export function boardStatus(fen){const g=new Chess(fen),o={check:null,end:null};
  if(g.in_checkmate())o.end={w:g.turn()==='w'?'b':'w',k:'mate'};
  else if(g.in_stalemate())o.end={w:'d',k:'stale'};
@@ -93,9 +98,14 @@ export const setPalDragging = v => {
 export function ghost(pid,size){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 50 50');g.setAttribute('class','ghost');g.style.width=g.style.height=(size*1.18)+'px';g.innerHTML=html`${raw(`<use href="#${pid}"/>`)}`;document.body.appendChild(g);return g}
 /* a drop that isn't a legal move sends the piece back to its square instead of vanishing */
 export function snapBack(g,el,sq,fl){if(!g||!g.parentNode)return;const r=el.getBoundingClientRect(),n=r.width/8,f='abcdefgh'.indexOf(sq[0]),rk=+sq[1]-1;
- g.style.transition='left .17s cubic-bezier(.2,.8,.3,1),top .17s cubic-bezier(.2,.8,.3,1),opacity .17s linear';
- g.style.left=(r.left+(fl?7-f:f)*n+n/2)+'px';g.style.top=(r.top+(fl?rk:7-rk)*n+n/2)+'px';g.style.opacity='0';
- setTimeout(()=>g.remove(),190)}
+ // The ghost travels back on a transform, not on left/top: the same return, without a layout pass
+ // for every frame of it. Its own centring transform is carried through the calc.
+ const tx=r.left+(fl?7-f:f)*n+n/2,ty=r.top+(fl?rk:7-rk)*n+n/2;
+ const cx=parseFloat(g.style.left)||0,cy=parseFloat(g.style.top)||0;
+ g.style.transition=`transform ${mTok('--m-fast')} ${mTok('--m-move')},opacity ${mTok('--m-fast')} ${mTok('--m-fade')}`;
+ g.style.transform=`translate(calc(-50% + ${tx-cx}px), calc(-56% + ${ty-cy}px))`;
+ g.style.opacity='0';
+ setTimeout(()=>g.remove(),(parseFloat(mTok('--m-fast'))||120)+40)}
 export const hover=(el,t)=>{el.querySelectorAll('.sq.ho').forEach(x=>x.classList.remove('ho'));if(t){const q=el.querySelector(`.sq[data-sq="${t}"]`);if(q)q.classList.add('ho')}};
 export function clearAN(){AN.ar=[];AN.sq=new Set()}
 export function toggleANSq(q){if(AN.sq.has(q))AN.sq.delete(q);else AN.sq.add(q)}
