@@ -173,3 +173,40 @@ answers, "older games" answers 429, the retry answers again), which fails on the
   **Owner must verify** the row on his machine once the desktop engine starts there - it should name
   the Stockfish 19 build, and if it still says Stockfish 10 then the app is still on the asm
   fallback and that is the thing to chase, not the label.
+
+## Why the native engine did not start on his machine (investigation, no fix yet)
+
+Reported to the owner before changing anything, because a fix would change how the release is built.
+
+- **Where the binary comes from.** `engine/` in the repo holds only a README on purpose: the release
+  workflow downloads the pinned Stockfish 19 build per platform, checks its sha256, copies it to
+  `engine/<exe>`, runs it once to prove it answers `uci`, and then builds. `.github/workflows/build.yml`
+  pins `stockfish-windows-x86-64-universal.zip` (sha 3c8bf1f9...), `...-linux-x86-64-universal.tar.gz`
+  and `...-macos-universal.tar.gz`. `scripts/check-engine.js` does the same for a developer, with the
+  same three hashes, and a test keeps the two lists in step. electron-builder ships `engine/` through
+  `extraResources` (`{ "from": "engine", "to": "engine" }` in package.json).
+- **Is it in the published Windows build?** Yes. I downloaded `ChessLens.Setup.4.2.1.exe` from the
+  v4.2.1 release and unpacked its `$PLUGINSDIR/app-64.7z`: it contains
+  `resources/engine/stockfish.exe`, 103,046,300 bytes - the exact size of the official
+  `stockfish-windows-x86-64-universal.exe`, which is the one file the workflow's `find` picks out of
+  that zip (there are no per-CPU variants in it; the universal build picks its own variant at run
+  time, and on Linux the same universal file reports `id name Stockfish 19`).
+- **What the app does at startup.** `src/main/engine-path.js` resolves
+  `process.resourcesPath/engine/stockfish.exe` in a packaged build (the repo's `engine/` from source).
+  `bootEngine()` in `src/server/index.js` fails with "the engine binary is missing from the install"
+  if the file is not there, otherwise starts an `EnginePool`: `spawn(exe, [], {windowsHide:true})`,
+  a 30s budget for the `uci` handshake, the last 4 KB of the engine's stderr kept, the failure stored
+  in `engError`, and `/api/info` answers 503 with that message. The page then shows the bilingual
+  sentence and the Retry.
+- **Conclusion.** The binary was in the installer, so his fallback was the launch or the handshake
+  failing on that machine, not a missing file. Which of the two is currently unknowable, because the
+  reason goes to `console.error` only - a packaged Windows app has no console, and it is not written
+  to `logs/chesslens.log` even though that log exists. Most likely, in order: Defender/SmartScreen
+  holding a 103 MB unsigned exe on first run (spawn refused, or slower than the 30s handshake), or the
+  universal launcher's own child process being blocked.
+- **The first thing to fix (not done yet, needs the owner's word):** write the boot failure to
+  `logs/chesslens.log` and show the technical line under the notice, so his next run says exactly
+  what happened. No packaging change needed for that.
+- A build made locally without `npm run check-engine` ships an empty `engine/` folder - my own
+  `dist/linux-unpacked/resources/engine/` holds only `README.md`. That is not how the release is
+  built, but it is worth knowing before trusting a hand-built installer.
