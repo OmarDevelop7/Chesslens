@@ -99,3 +99,21 @@ reload photographs the empty states.
   draw flag emoji).
 - Anything that needs the owner's synced accounts (Chess.com / Lichess import).
 - Anything that needs the real Stockfish binary (the native engine pool, Phase 2.1's retry path).
+
+## Phase 2 — reliability (in progress)
+
+- **2.1 Engine drops to the slow web engine** — the page gave the desktop engine one attempt at
+  `/api/info` and then stayed on the in-page engine for the rest of the session. It now tries four
+  times (0 / 400 / 1200 / 2500 ms), logs every real reason to the console and to `ERRS`, and only
+  then falls back and raises the bilingual notice with its Retry. On the in-page engine it keeps
+  asking for the desktop one in the background (15s, then doubling to 2 minutes), never under a
+  running analysis, and switches back the moment it answers. A native `/api/analyze` that dies
+  mid-game restarts the engine and repeats that one position, so a crash no longer loses the game.
+  The server already cleared its failed boot promise and logged `Engine failed: <reason>`, so no
+  server change was needed. Covered by the 2.1 test: the page makes four `/api/info` calls, and the
+  notice keeps its Retry when it gives up again.
+  **Owner must verify the recovery path**: it needs the real Stockfish binary, which is not in this
+  tree. What is verified here is the give-up path and the notice, not a real engine coming back.
+- **2.2 Import sometimes disconnects** — not started. Next: cover timeout, offline, 429 with
+  Retry-After and a partial failure; keep the games already loaded, and offer a retry that resumes
+  from where it stopped.
