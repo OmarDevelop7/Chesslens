@@ -51,10 +51,34 @@ reload photographs the empty states.
   box, but `cards.css` still paints `.gr::before` (the masked hairline ring) over the whole grid, so
   the grid is outlined as if it were one card.
 - **1.4 White pawn outside its square** — reproduced by measuring the animated piece: during
-  `animMove` the piece is scaled to 1.06 of its square (73.1px piece in a 69px square) and blurred
-  up to 1.7px, so it paints past its square on every side and past the board edge on edge squares.
-  A captured mid-slide frame also shows the moving white pawn drawn dark, because the animated
-  `filter: blur()` replaces the piece's own drop shadow. Not yet fixed.
+  `animMove` the piece was scaled to 1.06 of its square (73.1px piece in a 69px square) and blurred
+  up to 1.7px, so it painted past its square on every side. A captured mid-slide frame also showed
+  the moving white pawn drawn dark, because the animated `filter: blur()` replaced the piece's own
+  drop shadow.
+
+### Phase 1 fixes landed on `4.3.0` (verified in the running app)
+
+- `4eedb88` 1.1 — the two items are `<button type=button>`; the click switches the source and keeps
+  `aria-selected` in step. Measured in the app: before the click the pair reads
+  `c:on/true, l:off/false`; after clicking Lichess, `c:off/false, l:on/true`.
+- `4f2c466` 1.2 — the dialog's pick is local; Done applies it, Cancel/Escape/backdrop do not.
+  Measured: with the level at index 1, picking index 3 leaves the select at 1 while the dialog is
+  open, Done leaves it at 3, and a second pick followed by Escape leaves it at 3.
+- `a2e2ee2` 1.3 — the grid is `.lgrid` and carries no surface: computed style is
+  `background rgba(0,0,0,0)`, `box-shadow none`, `::before content none`, `radius 0`.
+- `f48f226` 1.4 — the slide is translate only. Measured over a whole slide: the piece's widest
+  frame is exactly 1.000x its square (was 1.06x), `filter` carries no blur, and nothing paints
+  outside the board.
+
+### Still open in Phase 1
+
+- Regression tests that drive the real UI event for 1.1-1.4 (spec rule 4). Not written yet.
+- The 1.4 check was made on click-to-move and on the transport; drag, illegal drop (`snapBack`),
+  flipped board and the small-window sizes are still to be measured the same way.
+- The screenshot sweep after the fixes differs from the baseline on the free-board screen at
+  860x800 and 1920x1080. That screen is not touched by these four fixes, so it is either capture
+  timing (the sweep photographs a window that is still settling after the resize) or something
+  shared. Run the sweep twice on the same commit and compare the second run before believing it.
 
 ## Owner must verify
 
