@@ -476,3 +476,7 @@ Open:
   suite runs past the command window, so the gate now runs on the Linux leg of the build workflow,
   where it has time to finish.
 - The game screen's engine-error state needs the engine made to fail on demand; not staged yet.
+- `test/ui-regressions.test.js` boots the app once per test, twelve times, which is about three
+  minutes on a two-core CI runner and past any budget that still catches a real hang. It wants
+  splitting into two files so each has its own budget; until then the file budget is six minutes.
+
