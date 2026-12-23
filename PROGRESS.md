@@ -367,3 +367,16 @@ Changed in this pass:
   import keeps its games, the flags are left off, and one refusal parks the batch for five minutes so
   paging does not spend the rate limit on flags. The fixtures hold the shape; on a home connection
   the batch should answer normally.
+
+5.2 search and 5.3 filters (done):
+- The bar under the account card carries the search box, two chip rows (time class, result) with
+  their counts, and one Clear that puts all three back. The rules are pure and live in
+  app/js/domain/import-filter.js so they can be held by tests: a search reads the opponent's name and
+  the opening, case-insensitively; the class comes from the site's own word or is read from the time
+  control (under 3 bullet, under 10 blitz, under 30 rapid, else classical, and Daily when there is a
+  slash or "day"); the result is read from the reader's side.
+- When nothing loaded matches and the account has more, the list offers "Search older games", which
+  pages backwards, shows how many games it has reached, and has a Stop that takes effect at the next
+  page boundary. Verified live: progress went 85 -> 125 games and Stop left the list where it was.
+- Measured live on a real Chess.com account (49 games): All 49 / Bullet 3 / Rapid 1 / Daily 45 and
+  Won 28 / Lost 16 / Draw 5, a search for one opponent narrowed it to 9, and the two combine.

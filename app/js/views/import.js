@@ -10,6 +10,7 @@ import { ic } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { avatar } from '../ui/avatar.js';
 import { flag } from '../ui/flag.js';
+import { TC_KEYS, tcOf, resOf, filterImport } from '../domain/import-filter.js';
 import { store } from '../services/library-store.js';
 
 const hooks = { renderMe: () => {} };
@@ -64,16 +65,106 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
    <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
   <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
   ${bar}<span class="cv"></span></div>`}
+/* ---------- finding an old game (5.2 search, 5.3 filters) ----------
+   The rules themselves live in js/domain/import-filter.js, where a test can hold them; this is the
+   bar that drives them. Nothing here fetches: it narrows the games already in hand, and when the
+   answer is not among them the reader is offered a search that pages backwards and can be stopped. */
+export const IMPQ = { q: '', tc: 'all', res: 'all', stop: false, busy: false };
+const TC_LABEL = { bullet: ['رصاص', 'Bullet'], blitz: ['خاطف', 'Blitz'], rapid: ['سريع', 'Rapid'], classical: ['كلاسيكي', 'Classical'], daily: ['يومي', 'Daily'] };
+// The app's segmented controls are <b> elements inside .sg, and that is what carries the pill
+// styling here too: a <button> in this strip drew as a bare white box.
+const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${o.on}" class="${o.on ? 'on' : ''}" data-${o.kind}="${o.key}">${esc(o.label)} <span class="n">${o.n}</span></b>`;
+const countBy = (list, fn) => list.reduce((a, g) => { const k = fn(g); if (k) a[k] = (a[k] || 0) + 1; return a; }, /** @type {Record<string,number>} */ ({}));
+function paintTimeChips() {
+  const el = $('#itc');
+  if (!el) return;
+  const c = countBy(IG, tcOf);
+  el.innerHTML = html`${raw(chipBtn({ kind: 'itc', key: 'all', label: L('الكل', 'All'), n: IG.length, on: IMPQ.tc === 'all' })
+    + TC_KEYS.filter(k => c[k]).map(k => chipBtn({ kind: 'itc', key: k, label: L(TC_LABEL[k][0], TC_LABEL[k][1]), n: c[k], on: IMPQ.tc === k })).join(''))}`;
+}
+function paintResultChips() {
+  const el = $('#ires');
+  if (!el) return;
+  const c = countBy(IG, resOf);
+  const one = (key, label) => chipBtn({ kind: 'ires', key, label, n: key === 'all' ? IG.length : c[key] || 0, on: IMPQ.res === key });
+  el.innerHTML = html`${raw(one('all', L('الكل', 'All')) + one('w', L('كسبت', 'Won')) + one('l', L('خسرت', 'Lost')) + one('d', L('تعادل', 'Draw')))}`;
+}
+/** The filter bar: the two chip rows, their counts, and the clear action. */
+function paintFilters() {
+  const bar = $('#impf');
+  if (!bar) return;
+  bar.hidden = !IG.length;
+  if (!IG.length) return;
+  const srch = /** @type {HTMLInputElement} */ ($('#isrch'));
+  if (srch && srch.value !== IMPQ.q) srch.value = IMPQ.q;
+  paintTimeChips();
+  paintResultChips();
+  const clr = $('#iclear');
+  if (clr) { clr.textContent = L('مسح', 'Clear'); clr.disabled = !(IMPQ.q || IMPQ.tc !== 'all' || IMPQ.res !== 'all'); }
+}
+
+/* One page back, then another, while the reader watches: the search is only worth offering when the
+   answer is not in the games already loaded. Stop is checked between pages, so it takes effect at
+   the next boundary rather than mid-request, and the line says how far it has got. */
+async function searchOlder() {
+  if (IMPQ.busy) return;
+  IMPQ.busy = true; IMPQ.stop = false;
+  const paint = n => {
+    const el = $('#impsearch');
+    if (el) el.innerHTML = html`${raw(`<span>${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${n}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`)}`;
+  };
+  try {
+    while (IMPST.more && !IMPQ.stop) {
+      paint(IG.length);
+      await doImport(true);
+      if (filterImport(IG, IMPQ.q, IMPQ.tc, IMPQ.res).length || !IMPST.more) break;
+      await new Promise(r => setTimeout(r, 400));
+    }
+  } finally {
+    IMPQ.busy = false;
+    renderGames();
+  }
+}
+/** The line under an empty result: what was searched, and the way further back. */
+function emptySearchBox() {
+  const what = IMPQ.q ? `«${esc(IMPQ.q)}»` : L('هذه الفلاتر', 'these filters');
+  return `<div class="ro"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
+   <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div></div>`
+    + (IMPST.more ? `<button type="button" class="showmore" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '');
+}
+
 /* A big account brings back 1500 games in one go, and every card is two avatars and a row of
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
  page of them and offers the rest, the same way the library does. */
 let IMPWIN=40;
 export function renderGames(head){
- const shown=IG.slice(0,IMPWIN),left=IG.length-shown.length;
+ paintFilters();
+ const hits=filterImport(IG,IMPQ.q,IMPQ.tc,IMPQ.res);
+ const shown=hits.slice(0,IMPWIN),left=hits.length-shown.length;
  $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
   +(left>0?`<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(40,left),IG.length)}</button>`:'')
-  +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+(IMPST.more&&!(/** @type {any} */ (IMPST).fail)?`<button type="button" class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')+'</div>')}`}
+  +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+(IMPST.more&&!(/** @type {any} */ (IMPST).fail)?`<button type="button" class="showmore" id="imore">${ic('history')} ${L('ألعاب أقدم','Load older games')}</button>`:'')+(hits.length?'':emptySearchBox())+'</div>')}`}
+// The bar's own listeners, wired once: the elements are in the page, not in a render.
+(function wireFilterBar(){
+  const bar = $('#impf');
+  if (!bar) return;
+  bar.addEventListener('click', e => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    const tc = t.closest('[data-itc]'), rs = t.closest('[data-ires]');
+    if (tc) { IMPQ.tc = tc.getAttribute('data-itc') || 'all'; IMPWIN = 40; renderGames(); return; }
+    if (rs) { IMPQ.res = rs.getAttribute('data-ires') || 'all'; IMPWIN = 40; renderGames(); return; }
+    if (t.closest('#iclear')) { IMPQ.q = ''; IMPQ.tc = 'all'; IMPQ.res = 'all'; IMPWIN = 40; renderGames(); return; }
+  });
+  const srch = $('#isrch');
+  if (srch) srch.addEventListener('input', () => { IMPQ.q = /** @type {HTMLInputElement} */ (srch).value; IMPWIN = 40; renderGames(); });
+})();
+// The two actions the games list offers: search further back, and stop that search.
+document.addEventListener('click', e => {
+  const t = /** @type {HTMLElement} */ (e.target);
+  if (t.closest('[data-impsearch]')) { searchOlder(); return; }
+  if (t.closest('[data-impstop]')) { IMPQ.stop = true; }
+});
 export async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=html`${raw(emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username')))}`;return}

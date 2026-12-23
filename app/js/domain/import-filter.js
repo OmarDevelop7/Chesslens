@@ -1,0 +1,58 @@
+// The rules behind the import screen's search and filters, kept out of the view so a test can hold
+// them: the screen is DOM and state, these are just the answers to "does this game match".
+//
+// The search reads the opponent's name and the opening. The filters read the time class and the
+// result from the reader's side. They combine, and nothing here fetches anything.
+
+export const TC_KEYS = ['bullet', 'blitz', 'rapid', 'classical', 'daily'];
+
+/** The class a number of minutes belongs to: under 3 bullet, under 10 blitz, under 30 rapid. */
+const classOfMinutes = m => (m < 3 ? 'bullet' : m < 10 ? 'blitz' : m < 30 ? 'rapid' : 'classical');
+
+/**
+ * The time class of one game, as the filter names it: the site's own `cls` when it sent one, else
+ * read from the time control text the importer builds ("3+2", "30s", "Daily", "1/86400").
+ * @param {any} g
+ * @returns {string}
+ */
+export function tcOf(g) {
+  const c = String((g && g.cls) || '').toLowerCase();
+  if (TC_KEYS.indexOf(c) >= 0) return c;
+  const t = String((g && g.tc) || '').toLowerCase();
+  if (/daily|\/|day/.test(t)) return 'daily';
+  const m = /^(\d+(?:\.\d+)?)/.exec(t);
+  if (!m) return '';
+  const n = parseFloat(m[1]);
+  return classOfMinutes(/s$/.test(t) && !/min/.test(t) ? n / 60 : n);
+}
+
+/**
+ * The result of one game from the reader's side: w, l, d, or '' when it is not their game or the
+ * game has no result yet.
+ * @param {any} g
+ * @returns {string}
+ */
+export function resOf(g) {
+  if (!g) return '';
+  if (g.res === '1/2-1/2') return 'd';
+  if (!g.me || g.res === '*') return '';
+  return (g.res === '1-0') === (g.me === 'w') ? 'w' : 'l';
+}
+
+const oppOf = g => ((g.me === 'w' ? g.b : g.me === 'b' ? g.w : g.b) || {});
+const matchesText = (g, t) =>
+  !t || String(oppOf(g).n || '').toLowerCase().includes(t) || String(g.open || '').toLowerCase().includes(t);
+const matchesChips = (g, tc, res) => (!tc || tc === 'all' || tcOf(g) === tc) && (!res || res === 'all' || resOf(g) === res);
+
+/**
+ * The games that match the search and the filters.
+ * @param {any[]} games
+ * @param {string} q the search text: opponent name or opening
+ * @param {string} tc 'all' or one of TC_KEYS
+ * @param {string} res 'all', 'w', 'l' or 'd'
+ * @returns {any[]}
+ */
+export function filterImport(games, q, tc, res) {
+  const t = String(q || '').trim().toLowerCase();
+  return (games || []).filter(g => matchesChips(g, tc, res) && matchesText(g, t));
+}
