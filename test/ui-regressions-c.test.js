@@ -9,6 +9,9 @@ const { boot, closeAll, skip, GAME, sleep } = require('./helpers/ui-app');
 /** @type {{ev:Function,waitFor:Function,close:Function}|null} */
 let app = null;
 test.before(async () => {
+  // Skipped where there is no display: a before hook runs even when every test in the file is
+  // skipped, and opening the app there is the one thing that cannot work without a display.
+  if (skip) return;
   if (!app) app = await boot();
 });
 test.after(closeAll);

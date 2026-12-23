@@ -11,6 +11,9 @@ let app = null;
 // 3.0 and 3.1 read the app the earlier one analysed a game in, so this file opens one before its
 // tests rather than inside the first of them.
 test.before(async () => {
+  // Skipped where there is no display: a before hook runs even when every test in the file is
+  // skipped, and opening the app there is the one thing that cannot work without a display.
+  if (skip) return;
   if (!app) app = await boot();
 });
 test.after(closeAll);
