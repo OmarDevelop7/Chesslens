@@ -50,6 +50,8 @@ let STTAB='c';
 let STASK_SITE='c';
 // The figures the last draw put on the page, so the next draw can tell which of them changed.
 let STLAST=/** @type {string[]|null} */ (null);
+// Each draw takes a number: a draw overtaken by the next one stops appending.
+let STGEN=0;
 // The figure under "Last game", and how far it sits from the average. The accuracy read the first
 // element of the pair, which is White's number whether or not you were White; the side is taken from
 // the game itself. It lives here rather than inside the draw so the draw stays inside its line budget.
@@ -60,6 +62,20 @@ function lastFigures(MINE,S){
  const lastAcc=lastPA?Math.round(lastPA[lastMine==='b'?1:0]||0):0;
  return {lastAcc,delta:S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0};
 }
+// The cards under the headline, one per frame, so the first paint is the screen and the rest fills in.
+function appendCards(el,cards,live){
+ const row=document.createElement('div');row.className='strow';el.appendChild(row);
+ const step=i=>{if(!live())return;if(i>=cards.length){markChanged(el);return}
+  row.insertAdjacentHTML('beforeend',cards[i]);setTimeout(()=>step(i+1),0)};
+ step(0)}
+
+// A figure that changed since the last draw fades in again instead of appearing fully formed, so a
+// refresh reads as an update rather than the page being rebuilt under the reader.
+function markChanged(el){
+ const nums=[...el.querySelectorAll('.stnums b,.sttot b,.stheroacc b,.stcol .pv,.stopen b,.stph em')];
+ const vals=nums.map(n=>/** @type {HTMLElement} */ (n).textContent.trim());
+ const prev=STLAST;if(prev&&prev.length===vals.length)nums.forEach((n,i)=>{if(prev[i]!==vals[i])/** @type {HTMLElement} */ (n).setAttribute('data-chg','1')});
+ STLAST=vals}
 export function renderStats(quiet){
  const el=$('#stc');if(!el)return;
  // A screen with no username used to count nothing and then print that nothing as results: 0%
@@ -123,14 +139,14 @@ export function renderStats(quiet){
  // records, and this card is the one thing on the screen that asks for the username itself.
  const ask=names.length?'':`<div class="stcard stask"><div class="tl">${L('أضف اسمك على الموقع','Add your username')}</div><p class="stquiet">${L('نتائجك وافتتاحياتك تُحسب باسمك على Chess.com أو Lichess. اكتب الاسم مرة واحدة.','Your results and openings are counted against your name on Chess.com or Lichess. Type it once.')}</p>
   <div class="staskrow"><span class="sg" id="stsite" role="tablist"><b data-stsite="c"${STASK_SITE==='c'?' class="s"':''} role="tab">Chess.com</b><b data-stsite="l"${STASK_SITE==='l'?' class="s"':''} role="tab">Lichess</b></span><input class="in fx" id="stuser" placeholder="${L(STASK_SITE==='c'?'اسم المستخدم على Chess.com':'اسم المستخدم على Lichess',STASK_SITE==='c'?'Your Chess.com username':'Your Lichess username')}" autocomplete="off" spellcheck="false" maxlength="40"><button type="button" class="btn pri" data-stuser="1">${L('احفظ','Save')}</button></div></div>`;
+ // The page is drawn in two beats: what the screen is and the headline first, then the four cards
+ // under it one at a time. Building and parsing all of it in one go held the first paint for over a
+ // hundred milliseconds on a slow machine, which read as the screen being slow rather than the
+ // figures being new. A draw overtaken by the next one stops where it is.
+ const gen=++STGEN;
  el.innerHTML=html`${raw(`<div class="pghead"><h1 class="pgt">${L('إحصائيات','Statistics')}</h1><p class="pgsub">${L(D.st_sub[0],D.st_sub[1])}</p></div>${tabs}${ask}
-  ${site?acctHead(site):''}${hero}<div class="strow">${accCard}${results}${mis}${open}</div>`)}`;
- // A figure that changed since the last draw fades in again instead of appearing fully formed, so a
- // refresh reads as an update rather than the page being rebuilt under the reader.
- const nums=[...el.querySelectorAll('.stnums b,.sttot b,.stheroacc b,.stcol .pv,.stopen b,.stph em')];
- const vals=nums.map(n=>/** @type {HTMLElement} */ (n).textContent.trim());
- const prev=STLAST;if(prev&&prev.length===vals.length)nums.forEach((n,i)=>{if(prev[i]!==vals[i])/** @type {HTMLElement} */ (n).setAttribute('data-chg','1')});
- STLAST=vals;
+  ${site?acctHead(site):''}${hero}`)}`;
+ appendCards(el,[accCard,results,mis,open],()=>gen===STGEN);
  if(!quiet&&site&&!modes)refreshAcct(site);
 }
 // The tab click called a setter that was never written. Every click on a tab threw a

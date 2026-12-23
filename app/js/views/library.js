@@ -30,6 +30,8 @@ function syncLibCount(n){const c=/** @type {HTMLElement} */ (document.querySelec
  on every keystroke in the search box: 2000 cards, 38,000 elements, 184ms per render here and
  several times that on a slow machine. The list now draws a page of cards and offers the rest. */
 let LIBWIN=60,LIBQ='';
+// Each draw of the list takes a number: a draw that is overtaken by the next one stops building.
+let LIBGEN=0;
 // What the library had to do to itself to open (rebuilt list, moved-aside file, unreadable key).
 // Silence here reads as "my games are gone", so every one of these says what happened.
 const STORE_NOTICE={
@@ -322,17 +324,27 @@ export function renderLib(){hooks.syncNav();
  const la=$('#libadd');if(la)la.innerHTML=html`${raw(DB.games.length?`<button class="btn sm" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`:'')}`;
  const lg=$('#lib'),qv=($('#lsrch').value||'').trim();
  // One unreadable entry must not blank the list: draw the rows that work and keep the rest.
- const shown=a.slice(0,LIBWIN),parts=[];let rows=0;
+ const shown=a.slice(0,LIBWIN);
  const asRow=libView()==='list';
  // One flat run. No week headings, no buckets, no dates: the library is the games, in the order the
  // reader picked, and nothing else. The grid and the list are the same run in two shapes.
- for(const e of shown){let h='';try{h=asRow?libRow(e):libCard(e)}catch(x){ERRS.push('row: '+desc(x));continue}
-  parts.push(h);rows++}
- const left=a.length-rows;
- if(rows){
-  const list=`<div class="${asRow?'gr rows':'lgrid'}">${parts.join('')}</div>`
-   +(left>0?`<button class="btn sm libmore" data-libmore="1">${moreOf(Math.min(60,left),a.length)}</button>`:'');
-  lg.innerHTML=html`${raw(list)}`;
+ // The run is built and drawn a few rows at a time. Sixty cards used to be built and parsed before
+ // anything could be painted, so opening the library spent a third of a second on a slow machine
+ // showing nothing. The first screenful is drawn inside the click; the rest follows in the next
+ // frames, and a draw overtaken by the next one stops where it is.
+ const gen=++LIBGEN, CHUNK=8;
+ const build=from=>{const out=[];for(let i=from;i<Math.min(from+CHUNK,shown.length);i++){try{out.push(asRow?libRow(shown[i]):libCard(shown[i]))}catch(x){ERRS.push('row: '+desc(x))}}return out};
+ const left=a.length-shown.length;
+ if(shown.length){
+  const host=document.createElement('div');host.className=asRow?'gr rows':'lgrid';
+  host.innerHTML=html`${raw(build(0).join(''))}`;
+  lg.innerHTML='';lg.appendChild(host);
+  if(left>0)lg.insertAdjacentHTML('beforeend',`<button class="btn sm libmore" data-libmore="1"${shown.length>CHUNK?' hidden':''}>${moreOf(Math.min(60,left),a.length)}</button>`);
+  let at=CHUNK;
+  const step=()=>{if(gen!==LIBGEN)return;
+   if(at<shown.length){const part=build(at);at+=CHUNK;if(part.length)host.insertAdjacentHTML('beforeend',part.join(''));setTimeout(step,0);return}
+   const mb2=lg.querySelector('[data-libmore]');if(mb2)mb2.hidden=false};
+  if(at<shown.length)setTimeout(step,0);
  }else{
   const blank=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
    :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)

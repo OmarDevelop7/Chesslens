@@ -380,3 +380,24 @@ Changed in this pass:
   page boundary. Verified live: progress went 85 -> 125 games and Stop left the list where it was.
 - Measured live on a real Chess.com account (49 games): All 49 / Bullet 3 / Rapid 1 / Daily 45 and
   Won 28 / Lost 16 / Draw 5, a search for one opponent narrowed it to 9, and the two combine.
+6.1 the import screen's empty state, and a card number that stays put (done):
+- An empty result used to stack three rows in one panel (Load older games, No matching game, and the
+  search line with Stop). One state shows now, and the empty block carries the way forward itself:
+  the searching line with Stop while it runs, otherwise the single action that goes further back.
+- The account rating is set by the first page only. Every page of the chess.com archive has a
+  different game at the top of its slice and each one overwrote the card, so it read 1508 on arrival
+  and 1445 after paging back. The client merges the profile instead of replacing it, so paging back
+  neither changes nor blanks the number. Held by a test: paging an account back keeps the rating its
+  newest games show.
+
+6.2 library and statistics draw in chunks (done, measured at 6x CPU throttle with 60 games):
+- library: the click spent 69 ms building sixty cards and parsing them into one innerHTML, and the
+  first frame landed at 239 ms. The first screenful is now built and drawn inside the click and the
+  rest follows a few rows per frame: 36 ms and 194 ms.
+- statistics: 119 ms to 90 ms in the click, first frame 86 ms to 62 ms. The headline and the tabs
+  paint first, then the four cards under it, one per frame.
+- A draw that is overtaken by the next one stops where it is, so a filter change or a tab switch
+  cannot be caught by the draw it replaced.
+
+Still open in Phase 6: the rest of the review sweep, including the Arabic import screen and its
+empty/searching states in Arabic.
