@@ -289,3 +289,53 @@ test('an error nobody mapped becomes a 500 with a short message, and a reply tha
   // The socket can be gone by the time the error is mapped: writing the reply then must not throw.
   assert.doesNotThrow(() => mapError({ setHeader() {}, writeHead() { throw new Error('socket gone'); }, end() {} }, new Error('boom')));
 });
+
+// The routes the page only calls on its own screens: a game by id, a list in one write, the export,
+// the wipe that has to say what it means, and the way out when the key cannot be opened here.
+test('a game is read by id, and an id that could not be one is refused before the store is asked', async () => {
+  const put = await call('/api/game', { method: 'PUT', body: JSON.stringify(game('route1')) });
+  assert.equal(put.status, 200);
+  const got = await call('/api/game?id=route1');
+  assert.equal(got.status, 200);
+  assert.equal((await got.json()).id, 'route1');
+  assert.equal((await call('/api/game?id=not%20an%20id')).status, 400);
+  assert.equal((await call('/api/game?id=missing1')).status, 404);
+  assert.equal((await call('/api/game?id=route1', { method: 'DELETE' })).status, 200);
+  assert.equal((await call('/api/game?id=route1', { method: 'DELETE' })).status, 200, 'deleting what is gone is not an error');
+});
+
+test('a whole list arrives in one write', async () => {
+  const r = await call('/api/games', { method: 'PUT', body: JSON.stringify([game('bulk1'), game('bulk2')]) });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).n, 2);
+  assert.equal((await call('/api/game?id=bulk2')).status, 200);
+});
+
+test('the export streams the library, and says where the games array starts', async () => {
+  const r = await call('/api/export');
+  assert.equal(r.status, 200);
+  const start = Number(r.headers.get('x-cl-export-start'));
+  assert.ok(start > 0, 'the page is told where the array begins: ' + start);
+  const body = await r.text();
+  assert.equal(body.slice(start, start + 1), '[', 'and that offset really is the array');
+  const parsed = JSON.parse(body);
+  assert.equal(parsed.v, 1);
+  assert.ok(Array.isArray(parsed.games), 'with the games in it');
+});
+
+test('a wipe without the word is refused, and the word wipes', async () => {
+  const no = await call('/api/wipe', { method: 'POST', body: JSON.stringify({}) });
+  assert.equal(no.status, 400);
+  assert.equal((await no.json()).error, 'confirm');
+  const yes = await call('/api/wipe', { method: 'POST', body: JSON.stringify({ confirm: 'WIPE' }) });
+  assert.equal(yes.status, 200);
+  assert.equal((await call('/api/store')).status, 200, 'and the store still answers afterwards');
+});
+
+test('the set-aside route names the folder before it moves anything', async () => {
+  const preview = await call('/api/library/set-aside');
+  assert.equal(preview.status, 200);
+  const named = await preview.json();
+  assert.match(named.aside, /./, 'it names a folder');
+  assert.equal(typeof named.asidePath, 'string');
+});
