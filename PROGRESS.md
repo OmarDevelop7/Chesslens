@@ -414,3 +414,23 @@ empty/searching states in Arabic.
   insertAdjacentHTML, which the page's own XSS fixture forbids: the markup still comes from the
   escaping helper, it is only turned into nodes so a piece can be added without re-parsing the page.
   Full suite: 256 tests, 243 pass, 13 skipped, 0 fail.
+
+## Phase 7 — release (staging)
+- Version 4.3.0 in package.json, `CHANGELOG.md` entry and `docs/release-notes/v4.3.0.md` (English,
+  then Arabic in the same page, which is what the release job publishes).
+- **Deferred on his instruction:** the refactor Phase 6 allows - split `app.js` by responsibility,
+  remove the duplicated CSS blocks in `editor.css` and `settings.css`, and the unnecessary
+  `!important`. Not in 4.3.0. **First thing after the release.** He evaluates one finished release at
+  a time and wants the cleanup to follow the redesign, not ride along with this tag.
+- Owner must verify (Windows, from the release candidate):
+  1. Install from the `.exe` past SmartScreen (More info, Run anyway).
+  2. Settings -> Engine: the row names the bundled Stockfish 19, not Stockfish 10.
+  3. Paste a game and analyse: the depth beside the accuracy matches what the engine reported.
+  4. Click through every move: the score sits beside its move in both columns, and the verdict icons
+     match the evaluation bar.
+  5. Import from Chess.com and Lichess with his own accounts: flags appear, search and the chips
+     filter, "Search older games" pages back and Stop stops it, the account card keeps one rating.
+  6. Arabic layout: switch language, check the sidebar, the import screen and the move list, and try
+     Ctrl+F and Ctrl+O on an Arabic keyboard layout.
+  7. With Windows "reduce animations" on, the app is calm; with it off, moves and cards animate.
+  8. Library and Statistics on his machine: the list draws immediately and fills in.

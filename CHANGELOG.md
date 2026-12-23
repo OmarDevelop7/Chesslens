@@ -1,5 +1,74 @@
 # Changelog
 
+## 4.3.0 - the release he could hand to someone
+
+Everything here was reproduced in the running app before it was fixed and measured again after.
+`PROGRESS.md` carries the same items with the commit, the measurement and what was left open.
+
+### The engine is the engine again
+
+- **The analysis runs on the bundled Stockfish 19**, not the in-page fallback. `initPool()` gave up
+  after one failed `/api/info` and stayed on the slow web engine for the rest of the session; it now
+  retries with backoff, resumes the interrupted analysis, and falls back only after the retries fail,
+  with a bilingual notice and a Retry that returns to the native engine when it recovers.
+- **The engine's name comes from the engine.** Settings printed two hand-typed strings, so a machine
+  on the asm fallback read "Stockfish 10" and looked healthy. The name is the binary's own UCI
+  `id name` now, and the analysis line prints no name until it has one.
+- **The re-check pass got the depth it prints.** It ran on a flat `max(800, min(4000, 600*cores))` ms
+  while the first pass at Max had 15000, so re-checked moves were judged shallower than the depth
+  shown beside the accuracy. The budget rules live in `app/js/domain/budget.js` and are tested.
+
+### The board and the move list
+
+- **The white pawn stays in its square.** `animMove` scaled and blurred the piece and `.ghost` sat
+  at `translate(-50%,-56%)`; the slide is a translate only and a piece's widest frame is exactly its
+  square (1.000x, was 1.06x), with nothing painted outside the board.
+- **Every move carries its verdict and its score**, in both columns at every width: the cell is
+  drawn move, score, mark, so the score stays beside the move instead of following the mark's auto
+  margin to the far edge.
+- **The explorer has a redo** beside undo, disabled until a move has been taken back, and its own
+  list carries the same icons and scores through undo and redo.
+- **The summary card is a reading width on a maximised window** (780px, was a 1113px box with its
+  content at one edge that read as an empty card).
+
+### The import screen
+
+- **Chess.com and Lichess import with flags.** The opponent's country flag rides on every card from a
+  bundled flag set (`app/assets/flags/`, MIT flag-icons), loaded through a static route that serves
+  one subdirectory under `assets|sounds|css|fonts`.
+- **Search and filters.** A search box, time-class and result chips with live counts, and one Clear.
+  The rules are pure (`app/js/domain/import-filter.js`) so they are held by tests.
+- **Searching further back.** When nothing loaded matches, the list pages backwards itself, shows how
+  far it has got, and has a Stop that takes effect at the next page boundary. A host that throttles
+  is parked and retried rather than ending the import.
+- **One state under the list.** An empty result used to stack three rows in one panel; the empty
+  block now carries the way forward itself, with the searching line and Stop inside it.
+- **The account rating no longer drifts.** Every page of the chess.com archive has a different game
+  at the top of its slice and each one overwrote the card (1508 on arrival, 1445 after paging back).
+  Only the first page sets it, and the client merges the profile instead of replacing it.
+
+### Motion, keyboard and the Arabic layout
+
+- **One motion system.** The app follows the operating system's reduce-animations setting, there is
+  no second switch in Settings, and one-off animations are folded into the same rules.
+- **Shortcuts match the physical key**, so Ctrl+F and Ctrl+O work on an Arabic layout, and Esc leaves
+  a text field first.
+- **The explorer's chip row renders at every height.** It was `hidden` and revealed only by a
+  `@media(max-height:900px)` rule, so at any taller window the row did not exist.
+
+### Faster first paint
+
+- The library and the statistics screen draw in chunks: on a 6x-throttled CPU with sixty games, the
+  library spends 36 ms in the click (was 69) and paints its first frame at 194 ms (was 239); the
+  statistics screen is 90 ms (was 119) and 62 ms (was 86). The chunks are appended through the
+  escaping helper, so the page's XSS fixture still holds.
+
+### Left for after this release
+
+- The refactor the spec allows - splitting `app.js` by responsibility, removing the duplicated CSS
+  blocks in `editor.css` and `settings.css`, and the unnecessary `!important` - is deliberately not
+  in 4.3.0. It is the first thing after the release.
+
 ## 4.2.1 - the recovery: it works, it moves, it is legible
 
 Everything here was reproduced in a **packaged** build and re-checked there after the fix, by
