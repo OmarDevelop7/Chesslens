@@ -1554,11 +1554,18 @@ function dlgDepth(){
  dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('عمق التحليل','Analysis depth')}</div>
   <div style="margin-top:6px" data-opts>${rows}</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt pb" data-done>${DLG_T('تم','Done')}</button></div>`,p=>{
+  // The choice belongs to the dialog until Done: picking a row used to write the select and fire
+  // its change event, which stored the level, so Cancel, Escape and the backdrop all kept the pick
+  // the reader had just refused.
+  let pick=s.selectedIndex;
   p.querySelectorAll('[data-di]').forEach(el=>el.addEventListener('click',()=>{
-   s.selectedIndex=+el.dataset.di;s.dispatchEvent(new Event('change'));
+   pick=+el.dataset.di;
    p.querySelectorAll('[data-di]').forEach(x=>x.classList.toggle('on',x===el));
   }));
-  p.querySelector('[data-done]').addEventListener('click',()=>{dlgClose();if(VIEW==='set')renderSet()});
+  p.querySelector('[data-done]').addEventListener('click',()=>{
+   if(pick!==s.selectedIndex){s.selectedIndex=pick;s.dispatchEvent(new Event('change'))}
+   dlgClose();if(VIEW==='set')renderSet()
+  });
   dlgWire(p);
  });
 }
