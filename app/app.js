@@ -1514,7 +1514,7 @@ function drawSign(){const svg=$('#pk');
 let DLGON=false;
 function dlgOpen(html,mount){
  const r=$('#dlgroot'),p=$('#dlgpanel');if(!r||!p)return;
- if(DLGA){try{DLGA.cancel()}catch(e){}DLGA=null}clearTimeout(DLGT);
+ if(DLGA){try{DLGA.cancel()}catch(e){/* a finished animation cannot be cancelled, and there is nothing to do about it */}DLGA=null}clearTimeout(DLGT);
  p.innerHTML=html;r.hidden=false;DLGON=true;document.body.classList.add('dlgopen');
  const f=p.querySelector('[data-autofocus]');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},40);
  if(mount)mount(p);
@@ -1531,7 +1531,7 @@ function dlgClose(){const r=$('#dlgroot');if(!r||r.hidden)return;
   DLGA=d.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY('+(mTok('--m-travel')||'-8px')+')'}],
    {duration:ms,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})}catch(e){r.hidden=true;return}
  clearTimeout(DLGT);
- DLGT=setTimeout(()=>{r.hidden=true;if(DLGA){try{DLGA.cancel()}catch(e){}DLGA=null}},ms+20)}
+ DLGT=setTimeout(()=>{r.hidden=true;if(DLGA){try{DLGA.cancel()}catch(e){/* same: the close animation has already run to its end */}DLGA=null}},ms+20)}
 function dlgWire(p){
  p.querySelectorAll('[data-dlgclose]').forEach(b=>b.addEventListener('click',dlgClose));
 }

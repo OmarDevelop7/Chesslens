@@ -50,6 +50,16 @@ let STTAB='c';
 let STASK_SITE='c';
 // The figures the last draw put on the page, so the next draw can tell which of them changed.
 let STLAST=/** @type {string[]|null} */ (null);
+// The figure under "Last game", and how far it sits from the average. The accuracy read the first
+// element of the pair, which is White's number whether or not you were White; the side is taken from
+// the game itself. It lives here rather than inside the draw so the draw stays inside its line budget.
+function lastFigures(MINE,S){
+ const lastG=MINE.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
+ const lastPA=lastG?CLStats.accuracyOf(lastG):null;
+ const lastMine=lastG?(lastG.me==='b'||(SET.me.c&&String(lastG.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(lastG.b||'').toLowerCase()===String(SET.me.l).toLowerCase()))?'b':'w':'w';
+ const lastAcc=lastPA?Math.round(lastPA[lastMine==='b'?1:0]||0):0;
+ return {lastAcc,delta:S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0};
+}
 export function renderStats(quiet){
  const el=$('#stc');if(!el)return;
  // A screen with no username used to count nothing and then print that nothing as results: 0%
@@ -70,13 +80,7 @@ export function renderStats(quiet){
  // drawn from the raw library.
  const MINE=CLStats.myGames(DB.games,names,true);
  const anyAnalysed=DB.games.some(g=>CLStats.accuracyOf(g));
- const lastG=MINE.slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0];
- // The figure under "Last game" is the accuracy you scored in it. It read the first element of
- // the pair, which is White's number whether or not you were White.
- const lastPA=lastG?CLStats.accuracyOf(lastG):null;
- const lastMine=lastG?(lastG.me==='b'||(SET.me.c&&String(lastG.b||'').toLowerCase()===String(SET.me.c).toLowerCase())||(SET.me.l&&String(lastG.b||'').toLowerCase()===String(SET.me.l).toLowerCase()))?'b':'w':'w';
- const lastAcc=lastPA?Math.round(lastPA[lastMine==='b'?1:0]||0):0;
- const delta=S.n>1?Math.round((lastAcc-(S.avgAcc||0))*10)/10:0;
+ const {lastAcc,delta}=lastFigures(MINE,S);
  const importBtn=`<button type="button" class="btn pri" data-nav="home">${ic('plus')} ${L('حلّل لعبة','Analyse a game')}</button>`;
  // One shape for every empty card: what is missing, one line of why, and the action that fills it.
  const emptyCard=(h,line,act)=>`<div class="stcard"><h4>${h}</h4><div class="stempty"><p class="stquiet">${line}</p>${act||''}</div></div>`;

@@ -15,4 +15,11 @@ export function avatar(name,url,lg,side){const c=(lg?' lg':'')+(side?' av-'+side
  if(url&&pic(url))return `<img class="av${c}" src="${esc(url)}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
  // The pawn keeps the neutral circle: a side-coloured one (av-w) is near-white and would hide it.
  return `<span class="av av-pawn${lg?' lg':''}">${PAWN}</span>`}
-document.addEventListener('error',e=>{const t=/** @type {HTMLImageElement} */ (e.target);if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className.replace(/\s*av-[wb]\b/g,'')+' av-pawn';s.innerHTML=PAWN;t.replaceWith(s)}},true);
+// The fallback builds the same svg as a node instead of a string: the page's XSS fixture only lets
+// markup through the html helper, and a constant that never changes is still a write it cannot see.
+const SVG='http://www.w3.org/2000/svg';
+const pawnNode=()=>{const svg=document.createElementNS(SVG,'svg'),use=document.createElementNS(SVG,'use');
+ svg.setAttribute('viewBox','14 16.83 22 22');svg.setAttribute('aria-hidden','true');
+ use.setAttribute('href','#wP');use.setAttribute('width','50');use.setAttribute('height','50');
+ svg.append(use);return svg};
+document.addEventListener('error',e=>{const t=/** @type {HTMLImageElement} */ (e.target);if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const s=document.createElement('span');s.className=t.className.replace(/\s*av-[wb]\b/g,'')+' av-pawn';s.append(pawnNode());t.replaceWith(s)}},true);

@@ -16,7 +16,9 @@ function makeResponse(status, rawHeaders, res, url, req) {
   for (const [k, v] of Object.entries(rawHeaders || {})) hdr[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v);
   const body = res ? new ReadableStream({
     start(c) {
-      res.on('data', ch => { c.enqueue(new Uint8Array(ch)); if (c.desiredSize <= 0) res.pause(); });
+      // desiredSize is null once the stream is gone; the comparison used to coerce that to 0 and pause,
+      // so the explicit test keeps the behaviour the reader already had (and typechecks).
+      res.on('data', ch => { c.enqueue(new Uint8Array(ch)); const want = c.desiredSize; if (want === null || want <= 0) res.pause(); });
       res.on('end', () => { try { c.close(); } catch (_) { /* already closed */ } });
       res.on('error', e => { try { c.error(e); } catch (_) { /* already closed */ } });
       res.on('aborted', () => { try { c.error(abortError()); } catch (_) { /* already closed */ } });
