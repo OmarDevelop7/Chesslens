@@ -16,7 +16,7 @@ body{margin:0}
 .ro:last-child{border-bottom:0}
 .fx{flex:1;min-width:0}
 .sg{display:inline-flex;background:#141A16;border-radius:9px;padding:2px}
-.sg b,.sg button{padding:5px 14px;border-radius:7px;font-weight:500;font-size:13px;color:#C7D0CA}
+.sg b{padding:5px 14px;border-radius:7px;font-weight:500;font-size:13px;color:#C7D0CA}
 .sg .s{background:#3A4A40;color:#fff}
 .bt{height:36px;padding:0 16px;border-radius:9px;border:0;background:#2E3A32;color:#F2F6F3;font:500 14px 'Inter','Vazirmatn',sans-serif}
 .pb{background:var(--color-accent);color:var(--color-text-on-accent)}

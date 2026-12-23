@@ -433,7 +433,11 @@
 #v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b,#v-home .sg button{cursor:pointer}
 #v-home .sg b.on,#v-home .sg button.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
-#isite button{background:none;border:0;font-family:inherit;line-height:inherit;appearance:none}
+/* The source switch is two real buttons now. The design's .sg rule styles <b>, and widening it to
+   every .sg button would have resized the other segmented controls (the free board's Turn pair
+   among them), so the button form is dressed here, for this control only. */
+#isite button{background:none;border:0;appearance:none;padding:5px 14px;border-radius:7px;font:500 13px 'Inter','Vazirmatn',sans-serif;color:#C7D0CA;line-height:inherit}
+#isite button.on{background:rgba(255,255,255,.16);color:#fff}
 #v-home .impbar .in{width:auto}
 /* Above the compact breakpoint the bar is one line, and the field is the only thing that gives:
    the source switch and the two buttons keep their size. It used to wrap from 761 to 820 in
