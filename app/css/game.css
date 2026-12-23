@@ -61,7 +61,7 @@ body.fgB #v-game .eb{width:14px!important;height:var(--bw)!important;align-self:
    below its four siblings. It carries its own class so the bar's box cannot reach it. */
 #v-game .tr .nx{background:var(--color-accent);color:var(--color-text-on-accent)}
 
-#v-game .gvside{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+#v-game .gvside{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;max-height:calc(100dvh - 165px);overflow-y:auto;overscroll-behavior:contain}
 #v-game .gvside>div{display:flex;flex-direction:column;gap:10px}
 /* Cards keep their own height: a column that shrinks its children collapsed the move table. */
 #v-game .gvside>div>*{flex:none}
