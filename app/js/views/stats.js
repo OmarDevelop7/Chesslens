@@ -31,7 +31,10 @@ export async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;
   // both SET.acct and SET.prof spent most of the settings budget twice over and made saves fail.
   const prof=j.profile||{},AV=prof.avatar,rest={...prof};delete rest.avatar;
   ACCT[site]={u,t:Date.now(),profile:rest,stats:j.stats};
-  if(AV&&PROF)PROF[site]={...(PROF[site]||{}),...rest,avatar:AV};
+  // The profile is written on the live store, not on the copy this module took when it loaded: that
+  // copy was null on a fresh start (the store fills SET.prof when it opens), so the account's picture
+  // was read from the site and then dropped on the floor, and the header chip kept the pawn.
+  if(AV){const PF=/** @type {any} */ (SET);PF.prof=PF.prof||{};PF.prof[site]={...(PF.prof[site]||{}),...rest,avatar:AV}}
   store.set();hooks.renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast(acctError(e.code))}}
 // The API keys the time controls by their English names. They are names a player reads, so they
 // are said in the language the rest of the screen is in, not printed raw.
@@ -42,7 +45,7 @@ function acctHead(site){
  // the site again instead of waiting for the six-minute cache to run out. Both sites draw it, so
  // a Lichess account has the same card as a Chess.com one.
  const u=SET.me[site],A=ACCT[site];
- return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,(PROF&&PROF[site]&&PROF[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${eloLine(A&&A.profile)||SITEN[site]}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
+ return `<div class="stcard stacct"><div class="row" style="gap:14px;min-width:0">${avatar((A&&A.profile&&A.profile.name)||u,((/** @type {any} */ (SET.prof))&&(/** @type {any} */ (SET.prof))[site]&&(/** @type {any} */ (SET.prof))[site].avatar)||null,1)}<div style="min-width:0"><b>${esc((A&&A.profile&&A.profile.name)||u)}</b><div class="mu">${eloLine(A&&A.profile)||SITEN[site]}</div></div></div><button class="btn sm" data-sync="${site}">${ic('refresh-cw')} ${L('تحديث','Refresh')}</button></div>`}
 // The tabs are the accounts that are set up, then the games analysed here. A site with no username
 // has nothing to show, so it gets no tab; the one you are on is kept if it still has one.
 const acctSites=()=>['c','l'].filter(s=>SET.me[s]);

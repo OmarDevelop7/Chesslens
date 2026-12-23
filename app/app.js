@@ -1597,7 +1597,7 @@ const KN_ART={
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
 (async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe});syncNavGame();
- $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
+ $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:

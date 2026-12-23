@@ -124,14 +124,13 @@ html[dir="rtl"] body.fgA {
   overflow: hidden;
 }
 
-.tb #me .av:not(.av-pawn) {
+.tb #me .av {
   width: 22px;
   height: 22px;
   min-width: 22px;
   border-radius: 50%;
   object-fit: cover;
   object-position: center;
-  display: block;
   font-size: 11px;
 }
 
@@ -152,7 +151,7 @@ html[dir="rtl"] body.fgA {
     padding-inline: 3px 9px;
   }
 
-  .tb #me .av:not(.av-pawn) {
+  .tb #me .av {
     width: 20px;
     height: 20px;
     min-width: 20px;
