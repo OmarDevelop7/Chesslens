@@ -30,6 +30,8 @@ import { renderSet, exportBackup, wireSettings } from './js/views/settings.js';
 import { renderGames, doImport, splitPgn, refuseMultiGame, wireImport, IMPST } from './js/views/import.js';
 import { store } from './js/services/library-store.js';
 import { paintEngineNote, setEngineNote } from './js/ui/engine-note.js';
+import { BUDGET, mainBudget, recheckDepth, recheckBudget } from './js/domain/budget.js';
+import { engineName } from './js/services/engine-name.js';
 import { avatar } from './js/ui/avatar.js';
 import { sfText, mkURL, spawn } from './js/services/engine-files.js';
 import './js/ui/chrome.js';   // the desktop title bar and the panel fade wire themselves up
@@ -108,7 +110,7 @@ async function initInline(){
  // engine was unavailable, and the line above it went on naming a pool the switch had not changed.
  const n=SET.light?1:Math.min(4,Math.max(1,(navigator.hardwareConcurrency||2)-1));
  for(const kind of ['wasm','asm']){
-  try{const url=await mkURL(kind),k=kind==='asm'?Math.min(n,2):n;POOL=await Promise.all(Array.from({length:k},()=>spawn(url)));KIND=kind;ENGT=kind==='wasm'?`Stockfish 19 Lite · ${k} thread${k===1?'':'s'}`:'Stockfish 10';return}
+  try{const url=await mkURL(kind),k=kind==='asm'?Math.min(n,2):n;POOL=await Promise.all(Array.from({length:k},()=>spawn(url)));KIND=kind;const nm=await engineName(POOL[0]);ENGT=(nm||(kind==='wasm'?'Stockfish 19 Lite':'Stockfish 10'))+` · ${k} thread${k===1?'':'s'}`;return}
   catch(e){ERRS.push(kind+': '+desc(e));POOL.forEach(w=>w.terminate&&w.terminate());POOL=[]}}
  throw new Error('engine')}
 let ENGT='',ABORT=null;const WPEND=new Set();
@@ -116,7 +118,6 @@ let ENGT='',ABORT=null;const WPEND=new Set();
 // per-position budget and its whole-stage cap from this, so a laptop with several
 // cores gets a real search and a weak machine still finishes.
 let CORES=1,JUDGE_D=0,SECURE=false;
-const vBudget=()=>Math.max(800,Math.min(4000,600*CORES));
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 // The level a machine gets when the user has not chosen one; the rule is levelFor in the store, so
@@ -256,7 +257,6 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
 // not always touch. Four levels, four values, and the four labels line up with them one to one.
 // The desktop engine tops out at 30; the in-page one keeps its own short ladder, because a wasm
 // search that asks for 30 finishes long after the reader has given up.
-const BUDGET={18:600,22:3000,26:8000,30:15000};
 const depths=()=>KIND!=='wasm'&&KIND!=='asm'?[18,22,26,30]:[12,14,16,18];
 function fillDepth(){const s=$('#dp'),d=depths(),cap=KIND!=='wasm'&&KIND!=='asm';
  // Four names for four values, in both engines: the list and the names have to be the same
@@ -781,7 +781,7 @@ function renderMoves(){
  for(let i=0;i<R.length;i+=2)rows+=`<div class="mv"><span class="mn0 n">${i/2+1}</span>${cell(i)}${cell(i+1)}</div>`;
  $('#p-mv').innerHTML=
   `<div class="cd" style="display:flex;align-items:center;gap:18px;padding:14px 20px"><div><div class="sm">${L('التقييم','Evaluation')}</div><div class="num n" style="font-size:34px">${evTxt(ev)}</div></div>`+
-  `<div class="fx sm" style="line-height:1.7">${esc(ENGT||'Stockfish')} · ${L('عمق','depth')} <span class="n">${JUDGE_D||DEPTH}</span><br>${L('أفضل نقلة','Best move')}: <b class="n" style="color:#F2F6F3">${esc(best||'—')}</b></div></div>`+
+  `<div class="fx sm" style="line-height:1.7">${ENGT?esc(ENGT)+' · ':''}${L('عمق','depth')} <span class="n">${JUDGE_D||DEPTH}</span><br>${L('أفضل نقلة','Best move')}: <b class="n" style="color:#F2F6F3">${esc(best||'—')}</b></div></div>`+
   `<div class="gr">${rows}</div>`+
   `<div class="sm" style="text-align:center">${L('اضغط أي نقلة للانتقال إليها · السهمان ← → للتنقل','Click any move to jump · arrow keys step')}</div>`;
  markMove();
@@ -958,7 +958,7 @@ async function analyzeText(txt,meta){
   const GAME_CAP=1500000;
   // The floor matters as much as the cap: a 300-position game used to be searched at 600 ms a
   // position, and a long one at 120 ms, which is not an analysis of anything.
-  const mt=KIND==='native'?Math.max(400,Math.min(BUDGET[d]||1500,Math.round(GAME_CAP/Math.max(1,p.fens.length)))):0;
+  const mt=KIND==='native'?mainBudget(d,p.fens.length,GAME_CAP):0;
   prog(0,p.fens.length);
   let ev=await analyzeAll(p.fens,d,n=>{pi.style.width=(n/p.fens.length*100)+'%';prog(n,p.fens.length);ANST={n,tot:p.fens.length};syncHomeState()},tk,mt,p.moves);
   if(tk.stop)throw CANC();
@@ -971,7 +971,7 @@ async function analyzeText(txt,meta){
 // The re-check asked for d+4 in a flat 2.5s, so at Max it searched depth 30 with a 2.5s clock,
 // reached about 22 and re-checked the verdicts shallower than the pass that produced them. The
 // time comes from the same table as the main pass now: at Max the re-check gets 15s for 30.
-const deeper=KIND==='native'?Math.min(30,Math.max(20,d+4)):Math.min(20,d+2),VBUD=BUDGET[d]||2500;
+const deeper=recheckDepth(d,KIND==='native');
   setGame(p);setEV(ev);evaluate();                      // provisional, used only to pick what to re-check
   const flagged=flagForDeep(p,ev,R);
   if(flagged.length){
@@ -980,7 +980,7 @@ const deeper=KIND==='native'?Math.min(30,Math.max(20,d+4)):Math.min(20,d+2),VBUD
    JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
-    pi.style.width=(n/tot*100)+'%'},vBudget(),vCap());
+    pi.style.width=(n/tot*100)+'%'},recheckBudget(d,deeper,flagged.length,vCap(),KIND==='native',CORES),vCap());
    if(tk.stop)throw CANC()}
   setGame(p);P.pgn=txt;setEV(ev);evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
