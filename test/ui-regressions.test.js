@@ -408,14 +408,22 @@ test('2.1 the desktop engine is retried before the slow engine is used, and the 
       return real(u,o)};
     const note=()=>{const e=document.querySelector('#engnote');return e?{hidden:e.hidden,text:e.textContent||'',retry:!!e.querySelector('[data-act="retryeng"]')}:null};
     const before=note();
+    const why=()=>{const e=document.querySelector('#engwhy');return e?e.textContent.trim():''};
     const b=document.querySelector('#engnote [data-act="retryeng"]');
     if(b)b.click();else return {before,clicked:false};
     await w(6500);
     const after=note();
     window.fetch=real;
-    return {before,clicked:true,n,after}})()`);
+    const copyBtn=document.querySelector('#engnote [data-copy]');
+    return {before,clicked:true,n,after,details:!!document.querySelector('#engnote details'),why:why(),copy:copyBtn?copyBtn.dataset.copy||'':''}})()`);
   assert.ok(r.clicked, 'the notice offers a retry to press');
   assert.ok(r.n >= 4, 'the desktop engine is tried more than once before the slow one is used: ' + r.n);
   assert.equal(r.after.retry, true, 'and the notice is still there, with its retry, when it gives up again');
   assert.match(r.after.text, /engine/i, 'the notice names the engine: ' + r.after.text);
+  // The reason, where it can be read and copied: the sentence above it stays calm, and the
+  // line under it is the one that can be acted on. It must not carry the machine's own paths.
+  assert.equal(r.details, true, 'the notice offers the technical line behind a disclosure');
+  assert.ok(r.why.length > 0, 'and the line says something: ' + JSON.stringify(r.why));
+  assert.equal(r.copy.trim(), r.why, 'the copy button carries the same line: copy='+JSON.stringify(r.copy)+' why='+JSON.stringify(r.why));
+  assert.ok(!/home\/|Users\\/.test(r.why), 'with no home directory in it: ' + r.why);
 });

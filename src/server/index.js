@@ -23,7 +23,10 @@ async function start({ root, engine, port = 0, dataDir, protect, key, version, f
   const dd = dataDir || path.join(os.homedir(), '.chesslens');
   const log = require('./log.js').makeLog(dd),
     store = makeStore(dd, protect, key),
-    imp = makeNet(fetchImpl || globalThis.fetch, version);
+    imp = makeNet(fetchImpl || globalThis.fetch, version),
+    // The two places a failure's text can carry a person's name; redact() turns each into a token.
+    redactRoots = [[dd, '<data>'], [process.resourcesPath || '', '<install>']],
+    redact = require('./redact.js').redact;
   let eng = null,
     engError = '',
     booting = null,
@@ -53,9 +56,17 @@ async function start({ root, engine, port = 0, dataDir, protect, key, version, f
         }
         eng = pool;
         engError = '';
+        // What actually started, in the log: a support question about the engine begins here.
+        log.note('engine up: ' + pool.name + ' · ' + pool.size + ' proc · ' + pool.threads + ' threads · ' + pool.hash + 'MB');
       } catch (e) {
-        console.error('Engine failed:', e.message);
-        engError = e.message || String(e);
+        // The reason a packaged app could not give anyone: a Windows build has no console, so a
+        // failure that only reached console.error was lost. It goes to the app's own log now, with
+        // the machine's paths taken out, and the same redacted line is what /api/info hands the page
+        // to show under the notice.
+        const why = redact((e && (e.message || e)) || 'the engine did not start', redactRoots);
+        console.error('Engine failed:', why);
+        if (log) log.note('engine boot failed: ' + why);
+        engError = why;
         eng = null;
       }
       return eng;

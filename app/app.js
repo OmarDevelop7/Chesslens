@@ -135,7 +135,7 @@ function autoLevel(){SET.di=levelFor(KIND==='native',CORES,SET.diChosen,SET.di)}
 // attempts are bounded and spaced, the real reason is logged where a bug report can find it, and
 // the sentence the reader sees is the one the Retry button already raises.
 const NATIVE_WAIT=[400,1200,2500];
-let NATIVE_TIMER=/** @type {any} */ (0),NATIVE_FAILS=0;
+let NATIVE_TIMER=/** @type {any} */ (0),NATIVE_FAILS=0,NATIVE_WHY='';
 async function startNative(){
  const j=await api('/api/info');
  if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
@@ -148,9 +148,9 @@ async function initPool(){
  for(let i=0;i<=NATIVE_WAIT.length;i++){
   if(i)await new Promise(r=>setTimeout(r,NATIVE_WAIT[i-1]));
   try{await startNative();NATIVE_FAILS=0;autoLevel();setEngineNote(ENGT,false);return}
-  catch(e){NATIVE_FAILS++;ERRS.push('native attempt '+(i+1)+': '+desc(e));console.warn('desktop engine attempt '+(i+1)+' failed:',desc(e))}
+  catch(e){NATIVE_FAILS++;NATIVE_WHY=desc(e);ERRS.push('native attempt '+(i+1)+': '+desc(e));console.warn('desktop engine attempt '+(i+1)+' failed:',desc(e))}
  }
- setEngineNote('',true);
+ setEngineNote(NATIVE_WHY||'',true);
  await initInline();autoLevel();watchForNative()}
 // On the in-page engine the app keeps asking for the desktop one in the background - after 15s, then
 // further apart, up to two minutes - and takes it back the moment it answers. It never switches
@@ -162,7 +162,7 @@ function watchForNative(){
   if(KIND==='native')return;
   if(busy){watchForNative();return}
   try{await startNative();NATIVE_FAILS=0;autoLevel();fillDepth();setEngineNote(ENGT,false);toast(L('محرك سطح المكتب يعمل الآن','The desktop engine is running now'))}
-  catch(e){NATIVE_FAILS++;ERRS.push('native retry: '+desc(e));watchForNative()}
+  catch(e){NATIVE_FAILS++;NATIVE_WHY=desc(e);ERRS.push('native retry: '+desc(e));watchForNative()}
  },wait)}
 let EP=null;const ensureEngine=()=>POOL.length?Promise.resolve():(EP=EP||initPool().finally(()=>EP=null));
 function an(w,fen,d,mt,only){
@@ -1275,7 +1275,7 @@ document.addEventListener('click',e=>{
  const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
- if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{if(KIND!=='native'){setEngineNote('',true);return}fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
+ if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{if(KIND!=='native'){setEngineNote(NATIVE_WHY||'',true);return}fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
  if(d.tab){setTab(d.tab);return}
@@ -1285,6 +1285,8 @@ document.addEventListener('click',e=>{
  // The technical line exists so it can be sent to someone; a Copy button is the difference between
  // "read it off the screen" and "one click". Clipboard writes can be refused, and a silent no-op
  // reads as a broken button, so the refusal says so.
+ const anycp=/** @type {HTMLElement} */ (e.target).closest('[data-copy]');
+ if(anycp){const t=anycp.dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
  if(cp){const t=/** @type {HTMLElement} */ (cp).dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
 const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(ag){doImport();return}

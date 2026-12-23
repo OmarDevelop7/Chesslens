@@ -210,3 +210,23 @@ Reported to the owner before changing anything, because a fix would change how t
 - A build made locally without `npm run check-engine` ships an empty `engine/` folder - my own
   `dist/linux-unpacked/resources/engine/` holds only `README.md`. That is not how the release is
   built, but it is worth knowing before trusting a hand-built installer.
+
+### Correction from main, and the notice that tells the truth
+
+The ZIP the owner tested last night was **main's own local build, made without `npm run check-engine`**,
+so it shipped an empty `engine/` folder and fell back to the in-page engine. That is not a Windows
+packaging bug and a fresh session must not chase one: the published installers do carry
+`resources/engine/stockfish.exe` (verified by unpacking `ChessLens.Setup.4.2.1.exe`).
+
+What was missing was any way to see that. Landed on `4.3.0`:
+
+- The boot failure's real reason is written to `logs/chesslens.log` (`engine boot failed: <reason>`,
+  and `engine up: <name> · <procs> · <threads> · <hash>MB` on success), and the fallback notice now
+  carries it under a "Technical details" disclosure with a Copy button, in both languages.
+- `src/server/redact.js` takes the machine's own paths out first (`<install>`, `<data>`, `%USERPROFILE%`,
+  `~`), so a log line or a copied reason never carries the person's name. `test/redact.test.js` holds it.
+- The notice itself is unchanged: the calm sentence, then the retry, then the details if wanted.
+- Verified in the running app: the note reads "The desktop engine could not start, so the slower
+  in-page engine is being used. Try again / Technical details / the engine binary is missing from the
+  install / Copy", and the log holds one line per attempt (five lines for the first boot: one try and
+  four retries).
