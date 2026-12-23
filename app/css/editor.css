@@ -542,9 +542,6 @@ body.fgB #v-board .edfen {
   stroke-linejoin: round;
 }
 
-#v-board .bt .rdx {
-  transform: scaleX(-1);
-}
 
 #v-board .bt:disabled {
   opacity: .4;

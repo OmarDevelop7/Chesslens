@@ -330,3 +330,11 @@ Changed in this pass:
 - Eight copies of the same long transition list in stats.css - each animating width, height and
   stroke-dasharray - are gone. Those elements now share the app's single transition rule: transform,
   background-color, border-color, box-shadow.
+- One-off animations folded into the shared set: the unused `float` loop is gone, and the two
+  separate opacity fades (`ovIn`, `cl-fade-in`) now use the shared `fade`. A duplicate
+  `#v-board .bt .rdx` rule in editor.css is gone.
+- While the engine is analysing the screen stops decorating: no card entrances, no staggered rises,
+  so the progress card and its spinner are the only things moving.
+- Verified after the changes in the running app: home, library, stats and the game screen all render
+  as before (screenshots in the phase report), the stats ring, the result bar and the accuracy
+  columns still draw their values, and the UI suite is 11/11.

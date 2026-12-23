@@ -739,6 +739,11 @@ html[data-motion] main.wrap > section.view.enter .lcard {
   animation: rise var(--m-slow) var(--m-move) both;
   animation-delay: calc(var(--i, 0) * var(--m-stagger));
 }
+/* While the engine is working the screen stops decorating: no card entrances, no staggered rises.
+   The progress card and its spinner are the only things that move until the analysis ends. */
+body.analysing main.wrap > section.view .lcard,
+body.analysing main.wrap > section.view .recent > * { animation: none }
+
 html[data-motion] main.wrap > section.view.enter .lcard:nth-child(1),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(1){--i:0}
 html[data-motion] main.wrap > section.view.enter .lcard:nth-child(2),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(2){--i:1}
 html[data-motion] main.wrap > section.view.enter .lcard:nth-child(3),html[data-motion] main.wrap > section.view.enter .recent > *:nth-child(3){--i:2}

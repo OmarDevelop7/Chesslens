@@ -526,4 +526,4 @@ html[dir="rtl"] .stopen span{text-align:right}
 .stopen:hover,.stph:hover{background:rgba(255,255,255,.05);border-radius:12px}
 .sttabs button:hover{background:rgba(255,255,255,.07)}
 .stheroa:hover .sting{transform:rotate(-90deg) scale(1.04)}
-[data-chg]{animation:cl-fade-in var(--m-base) var(--m-fade)}
+[data-chg]{animation:fade var(--m-base) var(--m-fade)}

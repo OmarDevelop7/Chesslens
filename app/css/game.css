@@ -364,7 +364,6 @@ html[data-motion] #v-game .ebw { transition: transform var(--m-slow) var(--m-mov
    rather than printed. */
 @keyframes cl-badge-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 html[data-motion="full"] #v-game .vline .bdg, html[data-motion="full"] #v-game .mv .bdg { animation: cl-badge-in var(--m-base) var(--m-move) both; }
-@keyframes cl-fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* The last move fades in rather than snapping on, so the eye can see where the piece came from.
    Full only: Calm and Off keep the highlight, they just do not animate it. */
