@@ -21,9 +21,12 @@ function serveAsset(root, pathname, res, secHeaders) {
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(file)); return true;
   }
-  // The page's own stylesheets and bundled fonts (design tokens, shell, Inter/Vazirmatn).
-  const m = /^\/(assets|sounds|css|fonts)\/([\w.-]+)$/.exec(pathname); if (!m) return false;
-  const ext = m[2].split('.').pop().toLowerCase(), type = ASSET_EXT[ext], file = path.join(root, m[1], m[2]);
+  // The page's own stylesheets and bundled fonts (design tokens, shell, Inter/Vazirmatn), and one
+  // level of subdirectory under them for the bundled flags (assets/flags/xx.svg). The directory part
+  // is letters, digits and dashes only, so no dot can appear in it and ".." cannot be spelled.
+  const m = /^\/(assets|sounds|css|fonts)\/(?:([\w-]+)\/)?([\w.-]+)$/.exec(pathname); if (!m) return false;
+  const dir = m[2] || '', name = m[3];
+  const ext = name.split('.').pop().toLowerCase(), type = ASSET_EXT[ext], file = path.join(root, m[1], dir, name);
   secHeaders(res);
   if (!type || !file.startsWith(path.join(root, m[1]) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return true; }
   const h = { 'Content-Type': type, 'Cache-Control': 'no-cache' };

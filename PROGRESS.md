@@ -356,3 +356,14 @@ Changed in this pass:
   actually has, so an odd answer can never leave a broken image in the list. IL is a plain black flag
   by product decision, and it is its own file (_black.svg) so that decision lives in one place.
 - The flag is drawn on the opponent's name in the imported game row.
+- The static route now serves one level of subdirectory under assets (assets/flags/xx.svg). The
+  directory part is letters, digits and dashes only, so a dot cannot appear in it and ".." cannot be
+  spelled; the existing path-escape check stays. Without it the flags 404'd and every image was
+  blank, which is how the first live import looked.
+- Verified live in the running app: a Chess.com import of a real account draws the flag beside every
+  opponent (us, ua, es, de ...), all images loaded. Lichess flags could not be verified live from
+  this machine: lichess answers /api/users with 429 for anonymous traffic from a datacenter address
+  ("use an oauth token to get more requests per minute"). The code treats that as decoration: the
+  import keeps its games, the flags are left off, and one refusal parks the batch for five minutes so
+  paging does not spend the rate limit on flags. The fixtures hold the shape; on a home connection
+  the batch should answer normally.

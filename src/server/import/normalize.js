@@ -99,6 +99,11 @@
     // name for the life of this importer, so paging back through a library asks about each opponent
     // once. A failed batch is not a failed import: the flags go missing and the games stay.
     const lichCache = new Map();
+    // Lichess answers /api/users with a 429 for anonymous traffic once the per-address budget is
+    // spent, and paging back through a library would ask again for every page. One refusal parks the
+    // batch for five minutes: the flags are decoration, and the import must not spend its rate limit
+    // on them.
+    let flagsParkedUntil = 0;
     async function lichessFlags(names) {
       /** @type {Record<string,string>} */
       const out = {}, want = [];
@@ -108,7 +113,7 @@
         if (lichCache.has(k)) out[k] = lichCache.get(k);
         else if (USER_RE.test(k)) want.push(k);
       }
-      if (want.length && typeof ctx.postJSON === 'function') {
+      if (want.length && typeof ctx.postJSON === 'function' && Date.now() > flagsParkedUntil) {
         for (let i = 0; i < want.length; i += 300) {
           const chunk = want.slice(i, i + 300);
           try {
@@ -119,7 +124,10 @@
               const c = cc(u.profile && (u.profile.flag || u.profile.country));
               out[k] = c; lichCache.set(k, c);
             }
-          } catch (e) { /* decoration: the list is still the list */ }
+          } catch (e) {
+            // decoration: the list is still the list. A rate limit also parks the next attempt.
+            if (e && e.code === 'rate_limited') flagsParkedUntil = Date.now() + 5 * 60 * 1000;
+          }
         }
         for (const k of want) if (!(k in out)) { out[k] = ''; lichCache.set(k, ''); }
       }
