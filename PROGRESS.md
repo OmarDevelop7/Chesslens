@@ -72,7 +72,8 @@ reload photographs the empty states.
 
 ### Still open in Phase 1
 
-- Regression tests that drive the real UI event for 1.1-1.4 (spec rule 4). Not written yet.
+- Regression tests for 1.1-1.4: written and proven. `test/ui-regressions.test.js` is in `npm test`
+  (220 pass / 0 fail with it) and all four fail on the tree before the fixes (15a9d92).
 - The 1.4 check was made on click-to-move and on the transport; drag, illegal drop (`snapBack`),
   flipped board and the small-window sizes are still to be measured the same way.
 - The screenshot sweep after the fixes differs from the baseline on the free-board screen at
