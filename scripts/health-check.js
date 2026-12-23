@@ -276,10 +276,14 @@ async function main() {
       rec('motion', 'a library card reacts when the pointer is on it', (await seen()).length > 0, (await seen()) || 'nothing moves');
       const blanket = await app.ev(`(()=>{const bad=[];for(const s of document.styleSheets){let rs;try{rs=s.cssRules}catch(e){continue}for(const r of rs){if(r.type===CSSRule.MEDIA_RULE&&/prefers-reduced-motion/.test(r.conditionText)){for(const x of r.cssRules){if(x.selectorText&&/^\\*/.test(x.selectorText.trim())&&/(animation|transition)(-duration)?:\\s*(none|1ms)/.test(x.cssText))bad.push(x.selectorText)}}}}return bad.length})()`);
       rec('motion', 'reduced-motion does not switch off every animation in the app', blanket === 0, blanket ? `${blanket} blanket "*{animation/transition: none}" rule(s)` : '');
-      await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-      await app.nav('set'); const hasCtl = await app.ev("!!document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]')");
-      rec('motion', 'Settings has an Animations control (system / full / calm / off)', hasCtl === true, hasCtl ? '' : 'not found: add a segmented control data-set="motion:system|full|calm|off"');
-      if (hasCtl) { await app.ev("document.querySelector('[data-set=\"motion:full\"], [data-motion=\"full\"]').click()"); await sleep(300); await app.ev('window.__s=[]'); await app.ev("document.querySelector('[data-nav=lib]').click()"); await sleep(650); const s2 = (await seen()).split(' ; ').filter(x => x && !/navitem/.test(x)); rec('motion', 'with the OS asking for reduced motion, choosing "Full" in the app still animates', s2.length > 0, s2.join(' ; ')); }
+      // 4.3.0 gave motion to the operating system and took the second switch out of Settings, so this
+      // group asks what animates when the OS allows it: the emulation is put back to no-preference
+      // here, and "reduce" is asked about on its own at the end of the group. Leaving "reduce" on
+      // while asking "does anything animate" was the gate disagreeing with the release it checks.
+      await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+      await app.nav('set');
+      const hasCtl = await app.ev("!!document.querySelector('[data-set^=\"motion:\"]')");
+      rec('motion', 'the OS owns motion: Settings has no Animations switch of its own', hasCtl === false, hasCtl ? 'a motion control is back in Settings' : '');
       // Press feedback: a button answers the press, not only the hover. Measured by holding the
       // pointer down on a real button and reading what the page says is animating.
       await app.nav('home'); await sleep(500);
@@ -314,7 +318,9 @@ async function main() {
       await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
       await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
       const ebAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .ebw');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')})()");
-      rec('motion', 'the evaluation bar eases to its new height', /height/.test(String(ebAnim)), String(ebAnim).slice(0, 70) || 'no transition on the eval bar');
+      // The bar eases by scaling its own height (transform: scaleY), not by animating `height`, which
+      // costs a layout on every frame. Either is an eased bar; the gate asks for the easing.
+      rec('motion', 'the evaluation bar eases to its new height', /height|transform/.test(String(ebAnim)), String(ebAnim).slice(0, 70) || 'no transition on the eval bar');
       // A move badge pops in with an overshoot in Full, fades in Calm, and does neither in Off.
       await app.nav('lib'); await sleep(500);
       await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(500);
@@ -332,6 +338,14 @@ async function main() {
       await sleep(70);
       const boardAnim = await app.ev("[...new Set(document.getAnimations().map(a=>a.animationName||a.transitionProperty||'animate'))].join(' ; ')");
       rec('motion', 'the board animates a move: the piece slides and the last-move square fades', /cl-lm-fade|animate/.test(String(boardAnim)), String(boardAnim).slice(0, 80) || 'nothing animates on the board');
+      // And the other half of the ruling: when the OS asks for reduced motion, the app goes calm.
+      await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await app.ev('window.__s=[]'); await app.ev("document.querySelector('[data-nav=lib]').click()"); await sleep(650);
+      // Calm is not the same as "no animation objects at all": the app shortens every duration to
+      // almost nothing, which still leaves finished animations in getAnimations() for a frame. What
+      // matters is that nothing runs long enough to be seen.
+      const calm = await app.ev("document.getAnimations().filter(a=>{try{const t=a.effect&&a.effect.getTiming();return ((t&&t.duration)||0)>30}catch(e){return false}}).map(a=>(a.transitionProperty||a.animationName||'?')).join(' ; ')");
+      rec('motion', 'with the OS asking for reduced motion the app goes calm', !calm, calm || 'nothing runs long enough to see');
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
