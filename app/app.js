@@ -1,4 +1,5 @@
-import { CLS, winPct, wpf, lossPct, judgeRow, gameAccuracy, hasLine } from './js/domain/judge.js';
+/* global Chess */
+import { CLS, winPct, wpf, lossPct, judgeRow, judgeOne, gameAccuracy, hasLine } from './js/domain/judge.js';
 import { pickBestWorst, explainMove } from './js/domain/explain.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
@@ -370,7 +371,7 @@ function lineInfo(){
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
  constructor(c){this.c=c;this.on=false;this.note='';this.reset(START)}
- reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.fut=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.tok=0;this.status=''}
+ reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=[];this.fut=[];this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.raw=null;this.tok=0;this.status=''}
  start(fen){this.reset(fen);this.on=true;this.render();this.analyze()}
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
  movesFor(sq){const g=this.gameFor(sq);return g?g.moves({square:sq,verbose:true}):[]}
@@ -393,14 +394,36 @@ class Explorer{
   const g=new Chess(this.fen),m=g.move({from:p.from,to:p.to,promotion:k});
   if(m)this.push(m,g);else this.render()}
  click(sq){if(this.sel&&this.sel!==sq&&this.tryMove(this.sel,sq))return;const g=new Chess(this.fen),p=g.get(sq);this.sel=(p&&p.color===g.turn()&&this.sel!==sq)?sq:null;this.render()}
- push(m,g){this.fut=[];this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,fen:g.fen()});this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
+ push(m,g){this.fut=[];
+ // The position before the move goes on the record with the move: a verdict is a claim about a move
+ // in a position, so both halves have to survive undo, redo and the next move being played.
+ const before=this.fen,rawBefore=this.raw,legal=(()=>{try{return new Chess(before).moves().length}catch(e){return 0}})();
+ this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,uci:m.from+m.to+(m.promotion||''),fen:g.fen(),fenBefore:before,rawBefore,legal,judge:null});
+ this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   const end=boardStatus(this.fen).end||null;sndEnd(end,this.fen);
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze();if(this.c.sync)this.c.sync(this)}
  undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze();if(this.c.sync)this.c.sync(this)}
  redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze();if(this.c.sync)this.c.sync(this)}
  async analyze(){const tk=++this.tok;this.status='load';this.render();
   try{await ensureEngine();if(tk!==this.tok)return;const Ls=await an(POOL[0],this.fen,Math.min(DEPTH,18),1200);if(tk!==this.tok)return;
-   this.cp=Ls[0].cp;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
+   this.cp=Ls[0].cp;this.raw=Ls;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
+  if(tk===this.tok)this.render();
+  if(tk===this.tok)this.judgeLast(tk)}
+ // The move that produced this position, judged with the same maths the game analysis uses
+ // (judgeOne), from the position before it and the position after: no second classifier.
+ async judgeLast(tk){
+  const e=this.hist[this.hist.length-1];
+  if(!e||e.judge||!this.raw)return;
+  try{
+   let before=e.rawBefore;
+   if(!before){before=await an(POOL[0],e.fenBefore,Math.min(DEPTH,18),900);if(tk!==this.tok)return}
+   if(!before||!before[0])return;
+   const sg=e.color==='w'?1:-1,cpBest=sg*before[0].cp,cpPlayed=sg*this.raw[0].cp;
+   const j=judgeOne({uci:e.uci,best:(before[0].pv||[])[0]||'',legalCount:e.legal,forced:e.legal<=1,isRecapture:false,sacrifice:false,
+    wBefore:winPct(cpBest),wAfter:winPct(cpPlayed),cpBest,cpPlayed,
+    alts:before.map(l=>({uci:(l.pv||[])[0]||'',w:winPct(sg*l.cp)}))});
+   e.judge={k:j.k,cp:this.raw[0].cp,loss:j.loss};
+  }catch(err){e.judge={k:'none',cp:this.raw?this.raw[0].cp:0,loss:0}}
   if(tk===this.tok)this.render()}
  render(anim){const c=this.c,fl=c.flip(),gr=fenGrid(this.fen),st=boardStatus(this.fen),K=kingsOf(gr),tg=this.sel?new Set(this.movesFor(this.sel).map(m=>m.to)):null;
   // The move that landed, and what the engine thinks of the position it landed in: the badge
@@ -414,9 +437,9 @@ class Explorer{
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
   if(anim&&this.lm)animMove($(c.bd),this.lm.from,this.lm.to,fl);
   const el=$(c.lines);if(!el)return;
-  const mvs=this.hist.map((h,i)=>`<span class="btn sm" style="pointer-events:none">${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}</span>`).join('');
+  const mvs=this.hist.map((h,i)=>`<span class="btn sm mvi" style="pointer-events:none">${h.judge?bdg(h.judge.k,15):'<span class="dlgsp"></span>'}${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}${h.judge?`<span class="n ev" style="color:${CL[h.judge.k].c}">${evTxt(h.judge.cp)}</span>`:''}</span>`).join('');
   const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="dlgsp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${this.fut.length?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="dlgsp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Solution')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
@@ -781,8 +804,8 @@ function renderMoves(){
  // it, then the move table with the current move lit.
  const ev=EV[cur]&&EV[cur][0]?EV[cur][0].cp:0;
  const l=EV[cur]&&EV[cur][0],best=l&&l.pv&&l.pv[0]?sanOf(cur,l.pv[0]):'';
- const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;
-  return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${bdg(r.k)}</div>`};
+ const cell=j=>{const r=R[j];if(!r)return `<div class="mc"></div>`;const ln=EV?.[j+1]?.[0],evs=ln?.pv?.length?evTxt(ln.cp):'';
+  return `<div class="mc${cur===j+1?' cur':''}" data-i="${j+1}">${fig(r.m.san,r.m.color)}${bdg(r.k)}${evs?`<span class="ev">${evs}</span>`:''}</div>`};
  let rows='';
  for(let i=0;i<R.length;i+=2)rows+=`<div class="mv"><span class="mn0 n">${i/2+1}</span>${cell(i)}${cell(i+1)}</div>`;
  $('#p-mv').innerHTML=
@@ -986,7 +1009,7 @@ const deeper=recheckDepth(d,KIND==='native');
    JUDGE_D=deeper;
    ev=await verifyMoves(p,ev,deeper,flagged,tk,(n,tot)=>{
     if(m2)m2.textContent=L('نقلة '+n+' من '+tot,'move '+n+' of '+tot);
-    pi.style.width=(n/tot*100)+'%'},recheckBudget(d,deeper,flagged.length,vCap(),KIND==='native',CORES),vCap());
+    pi.style.width=(n/tot*100)+'%'},recheckBudget(d,deeper,{flagged:flagged.length,cap:vCap(),native:KIND==='native',cores:CORES}),vCap());
    if(tk.stop)throw CANC()}
   setGame(p);P.pgn=txt;setEV(ev);evaluate();await saveGame(txt);msg.textContent='';OLDAN=false;openGameView()}
  catch(e){
@@ -1159,7 +1182,7 @@ function renderBoard(){
  const canU=ed?BV.hist.length>0:EB.hist.length>0,canR=ed?BV.fut.length>0:EB.fut.length>0;
  const edHint=ed?L('اسحب قطعة إلى الرقعة، أو انقر عليها ثم على المربع.','Drag a piece onto the board, or click it then click a square.')
   :L('اضغط على قطعة ثم على المربع الذي تريد نقلها إليه. يقيّم المحرك كل وضع ويعرض لك الخطوط الأفضل.','Click a piece, then a square. The engine evaluates every position and shows the best lines.');
- const tools=`<button type="button" class="bt ib" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button type="button" class="bt ib" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i rdx"><use href="#i-undo-2"/></svg></button>`;
+ const tools=`<button type="button" class="bt ib" data-b="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}"${canU?'':' disabled'}>${ic('undo-2')}</button><button type="button" class="bt ib" data-b="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${canR?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button>`;
  const turnRow=`<div class="gr"><div class="ro"><span class="fx">${L('الدور على','Turn')}</span><div class="sg"><button type="button" data-turn="w"${BV.turn==='w'?' class="s"':''}>${L('الأبيض','White')}</button><button type="button" data-turn="b"${BV.turn==='b'?' class="s"':''}>${L('الأسود','Black')}</button></div></div></div>`;
  // Three buttons, not three rows of text: as .ro rows they read as labels for something else.
  const edRows=`<div class="edacts"><button type="button" class="bt" data-b="start">${ic('rotate-ccw')} ${L('الوضع الابتدائي','Starting position')}</button><button type="button" class="bt" data-b="empty">${ic('grid-2x2')} ${L('رقعة فارغة','Empty board')}</button><button type="button" class="bt" data-b="flip">${ic('arrow-up-down')} ${L('اقلب الرقعة','Flip board')}</button><div class="edtrow"><div class="edtools">${tools}</div></div></div>`;
@@ -1311,7 +1334,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
  if(d.ms){setMineSide(d.ms);renderMis();return}
- if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;setRetry(null);EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
+ if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='redo')X.redo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;setRetry(null);EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
   if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('لا يوجد PGN محفوظ','No saved PGN'));return}
   // The statistics empty state points at the username field, so the click goes there rather than

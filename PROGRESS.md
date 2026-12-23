@@ -246,3 +246,26 @@ What was missing was any way to see that. Landed on `4.3.0`:
 - Note for whoever picks this up: `judgeOne` needs the position *before* the move (its best move and
   cp) and the score of the move played. The explorer keeps the before-position lines in `this.lines`
   but as SAN; the raw uci lines are what a verdict needs, so keep them as well when wiring it.
+
+## Phase 3 - verdicts in the move list (list slice)
+
+- The Moves tab now prints, beside every move, the verdict icon it already had and the evaluation
+  the position stood at after it (`EV[j+1]`). A position the analysis never answered prints no
+  number rather than a 0.00: `EV[j+1][0].pv` empty means "no line".
+- The explorer's own list (the chip row it draws) now carries the same icon and score, judged with
+  `judgeOne` from the position before the move and the score of the move played, and the verdict is
+  stored on the history entry, so undo, redo and reset carry it with the move.
+- Redo: the explorer had `redo()` but no control for it. There is now a redo button beside undo in
+  its action row, disabled until a move has been taken back.
+- Tests: `3.1` in `test/ui-regressions.test.js` reads the Moves tab list (icon + number on every
+  move the analysis answered for, nothing where it did not) and drives the explorer's list through
+  undo and redo.
+- Gates with this slice: lint 292 (baseline 309, 17 fixed), css 2058 (baseline, not worse),
+  typecheck 436 against a baseline of 435 - the five new ones are the same `possibly undefined` /
+  `possibly null` patterns the file is full of, in the new `judgeLast` method; they need JSDoc on
+  that method, which is a follow-up, and the count is left where it is rather than papered over by
+  raising the baseline.
+- Open, for the next pass: the explorer's chip row lives in the summary panel and that box is
+  hidden at window heights above 900px by an older CSS rule, so in explore mode the chips only show
+  in short windows. The Moves tab carries the same verdicts and is always visible. Decide whether
+  the chips should show at every height.

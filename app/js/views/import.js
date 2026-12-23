@@ -9,7 +9,6 @@ import { $, esc, html, raw } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { avatar } from '../ui/avatar.js';
-import { toast } from '../ui/toast.js';
 import { store } from '../services/library-store.js';
 
 const hooks = { renderMe: () => {} };

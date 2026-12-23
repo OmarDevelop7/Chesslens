@@ -16,7 +16,7 @@ test('the re-check gets at least the time the first pass had, at every level', (
   for (const d of LEVELS) {
     for (const flagged of [3, 30, 120]) {
       const first = mainBudget(d, flagged, CAP);
-      const second = recheckBudget(d, recheckDepth(d, true), flagged, CAP, true, 4);
+      const second = recheckBudget(d, recheckDepth(d, true), { flagged, cap: CAP, native: true, cores: 4 });
       assert.ok(
         second >= first,
         'depth ' + d + ', ' + flagged + ' flagged: re-check ' + second + 'ms is not less than the pass ' + first + 'ms'
@@ -30,7 +30,7 @@ test('a long game cannot squeeze the re-check below the level it is judging', ()
   // for less time. The re-check only sees the flagged ones and must not fall under the same floor.
   const long = 200;
   const first = mainBudget(30, long, CAP);
-  const second = recheckBudget(30, recheckDepth(30, true), 40, CAP, true, 2);
+  const second = recheckBudget(30, recheckDepth(30, true), { flagged: 40, cap: CAP, native: true, cores: 2 });
   assert.ok(second >= first, 're-check ' + second + 'ms against the pass ' + first + 'ms');
   assert.ok(second >= 800, 'and never under the floor the engine needs to say anything');
 });
@@ -48,7 +48,7 @@ test('the in-page engine is not asked for a deeper level than it has', () => {
   assert.equal(recheckDepth(18, false), 20);
   assert.ok(recheckDepth(12, false) <= 20, 'the wasm ladder tops out at 20');
   const first = mainBudget(18, 40, CAP);
-  const second = recheckBudget(18, recheckDepth(18, false), 40, CAP, false, 2);
+  const second = recheckBudget(18, recheckDepth(18, false), { flagged: 40, cap: CAP, native: false, cores: 2 });
   assert.ok(second >= first, 'the in-page re-check is not shorter than its pass');
 });
 
@@ -62,5 +62,5 @@ test('the flat budget the re-check used to get is not enough at Max, and that is
   const flat = Math.max(800, Math.min(4000, 600 * 4));
   const first = mainBudget(30, 30, CAP);
   assert.ok(flat < first, 'the old ' + flat + 'ms was shorter than the ' + first + 'ms pass it was checking');
-  assert.ok(recheckBudget(30, 34, 30, CAP, true, 4) >= first, 'and the re-check is not shorter now');
+  assert.ok(recheckBudget(30, 34, { flagged: 30, cap: CAP, native: true, cores: 4 }) >= first, 'and the re-check is not shorter now');
 });

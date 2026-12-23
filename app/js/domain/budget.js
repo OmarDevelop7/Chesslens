@@ -23,11 +23,12 @@ export function recheckDepth(depth, native) {
  * shallower than the number printed beside the accuracy, so the verdict and the depth disagreed.
  * The re-check only searches the flagged positions, so it gets the whole cap to itself.
  */
-export function recheckBudget(depth, recheck, flagged, cap, native, cores) {
+export function recheckBudget(depth, recheck, o) {
+  const flagged = o.flagged, cap = o.cap;
   const first = mainBudget(depth, flagged, cap);
   const want = BUDGET[recheck] || BUDGET[depth] || 1500;
   const per = Math.max(400, Math.min(want, Math.round(cap / Math.max(1, flagged))));
   // The in-page engine has no clock to spend, so its re-check is the same depth ladder as its pass.
-  const floor = native ? Math.max(800, Math.min(4000, 600 * Math.max(1, cores))) : first;
+  const floor = o.native ? Math.max(800, Math.min(4000, 600 * Math.max(1, o.cores || 1))) : first;
   return Math.max(first, per, floor);
 }
