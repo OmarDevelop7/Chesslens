@@ -502,6 +502,10 @@ test('2.2 a failed "older games" keeps the list and offers a retry in place', { 
 test('2.1 the desktop engine is retried before the slow engine is used, and the notice offers a retry', { skip }, async () => {
   const { ev, waitFor } = /** @type {any} */ (app);
   await waitFor("!!document.querySelector('#engnote')", 'the engine note');
+  // The note shows up while the engine is still being retried and grows its Retry when the last
+  // attempt fails. On a two-core runner that is later than the note itself, so wait for the button
+  // rather than for the box: the assertions below are about what the reader can press.
+  await waitFor("!!document.querySelector('#engnote [data-act=\"retryeng\"]')", 'the retry in the notice');
   const r = await ev(`(async()=>{
     const w=ms=>new Promise(r=>setTimeout(r,ms));
     let n=0;const real=window.fetch;
