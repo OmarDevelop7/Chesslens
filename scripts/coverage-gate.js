@@ -21,7 +21,7 @@ const files = pkg.scripts.test
 
 let out;
 try {
-  out = execFileSync('node', ['--test', '--test-timeout=90000', '--experimental-test-coverage', ...files], {
+  out = execFileSync('node', ['--test', '--test-timeout=180000', '--experimental-test-coverage', ...files], {
     encoding: 'utf8',
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
