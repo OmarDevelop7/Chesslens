@@ -19,22 +19,33 @@
 
   function mk(ctx) {
     const { UP, getJSON, getText } = ctx, avOk = ctx.avOk || (u => AV_RE.test(u));
-    const avCache = new Map();
-    async function avatarOf(name) {
+    // One request per name, not two: /pub/player carries the avatar and the country together, so the
+    // flag costs nothing extra. A country that is missing, or is not a two-letter code, is stored as
+    // empty and the card simply shows no flag - a flag is decoration and must never hold up a list.
+    const avCache = new Map(), pRaw = new Map();
+    const cc = v => {
+      const t = String(v || '').split('/').filter(Boolean).pop() || '';
+      return /^[A-Za-z]{2}$/.test(t) ? t.toUpperCase() : '';
+    };
+    async function playerOf(name) {
       if (avCache.has(name)) return avCache.get(name);
-      let out = '';
+      /** @type {{a:string,c:string}} */
+      const out = { a: '', c: '' };
       try {
         const p = await getJSON(`${UP.chesscom}/pub/player/${name}`);
-        if (typeof p.avatar === 'string' && avOk(p.avatar)) out = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || '' : p.avatar;
-      } catch (e) { /* no avatar */ }
+        pRaw.set(name, p);
+        if (typeof p.avatar === 'string' && avOk(p.avatar)) out.a = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || '' : p.avatar;
+        out.c = cc(p.country);
+      } catch (e) { /* no avatar, no country */ }
       avCache.set(name, out); return out;
     }
+    const avatarOf = async name => (await playerOf(name)).a;
     const pause = ms => new Promise(r => setTimeout(r, ms));
     async function avatars(names) {
       const out = {}; let i = 0;
       const list = names.slice(0, AV_MAX_NAMES);
       await Promise.all(Array.from({ length: Math.min(AV_CONCURRENCY, list.length) }, async () => {
-        while (i < list.length) { const n = list[i++]; out[n] = await avatarOf(n); await pause(AV_PAUSE_MS); }
+        while (i < list.length) { const n = list[i++]; out[n] = await playerOf(n); await pause(AV_PAUSE_MS); }
       }));
       return out;
     }
@@ -67,15 +78,52 @@
         const eco = hdrOf(g.pgn, 'ECOUrl');
         let open = '';
         if (eco) { try { open = decodeURIComponent(eco.split('/openings/')[1] || '').replace(/-/g, ' ').replace(/\s+\d+\..*$/, '').slice(0, 60); } catch (e) { open = ''; } }
-        return { id: g.url, url: g.url, t: (g.end_time || 0) * 1000, pgn: g.pgn, w: { n: wn, r: g.white.rating, a: av[wn.toLowerCase()] || '' }, b: { n: bn, r: g.black.rating, a: av[bn.toLowerCase()] || '' },
+        const aw = av[wn.toLowerCase()] || { a: '', c: '' }, ab = av[bn.toLowerCase()] || { a: '', c: '' };
+        return { id: g.url, url: g.url, t: (g.end_time || 0) * 1000, pgn: g.pgn, w: { n: wn, r: g.white.rating, a: aw.a, c: aw.c }, b: { n: bn, r: g.black.rating, a: ab.a, c: ab.c },
           res, date: hdrOf(g.pgn, 'Date').replace(/\./g, '-'), tc: fmtTC(g.time_control), cls: g.time_class || '', open, me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null };
       });
       const mine = list.find(g => g.me);
-      let prof = { username: user };
-      try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
+      // The profile is the same response the avatar pass already read for this name: it is taken from
+      // there when it is still in hand, and only asked for again if it is not.
+      let prof = pRaw.get(u) || { username: user };
+      if (!pRaw.has(u)) {
+        try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
+      }
       const profile = await profileOf(prof, user, av[u]);
       if (mine) profile.rating = mine.me === 'w' ? mine.w.r : mine.b.r;
       return { profile, games: list, more: start > 0 };
+    }
+
+    // Lichess keeps the flag on the user profile, not on the game, so the opponents of a page are
+    // looked up in one batch: POST /api/users?profile=true takes up to 300 ids. Answers are cached by
+    // name for the life of this importer, so paging back through a library asks about each opponent
+    // once. A failed batch is not a failed import: the flags go missing and the games stay.
+    const lichCache = new Map();
+    async function lichessFlags(names) {
+      /** @type {Record<string,string>} */
+      const out = {}, want = [];
+      for (const n of names) {
+        const k = String(n || '').toLowerCase();
+        if (!k) continue;
+        if (lichCache.has(k)) out[k] = lichCache.get(k);
+        else if (USER_RE.test(k)) want.push(k);
+      }
+      if (want.length && typeof ctx.postJSON === 'function') {
+        for (let i = 0; i < want.length; i += 300) {
+          const chunk = want.slice(i, i + 300);
+          try {
+            const arr = await ctx.postJSON(`${UP.lichess}/api/users?profile=true`, 'ids=' + encodeURIComponent(chunk.join(',')), 'application/x-www-form-urlencoded');
+            for (const u of arr || []) {
+              const k = String((u && (u.id || u.username)) || '').toLowerCase();
+              if (!k) continue;
+              const c = cc(u.profile && (u.profile.flag || u.profile.country));
+              out[k] = c; lichCache.set(k, c);
+            }
+          } catch (e) { /* decoration: the list is still the list */ }
+        }
+        for (const k of want) if (!(k in out)) { out[k] = ''; lichCache.set(k, ''); }
+      }
+      return out;
     }
 
     async function importLichess(user, before) {
@@ -105,13 +153,16 @@
         if (g.variant !== 'standard' || g.status === 'aborted' || !g.pgn) continue;
         const nameOf = p => (p && p.user && p.user.name) || (p && p.aiLevel ? 'Stockfish ' + p.aiLevel : 'Anonymous');
         const W = g.players.white, B = g.players.black, wn = nameOf(W), bn = nameOf(B);
-        list.push({ id: g.id, url: 'https://lichess.org/' + g.id, t: g.createdAt, pgn: g.pgn, w: { n: wn, r: W.rating || '', a: '' }, b: { n: bn, r: B.rating || '', a: '' },
+        list.push({ id: g.id, url: 'https://lichess.org/' + g.id, t: g.createdAt, pgn: g.pgn, w: { n: wn, r: W.rating || '', a: '', c: '' }, b: { n: bn, r: B.rating || '', a: '', c: '' },
           res: g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '1/2-1/2', date: new Date(g.createdAt).toISOString().slice(0, 10),
           tc: g.clock ? fmtTC(g.clock.initial + '+' + g.clock.increment) : '', cls: g.speed || '', open: g.opening ? cut(g.opening.name, 60) : '',
           me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null });
       }
       const pf = prof.perfs || {}, r = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
-      return { profile: { name: prof.username || user, avatar: '', country: (prof.profile && prof.profile.country) || '', title: prof.title || '', rating: r }, games: list, more: raw >= 30 };
+      const names = [...new Set(list.flatMap(g => [g.w.n, g.b.n]).filter(n => n && n.toLowerCase() !== u))];
+      const flags = await lichessFlags(names);
+      for (const g of list) { g.w.c = flags[g.w.n.toLowerCase()] || ''; g.b.c = flags[g.b.n.toLowerCase()] || ''; }
+      return { profile: { name: prof.username || user, avatar: '', country: cc(prof.profile && (prof.profile.flag || prof.profile.country)), title: prof.title || '', rating: r }, games: list, more: raw >= 30 };
     }
 
     async function accountChesscom(user) {
@@ -123,22 +174,23 @@
         modes[k] = { rating: (o.last && o.last.rating) || '', best: (o.best && o.best.rating) || '', w: r.win || 0, l: r.loss || 0, d: r.draw || 0 };
         W += r.win || 0; L += r.loss || 0; D += r.draw || 0;
       }
-      const av = await avatarOf(u);
+      const pl = await playerOf(u), av = pl.a;
       // The card under the account's name reads "<rating> · ELO", the same line the Home card reads
       // after an import. The player endpoint carries no rating, so it comes from the stats we have
       // in hand: the account's strongest-established mode first, which is the one its games are in.
       const rating = ['rapid', 'blitz', 'bullet', 'daily'].map(k => modes[k] && modes[k].rating).find(Boolean) || '';
-      return { profile: { ...(await profileOf(prof, user, av)), rating }, stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
+      const base = await profileOf(prof, user, av);
+      return { profile: { ...base, country: base.country || pl.c, rating }, stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
     }
     async function accountLichess(user) {
       const p = await getJSON(`${UP.lichess}/api/user/${encodeURIComponent(user)}`), c = p.count || {}, modes = {};
       for (const k of ['bullet', 'blitz', 'rapid', 'classical']) { const o = (p.perfs || {})[k]; if (o && o.games) modes[k] = { rating: o.rating || '', games: o.games }; }
       const pf = p.perfs || {};
       const rating = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
-      return { profile: { name: p.username || user, avatar: '', country: (p.profile && p.profile.country) || '', title: p.title || '', rating },
+      return { profile: { name: p.username || user, avatar: '', country: cc(p.profile && (p.profile.flag || p.profile.country)), title: p.title || '', rating },
         stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
     }
-    return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, AV_MAX_NAMES };
+    return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, cc, AV_MAX_NAMES };
   }
   const api = { mk, USER_RE, AV_RE, hdrOf, fmtTC, AV_MAX_NAMES, AV_CONCURRENCY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CLIMP = api;

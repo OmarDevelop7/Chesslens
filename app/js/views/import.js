@@ -9,6 +9,7 @@ import { $, esc, html, raw } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { avatar } from '../ui/avatar.js';
+import { flag } from '../ui/flag.js';
 import { store } from '../services/library-store.js';
 
 const hooks = { renderMe: () => {} };
@@ -59,7 +60,7 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
  return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
-  <span class="fx"><span class="nm el">${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
+  <span class="fx"><span class="nm el">${flag(opp&&opp.c)}${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</span>
    <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
   <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
   ${bar}<span class="cv"></span></div>`}

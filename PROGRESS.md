@@ -338,3 +338,21 @@ Changed in this pass:
 - Verified after the changes in the running app: home, library, stats and the game screen all render
   as before (screenshots in the phase report), the stats ring, the result bar and the accuracy
   columns still draw their values, and the UI suite is 11/11.
+
+## Phase 5 - import screen
+
+5.1 flags, data side (done):
+- Chess.com: the country comes from the same /pub/player response the avatar already needs, so it
+  costs no extra request, and the parsed profile is kept so the account card does not ask for the
+  same name twice. Verified by test: one request per name, EG and IL read out of the country URL.
+- Lichess: the field is profile.flag (the old code read profile.country, which lichess does not
+  send). Opponents are looked up in one POST /api/users?profile=true batch of up to 300 ids, cached
+  by name for the life of the importer. The POST goes through the same host list, redirect rules and
+  retry ladder as a GET.
+- A missing country is an empty code: no flag, and the list is never held up by it. A failed batch
+  keeps the games and drops only the flags (both held by tests in test/import-flags.test.js).
+- Flags ship as files, not emoji: the MIT flag-icons 4x3 set (276 SVGs, 2.2 MB) with its LICENSE in
+  app/assets/flags/, because Windows does not draw flag emoji. app/js/ui/flag.js draws only codes it
+  actually has, so an odd answer can never leave a broken image in the list. IL is a plain black flag
+  by product decision, and it is its own file (_black.svg) so that decision lives in one place.
+- The flag is drawn on the opponent's name in the imported game row.

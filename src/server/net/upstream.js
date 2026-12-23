@@ -51,7 +51,17 @@ function makeNet(fetchImpl, version) {
   const redirectOk = new Set([...allowed, 'chess.com', 'www.chess.com', 'lichess.org', 'www.lichess.org']);
   /* The retry ladder and the hop loop are one algorithm and splitting them would hide that. */
   /* eslint-disable complexity, max-depth */
-  async function raw(url, accept) {
+  // The request options for one attempt: a GET unless a body was given, with the same headers either
+  // way. Kept out of raw() so the retry ladder stays readable.
+  const reqOpts = (signal, accept, o) => ({
+    signal,
+    method: o.method || 'GET',
+    body: o.body,
+    headers: { 'User-Agent': UA_NOW, Accept: accept || 'application/json', ...(o.body ? { 'Content-Type': o.type || 'application/x-www-form-urlencoded' } : {}) },
+    redirect: 'manual',
+  });
+  async function raw(url, accept, opts) {
+    const o = opts || {};
     if (!allowed.has(hostOf(url))) throw Object.assign(new Error('blocked host'), { code: 'blocked_host' });
     let last;
     // A 429 means "slow down", not "try again immediately": the old ladder (0.5s, 1s, 1.5s)
@@ -69,7 +79,7 @@ function makeNet(fetchImpl, version) {
         /** @type {any} */
         let r;
         for (let hop = 0; ; hop++) {
-          r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: accept || 'application/json' }, redirect: 'manual' });
+          r = await fetchImpl(at, reqOpts(ac.signal, accept, o));
           const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
           if (!loc) break;
           if (hop >= MAX_HOPS) throw Object.assign(new Error('too many redirects'), { code: 'upstream' });
@@ -123,6 +133,11 @@ function makeNet(fetchImpl, version) {
   /* eslint-enable complexity, max-depth */
   const getText = async (url, accept) => (await readCapped(await raw(url, accept), MAX_TEXT)).toString('utf8');
   const getJSON = async url => JSON.parse(await getText(url));
+  // One POST, for the lichess user batch: the same host list, the same retry ladder and the same
+  // redirect rules as a GET, so nothing here can reach a host the GET path could not.
+  const postText = async (url, body, type) =>
+    (await readCapped(await raw(url, 'application/json', { method: 'POST', body, type }), MAX_TEXT)).toString('utf8');
+  const postJSON = async (url, body, type) => JSON.parse(await postText(url, body, type));
   async function dataUri(url) {
     try {
       if (!avOk(url)) return '';
@@ -141,7 +156,7 @@ function makeNet(fetchImpl, version) {
       return '';
     }
   }
-  return IMP.mk({ UP, getText, getJSON, dataUri, avOk: avOk });
+  return IMP.mk({ UP, getText, getJSON, postJSON, dataUri, avOk: avOk });
 }
 const USER_RE = IMP.USER_RE;
 const HTTP_FOR = { not_found: 404, blocked: 502, rate_limited: 429, timeout: 504, network: 502, upstream: 502 };
