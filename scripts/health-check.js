@@ -314,10 +314,20 @@ async function main() {
       // The evaluation bar eases to its new height rather than jumping to it.
       await app.nav('lib'); await sleep(500);
       await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(1500);
-      await app.ev('document.activeElement && document.activeElement.blur()');
-      await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
-      await app.press('ArrowRight', 'ArrowRight', 39); await sleep(60);
-      const ebAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .ebw');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')})()");
+      // The bar only carries an evaluation where the ply has one, so the value has to be there before a
+      // move can change it. And the sample has to land inside the transition: press() waits 260ms after
+      // the key, which is longer than the 220ms the bar takes, so an eased change is over by the time it
+      // would be read - the same reason the board-slide check below dispatches raw key events. Four
+      // plies, because two in a row can carry the same evaluation and then nothing changes to ease.
+      try { await app.until("(()=>{const b=document.querySelector('#v-game .ebw');return !!b && !!b.style.transform})()", 'an evaluation on the bar', 15000); } catch (e) { /* the check below says so */ }
+      let ebAnim = '';
+      for (let i = 0; i < 4 && !/transform/.test(String(ebAnim)); i++) {
+        if (i) await sleep(240);
+        await app.call('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+        await app.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+        await sleep(70);
+        ebAnim = await app.ev("(()=>{const b=document.querySelector('#v-game .ebw');if(!b)return '';return [...new Set(b.getAnimations().map(a=>a.transitionProperty||a.animationName||'?'))].join(' ; ')})()");
+      }
       // The bar eases by scaling its own height (transform: scaleY), not by animating `height`, which
       // costs a layout on every frame. Either is an eased bar; the gate asks for the easing.
       rec('motion', 'the evaluation bar eases to its new height', /height|transform/.test(String(ebAnim)), String(ebAnim).slice(0, 70) || 'no transition on the eval bar');
@@ -343,9 +353,18 @@ async function main() {
       await app.ev('window.__s=[]'); await app.ev("document.querySelector('[data-nav=lib]').click()"); await sleep(650);
       // Calm is not the same as "no animation objects at all": the app shortens every duration to
       // almost nothing, which still leaves finished animations in getAnimations() for a frame. What
-      // matters is that nothing runs long enough to be seen.
-      const calm = await app.ev("document.getAnimations().filter(a=>{try{const t=a.effect&&a.effect.getTiming();return ((t&&t.duration)||0)>30}catch(e){return false}}).map(a=>(a.transitionProperty||a.animationName||'?')).join(' ; ')");
-      rec('motion', 'with the OS asking for reduced motion the app goes calm', !calm, calm || 'nothing runs long enough to see');
+      // matters is that nothing runs long enough to be seen - with one deliberate exception: the two
+      // loops that say work is happening (the engine spinner and the library's loading shimmer) are
+      // slowed rather than stopped, because a loading signal that stops moving stops being one. They
+      // have to come out slower than a second; everything else has to be gone.
+      const calm = await app.ev(`(()=>{const LOOPS=/^(lskel|spin)$/;const nm=a=>a.animationName||a.transitionProperty||'?';
+        const all=document.getAnimations().map(a=>{let d=0;try{const t=a.effect&&a.effect.getTiming();d=(t&&t.duration)||0}catch(e){d=0}return {n:nm(a),d}});
+        const loops=all.filter(a=>LOOPS.test(a.n));
+        const loud=all.filter(a=>!LOOPS.test(a.n)&&a.d>30).map(a=>a.n);
+        const slowEnough=loops.every(a=>a.d>=1000);
+        return {loud:loud.join(' ; '),loops:loops.map(a=>a.n+'@'+a.d).join(' ; '),slowEnough}})()`);
+      const calmOk = calm && calm.loud === '' && calm.slowEnough;
+      rec('motion', 'with the OS asking for reduced motion the app goes calm', calmOk, calmOk ? (calm.loops ? 'only the loops, slowed: ' + calm.loops : 'nothing runs long enough to see') : JSON.stringify(calm));
       await app.call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     } catch (e) { rec('motion', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
 
