@@ -23,6 +23,9 @@
     // flag costs nothing extra. A country that is missing, or is not a two-letter code, is stored as
     // empty and the card simply shows no flag - a flag is decoration and must never hold up a list.
     const avCache = new Map(), pRaw = new Map();
+    // Which format the account card speaks for, when the site gives more than one: rapid, then the
+    // faster formats, then the slowest. Same order for both sites so the card reads the same either way.
+    const RATE_ORDER = ['rapid', 'blitz', 'bullet', 'daily'];
     const cc = v => {
       const t = String(v || '').split('/').filter(Boolean).pop() || '';
       return /^[A-Za-z]{2}$/.test(t) ? t.toUpperCase() : '';
@@ -90,10 +93,27 @@
         try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
       }
       const profile = await profileOf(prof, user, av[u]);
-      // Only the first page sets the account's rating. Every page has a game of its own at the top of
-      // its slice, so letting older pages overwrite it made the card drift as the reader paged back
-      // (1508, then 1445). The account's rating is the one the page the reader arrived on shows.
-      if (mine && pg === 0) profile.rating = mine.me === 'w' ? mine.w.r : mine.b.r;
+      // The rating under the account's name is the one for the format the player actually plays, not
+      // the rating of whichever game happened to be newest: one bullet game at the top of the list put
+      // "100 . ELO" under a name whose rapid rating is 301, and the card looked wrong. The player
+      // endpoint carries no rating, so the stats endpoint is asked once, on the first page only.
+      // Only the first page sets it: every page has a game of its own at the top of its slice, so
+      // letting older pages overwrite it made the card drift as the reader paged back (1508, 1445).
+      if (pg === 0) {
+        try {
+          const st = await getJSON(`${UP.chesscom}/pub/player/${u}/stats`);
+          const pick = RATE_ORDER.map(k => {
+            const o = st && st['chess_' + k];
+            return o && o.last && o.last.rating ? { k, r: o.last.rating } : null;
+          }).find(Boolean);
+          if (pick) { profile.rating = pick.r; profile.rateFormat = pick.k; }
+        } catch (e) { /* a rating is not worth failing an import over */ }
+        // The last resort is the newest game's own rating, which is what the card used to show alone.
+        if (profile.rating == null || profile.rating === '') {
+          const m = mine || list.find(g => g.me);
+          if (m) profile.rating = m.me === 'w' ? m.w.r : m.b.r;
+        }
+      }
       return { profile, games: list, more: start > 0 };
     }
 
@@ -169,11 +189,13 @@
           tc: g.clock ? fmtTC(g.clock.initial + '+' + g.clock.increment) : '', cls: g.speed || '', open: g.opening ? cut(g.opening.name, 60) : '',
           me: wn.toLowerCase() === u ? 'w' : bn.toLowerCase() === u ? 'b' : null });
       }
-      const pf = prof.perfs || {}, r = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
+      const pf = prof.perfs || {};
+      const lp = ['rapid', 'blitz', 'classical', 'bullet'].map(k => (pf[k] && pf[k].rating ? { k, r: pf[k].rating } : null)).find(Boolean);
+      const r = lp ? lp.r : '';
       const names = [...new Set(list.flatMap(g => [g.w.n, g.b.n]).filter(n => n && n.toLowerCase() !== u))];
       const flags = await lichessFlags(names);
       for (const g of list) { g.w.c = flags[g.w.n.toLowerCase()] || ''; g.b.c = flags[g.b.n.toLowerCase()] || ''; }
-      return { profile: { name: prof.username || user, avatar: '', country: cc(prof.profile && (prof.profile.flag || prof.profile.country)), title: prof.title || '', rating: r }, games: list, more: raw >= 30 };
+      return { profile: { name: prof.username || user, avatar: '', country: cc(prof.profile && (prof.profile.flag || prof.profile.country)), title: prof.title || '', rating: r, rateFormat: lp ? lp.k : '' }, games: list, more: raw >= 30 };
     }
 
     async function accountChesscom(user) {
@@ -189,16 +211,18 @@
       // The card under the account's name reads "<rating> · ELO", the same line the Home card reads
       // after an import. The player endpoint carries no rating, so it comes from the stats we have
       // in hand: the account's strongest-established mode first, which is the one its games are in.
-      const rating = ['rapid', 'blitz', 'bullet', 'daily'].map(k => modes[k] && modes[k].rating).find(Boolean) || '';
+      const pick = ['rapid', 'blitz', 'bullet', 'daily'].map(k => (modes[k] && modes[k].rating ? { k, r: modes[k].rating } : null)).find(Boolean);
+      const rating = pick ? pick.r : '';
       const base = await profileOf(prof, user, av);
-      return { profile: { ...base, country: base.country || pl.c, rating }, stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
+      return { profile: { ...base, country: base.country || pl.c, rating, rateFormat: pick ? pick.k : '' }, stats: { modes, total: { w: W, l: L, d: D, games: W + L + D } } };
     }
     async function accountLichess(user) {
       const p = await getJSON(`${UP.lichess}/api/user/${encodeURIComponent(user)}`), c = p.count || {}, modes = {};
       for (const k of ['bullet', 'blitz', 'rapid', 'classical']) { const o = (p.perfs || {})[k]; if (o && o.games) modes[k] = { rating: o.rating || '', games: o.games }; }
       const pf = p.perfs || {};
-      const rating = (pf.rapid && pf.rapid.rating) || (pf.blitz && pf.blitz.rating) || (pf.classical && pf.classical.rating) || '';
-      return { profile: { name: p.username || user, avatar: '', country: cc(p.profile && (p.profile.flag || p.profile.country)), title: p.title || '', rating },
+      const ap = ['rapid', 'blitz', 'classical', 'bullet'].map(k => (pf[k] && pf[k].rating ? { k, r: pf[k].rating } : null)).find(Boolean);
+      const rating = ap ? ap.r : '';
+      return { profile: { name: p.username || user, avatar: '', country: cc(p.profile && (p.profile.flag || p.profile.country)), title: p.title || '', rating, rateFormat: ap ? ap.k : '' },
         stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
     }
     return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, cc, AV_MAX_NAMES };

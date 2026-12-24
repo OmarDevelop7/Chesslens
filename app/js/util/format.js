@@ -38,10 +38,16 @@ export function fmtDate(v, short) {
   return L(`${d} ${nm[0]} ${y}`, `${d} ${nm[1]} ${y}`);
 }
 
-/** A player's rating line: the number and the site's title, in the order a person reads them. */
+// Which rating the number is, named the way the filter chips name the formats: a bare "ELO" left
+// the reader guessing, and a bullet rating under a rapid player's name reads as a wrong number.
+const FMT_LABEL = { bullet: ['رصاص', 'Bullet'], blitz: ['خاطف', 'Blitz'], rapid: ['سريع', 'Rapid'], classical: ['كلاسيكي', 'Classical'], daily: ['يومي', 'Daily'] };
+/** A player's rating line: the number, which format it belongs to, and the site's title. */
 export const eloLine = p => {
   const bits = [];
-  if (p && p.rating) bits.push(`<span class="n">${esc(p.rating)}</span> · ELO`);
+  if (p && p.rating) {
+    const f = p.rateFormat && FMT_LABEL[p.rateFormat];
+    bits.push(`<span class="n">${esc(p.rating)}</span> · ${f ? L(f[0], f[1]) : 'ELO'}`);
+  }
   if (p && p.title) bits.push(esc(p.title));
   return bits.length ? `<span dir="ltr">${bits.join(' · ')}</span>` : '';
 };

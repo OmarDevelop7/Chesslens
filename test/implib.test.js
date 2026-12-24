@@ -138,10 +138,22 @@ test('an account adds its records up', async () => {
   assert.equal(out.stats.modes.blitz.rating, 1500);
 });
 
-test('paging an account back keeps the rating its newest games show', async () => {
-  // chess.com pages three months at a time and every page has a "most recent game" of its own. The
-  // account's rating is the one its newest games show, so only the first page may set it: reading it
-  // off each page made the card drift (1508 on the first page, 1445 after paging back).
+test('the card shows the rating of the format he plays, not the newest game', async () => {
+  // The newest game in the slice was bullet, so the card read "100 . ELO" under a name whose rapid
+  // rating is 301. The stats endpoint knows every format, and rapid leads; the card can also say
+  // which rating it is, so the number is never a guess.
+  const game = (url, rating, end) => ({ url, pgn: pgn('U', 'B'), rules: 'chess', white: { username: 'U', rating, result: 'win' }, black: { username: 'B', rating: 1400 }, time_control: '60', time_class: 'bullet', end_time: end });
+  const { ctx: c } = ctx({ months: { '2025/11': [game('g-new', 1500, 9)] } });
+  const im = IMP.mk(c);
+  const first = await im.importChesscom('u', 0);
+  assert.equal(first.profile.rating, 1400, 'the rapid rating from the stats, not the bullet game at the top');
+  assert.equal(first.profile.rateFormat, 'rapid', 'and it says which format the number belongs to');
+});
+
+test('paging an account back does not carry a rating of its own', async () => {
+  // chess.com pages three months at a time and every page has a "most recent game" of its own, so
+  // reading the rating off each page made the card drift as the reader paged back (1508, 1445). The
+  // first page sets it from the stats; the older pages leave it alone.
   const game = (url, rating, end) => ({ url, pgn: pgn('U', 'B'), rules: 'chess', white: { username: 'U', rating, result: 'win' }, black: { username: 'B', rating: 1400 }, time_control: '180', time_class: 'blitz', end_time: end });
   const { ctx: c } = ctx({
     months: {
@@ -153,7 +165,7 @@ test('paging an account back keeps the rating its newest games show', async () =
   });
   const im = IMP.mk(c);
   const first = await im.importChesscom('u', 0);
-  assert.equal(first.profile.rating, 1600, 'the newest games set the card');
+  assert.equal(first.profile.rating, 1400, 'the first page carries the rapid rating');
   const back = await im.importChesscom('u', 1);
   assert.equal(back.profile.rating, undefined, 'an older page does not carry a rating of its own');
   assert.ok(back.games.length, 'the older page still returns its games');
