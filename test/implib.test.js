@@ -138,6 +138,18 @@ test('an account adds its records up', async () => {
   assert.equal(out.stats.modes.blitz.rating, 1500);
 });
 
+test('the imported profile carries the picture as an address, not as the pair it came in', async () => {
+  // The avatar pass collects {avatar, country} per name. Handing that pair to the profile put an object
+  // where the page expects an address, so the page's own picture test failed and the account card drew
+  // the pawn on every import.
+  const game = (url, end) => ({ url, pgn: pgn('U2', 'B2'), rules: 'chess', white: { username: 'U2', rating: 1500, result: 'win' }, black: { username: 'B2', rating: 1400 }, time_control: '180', time_class: 'blitz', end_time: end });
+  const { ctx: c } = ctx({ months: { '2025/11': [game('g1', 1)] }, avatars: { u2: 'https://images.chesscomfiles.com/uploads/v1/user/1.jpg' } });
+  const im = IMP.mk(c);
+  const first = await im.importChesscom('u2', 0);
+  assert.equal(typeof first.profile.avatar, 'string', 'the profile avatar is a string');
+  assert.equal(first.profile.avatar, 'https://images.chesscomfiles.com/uploads/v1/user/1.jpg', 'and it is the picture the pass found');
+});
+
 test('the card shows the rating of the format he plays, not the newest game', async () => {
   // The newest game in the slice was bullet, so the card read "100 . ELO" under a name whose rapid
   // rating is 301. The stats endpoint knows every format, and rapid leads; the card can also say

@@ -95,7 +95,11 @@
       if (!pRaw.has(u)) {
         try { prof = await getJSON(`${UP.chesscom}/pub/player/${u}`); } catch (e) { /* optional */ }
       }
-      const profile = await profileOf(prof, user, av[u]);
+      // av[u] is the {avatar, country} pair the pass collected, not the avatar: passing the pair made
+      // the profile's avatar an object, the page's picture test rejected it, and the account card fell
+      // back to the pawn on every import while the header, which reads the account answer, had the
+      // photo.
+      const profile = await profileOf(prof, user, av[u] && av[u].a);
       // The rating under the account's name is the one for the format the player actually plays, not
       // the rating of whichever game happened to be newest: one bullet game at the top of the list put
       // "100 . ELO" under a name whose rapid rating is 301, and the card looked wrong. The player
