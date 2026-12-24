@@ -812,7 +812,13 @@ function evalCardHTML(){
 function syncEvalCard(){const e=$('#evcard');if(e&&P&&R&&EV)e.outerHTML=evalCardHTML()}
 function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  const Ls=R.map((r,i)=>[r,i]).filter(([r])=>r.k===CF.k&&(!CF.s||r.m.color===CF.s));
- e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="fl">${Ls.map(([r,i])=>`<button class="btn sm" data-i="${i+1}"><span>${fig(r.m.san,r.m.color,pnum(i))}</span>${r.best&&r.best!==r.m.uci?`<small>${L('الأفضل','Best')}: ${fig(sanOf(i,r.best),r.m.color)}</small>`:''}</button>`).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
+ // The list of one verdict's moves is a list, not a wall of cards: one row per move, the verdict's
+ // mark, the move, and the loss. The alternative the engine preferred is on the row being looked at
+ // and on hover, not printed under forty moves, which is what made every cell two lines tall and the
+ // whole panel read as a grid of boxes.
+ e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="gr">${Ls.map(([r,i])=>{
+  const alt=r.best&&r.best!==r.m.uci?sanOf(i,r.best):'';
+  return `<div class="ro k" data-i="${i+1}"${alt?` title="${esc(L('الأفضل','Best')+': '+alt)}"`:''}><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${fig(r.m.san,r.m.color,pnum(i))}</span>${alt&&cur===i+1?`<span class="sm lab">${L('الأفضل','Best')} ${esc(alt)}</span>`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span>${chev()}</div>`}).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
 // EV[].cp is already White-relative (the server reports every score from White's side), so the
 // move list shows it as it is. Flipping it by the side to move made every Black move look like
 // the opposite of the White move before it.
