@@ -1522,7 +1522,7 @@ const KEYRUN={
  next:()=>mv(cur+1),
  first:()=>mv(0),
  last:()=>mv(1e9),
- flip:()=>{const fb=flipBtn();if(fb)fb.click()},
+ flip:()=>{if(VIEW==='board'){BV.flip=!BV.flip;renderBoard();return}const fb=flipBtn();if(fb)fb.click()},
  // #pup is disabled while the import lock is on - a fresh start, or the engine still booting - and a
  // synthetic click on a disabled button is swallowed, so the shortcut did nothing at all. The dialog
  // is opened directly instead; the lock is the dialog's own business.
@@ -1550,7 +1550,9 @@ document.addEventListener('keydown',e=>{
  // Esc is the one key that acts while typing, and what it does there is leave the field.
  if(hit.id==='cancel'&&typing(e)){noteKey(e,'typing');e.target.blur();return}
  if(typing(e)&&!hit.mod){noteKey(e,'typing');return}
- if(hit.when==='game'&&!(VIEW==='game'&&R)){noteKey(e,'no game');return}
+ // F belongs to whichever board is on screen: the free board is a board too, and it even shows the
+ // F hint beside its own flip button, so the key was documented there and did nothing there.
+ if(hit.when==='game'&&!(VIEW==='game'&&R)&&!(hit.id==='flip'&&VIEW==='board')){noteKey(e,'no game');return}
  e.preventDefault();noteKey(e,'handled');
  (KEYRUN[hit.id]||(()=>{}))(e);
 });

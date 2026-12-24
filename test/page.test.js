@@ -147,3 +147,12 @@ test('the play board draws the analysis page marks, not a second icon set', () =
   assert.ok(!/check:st\.check,evb,end:endKey/.test(app), 'not as the old sprite pill');
   assert.match(board, /o\.badge&&n===o\.badge\.sq/, 'the board draws a badge as the coloured disc');
 });
+
+test('F flips the free board, not only the analysis game', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // The shortcut list documents F as "Flip the board" and the free board prints that hint beside its
+  // own flip button, but the dispatcher refused every game key unless a game was open, so F did
+  // nothing on that screen. The board route is allowed through for this one key.
+  assert.match(app, /\(hit\.id==='flip'&&VIEW==='board'\)/, 'the flip key is let through on the board route');
+  assert.match(app, /flip:\(\)=>\{if\(VIEW==='board'\)\{BV\.flip=!BV\.flip;renderBoard\(\);return\}/, 'and it flips that board, not a game that is not open');
+});
