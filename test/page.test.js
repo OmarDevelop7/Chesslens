@@ -168,6 +168,19 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('the library fills in the flags of rows stored before the country was kept', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const blk = app.slice(app.indexOf('async function backfillCountries()'), app.indexOf('async function backfillCountries()') + 6000);
+  assert.ok(blk, 'the pass exists');
+  assert.match(blk, /\/api\/players\?site=\$\{site\}&names=/, 'it asks the app\'s own server for the names it holds');
+  // Nothing is written from a guess: a country is filled in only from an answer the cache already has,
+  // so a name the server could not find stays empty and the pass keeps its turn for a later launch.
+  assert.match(blk, /in cache\)\)\{r\.g\.wc=cache\[/, 'a country comes from a remembered answer, not from a guess');
+  assert.match(blk, /status===429\|\|er\.code==='rate_limited'/, 'a 429 parks the pass instead of failing it');
+  assert.match(blk, /localStorage\.setItem\(CC_PARK,String\(Date\.now\(\)\+10\*60\*1000\)\)/, 'for ten minutes');
+  assert.match(app, /route\('home'\);loadSounds\(\);backfillCountries\(\)/, 'and it runs once at start-up, off the first paint');
+});
+
 test('the tools tab opens on its tools, not on a training card', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   const tools = app.slice(app.indexOf('function renderTools()'), app.indexOf('function renderTools()') + 3000);

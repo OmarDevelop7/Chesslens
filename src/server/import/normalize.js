@@ -245,7 +245,20 @@
       return { profile: { name: p.username || user, avatar: '', country: cc(p.profile && (p.profile.flag || p.profile.country)), title: p.title || '', rating, rateFormat: ap ? ap.k : '' },
         stats: { modes, total: { w: c.win || 0, l: c.loss || 0, d: c.draw || 0, games: c.all || 0 } } };
     }
-    return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, cc, AV_MAX_NAMES };
+    // The countries of a list of names, for rows stored before the country was kept: the library asks
+    // once, the answers go through the same cache and the same politeness as an import, and a lookup
+    // that failed is asked again later instead of being remembered as an empty flag for ever.
+    async function countries(site, names) {
+      const list = [...new Set((names || []).map(n => String(n || '').toLowerCase()).filter(n => USER_RE.test(n)))].slice(0, AV_MAX_NAMES);
+      if (!list.length) return {};
+      if (site === 'l') return await lichessFlags(list);
+      const av = await avatars(list);
+      /** @type {Record<string,string>} */
+      const out = {};
+      for (const n of list) out[n] = (av[n] && av[n].c) || '';
+      return out;
+    }
+    return { importChesscom, importLichess, accountChesscom, accountLichess, avatars, countries, cc, AV_MAX_NAMES };
   }
   const api = { mk, USER_RE, AV_RE, hdrOf, fmtTC, AV_MAX_NAMES, AV_CONCURRENCY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CLIMP = api;

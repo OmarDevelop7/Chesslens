@@ -23,6 +23,20 @@ async function netcheck(ctx) {
 async function importing(ctx, req, res, u) {
   const P = u.pathname;
   if (P === '/api/netcheck' && req.method === 'GET') { json(res, 200, await netcheck(ctx)); return true; }
+  // The flags of rows that were stored before the country was kept. The page sends the names it holds
+  // and gets their countries back, through the same cache and the same politeness an import uses.
+  if (P === '/api/players' && req.method === 'GET') {
+    const site = u.searchParams.get('site');
+    const names = String(u.searchParams.get('names') || '').split(',').filter(Boolean);
+    if ((site !== 'c' && site !== 'l') || !names.length) { json(res, 400, { error: 'bad_request' }); return true; }
+    try { json(res, 200, { countries: await ctx.imp.countries(site, names) }); }
+    catch (e) {
+      const code = e.code || 'upstream';
+      if (ctx.log) ctx.log.note('players ' + site + ' code=' + code + ' detail=' + String(e.message).slice(0, 100));
+      json(res, HTTP_FOR[code] || 502, { error: code, detail: String(e.message).slice(0, 80) });
+    }
+    return true;
+  }
   if (!((P === '/api/import' || P === '/api/account') && req.method === 'GET')) return false;
   const site = u.searchParams.get('site'), user = u.searchParams.get('user') || '';
   if (!USER_RE.test(user) || (site !== 'c' && site !== 'l')) { json(res, 400, { error: 'bad_request' }); return true; }

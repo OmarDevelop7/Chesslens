@@ -1072,6 +1072,56 @@ async function saveGame(txt){
  const cc0=(P.meta&&P.meta.cc)||{};
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',wc:cc0.w||'',bc:cc0.b||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
+/* ---------- the flags of rows stored before the country was kept ----------
+   The save used to drop the country, so a library built before that fix has rows with no flag and no
+   way to ask for one: the import list they came from is long gone. This asks the app's own server for
+   the countries of the names those rows carry, remembers every answer - "no country" included - so
+   the work finishes instead of repeating on every launch, and parks itself for ten minutes when the
+   host answers 429, because a flag is decoration and must never spend the import's rate limit. */
+const CC_PARK='cl.ccpark';
+async function backfillCountries(){
+ const gs=DB.games||[];if(!gs.length)return false;
+ const cache=/** @type {Record<string,string>} */ (SET.cc||{});
+ /** @type {{g:any,site:string,mw:boolean,mb:boolean}[]} */
+ const rows=[];const want={c:new Set(),l:new Set()};
+ for(const g of gs){
+  const mw=g.wc===undefined,mb=g.bc===undefined;if(!mw&&!mb)continue;
+  const site=String((g.meta&&g.meta.site)||'c')==='l'?'l':'c';
+  const kw=`${site}:${String(g.w||'').toLowerCase()}`,kb=`${site}:${String(g.b||'').toLowerCase()}`;
+  if(mw&&g.w&&!(kw in cache))want[site].add(String(g.w).toLowerCase());
+  if(mb&&g.b&&!(kb in cache))want[site].add(String(g.b).toLowerCase());
+  rows.push({g,site,mw,mb});
+ }
+ if(!rows.length)return false;
+ let parked=0;try{parked=Number(localStorage.getItem(CC_PARK)||0)||0}catch(e){parked=0}
+ let asked=false;
+ for(const site of ['c','l']){
+  for(let pass=0;pass<3;pass++){
+   const names=[...want[site]].slice(0,24);if(!names.length||parked>Date.now())break;
+   for(const n of names)want[site].delete(n);
+   try{
+    const j=await api(`/api/players?site=${site}&names=${encodeURIComponent(names.join(','))}`);
+    const cs=(j&&j.countries)||{};
+    for(const n of names)cache[`${site}:${n}`]=cs[n]||'';
+    asked=true;
+   }catch(e){
+    const er=/** @type {any} */ (e);
+    if(er.status===429||er.code==='rate_limited'){try{localStorage.setItem(CC_PARK,String(Date.now()+10*60*1000))}catch(x){/* private mode: the next launch simply tries again */}}
+    break;
+   }
+  }
+ }
+ let changed=asked;
+ for(const r of rows){
+  if(r.mw&&(`${r.site}:${String(r.g.w||'').toLowerCase()}` in cache)){r.g.wc=cache[`${r.site}:${String(r.g.w||'').toLowerCase()}`]||'';changed=true}
+  if(r.mb&&(`${r.site}:${String(r.g.b||'').toLowerCase()}` in cache)){r.g.bc=cache[`${r.site}:${String(r.g.b||'').toLowerCase()}`]||'';changed=true}
+ }
+ if(!changed)return false;
+ if(asked)SET.cc=cache;
+ store.set().catch(()=>{});
+ if(VIEW==='lib')renderLib();
+ return true;
+}
 /* ---------- the Game destination ----------
    The design's nav has a Game item, but a game here is a drill-down from the library, not a
    route of its own. So the item reopens the last game you opened, and while there is none it is
@@ -1681,7 +1731,7 @@ function repairOwnAccount(){
  }
  return changed}
 (async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
- $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
+ $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();backfillCountries().catch(()=>{});ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
    The design's modal surface, used where the app used to act straight away or open a dropdown:

@@ -35,6 +35,25 @@ test('chess.com keeps the country from the profile it already fetched, and asks 
   assert.equal(new Set(playerCalls).size, playerCalls.length, 'no name was asked for twice: ' + playerCalls.join(' '));
 });
 
+test('the library asks once for the countries of the rows it stored, and never twice', async () => {
+  const asked = [];
+  const imp = mk({
+    async getJSON(url) {
+      asked.push(url);
+      if (url.includes('/pub/player/rival')) return { username: 'rival', country: 'https://api.chess.com/pub/country/EG' };
+      if (url.includes('/pub/player/stranger')) throw Object.assign(new Error('404'), { code: 'not_found' });
+      return {};
+    }
+  });
+  const first = await imp.countries('c', ['Rival', 'rival', 'Stranger', 'not a name']);
+  assert.equal(first.rival, 'EG', 'a name it knows comes back with its code');
+  assert.equal(first.stranger, '', 'a name it cannot find comes back empty, never guessed');
+  const before = asked.length;
+  const second = await imp.countries('c', ['rival']);
+  assert.equal(second.rival, 'EG', 'the answer is remembered');
+  assert.equal(asked.length, before, 'and a name already known costs no request');
+});
+
 test('a missing country is an empty code, not a guess', async () => {
   const imp = mk({
     async getJSON(url) {
