@@ -109,7 +109,7 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
 /* The piece's own ink is 16.7x21.5 inside a 50x50 viewBox, so a 100% box renders as a dot at 24px.
    65% of the frame is the piece filling about 61% of the circle once the padding is accounted for. */
 .av>svg{width:65%;height:65%}
-.av.av-pawn{background:linear-gradient(180deg,#3D4A42,#2B352F);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.av.av-ini{background:linear-gradient(180deg,#3D4A42,#2B352F);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);display:grid;place-items:center;font:700 45%/1 Cairo,sans-serif;letter-spacing:.02em;color:#EAF0EC}
 @media (max-width:900px){#hd .in{padding:6px 12px}
 .brand span{display:none}
 #nav{position:fixed;bottom:0;inset-inline:0;z-index:40;margin:0;background:var(--card);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));justify-content:space-around}
