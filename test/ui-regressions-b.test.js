@@ -36,7 +36,10 @@ test('3.0 the played move shows its mark on the destination square, inside the b
     const read=()=>{const b=sq('a4')&&sq('a4').querySelector('.evb');const br=bd.getBoundingClientRect();
       if(!b)return null;const q=b.getBoundingClientRect();
       return {text:b.textContent.trim(),mark:!!b.querySelector('svg,use'),inside:q.left>=br.left-0.5&&q.right<=br.right+0.5&&q.top>=br.top-0.5&&q.bottom<=br.bottom+0.5}};
-    click('a2');await w(150);click('a4');await w(2600);
+    click('a2');await w(150);click('a4');
+    // The mark appears when the engine's judgement of the move lands, not when the piece lands: poll
+    // for it rather than guessing at a wait, or the test measures the machine's speed.
+    for(let k=0;k<40&&!read();k++)await w(250);
     const upright=read();
     const f=document.querySelector('[data-a="f"]');if(f)f.click();await w(800);
     const flipped=read();
