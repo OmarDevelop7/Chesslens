@@ -818,7 +818,7 @@ function flt(){const e=$('#fl');if(!e)return;if(!CF){e.innerHTML='';return}
  // whole panel read as a grid of boxes.
  e.innerHTML=`<h3 style="margin-top:14px">${bdg(CF.k)}${cln(CF.k)} · ${Ls.length}</h3>`+(Ls.length?`<div class="gr">${Ls.map(([r,i])=>{
   const alt=r.best&&r.best!==r.m.uci?sanOf(i,r.best):'';
-  return `<div class="ro k" data-i="${i+1}"${alt?` title="${esc(L('الأفضل','Best')+': '+alt)}"`:''}><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${fig(r.m.san,r.m.color,pnum(i))}</span>${alt&&cur===i+1?`<span class="sm lab">${L('الأفضل','Best')} ${esc(alt)}</span>`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span>${chev()}</div>`}).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
+  return `<div class="ro k" data-i="${i+1}"${alt?` title="${esc(L('الأفضل','Best')+': '+alt)}"`:''}><span class="bdx">${bdg(r.k)}</span><div class="fx"><div class="rl"><span class="n mvstr">${fig(r.m.san,r.m.color,pnum(i))}</span>${alt&&cur===i+1?`<span class="sm lab">${L('الأفضل','Best')} ${esc(alt)}</span>`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">${r.loss>0?'−':''}${r.loss.toFixed(1)}</span>${chev()}</div>`}).join('')}</div>`:`<p class="mu">${L('لا توجد حركات من هذا النوع.','No moves of this type.')}</p>`);hl()}
 // EV[].cp is already White-relative (the server reports every score from White's side), so the
 // move list shows it as it is. Flipping it by the side to move made every Black move look like
 // the opposite of the White move before it.
@@ -854,7 +854,7 @@ function renderMis(){
  // into exercises. Both sides, or one side, from the segmented control above the list.
  const Ls=misList();
  const rows=Ls.length?Ls.map(i=>{const r=R[i],m=r.m;
-   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">−${r.loss.toFixed(1)}</span><span class="cv">${chev()}</span></div>`}).join('')
+   return `<div class="ro k" data-i="${i+1}"><span style="width:30px;display:flex;justify-content:center;flex:none">${bdg(r.k)}</span><div class="fx"><div class="nm op">${fig(m.san,m.color,pnum(i))}</div><div class="sm">${why(i)[0]}${r.best&&r.best!==m.uci?` · ${L('الأفضل','Best')} ${esc(sanOf(i,r.best))}`:''}</div></div><span class="n" style="color:${CL[r.k].c};font-weight:600">${r.loss>0?'−':''}${r.loss.toFixed(1)}</span><span class="cv">${chev()}</span></div>`}).join('')
   :`<div class="st-in st-left"><div class="tl">${L('لا أخطاء في هذه اللعبة','No mistakes in this game')}</div><div class="sm" style="margin:6px 0 0">${L('لم تخسر أي نقلة ما يكفي ليُحسب خطأً. اللعبة النظيفة نتيجة، لا فراغ.','No move lost enough to count as a mistake. A clean game is a result, not an empty screen.')}</div></div>`;
  // With nothing to train, the card is not a green button with a zero in it: it says so and offers
  // the one thing that would fill it, another game.
