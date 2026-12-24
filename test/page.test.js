@@ -177,3 +177,15 @@ test('a library renamed by the old import is repaired back to its own account', 
   assert.match(app, /bestN>=10/, 'and a replacement needs the evidence of ten games');
   assert.match(app, /if\(repairOwnAccount\(\)\)store\.set\(\)/, 'the repair is saved once at start');
 });
+
+test('a wait draws a spinner, not an empty box', () => {
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  const lib = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'library.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'base.css'), 'utf8');
+  // .dlgsp was used in five loading places and had no rule at all, so every wait looked like an
+  // empty screen. The app already had one spinner - .sp - and the waits use it now.
+  assert.match(css, /\.sp\{[^}]*animation: spin/, 'the shared spinner turns');
+  assert.match(imp, /<div class="empty"><span class="sp"><\/span><\/div>/, 'the import list shows it while the games come');
+  assert.ok(!/id="impsearch"><span class="dlgsp"/.test(imp), 'and so does the older-games search');
+  assert.match(lib, /else if\(!DB\.loaded\)\{[\s\S]{0,400}class="sp"/, 'the library shows it until the store has loaded');
+});

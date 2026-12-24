@@ -143,7 +143,7 @@ function emptySearchBox() {
   // One block, one state: while the search is running it says where it has got to and offers Stop;
   // otherwise it offers the single action that goes further back.
   const action = IMPQ.busy
-    ? `<span class="sm" id="impsearch"><span class="dlgsp"></span> ${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
+    ? `<span class="sm" id="impsearch"><span class="sp"></span> ${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
     : more ? `<button type="button" class="bt" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '';
   return `<div class="ro" id="impempty"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
    <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div>${action}</div>`;
@@ -193,7 +193,7 @@ export async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=html`${raw(emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username')))}`;return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="dlgsp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
+ if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="sp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);/** @type {any} */ (IMPST).fail=null;
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};

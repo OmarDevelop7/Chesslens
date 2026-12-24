@@ -345,6 +345,11 @@ export function renderLib(){hooks.syncNav();
    if(at<shown.length){const part=build(at);at+=CHUNK;if(part.length)host.appendChild(nodes(part.join('')));setTimeout(step,0);return}
    const mb2=lg.querySelector('[data-libmore]');if(mb2)mb2.hidden=false};
   if(at<shown.length)setTimeout(step,0);
+ }else if(!DB.loaded){
+  // The store is still coming: an empty library and a library that has not arrived yet are two
+  // different things, and the second one used to read as "The library is empty" for as long as the
+  // read took.
+  lg.innerHTML=html`${raw('<div class="empty"><span class="sp"></span></div>')}`;
  }else{
   const blank=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
    :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
