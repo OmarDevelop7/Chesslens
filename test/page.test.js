@@ -168,6 +168,17 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('a saved game keeps both countries, and its library card draws one', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const lib = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'library.js'), 'utf8');
+  // The import answer carries each player's country. It reached the analysis and was dropped at save
+  // time, so every stored row fell back to a pawn for good. The save writes both sides now.
+  assert.match(app, /cc:\{w:g\.w\.c\|\|'',b:g\.b\.c\|\|''\}/, 'the analysis is handed both countries');
+  assert.match(app, /wc:cc0\.w\|\|'',bc:cc0\.b\|\|''/, 'and the saved game keeps them');
+  assert.match(lib, /function oppCountry\(e,c\)\{if\(!c\)return '';return c==='w'\?String\(e\.bc\|\|''\):String\(e\.wc\|\|''\)\}/, 'the card reads the opponent side');
+  assert.match(lib, /\$\{flag\(oppCountry\(e,c\)\)\}/, 'and draws the flag in front of the name');
+});
+
 test('a library renamed by the old import is repaired back to its own account', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   // The import search used to write the looked-up name into SET.me, so a reader's own account could

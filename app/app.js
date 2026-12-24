@@ -1076,7 +1076,10 @@ async function saveGame(txt){
  // The open game has to know its own id: the Tools tab's delete row carries it, and without one the
  // row asked to delete the empty string, which is a press that can never do anything.
  P.id=id;
- await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
+ // The country is part of the game, and it was being thrown away here: the import answer carries it,
+ // the row drew a pawn for ever after, and nothing could ask for it again once the list was gone.
+ const cc0=(P.meta&&P.meta.cc)||{};
+ await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',wc:cc0.w||'',bc:cc0.b||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 /* ---------- the Game destination ----------
    The design's nav has a Game item, but a game here is a drill-down from the library, not a
@@ -1389,7 +1392,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}
- if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},tc:g.tc,url:g.url,site:ISITE});return}
+ if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
  if(d.ms){setMineSide(d.ms);renderMis();return}

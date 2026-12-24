@@ -13,6 +13,7 @@ import { L, CNTn, moreOf } from '../i18n/index.js';
 import { $, esc, html, raw, nodes } from '../ui/dom.js';
 import { ic, pcs, chev } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
+import { flag } from '../ui/flag.js';
 import { toast } from '../ui/toast.js';
 import { store } from '../services/library-store.js';
 import { api } from '../services/api.js';
@@ -102,6 +103,10 @@ async function askNewLibrary(btn){
    the reader orders with the sort control. Every value shown is one the app already stores: the two
    names and their ratings, the result, the opening, and the accuracy the analysis produced. */
 const libMe=()=>[SET.me.c,SET.me.l].filter(Boolean).map(x=>String(x).toLowerCase());
+/* The opponent's country, as the game kept it. A game saved before the country was stored, or one that
+   came in as a bare PGN, has none: the row then draws the app's white pawn in the flag's place rather
+   than an empty slot. */
+function oppCountry(e,c){if(!c)return '';return c==='w'?String(e.bc||''):String(e.wc||'')}
 function libSide(e){const me=libMe(),w=String(e.w||'').toLowerCase(),b=String(e.b||'').toLowerCase();
  if(me.includes(w))return 'w';if(me.includes(b))return 'b';
  // With no username set the row still knows which side was yours: the game was saved with it.
@@ -283,7 +288,7 @@ function libCard(e){
   +`<span class="lthumb">${thumb}<span class="lres ${rs[0]}">${rs[3]?rs[3]+' ':''}${L(rs[1],rs[2])}</span></span>`
   +`<span class="lbody">`
   +`<span class="lop">${esc(e.open||L('لعبة','Game'))}</span>`
-  +`<span class="lwho"><span class="lnm" title="${esc(opp||((e.w||'?')+' vs '+(e.b||'')))}">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
+  +`<span class="lwho">${flag(oppCountry(e,c))}<span class="lnm" title="${esc(opp||((e.w||'?')+' vs '+(e.b||'')))}">${esc(opp||((e.w||'?')+' '+(c?'':'vs')+' '+(e.b||'')))}</span>${elo?`<span class="n lelo">${esc(elo)}</span>`:''}</span>`
   +`<span class="lacc">${accRing(pct,30)}<span class="n laccn" style="color:${col}">${pct===null?'—':pct.toFixed(1)+'%'}</span></span>`
   +`</span></button>`
   +`<button type="button" class="lpx" data-del="${esc(e.id)}" title="${L('حذف','Delete')}" aria-label="${L('حذف','Delete')}">${ic('trash-2')}</button></div>`;

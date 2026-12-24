@@ -34,7 +34,7 @@ export const SET = { lang: sysLang(), motion: 'system', board: 'green', snd: tru
  * here comes from JSON, so the fields the page reads are named and the rest is left open.
  * @typedef {{id:string, pgn:string, ev:any[][], pm:any[], meta?:Record<string,any>, [k:string]:any}} SavedGame
  */
-/** @type {{games: SavedGame[], notice?:any, writable?:boolean}} */
+/** @type {{games: SavedGame[], notice?:any, writable?:boolean, loaded?:boolean}} */
 export const DB = { games: [] };
 
 export const AN = { ar: [], sq: new Set() };
