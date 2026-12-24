@@ -138,3 +138,12 @@ test('the analysis page has no predicted-line strip above the verdict list', () 
   assert.match(app, /function chips\(\)\{const e=\$\('#ln'\);if\(!e\|\|EX\.on\)return;e\.innerHTML=''\}/, 'chips() clears the explorer-owned box instead of filling it');
 });
 
+test('the play board draws the analysis page marks, not a second icon set', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const board = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'board', 'view.js'), 'utf8');
+  // One icon set: the verdict's own disc and glyph, the way the analysis board draws it.
+  assert.match(app, /return \{sq:ex\.lm\.to,k:mark\};/, 'the play board badge carries the verdict key');
+  assert.match(app, /check:st\.check,badge:evb,end:endKey/, 'and is handed to the board as a badge');
+  assert.ok(!/check:st\.check,evb,end:endKey/.test(app), 'not as the old sprite pill');
+  assert.match(board, /o\.badge&&n===o\.badge\.sq/, 'the board draws a badge as the coloured disc');
+});

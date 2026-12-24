@@ -446,9 +446,9 @@ class Explorer{
      move. Nothing a rectangle can catch, because the geometry is identical every time. The key is
      everything the drawing depends on, so a real change still redraws and a new line does not. */
   const drawKey=[this.fen,fl?1:0,this.lm?this.lm.from+this.lm.to:'',this.sel||'',st.check||'',tg?tg.size:-1,
-    evb?evb.sq+'|'+evb.icon:'',endKey?endKey.ws+endKey.bs+endKey.k+'|'+endKey.w:''].join('~');
+    evb?evb.sq+'|'+evb.k:'',endKey?endKey.ws+endKey.bs+endKey.k+'|'+endKey.w:''].join('~');
   if(drawKey!==this._drawKey){
-    drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:endKey});
+    drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,badge:evb,end:endKey});
     this._drawKey=drawKey;
   }
   promoLayer($(c.bd),this.promo,fl,this);
@@ -1782,8 +1782,9 @@ function moveBadge(ex){
  const mark=inBook?'book':last?last.k:'';
  // No mark, no badge: an empty pill on the square is worse than nothing there.
  if(!ex.lm||!mark)return null;
- // The book is the one mark the board badge shows on its own: the disc sprite reads as a smudge at
- // 22px, so the badge carries the open-book glyph itself.
- const icon=mark==='book'?'<svg class="i" style="width:15px;height:15px;flex:none"><use href="#i-book-open"/></svg>':bdg(mark,20);
- return {sq:ex.lm.to,text:'',icon};
+ /* One icon set for the whole app. The play board used to draw the sprite here - a second set of
+    marks that only this board had - while the analysis page drew the verdict's own disc with its
+    glyph. He wants the analysis page's marks while playing, so this returns the shape the analysis
+    board already passes: the verdict's key, which drawBoard draws as the coloured disc. */
+ return {sq:ex.lm.to,k:mark};
 }
