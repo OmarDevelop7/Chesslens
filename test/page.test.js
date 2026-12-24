@@ -117,3 +117,12 @@ test('Settings still offers the connection check, and the click goes through the
   assert.match(app, /api\('\/api\/netcheck'\)/, 'by asking the server, which uses the app\u2019s own net layer');
   assert.match(app, /chesscom.*lichess|lichess.*chesscom/, 'and both hosts are reported');
 });
+
+// The flag sits in front of a name, and which side of it the name lands on depends on the direction
+// the row runs: an inline-end margin put the gap on the wrong side in Arabic and the flag touched the
+// name. A physical margin on both sides keeps the gap whichever way the row runs.
+test('a flag keeps its gap from the name in either direction', () => {
+  const flagSrc = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'ui', 'flag.js'), 'utf8');
+  assert.match(flagSrc, /margin:0 6px/, 'the gap is physical, not logical');
+  assert.ok(!/margin-inline-(start|end):6px/.test(flagSrc), 'and not one-sided');
+});

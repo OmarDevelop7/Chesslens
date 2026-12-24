@@ -18,7 +18,7 @@ export function flag(code, cls) {
   const c = String(code || '').trim().toLowerCase();
   if (!/^[a-z]{2}$/.test(c) || !CODES.has(c)) return '';
   const file = c === BLACK ? '_black' : c;
-  return `<img class="flg${cls ? ' ' + cls : ''}" src="assets/flags/${file}.svg" alt="" width="18" height="13" loading="lazy" decoding="async" style="border-radius:2px;object-fit:cover;vertical-align:-2px;margin-inline-end:6px">`;
+  return `<img class="flg${cls ? ' ' + cls : ''}" src="assets/flags/${file}.svg" alt="" width="18" height="13" loading="lazy" decoding="async" style="border-radius:2px;object-fit:cover;vertical-align:-2px;margin:0 6px">`;
 }
 
 /** The codes that ship, for the tests to hold the two lists together. */
