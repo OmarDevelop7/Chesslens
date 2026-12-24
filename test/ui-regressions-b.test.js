@@ -18,7 +18,7 @@ test.before(async () => {
 });
 test.after(closeAll);
 
-test('3.0 the played move shows its score on the destination square, inside the board', { skip }, async () => {
+test('3.0 the played move shows its mark on the destination square, inside the board, and no score', { skip }, async () => {
   const { ev, waitFor } = /** @type {any} */ (app);
   await ev("document.querySelector('[data-nav=\"lib\"]').click()");
   await waitFor("!!document.querySelector('#lib [data-open]')", 'the library card');
@@ -35,7 +35,7 @@ test('3.0 the played move shows its score on the destination square, inside the 
       el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',{...o,buttons:0}));return true};
     const read=()=>{const b=sq('a4')&&sq('a4').querySelector('.evb');const br=bd.getBoundingClientRect();
       if(!b)return null;const q=b.getBoundingClientRect();
-      return {text:b.textContent.trim(),inside:q.left>=br.left-0.5&&q.right<=br.right+0.5&&q.top>=br.top-0.5&&q.bottom<=br.bottom+0.5}};
+      return {text:b.textContent.trim(),mark:!!b.querySelector('svg,use'),inside:q.left>=br.left-0.5&&q.right<=br.right+0.5&&q.top>=br.top-0.5&&q.bottom<=br.bottom+0.5}};
     click('a2');await w(150);click('a4');await w(2600);
     const upright=read();
     const f=document.querySelector('[data-a="f"]');if(f)f.click();await w(800);
@@ -44,8 +44,11 @@ test('3.0 the played move shows its score on the destination square, inside the 
     const afterUndo=read();
     return {upright,flipped,afterUndo}})()`);
   assert.ok(!r.err, 'the explorer opened');
-  assert.ok(r.upright, 'the move that landed carries a score on its square');
-  assert.match(r.upright.text, /[0-9]/, 'and it is a number: ' + r.upright.text);
+  assert.ok(r.upright, 'the move that landed carries its mark on the square');
+  // The mark, and only the mark: the score belongs to the engine's line under the board. A figure
+  // on the square was the owner's complaint, and he had asked for it more than once.
+  assert.equal(r.upright.text, '', 'no figure beside the mark: ' + r.upright.text);
+  assert.equal(r.upright.mark, true, 'and the mark itself is drawn');
   assert.equal(r.upright.inside, true, 'drawn inside the board on the a-file');
   assert.ok(r.flipped, 'still there with the board flipped');
   assert.equal(r.flipped.inside, true, 'and still inside the board');
