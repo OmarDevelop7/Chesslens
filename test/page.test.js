@@ -168,6 +168,18 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('the tools tab opens on its tools, not on a training card', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const tools = app.slice(app.indexOf('function renderTools()'), app.indexOf('function renderTools()') + 3000);
+  // He asked for the training card in the Tools tab to go. Training belongs where the mistakes are,
+  // and the card only repeated the mistakes tab's own button above the tools the tab is named for.
+  assert.ok(!/trainCard/.test(tools), 'no training card is built in the tools tab');
+  assert.match(tools, /panelEl\('tl'\)\.innerHTML=\n  `<div class="gr">`\+/, 'the tab starts with its rows');
+  // The mistakes tab keeps its own button, and the press still has a handler behind it.
+  assert.match(app, /data-act="train"/, 'the mistakes tab still offers training');
+  assert.match(app, /a==='train'\).*startRetry\(misList\(\)\)/, 'and the press starts it');
+});
+
 test('a saved game keeps both countries, and its library card draws one', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   const lib = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'library.js'), 'utf8');

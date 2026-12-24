@@ -884,20 +884,11 @@ function renderMis(){
 }
 
 function renderTools(){
- // The design's tools tab: training first, then the utilities as rows, then the destructive one
- // on its own so it never sits beside a button you meant to press.
- // Training is only offered when this game has exercises: the same dead call to action the
- // mistakes tab used to carry ("Start training", nothing behind it) is gone.
- const nEx=misList().length;
- const trainCard=nEx
-  ? `<div class="cd"><div class="tl" style="font-size:17px">${L('تمرّن على أخطائك','Train on your mistakes')}</div>`+
-    `<div class="sm" style="margin:4px 0 14px"><span class="n">${nEx}</span> ${L('تمارين من لعبتك هذه. تتحوّل الأخطاء إلى أسئلة.','exercises from this game. Mistakes become questions.')}</div>`+
-    `<button type="button" class="bt pb" data-act="train">${L('ابدأ التمرين','Start training')}</button></div>`
-  : `<div class="cd"><div class="tl" style="font-size:17px">${L('التمرين','Training')}</div>`+
-    `<div class="sm" style="margin:4px 0 12px">${L('هذه اللعبة لا تحتوي على نقلة تستحق التمرين. حلّل لعبة أخرى لتجد تمارين هنا.','This game has no move worth practising. Analyse another game and its exercises appear here.')}</div>`+
-    `<button type="button" class="bt" data-nav="lib">${ic('library')} ${L('افتح المكتبة','Open the library')}</button></div>`;
+ // The design's tools tab: the utilities as rows, then the destructive one on its own so it never
+ // sits beside a button you meant to press. The training card that used to sit above them is gone:
+ // training belongs where the mistakes are, and a card that only repeated that button made the tab
+ // open on a call to action instead of on the tools the tab is named for.
  panelEl('tl').innerHTML=
-  trainCard+
   `<div class="gr">`+
   `<div class="ro k" data-act="explore"><div class="fx"><div class="nm">${L('جرّب نقلات مع تقييم المحرك',"Try moves with the engine's evaluation")}</div><div class="sm">${L('من الموضع الحالي على الرقعة','From the current position on the board')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">${chev()}</span></div>`+
