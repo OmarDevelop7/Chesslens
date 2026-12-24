@@ -42,6 +42,9 @@ const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-nar
 const keepProf=(old,fresh)=>{const o={...(old||{})};for(const[k,v]of Object.entries(fresh||{}))if(v!==''&&v!=null)o[k]=v;return o};
 export let IMPORTER=null;
 export let IMPST={page:0,before:0,more:false,fold:false};
+/* Whose games this import is about, for this import only. It is not the reader's identity and it is
+   never written to SET: his account comes from settings, and a search must not be able to rename him. */
+export let IMPWHO={site:'',user:''};
 function siteImporter(){if(IMPORTER)return IMPORTER;
  const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
  const getText=async(url,accept)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
@@ -194,15 +197,17 @@ export async function doImport(more){
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);/** @type {any} */ (IMPST).fail=null;
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
-  // A page further back has no rating of its own (only page 0 does), so the stored profile is merged
-  // rather than replaced: replacing it blanked the account card as soon as the reader paged back.
-  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:keepProf((SET.prof||{})[ISITE],j.profile)};
-  SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
-  // The import answer carries the name and the country but not the picture, so the chip kept the pawn
-  // until the next launch asked the site again. The account refresh is the same call the statistics
-  // screen makes, and it is cached, so the picture arrives with the games.
-  {const h=/** @type {any} */ (hooks);if(h.refreshAcct)h.refreshAcct(ISITE)}
-  pf.innerHTML=html`${raw(profileCard((SET.prof||{})[ISITE]||j.profile))}`;
+  /* The search is not the reader. Typing a friend's name to look at their games used to write that
+     name into his own account - SET.me and SET.prof both - which renamed him in the header, put the
+     friend's picture on him, changed the rating under his name and overwrote the username on the
+     settings card. His own account is written only from settings, by him. The searched name is a
+     transient value: it belongs to this import and to nothing else, so the games are marked with the
+     side the server found for that name and the profile card shows the searched profile directly. */
+  IMPWHO={site:ISITE,user:u.toLowerCase()};
+  // The recent-results strip on the home screen belongs to the reader's own account, so it is only
+  // refreshed when the games being imported are his.
+  if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
+  pf.innerHTML=html`${raw(profileCard(j.profile||{}))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
