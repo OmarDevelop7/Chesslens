@@ -619,8 +619,11 @@ function board(anim){
  nameRows();graph();chips();hl()}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
-function chips(){const e=$('#ln');if(EX.on)return;if(!LN){e.innerHTML='';return}
- e.innerHTML=`<div class="lb"><span>${LN.alt?L('الأفضل كان','Best was'):L('الخط المتوقع','Expected line')} — ${L('اضغط على أي حركة','tap any move')}</span><button class="btn sm${vr?'':' on'}" data-var="0">${ic('undo-2')} ${L('اللعبة','Game')}</button></div><div class="ch">${LN.sans.map((s,i)=>`<button class="btn sm${vr&&vr.k===i+1?' on':''}" data-var="${i+1}">${fig(s,LN.cols[i],LN.nums[i])}</button>`).join('')}</div>`}
+/* The predicted-line strip is gone from the analysis page: a hint line and a row of chips above the
+   verdict list, which he does not want there. The line itself (LN) is untouched - the board still
+   draws its arrow from it - and #ln still belongs to the explorer, which is why it is cleared here
+   rather than removed from the page. */
+function chips(){const e=$('#ln');if(!e||EX.on)return;e.innerHTML=''}
 function graph(){
  const N=Math.max(1,EV.length-1);
  // White's winning chances at every position, so the area above the middle line is

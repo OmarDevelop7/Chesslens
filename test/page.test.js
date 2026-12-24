@@ -126,3 +126,15 @@ test('a flag keeps its gap from the name in either direction', () => {
   assert.match(flagSrc, /margin:0 6px/, 'the gap is physical, not logical');
   assert.ok(!/margin-inline-(start|end):6px/.test(flagSrc), 'and not one-sided');
 });
+
+test('the analysis page has no predicted-line strip above the verdict list', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // The strip was a hint line ("الخط المتوقع — اضغط على أي حركة") and a row of move chips. He does
+  // not want it on the page, so the hint text and the chip row are gone; the line itself (LN) stays,
+  // because the board still draws its arrow from it.
+  assert.ok(!/الخط المتوقع|Expected line/.test(app), 'the hint line is gone');
+  assert.ok(!/اضغط على أي حركة|tap any move/.test(app), 'and its caption');
+  assert.ok(!/data-var="\$\{i\+1\}"/.test(app), 'and the row of move chips');
+  assert.match(app, /function chips\(\)\{const e=\$\('#ln'\);if\(!e\|\|EX\.on\)return;e\.innerHTML=''\}/, 'chips() clears the explorer-owned box instead of filling it');
+});
+
