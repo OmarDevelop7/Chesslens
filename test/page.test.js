@@ -258,11 +258,12 @@ test('the flag stays with the name in both directions', () => {
 
 test('a row always has something in the flag slot, and no code draws a black box', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'ui', 'flag.js'), 'utf8');
-  // IL drew a plain black rectangle by an idea of ours, never his: it is Israel's flag like any other
-  // code now, and there is no second path to a black image.
-  assert.ok(!/_black/.test(src), 'no code maps to a black placeholder');
-  assert.match(src, /src="assets\/flags\/\$\{c\}\.svg"/, 'every code draws its own file');
-  assert.ok(!/BLACK/.test(src), 'and nothing special-cases one country');
+  // IL draws the plain black flag by his own decision, stated on record: he stands with the Palestinian
+  // cause and does not want Israel's flag in his app. It is a product decision, not a fault, and no
+  // cleanup of special cases may remove it; this test holds the decision where it lives.
+  assert.match(src, /const BLACK = 'il'/, 'IL is the one code with a decision behind it');
+  assert.match(src, /c === BLACK \? '_black' : c/, 'and it draws the black file');
+  assert.match(src, /src="assets\/flags\/\$\{file\}\.svg"/, 'every other code draws its own file');
   // A row with no country, an unknown code, or a failed image keeps the app's pawn, so the slot is
   // never an empty gap (item 20's rule, applied to the flag column).
   assert.match(src, /return `<span class="flgn"[^`]*\$\{pawnMark\(13\)\}<\/span>`/, 'a missing flag draws the pawn');
