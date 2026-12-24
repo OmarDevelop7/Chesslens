@@ -241,6 +241,9 @@ test('the import list opens with ten games and adds ten a press', () => {
   assert.match(imp, /let IMPWIN=10;/, 'ten to start');
   assert.match(imp, /const IMPSTEP=10;/, 'and ten a step');
   assert.match(imp, /moreOf\(Math\.min\(IMPSTEP, left\)/, 'the button offers a step, not the whole library');
-  assert.match(app, /dataset\.impmore\)\{IMPWIN\+=10;/, 'and each press adds one step');
+  // The press is answered where the list's own window lives; the handler in app.js was incrementing
+  // a different module's variable of the same name, which is why the list never grew.
+  assert.match(imp, /t\.closest\('\[data-impmore\]'\)\) \{ IMPWIN \+= IMPSTEP; renderGames\(\); return; \}/, 'and each press adds one step');
+  assert.ok(!/impmore\)\{IMPWIN\+=/.test(app), 'app.js no longer touches the import window');
   assert.ok(!/IMPWIN=40/.test(imp), 'nothing still opens with forty');
 });

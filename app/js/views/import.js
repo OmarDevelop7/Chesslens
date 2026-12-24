@@ -204,6 +204,10 @@ document.addEventListener('click', e => {
   const t = /** @type {HTMLElement} */ (e.target);
   if (t.closest('[data-impsearch]')) { searchOlder(); return; }
   if (t.closest('[data-impstop]')) { IMPQ.stop = true; }
+  // The show-more button belongs to the list, so it is answered where the list's own window lives.
+  // The handler in app.js incremented a variable of the same name in another module, so the press
+  // redrew the list with the old count and nothing grew.
+  if (t.closest('[data-impmore]')) { IMPWIN += IMPSTEP; renderGames(); return; }
 });
 export async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');

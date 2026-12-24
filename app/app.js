@@ -1452,7 +1452,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(b.id==='igo'){doImport();return}
  if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
- if(b.dataset&&b.dataset.impmore){IMPWIN+=10;renderGames();return}if(/** @type {any} */ (b).dataset.impretry){doImport(true);return}
+ if(/** @type {any} */ (b).dataset.impretry){doImport(true);return}
  if(d.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
  // Saved, not awaited: the save reports its own failure with a toast, so a caller that has nothing
