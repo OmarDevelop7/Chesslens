@@ -11,14 +11,14 @@
   margin-bottom: var(--space-6);
 }
 
-#v-lib .lfield {
+#v-lib .lfield, #v-home .lfield {
   position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
 }
 
-#v-lib .lfield > .i {
+#v-lib .lfield > .i, #v-home .lfield > .i {
   position: absolute;
   inset-inline-start: 14px;
   top: 50%;
@@ -29,7 +29,7 @@
   pointer-events: none;
 }
 
-#v-lib .lfield input {
+#v-lib .lfield input, #v-home .lfield input {
   flex: 1;
   min-width: 0;
   width: 100%;
@@ -270,7 +270,7 @@
     row-gap: var(--space-2);
   }
 
-  #v-lib .lfield {
+  #v-lib .lfield, #v-home .lfield {
     flex: 1 1 100%;
   }
 

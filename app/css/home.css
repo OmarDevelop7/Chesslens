@@ -434,7 +434,7 @@
    labels grew the pair ran out of the card on the inline-start side and its rounding was cut by
    the card's own edge. It wraps now, and the field is the item that gives way first. */
 #v-home .impbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px}
-#v-home .impbar .in{flex:1 1 200px;min-width:0}
+#v-home .impbar .in,#v-home .impbar .lfield{flex:1 1 200px;min-width:0}
 #v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b,#v-home .sg button{cursor:pointer}
 #v-home .sg b.on,#v-home .sg button.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
@@ -452,7 +452,7 @@
    which is the only place it is allowed to. */
 @media (min-width:760px){
   #v-home .impbar{flex-wrap:nowrap}
-  #v-home .impbar .in{flex:1 1 120px;min-width:80px}
+  #v-home .impbar .in,#v-home .impbar .lfield{flex:1 1 120px;min-width:80px}
   #v-home .impbar .bt{flex:none}
 }
 #v-home .impbar .bt{white-space:nowrap}
