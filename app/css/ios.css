@@ -15,7 +15,7 @@ body{margin:0}
 .ro{display:flex;align-items:center;gap:14px;min-height:50px;padding:10px 16px;border-bottom:1px solid #2E3A32}
 .ro:last-child{border-bottom:0}
 .fx{flex:1;min-width:0}
-.sg{display:inline-flex;background:#141A16;border-radius:9px;padding:2px}
+.sg{display:inline-flex;gap:6px;flex-wrap:wrap;background:#141A16;border-radius:9px;padding:2px}
 .sg b{padding:5px 14px;border-radius:7px;font-weight:500;font-size:13px;color:#C7D0CA}
 .sg .s{background:#3A4A40;color:#fff}
 .bt{height:36px;padding:0 16px;border-radius:9px;border:0;background:#2E3A32;color:#F2F6F3;font:500 14px 'Inter','Vazirmatn',sans-serif}
@@ -76,7 +76,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--color-accent);out
 .num{font-size:46px;letter-spacing:-.5px}
 .bt{border-radius:13px;background:rgba(255,255,255,.09)}
 .pb{background:var(--color-accent)}
-.sg{background:rgba(255,255,255,.07);border-radius:12px}
+.sg{background:rgba(255,255,255,.07);border-radius:12px;gap:6px;flex-wrap:wrap}
 .sg .s{border-radius:9px;background:rgba(255,255,255,.16)}
 .in{background:rgba(255,255,255,.07)}
 .ch{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:var(--color-accent-soft);color:var(--color-accent);font-size:12px;font-weight:600}
