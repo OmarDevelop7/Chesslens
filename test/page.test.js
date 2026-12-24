@@ -215,3 +215,11 @@ test('the speed names come from one table, in the reader\'s language', () => {
   assert.match(imp, /export function paintProfile\(\)/, 'the card can be repainted');
   assert.match(imp, /export function renderGames\(head\)\{\n paintProfile\(\);/, 'and is repainted with the list');
 });
+
+test('the volume fill eases instead of stepping', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'settings.css'), 'utf8');
+  // A gradient cannot interpolate, so the fill used to jump. The percentage is a declared property
+  // now, which makes it animatable, and the slider eases it on the app's own curve.
+  assert.match(css, /@property --volp\{syntax:'<percentage>'/, 'the fill length is an animatable value');
+  assert.match(css, /transition:--volp var\(--m-base\) var\(--m-move\)/, 'and the slider transitions it');
+});
