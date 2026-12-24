@@ -247,3 +247,11 @@ test('the import list opens with ten games and adds ten a press', () => {
   assert.ok(!/impmore\)\{IMPWIN\+=/.test(app), 'app.js no longer touches the import window');
   assert.ok(!/IMPWIN=40/.test(imp), 'nothing still opens with forty');
 });
+
+test('the flag stays with the name in both directions', () => {
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  // The flag sat beside an isolated name, so it swapped sides with the page direction: right of the
+  // name in Arabic, left of it in English. Inside the name's own isolation it belongs to the name and
+  // stays where it is in both.
+  assert.match(imp, /<bdi>\$\{flag\(opp&&opp\.c\)\}\$\{nameRating\(/, 'the flag is inside the name block');
+});

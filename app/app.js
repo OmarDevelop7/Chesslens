@@ -903,7 +903,7 @@ function renderTools(){
   `<div class="ro k" data-act="tobd"><div class="fx"><div class="nm">${L('افتح في محرر الرقعة','Open in the board editor')}</div><div class="sm">${L('حرّك القطع أو جرّب مواضع','Move pieces or try positions')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="cpgn"><div class="fx"><div class="nm">${L('انسخ PGN','Copy PGN')}</div><div class="sm">${L('اللعبة بنقلاتها','The game with its moves')}</div></div><span class="cv">${chev()}</span></div>`+
   `<div class="ro k" data-act="cfen"><div class="fx"><div class="nm">${L('انسخ FEN','Copy FEN')}</div><div class="sm">${L('الموضع الحالي على الرقعة','The position on the board')}</div></div><span class="cv">${chev()}</span></div></div>`+
-  `<div class="gr"><div class="ro k" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('تُحذف اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
+  `<div class="gr"><div class="ro k" role="button" tabindex="0" data-del="${esc(P.id||'')}"><div class="fx"><div class="l">${L('احذف اللعبة','Delete the game')}</div><div class="sm">${L('تُحذف اللعبة وتحليلها من جهازك','The game and its analysis are removed from your device')}</div></div></div></div>`;
 }
 
 // The frame rebuild throws its old right column away, so a panel node can be detached while a
@@ -1073,6 +1073,9 @@ $('#pstop').addEventListener('click',cancelAnalysis);
 async function saveGame(txt){
  const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
+ // The open game has to know its own id: the Tools tab's delete row carries it, and without one the
+ // row asked to delete the empty string, which is a press that can never do anything.
+ P.id=id;
  await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 /* ---------- the Game destination ----------
@@ -1355,7 +1358,9 @@ document.addEventListener('click',e=>{
  // The move cells, the mistake rows and the tools rows are divs too: [data-i] and [data-act] are
  // what they carry, and a selector that only took button/a/[role=button] left every one of them
  // dead to the mouse while the arrow keys and the transport buttons still worked.
- const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ /* [data-del] belongs in this list: the Tools tab's delete row is a div, so the press was dropped
+   before anything could read it - the button looked dead on every screen that draws that row. */
+ const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act],[data-del]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{if(KIND!=='native'){setEngineNote(NATIVE_WHY||'',true);return}fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
@@ -1757,7 +1762,11 @@ function dlgDelete(id){
   <div class="sm" style="line-height:1.7">${DLG_T('ستُحذف اللعبة وتحليلها من جهازك ولن تتمكّن من استرجاعهما. إن أردت نسخة، فأنشئ نسخة احتياطية أولًا.','The game and its analysis will be removed from your device and cannot be recovered. If you want a copy, make a backup first.')}</div>
   ${g?`<div class="gr" style="margin-top:10px"><div class="ro" style="min-height:46px;border-bottom:0"><div class="fx"><div class="nm"><span class="n">${esc(g.w)}</span> ${DLG_T('ضد','vs')} <span class="n">${esc(g.b)}</span></div></div></div></div>`:''}
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok>${DLG_T('احذف','Delete')}</button></div>`,p=>{
-  p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{renderLib();renderRecent()})});
+  p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{
+   // The game on screen is the one that just went: leaving the reader on a screen for a game that no
+   // longer exists is how a delete looks like a no-op. The library is where the rest of them are.
+   if(P&&P.id===id){P=null;R=null;EX.on=false;route('lib')}
+   renderLib();renderRecent()})});
   dlgWire(p);
  });
 }
