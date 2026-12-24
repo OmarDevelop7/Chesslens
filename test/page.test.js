@@ -167,3 +167,13 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /EB\.note=e0\?endText\(e0\):/, 'and a position that is already over says so when play starts');
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
+
+test('a library renamed by the old import is repaired back to its own account', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // The import search used to write the looked-up name into SET.me, so a reader's own account could
+  // end up being the friend he searched for. His own account is the one that plays in his library.
+  assert.match(app, /function repairOwnAccount\(\)\{/, 'the repair exists');
+  assert.match(app, /if\(!cur\|\|count\(cur\)>0\)continue;/, 'a name that plays in the library is left alone');
+  assert.match(app, /bestN>=10/, 'and a replacement needs the evidence of ten games');
+  assert.match(app, /if\(repairOwnAccount\(\)\)store\.set\(\)/, 'the repair is saved once at start');
+});

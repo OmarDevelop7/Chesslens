@@ -1650,7 +1650,24 @@ const KN_ART={
  <rect y="40.6" width="50" height="1.1" fill="#E6D26A" opacity=".45"/></g>`};
 function drawSign(){const svg=$('#pk');
  if(svg){svg.setAttribute('viewBox','0 0 50 50');svg.innerHTML=KN_ART[KNIGHT]||KN_ART.A;svg.style.shapeRendering='geometricPrecision'}}
-(async()=>{drawSign();await store.load();setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
+/* One repair, for a library that the old import already renamed: the search wrote the looked-up name
+   into SET.me and SET.prof, so a reader's own account could be someone else's. His own account is the
+   one that plays in his library, so a stored name that appears in none of his games is replaced by the
+   name that appears in most of them - and only when that name is in at least ten games, so a reader who
+   never imported their own games is left alone rather than renamed to a friend. */
+function repairOwnAccount(){
+ const gs=DB.games||[];if(!gs.length)return false;
+ const count=n=>{let c=0;for(const g of gs){if(String(g.w||'').toLowerCase()===n||String(g.b||'').toLowerCase()===n)c++}return c};
+ const names=new Map();
+ for(const g of gs)for(const raw of [g.w,g.b]){const n=String(raw||'').toLowerCase();if(n)names.set(n,(names.get(n)||0)+1)}
+ let best='',bestN=0;for(const [n,c] of names)if(c>bestN){bestN=c;best=n}
+ let changed=false;
+ for(const s of ['c','l']){
+  const cur=String((SET.me&&SET.me[s])||'').toLowerCase();if(!cur||count(cur)>0)continue;
+  if(best&&bestN>=10){SET.me[s]=best;SET.prof={...(SET.prof||{}),[s]:{...(((SET.prof||{})[s])||{}),name:best}};changed=true}
+ }
+ return changed}
+(async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
  $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
