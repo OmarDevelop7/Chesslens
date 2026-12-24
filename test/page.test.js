@@ -202,3 +202,16 @@ test('a settings control answers in place, so its transition can run', () => {
   assert.match(app, /else if\(k==='board'\)\{SET\.board=v;\$\$\('#v-set \.bsw'\)\.forEach/, 'and the swatch ring moves between the elements that are there');
   assert.match(app, /b\.dataset\.set='snd:'\+\(SET\.snd\?0:1\);store\.set\(\)\.catch\(\(\)=>\{\}\);return\}/, 'without a re-render behind it');
 });
+
+test('the speed names come from one table, in the reader\'s language', () => {
+  const fmt = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'util', 'format.js'), 'utf8');
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  // Two copies of the same four words is how one of them ends up printed in the other language.
+  assert.match(fmt, /export const fmtName = k => \(FMT_LABEL\[k\] \? L\(FMT_LABEL\[k\]\[0\], FMT_LABEL\[k\]\[1\]\) : ''\)/, 'one table and one reader');
+  assert.ok(!/TC_LABEL/.test(imp), 'the import screen keeps no second copy');
+  assert.match(imp, /label: fmtName\(k\)/, 'and asks the shared one');
+  // The profile card is drawn from the last answer every time the page is drawn, so a language
+  // change cannot leave an Arabic rating line on an English screen.
+  assert.match(imp, /export function paintProfile\(\)/, 'the card can be repainted');
+  assert.match(imp, /export function renderGames\(head\)\{\n paintProfile\(\);/, 'and is repainted with the list');
+});

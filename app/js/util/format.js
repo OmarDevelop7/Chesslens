@@ -40,7 +40,10 @@ export function fmtDate(v, short) {
 
 // Which rating the number is, named the way the filter chips name the formats: a bare "ELO" left
 // the reader guessing, and a bullet rating under a rapid player's name reads as a wrong number.
-const FMT_LABEL = { bullet: ['رصاص', 'Bullet'], blitz: ['خاطف', 'Blitz'], rapid: ['سريع', 'Rapid'], classical: ['كلاسيكي', 'Classical'], daily: ['يومي', 'Daily'] };
+export const FMT_LABEL = { bullet: ['رصاص', 'Bullet'], blitz: ['خاطف', 'Blitz'], rapid: ['سريع', 'Rapid'], classical: ['كلاسيكي', 'Classical'], daily: ['يومي', 'Daily'] };
+/** The name of a speed in the reader's language. One table, one function: the import chips used to
+    keep a second copy of the same words, which is how one of them ends up untranslated. */
+export const fmtName = k => (FMT_LABEL[k] ? L(FMT_LABEL[k][0], FMT_LABEL[k][1]) : '');
 /** A player's rating line: the number, which format it belongs to, and the site's title. */
 export const eloLine = p => {
   const bits = [];

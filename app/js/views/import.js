@@ -18,7 +18,7 @@ const hooks = { renderMe: () => {} };
 export const wireImport = h => Object.assign(hooks, h);
 import { api } from '../services/api.js';
 import { acctError } from '../services/account.js';
-import { eloLine, cardPct, nameRating } from '../util/format.js';
+import { eloLine, cardPct, nameRating, fmtName } from '../util/format.js';
 
 // The PGN/import parser is a classic script the page loads before this module; it lives on the window.
 const CLIMP = /** @type {any} */ (window).CLIMP;
@@ -78,7 +78,7 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
    bar that drives them. Nothing here fetches: it narrows the games already in hand, and when the
    answer is not among them the reader is offered a search that pages backwards and can be stopped. */
 export const IMPQ = { q: '', tc: 'all', res: 'all', stop: false, busy: false };
-const TC_LABEL = { bullet: ['رصاص', 'Bullet'], blitz: ['خاطف', 'Blitz'], rapid: ['سريع', 'Rapid'], classical: ['كلاسيكي', 'Classical'], daily: ['يومي', 'Daily'] };
+
 // The app's segmented controls are <b> elements inside .sg, and that is what carries the pill
 // styling here too: a <button> in this strip drew as a bare white box.
 const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${o.on}" class="${o.on ? 'on' : ''}" data-${o.kind}="${o.key}">${esc(o.label)} <span class="n">${o.n}</span></b>`;
@@ -88,7 +88,7 @@ function paintTimeChips() {
   if (!el) return;
   const c = countBy(IG, tcOf);
   el.innerHTML = html`${raw(chipBtn({ kind: 'itc', key: 'all', label: L('الكل', 'All'), n: IG.length, on: IMPQ.tc === 'all' })
-    + TC_KEYS.filter(k => c[k]).map(k => chipBtn({ kind: 'itc', key: k, label: L(TC_LABEL[k][0], TC_LABEL[k][1]), n: c[k], on: IMPQ.tc === k })).join(''))}`;
+    + TC_KEYS.filter(k => c[k]).map(k => chipBtn({ kind: 'itc', key: k, label: fmtName(k), n: c[k], on: IMPQ.tc === k })).join(''))}`;
 }
 function paintResultChips() {
   const el = $('#ires');
@@ -154,7 +154,16 @@ function emptySearchBox() {
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
  page of them and offers the rest, the same way the library does. */
 let IMPWIN=40;
+/* The profile card is filled by hand when an import answers, so a language change left it in the
+   language it was built in - the account card under his name read "309 · سريع" on an English screen.
+   The last answer is kept and the card is redrawn from it with the rest of the page. */
+export let IMPPROF=null;
+export function paintProfile(){
+ const pf=$('#iprof');if(!pf)return;
+ if(!IMPPROF){pf.innerHTML='';return}
+ pf.innerHTML=html`${raw(profileCard(IMPPROF))}`}
 export function renderGames(head){
+ paintProfile();
  paintFilters();
  const hits=filterImport(IG,IMPQ.q,IMPQ.tc,IMPQ.res);
  const shown=hits.slice(0,IMPWIN),left=hits.length-shown.length;
@@ -207,7 +216,7 @@ export async function doImport(more){
   // The recent-results strip on the home screen belongs to the reader's own account, so it is only
   // refreshed when the games being imported are his.
   if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
-  pf.innerHTML=html`${raw(profileCard(j.profile||{}))}`;
+  IMPPROF=j.profile||{};pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
   if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
