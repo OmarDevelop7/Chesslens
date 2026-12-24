@@ -232,3 +232,15 @@ test('no two filter chips read the same', () => {
   assert.match(imp, /one\('all', L\('كل النتائج', 'All results'\)\)/, 'and so does the result group');
   assert.ok(!/label: L\('الكل', 'All'\)/.test(imp), 'and no chip is left as a bare All');
 });
+
+test('the import list opens with ten games and adds ten a press', () => {
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // Forty rows built before the page could paint was a long build on his machine; he asked for a short
+  // list with a button that brings the rest.
+  assert.match(imp, /let IMPWIN=10;/, 'ten to start');
+  assert.match(imp, /const IMPSTEP=10;/, 'and ten a step');
+  assert.match(imp, /moreOf\(Math\.min\(IMPSTEP, left\)/, 'the button offers a step, not the whole library');
+  assert.match(app, /dataset\.impmore\)\{IMPWIN\+=10;/, 'and each press adds one step');
+  assert.ok(!/IMPWIN=40/.test(imp), 'nothing still opens with forty');
+});

@@ -156,7 +156,11 @@ function emptySearchBox() {
 /* A big account brings back 1500 games in one go, and every card is two avatars and a row of
  facts: 341ms and 38,000 elements here, several times that on a slow machine. The list draws a
  page of them and offers the rest, the same way the library does. */
-let IMPWIN=40;
+/* Ten at a time. The list used to open with forty rows and every press of "show more" added forty
+   more; he asked for a short list with a button, and ten is a screenful he can read before the page
+   does a long build. Each press adds ten. */
+let IMPWIN=10;
+const IMPSTEP=10;
 /* The profile card is filled by hand when an import answers, so a language change left it in the
    language it was built in - the account card under his name read "309 · سريع" on an English screen.
    The last answer is kept and the card is redrawn from it with the rest of the page. */
@@ -174,7 +178,7 @@ export function renderGames(head){
   // forward itself: the search-in-progress line, or the one action that goes further back. The
   // "load older games" button belongs to a list that has games in it, not to an empty answer.
   const tail = hits.length
-    ? (left > 0 ? `<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(40, left), IG.length)}</button>` : '')
+    ? (left > 0 ? `<button type="button" class="showmore" data-impmore="1">${moreOf(Math.min(IMPSTEP, left), IG.length)}</button>` : '')
       + olderButton()
     : emptySearchBox();
  $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
@@ -188,12 +192,12 @@ export function renderGames(head){
   bar.addEventListener('click', e => {
     const t = /** @type {HTMLElement} */ (e.target);
     const tc = t.closest('[data-itc]'), rs = t.closest('[data-ires]');
-    if (tc) { IMPQ.tc = tc.getAttribute('data-itc') || 'all'; IMPWIN = 40; renderGames(); return; }
-    if (rs) { IMPQ.res = rs.getAttribute('data-ires') || 'all'; IMPWIN = 40; renderGames(); return; }
-    if (t.closest('#iclear')) { IMPQ.q = ''; IMPQ.tc = 'all'; IMPQ.res = 'all'; IMPWIN = 40; renderGames(); return; }
+    if (tc) { IMPQ.tc = tc.getAttribute('data-itc') || 'all'; IMPWIN = IMPSTEP; renderGames(); return; }
+    if (rs) { IMPQ.res = rs.getAttribute('data-ires') || 'all'; IMPWIN = IMPSTEP; renderGames(); return; }
+    if (t.closest('#iclear')) { IMPQ.q = ''; IMPQ.tc = 'all'; IMPQ.res = 'all'; IMPWIN = IMPSTEP; renderGames(); return; }
   });
   const srch = $('#isrch');
-  if (srch) srch.addEventListener('input', () => { IMPQ.q = /** @type {HTMLInputElement} */ (srch).value; IMPWIN = 40; renderGames(); });
+  if (srch) srch.addEventListener('input', () => { IMPQ.q = /** @type {HTMLInputElement} */ (srch).value; IMPWIN = IMPSTEP; renderGames(); });
 })();
 // The two actions the games list offers: search further back, and stop that search.
 document.addEventListener('click', e => {
@@ -205,7 +209,7 @@ export async function doImport(more){
  const u=$('#iuser').value.trim(),box=$('#gl'),pf=$('#iprof');
  if(!/^[A-Za-z0-9_-]{2,40}$/.test(u)){box.innerHTML=html`${raw(emptyBox('triangle-alert',L('اسم المستخدم غير صالح','Invalid username')))}`;return}
  const page=more?IMPST.page+1:0,before=more?IMPST.before:0;
- if(!more){setImportGames([]);IMPWIN=40;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="sp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
+ if(!more){setImportGames([]);IMPWIN=IMPSTEP;pf.innerHTML='';box.innerHTML=html`${raw('<div class="empty"><span class="sp"></span></div>')}`}else $('#imore')&&($('#imore').disabled=true);
  $('#igo').disabled=true;
  try{const j=await fetchImport(ISITE,u,page,before);/** @type {any} */ (IMPST).fail=null;
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
