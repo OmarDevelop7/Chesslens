@@ -35,6 +35,11 @@ const impTech=e=>[e&&e.status?'HTTP '+e.status:'',(e&&e.code)||'',impHost(),(e&&
 const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div>
  <details class="ro disc" id="impdet"><summary>${L('التفاصيل التقنية','Technical details')}</summary><div class="disc-body"><div class="sm n" id="imptech" dir="ltr" style="word-break:break-word">${esc(impTech(e))}</div><button type="button" class="bt" id="impcopy" data-copy="${esc(impTech(e))}">${L('نسخ','Copy')}</button></div></details>
  <button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
+// The profile is merged field by field, and an empty value in the new answer never erases a known one:
+// the import answer carries the name, the country and the rating, and the picture only when the site
+// handed it over in time, so a plain spread replaced a known avatar with '' and the card fell back to
+// the pawn while the header, reading the profile from before, still had the photo.
+const keepProf=(old,fresh)=>{const o={...(old||{})};for(const[k,v]of Object.entries(fresh||{}))if(v!==''&&v!=null)o[k]=v;return o};
 export let IMPORTER=null;
 export let IMPST={page:0,before:0,more:false,fold:false};
 function siteImporter(){if(IMPORTER)return IMPORTER;
@@ -191,7 +196,7 @@ export async function doImport(more){
   setImportGames(more?IG.concat(j.games||[]):(j.games||[]));IMPST={page,before:IG.length?Math.min(...IG.map(g=>g.t||Infinity)):0,more:!!j.more,fold:IMPST.fold};
   // A page further back has no rating of its own (only page 0 does), so the stored profile is merged
   // rather than replaced: replacing it blanked the account card as soon as the reader paged back.
-  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:{...((SET.prof||{})[ISITE]||{}),...j.profile}};
+  SET.me[ISITE]=u.toLowerCase();SET.prof={...(SET.prof||{}),[ISITE]:keepProf((SET.prof||{})[ISITE],j.profile)};
   SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe();
   // The import answer carries the name and the country but not the picture, so the chip kept the pawn
   // until the next launch asked the site again. The account refresh is the same call the statistics

@@ -37,7 +37,10 @@
       try {
         const p = await getJSON(`${UP.chesscom}/pub/player/${name}`);
         pRaw.set(name, p);
-        if (typeof p.avatar === 'string' && avOk(p.avatar)) out.a = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || '' : p.avatar;
+        // The page can show the host's own URL (its img-src allows it), so a conversion that
+        // fails leaves the address in place rather than the pawn: an inlined copy is a nicety,
+        // not the picture.
+        if (typeof p.avatar === 'string' && avOk(p.avatar)) out.a = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || p.avatar : p.avatar;
         out.c = cc(p.country);
       } catch (e) { /* no avatar, no country */ }
       avCache.set(name, out); return out;
