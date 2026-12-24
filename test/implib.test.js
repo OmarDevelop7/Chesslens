@@ -124,9 +124,12 @@ test('avatar lookups stay inside the politeness budget', async () => {
   const names = Array.from({ length: 40 }, (_, i) => 'p' + i);
   const { ctx: c, seen } = ctx();
   const out = await IMP.mk(c).avatars(names);
-  assert.ok(Object.keys(out).length <= IMP.AV_MAX_NAMES, 'at most ' + IMP.AV_MAX_NAMES + ' names looked up, did ' + Object.keys(out).length);
+  // The budget is on requests, not on answers: every name asked about gets its answer back, and only
+  // the ones we do not already know cost a request, so a long page does not spend its whole budget
+  // re-asking names it met last time.
   const playerCalls = seen.filter(u => u.includes('/pub/player/'));
-  assert.ok(playerCalls.length <= IMP.AV_MAX_NAMES, 'no more requests than names');
+  assert.ok(playerCalls.length <= IMP.AV_MAX_NAMES, 'at most ' + IMP.AV_MAX_NAMES + ' requests, did ' + playerCalls.length);
+  assert.equal(Object.keys(out).length, names.length, 'every name is answered');
 });
 
 test('an account adds its records up', async () => {

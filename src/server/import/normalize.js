@@ -22,7 +22,13 @@
     // One request per name, not two: /pub/player carries the avatar and the country together, so the
     // flag costs nothing extra. A country that is missing, or is not a two-letter code, is stored as
     // empty and the card simply shows no flag - a flag is decoration and must never hold up a list.
+    // A name that failed is not a name that fails for ever. The cache used to keep the empty answer for
+    // the life of the process, so a row that lost its flag when the host hiccuped never got one back,
+    // however many times the reader imported again - the name was never asked for a second time. A
+    // success is kept for a day, a failure for ten minutes, and the next import asks again.
+    const AV_OK_MS = 24 * 60 * 60 * 1000, AV_FAIL_MS = 10 * 60 * 1000;
     const avCache = new Map(), pRaw = new Map();
+    const avFresh = h => !!h && Date.now() - h.t < (h.c || h.a ? AV_OK_MS : AV_FAIL_MS);
     // Which format the account card speaks for, when the site gives more than one: rapid, then the
     // faster formats, then the slowest. Same order for both sites so the card reads the same either way.
     const RATE_ORDER = ['rapid', 'blitz', 'bullet', 'daily'];
@@ -31,9 +37,10 @@
       return /^[A-Za-z]{2}$/.test(t) ? t.toUpperCase() : '';
     };
     async function playerOf(name) {
-      if (avCache.has(name)) return avCache.get(name);
-      /** @type {{a:string,c:string}} */
-      const out = { a: '', c: '' };
+      const hit = avCache.get(name);
+      if (avFresh(hit)) return hit;
+      /** @type {{a:string,c:string,t:number}} */
+      const out = { a: '', c: '', t: Date.now() };
       try {
         const p = await getJSON(`${UP.chesscom}/pub/player/${name}`);
         pRaw.set(name, p);
@@ -42,17 +49,23 @@
         // not the picture.
         if (typeof p.avatar === 'string' && avOk(p.avatar)) out.a = ctx.dataUri ? (await ctx.dataUri(p.avatar)) || p.avatar : p.avatar;
         out.c = cc(p.country);
-      } catch (e) { /* no avatar, no country */ }
+      } catch (e) { /* no avatar, no country: the answer is kept for ten minutes, then asked again */ }
       avCache.set(name, out); return out;
     }
     const avatarOf = async name => (await playerOf(name)).a;
     const pause = ms => new Promise(r => setTimeout(r, ms));
+    // Every name asked about gets an answer back, but only the ones we do not already know are looked
+    // up. The cap is on lookups, not on names: a page of a hundred names used to spend its twenty-four
+    // on whichever names came first, so the rest of the page kept an empty code and, once the list was
+    // gone, was never asked about again. Now each import covers the next twenty-four it has not met.
     async function avatars(names) {
       const out = {}; let i = 0;
-      const list = names.slice(0, AV_MAX_NAMES);
+      const want = [...new Set(names.map(n => String(n).toLowerCase()).filter(n => USER_RE.test(n)))];
+      const list = want.filter(n => !avFresh(avCache.get(n))).slice(0, AV_MAX_NAMES);
       await Promise.all(Array.from({ length: Math.min(AV_CONCURRENCY, list.length) }, async () => {
-        while (i < list.length) { const n = list[i++]; out[n] = await playerOf(n); await pause(AV_PAUSE_MS); }
+        while (i < list.length) { const n = list[i++]; await playerOf(n); await pause(AV_PAUSE_MS); }
       }));
+      for (const n of want) out[n] = avCache.get(n) || { a: '', c: '', t: 0 };
       return out;
     }
     const profileOf = async (p, fallback, avatar) => ({
