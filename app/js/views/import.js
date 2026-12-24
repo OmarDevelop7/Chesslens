@@ -33,7 +33,7 @@ const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k
 const impHost=()=>ISITE==='l'?'lichess.org':'chess.com';
 const impTech=e=>[e&&e.status?'HTTP '+e.status:'',(e&&e.code)||'',impHost(),(e&&e.detail)||''].filter(Boolean).join(' · ');
 const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div>
- <details class="ro disc" id="impdet"><summary>${L('التفاصيل التقنية','Technical details')}</summary><div class="disc-body"><div class="sm n" id="imptech" dir="ltr" style="word-break:break-word">${esc(impTech(e))}</div><button type="button" class="bt" id="impcopy" data-copy="${esc(impTech(e))}">${L('نسخ','Copy')}</button></div></details>
+ <details class="ro disc" id="impdet"><summary>${L('التفاصيل التقنية','Technical details')}</summary><div class="disc-body"><div class="sm n" id="imptech" dir="ltr" style="word-break:break-word">${esc(impTech(e))}</div></div></details>
  <button type="button" class="bt" id="impagain">${L('إعادة المحاولة','Try again')}</button></div></div></div>`;
 // The profile is merged field by field, and an empty value in the new answer never erases a known one:
 // the import answer carries the name, the country and the rating, and the picture only when the site
