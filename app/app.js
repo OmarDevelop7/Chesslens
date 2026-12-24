@@ -439,7 +439,18 @@ class Explorer{
   // the same as the eval bar beside it.
   const wcp=this.cp;   // the lines the page keeps are already White's point of view, like the eval bar
   const evb=moveBadge(this);
-  drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
+  const endKey=st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null;
+  /* One draw per position, not one per engine answer. The board is rebuilt whole on every render -
+     64 squares and every piece - and the engine answers two or three times for one move: each rebuild
+     threw away the running slide and put the piece down again, which is the twitch he sees on every
+     move. Nothing a rectangle can catch, because the geometry is identical every time. The key is
+     everything the drawing depends on, so a real change still redraws and a new line does not. */
+  const drawKey=[this.fen,fl?1:0,this.lm?this.lm.from+this.lm.to:'',this.sel||'',st.check||'',tg?tg.size:-1,
+    evb?evb.sq+'|'+evb.icon:'',endKey?endKey.ws+endKey.bs+endKey.k+'|'+endKey.w:''].join('~');
+  if(drawKey!==this._drawKey){
+    drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:endKey});
+    this._drawKey=drawKey;
+  }
   promoLayer($(c.bd),this.promo,fl,this);
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
   if(anim&&this.lm)animMove($(c.bd),this.lm.from,this.lm.to,fl);
