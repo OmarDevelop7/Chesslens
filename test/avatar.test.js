@@ -1,54 +1,50 @@
 'use strict';
-// No chess piece is ever a person. The avatar fell back to the app's white pawn, which meant every
-// player without a picture - the import card, the library rows, the stats card, the analysis page
-// header - showed a pawn, and he asked for it gone more than once. These tests fail if a piece glyph
-// comes back into the avatar, and they check the initials the fallback draws instead.
+// The default avatar is the app's white pawn, and the bug was its geometry: the window onto the
+// sprite was narrower and shorter than the piece's own ink, so overflow:hidden cut the head and the
+// base off, and its centre sat below the ink's centre, so the piece hung low and right. He asked for
+// a centred, unclipped pawn, not for a different fallback. These tests fail if the window stops
+// covering the ink, if the piece is pushed low again, or if the box shrinks back inside the circle.
 const test = require('node:test'),
   assert = require('node:assert');
 const fs = require('fs'),
   path = require('path');
 const ROOT = path.join(__dirname, '..', 'app');
 const SRC = fs.readFileSync(path.join(ROOT, 'js', 'ui', 'avatar.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'css', 'base.css'), 'utf8');
 
-// The initials rule, taken from the module's own source: the module touches `document` at load, so
-// it is not imported here, but the function is the real one and not a copy.
-const initials = new Function('return ' + SRC.match(/export function initials\(name\)\{[\s\S]*?\n\}/)[0].replace('export function', 'function'))();
+// Measured in the running app from svg.getBBox() on the sprite: the piece's ink in the 50x50 box.
+const INK = { x: 12.1, y: 11.5, w: 25.8, h: 32.9 };
+const vb = (SRC.match(/const PAWN_VB='([^']+)'/) || [])[1];
+const box = vb && vb.split(/\s+/).map(Number);
 
-test('the avatar component draws no chess piece', () => {
-  assert.ok(!/#wP|#bP|#wN|#bN|#wB|#bB|#wR|#bR|#wQ|#bQ|#wK|#bK/.test(SRC), 'no piece sprite is referenced');
-  assert.ok(!/<use\b/.test(SRC), 'and no sprite use is built');
-  assert.ok(!/av-pawn/.test(SRC), 'the pawn class is gone');
-  assert.ok(!/<svg\b/.test(SRC), 'the component renders no svg at all');
+test('the window onto the sprite covers the whole piece, with air on every side', () => {
+  assert.ok(box && box.length === 4 && box.every(n => typeof n === 'number' && isFinite(n)), 'PAWN_VB is four numbers');
+  const [x, y, w, h] = box;
+  const gap = { left: INK.x - x, right: x + w - (INK.x + INK.w), top: INK.y - y, bottom: y + h - (INK.y + INK.h) };
+  for (const [side, g] of Object.entries(gap)) {
+    assert.ok(g >= 2, side + ' gap is ' + g.toFixed(1) + ', needs at least 2 units of air');
+  }
 });
 
-test('nothing in the app still asks for a pawn avatar', () => {
-  const hits = [];
-  const walk = d => {
-    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, f.name);
-      if (f.isDirectory()) {
-        if (f.name !== 'vendor' && f.name !== 'node_modules') walk(p);
-        continue;
-      }
-      if (!/\.(js|css|html)$/.test(f.name)) continue;
-      const t = fs.readFileSync(p, 'utf8');
-      if (/av-pawn/.test(t)) hits.push(path.relative(ROOT, p) + ' uses av-pawn');
-    }
-  };
-  walk(ROOT);
-  assert.deepEqual(hits, [], 'no view or stylesheet carries a pawn avatar');
+test('the piece sits centred, and a touch high rather than low', () => {
+  const [x, y, w, h] = box;
+  const inkCx = INK.x + INK.w / 2, inkCy = INK.y + INK.h / 2;
+  const boxCx = x + w / 2, boxCy = y + h / 2;
+  assert.ok(Math.abs(inkCx - boxCx) < 0.5, 'horizontally centred');
+  // A pawn's mass is its base, so measuring centred reads low; the ink is raised on purpose.
+  assert.ok(inkCy < boxCy, 'the ink centre is above the box centre');
+  assert.ok(boxCy - inkCy < 1.5, 'but only just, not floating at the top');
 });
 
-test('a player with no picture shows their initials', () => {
-  assert.equal(initials('AHMADSHOJA1'), 'AH');
-  assert.equal(initials('Hikaru Nakamura'), 'HN');
-  assert.equal(initials('  '), '');
-  assert.equal(initials(null), '');
-  // The markup path: no picture means a span of initials, never a piece.
-  const span = SRC.match(/return `<span class="av av-ini[\s\S]*?\$\{esc\(initials\(name\)\)\}<\/span>`/);
-  assert.ok(span, 'the fallback is a span carrying the initials');
-  // A picture that fails to load falls back to the same initials, and it knows the name to use.
-  assert.match(SRC, /data-nm="\$\{esc\(name\|\|''\)\}"/, 'the image carries the name for the fallback');
-  assert.match(SRC, /t\.getAttribute\('data-nm'\)/, 'and the error path reads it');
-  assert.ok(!/createElementNS/.test(SRC), 'the error path builds no svg');
+test('the box fills the circle without touching its edge', () => {
+  const m = CSS.match(/\.av>svg\{width:(\d+)%;height:(\d+)%\}/);
+  assert.ok(m, 'the avatar svg has one size rule');
+  const pct = Number(m[1]);
+  assert.ok(pct >= 70 && pct <= 85, 'the svg is ' + pct + '% of the circle');
+});
+
+test('the fallback is still the pawn, and a failed photo still falls back to it', () => {
+  assert.match(SRC, /av av-pawn/, 'the default avatar is the pawn');
+  assert.match(SRC, /svg\.setAttribute\('viewBox',PAWN_VB\)/, 'the node path uses the same window as the string path');
+  assert.ok(!/av-ini/.test(SRC), 'the initials are not the default');
 });
