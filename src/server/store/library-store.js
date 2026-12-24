@@ -594,7 +594,11 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
       // "__proto__" key would land on Object.prototype instead of on the settings object.
       if (PROTO_RE.test(JSON.stringify(s))) throw Object.assign(new Error('bad settings'), { code: 'bad_settings' });
       settings = s;
-      await writeEnc(settingsFile, { settings });
+      // Through the queue, like the game writes: two saves can overlap (a language switch while the
+      // volume debounce fires), and the temp name is the file's own, so an unserialised pair writes
+      // the same temp twice and the second rename finds nothing to move - ENOENT, which is not in the
+      // retry list, and the route answers 500 for a save that was perfectly valid.
+      await serial(() => writeEnc(settingsFile, { settings }));
     },
     // Deleting does not need the key: it removes files. That matters most in the one state where
     // the library cannot be read at all, because clearing it is then the only recovery a user has.

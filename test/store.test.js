@@ -556,3 +556,19 @@ test('a row whose game file is gone is dropped on the next start, and the drop i
   assert.equal(again.count(), 1);
   assert.equal(makeStore(d).index().games.length, 1, 'the repair is written, not repeated every start');
 });
+
+// Two saves can be in the air at once: the page saves on every settings change, and a language switch
+// while the volume debounce fires is enough. The write goes through the file's own temporary name, so
+// an unserialised pair writes that name twice and the second rename finds nothing to move - the route
+// answered 500 for a save that was perfectly valid, and the page showed "could not save settings".
+test('two settings saves at the same time both land', async () => {
+  const d = dir();
+  const s = makeStore(d);
+  const results = await Promise.allSettled([s.setSettings({ lang: 'ar', vol: 0.4 }), s.setSettings({ lang: 'en', vol: 0.6 })]);
+  assert.deepEqual(
+    results.map(r => r.status),
+    ['fulfilled', 'fulfilled'],
+    'neither save fails because the other one was writing'
+  );
+  assert.equal(makeStore(d).index().settings.lang, 'en', 'and the file holds the later value');
+});
