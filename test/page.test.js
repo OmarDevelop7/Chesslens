@@ -223,3 +223,12 @@ test('the volume fill eases instead of stepping', () => {
   assert.match(css, /@property --volp\{syntax:'<percentage>'/, 'the fill length is an animatable value');
   assert.match(css, /transition:--volp var\(--m-base\) var\(--m-move\)/, 'and the slider transitions it');
 });
+
+test('no two filter chips read the same', () => {
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  // "All 232" appeared twice in one row, once for the speed and once for the result: two chips with
+  // the same words and the same number read as a bug even when the counts happen to match.
+  assert.match(imp, /label: L\('كل السرعات', 'All speeds'\)/, 'the speed group names itself');
+  assert.match(imp, /one\('all', L\('كل النتائج', 'All results'\)\)/, 'and so does the result group');
+  assert.ok(!/label: L\('الكل', 'All'\)/.test(imp), 'and no chip is left as a bare All');
+});

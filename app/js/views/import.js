@@ -87,7 +87,10 @@ function paintTimeChips() {
   const el = $('#itc');
   if (!el) return;
   const c = countBy(IG, tcOf);
-  el.innerHTML = html`${raw(chipBtn({ kind: 'itc', key: 'all', label: L('الكل', 'All'), n: IG.length, on: IMPQ.tc === 'all' })
+  el.innerHTML = html`${raw(/* Two chips reading "All 232" sat next to each other - one filtering the speed, one the result - and
+     a reader cannot tell which is which. Each group's clear chip names its own group, and both keep
+     their counts. */
+  chipBtn({ kind: 'itc', key: 'all', label: L('كل السرعات', 'All speeds'), n: IG.length, on: IMPQ.tc === 'all' })
     + TC_KEYS.filter(k => c[k]).map(k => chipBtn({ kind: 'itc', key: k, label: fmtName(k), n: c[k], on: IMPQ.tc === k })).join(''))}`;
 }
 function paintResultChips() {
@@ -95,7 +98,7 @@ function paintResultChips() {
   if (!el) return;
   const c = countBy(IG, resOf);
   const one = (key, label) => chipBtn({ kind: 'ires', key, label, n: key === 'all' ? IG.length : c[key] || 0, on: IMPQ.res === key });
-  el.innerHTML = html`${raw(one('all', L('الكل', 'All')) + one('w', L('كسبت', 'Won')) + one('l', L('خسرت', 'Lost')) + one('d', L('تعادل', 'Draw')))}`;
+  el.innerHTML = html`${raw(one('all', L('كل النتائج', 'All results')) + one('w', L('كسبت', 'Won')) + one('l', L('خسرت', 'Lost')) + one('d', L('تعادل', 'Draw')))}`;
 }
 /** The filter bar: the two chip rows, their counts, and the clear action. */
 function paintFilters() {
