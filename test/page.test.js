@@ -104,3 +104,16 @@ test('the page scripts are files the browser can cache, not inline text', () => 
     assert.ok(!/\bwindow\.[A-Za-z_$]+\s*=/.test(code), 'no window property is assigned by ' + f);
   }
 });
+
+// The connection check shipped in 4.2.1 and was dropped by accident: the import error box tells the
+// reader what went wrong, and this is the one button that answers "is it me or them". It went missing
+// once already and only the packaged-app gate noticed, so the page's own suite holds it now.
+test('Settings still offers the connection check, and the click goes through the server net layer', () => {
+  const set = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'settings.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  assert.match(set, /data-set="netcheck:1"/, 'the button is in the About card');
+  assert.match(set, /id="netchktxt"/, 'and it has a line to put the answer on');
+  assert.match(app, /k==='netcheck'/, 'the click is handled');
+  assert.match(app, /api\('\/api\/netcheck'\)/, 'by asking the server, which uses the app\u2019s own net layer');
+  assert.match(app, /chesscom.*lichess|lichess.*chesscom/, 'and both hosts are reported');
+});

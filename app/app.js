@@ -1393,6 +1393,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   // rewrites the About card and puts a fresh hidden #ktout back - the list was drawn and then
   // thrown away, which is what made this look broken twice.
   else if(k==='keytest'){if(VIEW==='set')drawKeyLog();return}
+  else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
@@ -1413,6 +1414,16 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(b.id==='pup'){dlgPaste();return}
  if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
 });
+// The two requests the Connection check makes, in one place so the click handler stays flat.
+function runNetcheck(btn){
+ const out=$('#netchkout'),txt=$('#netchktxt');
+ if(!out||!txt)return;
+ out.hidden=false;txt.textContent=L('جارٍ الفحص…','Checking…');btn.disabled=true;
+ api('/api/netcheck').then(r=>{
+  txt.textContent=['chesscom','lichess'].map(h=>h+' '+(r&&r[h]&&r[h].ok?'OK':'FAILED'+(r[h]&&r[h].code?' ('+r[h].code+')':''))).join(' · ');
+ }).catch(err=>{txt.textContent=L('تعذّر الفحص','The check could not run')+' ('+(err&&err.code||'')+')'}).finally(()=>{btn.disabled=false});
+}
+
 // Keyboard path for the segmented controls: the selected option is the one tab reaches, Enter or Space
 // picks it, and the arrows walk the group the way a radio group does. The group is direction:ltr, so
 // right is always the next option whichever way the page runs.

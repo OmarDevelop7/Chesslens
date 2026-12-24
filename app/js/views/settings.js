@@ -95,6 +95,12 @@ export function renderSet(){
       ${/* The shortcuts used to live behind a disclosure, so the only way to read the documented
            keys was to open one - and the two that mattered most were the two listed first. The list
            is part of the card now and reads without a click. */''}
+      ${/* The connection check belongs to the same question as the import error box: when a fetch
+           fails, the reader wants to know whether this machine can reach the hosts at all. It shipped
+           in 4.2.1 and was dropped by accident in the motion pass; the two requests it makes go
+           through the server's own net layer, which is the only answer that counts. */''}
+      <div class="ro"><span class="fx">${L('الاتصال','Connection')}</span><button type="button" class="bt" id="netchk" data-set="netcheck:1">${L('افحص الاتصال','Connection check')}</button></div>
+      <div class="ro" id="netchkout" hidden><span class="sm" id="netchktxt" dir="ltr"></span></div>
       <div class="ro kbhead"><span class="fx">${L('اختصارات لوحة المفاتيح','Keyboard shortcuts')}</span></div>
       <div class="ro kbrow"><div class="disc-body">${kb.map(([k,d])=>`<div class="kb"><kbd>${k}</kbd><span>${d}</span></div>`).join('')}<div class="kb"><span class="sm">${L('على ماك استخدم Cmd بدلًا من Ctrl.','On macOS use Cmd instead of Ctrl.')}</span></div></div></div>`+
      /* The key tester: press a key and see what the page received and what it did with it. It is the
