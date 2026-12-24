@@ -173,8 +173,13 @@ test('a library renamed by the old import is repaired back to its own account', 
   // The import search used to write the looked-up name into SET.me, so a reader's own account could
   // end up being the friend he searched for. His own account is the one that plays in his library.
   assert.match(app, /function repairOwnAccount\(\)\{/, 'the repair exists');
-  assert.match(app, /if\(!cur\|\|count\(cur\)>0\)continue;/, 'a name that plays in the library is left alone');
-  assert.match(app, /bestN>=10/, 'and a replacement needs the evidence of ten games');
+  assert.match(app, /if\(!cur\|\|names\.has\(cur\)\)continue;/, 'a name that plays in the library is left alone');
+  // The library's size proves nothing, so it decides nothing: the repair runs on proof that the stored
+  // name is one our search wrote, and leaves the account alone when there is no such proof.
+  assert.match(app, /searched\[s\]\|\|''\)\.toLowerCase\(\)===cur/, 'a searched name is proof we wrote it');
+  assert.ok(!/bestN>=10/.test(app), 'and the number of games no longer decides a repair');
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  assert.match(imp, /SET\.searched=\{\.\.\.\(SET\.searched\|\|\{\}\),\[ISITE\]:u\.toLowerCase\(\)\}/, 'every search is written down as a search');
   assert.match(app, /if\(repairOwnAccount\(\)\)store\.set\(\)/, 'the repair is saved once at start');
 });
 

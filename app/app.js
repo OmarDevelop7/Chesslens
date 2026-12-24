@@ -1664,16 +1664,26 @@ function drawSign(){const svg=$('#pk');
    one that plays in his library, so a stored name that appears in none of his games is replaced by the
    name that appears in most of them - and only when that name is in at least ten games, so a reader who
    never imported their own games is left alone rather than renamed to a friend. */
+/* The old import search wrote the looked-up name straight into his own account, so a library can still
+   be wearing a stranger's name. Repairing that must never guess, and the size of the library is not
+   evidence of anything: the name is restored only when there is proof of what our search wrote there.
+   Two proofs count. One: he has searched that exact name, which the app writes down now. Two: the
+   stored profile carries the fingerprint the old write left behind - a name with no rating, which is
+   what a page-further-back answer produced when it replaced his profile. A name that plays in his own
+   library is his and is never touched, whatever else is true. */
 function repairOwnAccount(){
  const gs=DB.games||[];if(!gs.length)return false;
- const count=n=>{let c=0;for(const g of gs){if(String(g.w||'').toLowerCase()===n||String(g.b||'').toLowerCase()===n)c++}return c};
  const names=new Map();
  for(const g of gs)for(const raw of [g.w,g.b]){const n=String(raw||'').toLowerCase();if(n)names.set(n,(names.get(n)||0)+1)}
  let best='',bestN=0;for(const [n,c] of names)if(c>bestN){bestN=c;best=n}
+ const searched=/** @type {Record<string,string>} */ (SET.searched||{});
  let changed=false;
  for(const s of ['c','l']){
-  const cur=String((SET.me&&SET.me[s])||'').toLowerCase();if(!cur||count(cur)>0)continue;
-  if(best&&bestN>=10){SET.me[s]=best;SET.prof={...(SET.prof||{}),[s]:{...(((SET.prof||{})[s])||{}),name:best}};changed=true}
+  const cur=String((SET.me&&SET.me[s])||'').toLowerCase();if(!cur||names.has(cur))continue;
+  const prof=/** @type {any} */ ((SET.prof||{})[s]||{});
+  const proof=String(searched[s]||'').toLowerCase()===cur||(String(prof.name||'').toLowerCase()===cur&&!prof.rating);
+  if(!proof||!best)continue;
+  SET.me[s]=best;SET.prof={...(SET.prof||{}),[s]:{...prof,name:best}};changed=true;
  }
  return changed}
 (async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();

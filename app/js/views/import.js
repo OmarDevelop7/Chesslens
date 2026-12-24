@@ -224,6 +224,9 @@ export async function doImport(more){
      transient value: it belongs to this import and to nothing else, so the games are marked with the
      side the server found for that name and the profile card shows the searched profile directly. */
   IMPWHO={site:ISITE,user:u.toLowerCase()};
+  // The searched name is written down as a search, never into his account. It is the proof the repair
+  // at start-up needs: a stored name that matches a search we ran is a name we put there, not his.
+  SET.searched={...(SET.searched||{}),[ISITE]:u.toLowerCase()};
   // The recent-results strip on the home screen belongs to the reader's own account, so it is only
   // refreshed when the games being imported are his.
   if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
