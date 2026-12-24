@@ -189,3 +189,16 @@ test('a wait draws a spinner, not an empty box', () => {
   assert.ok(!/id="impsearch"><span class="dlgsp"/.test(imp), 'and so does the older-games search');
   assert.match(lib, /else if\(!DB\.loaded\)\{[\s\S]{0,400}class="sp"/, 'the library shows it until the store has loaded');
 });
+
+test('a settings control answers in place, so its transition can run', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'settings.css'), 'utf8');
+  const ios = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'ios.css'), 'utf8');
+  // The switch and the swatches had transitions all along; the click rebuilt the card, so the element
+  // that carried the transition was replaced by one born in its final state and nothing moved.
+  assert.match(ios, /\.sw\{[^}]*transition:background-color var\(--m-base\)/, 'the switch has a transition');
+  assert.match(css, /\.bsw\{[^}]*transition:outline-color var\(--m-base\)/, 'and so do the swatches');
+  assert.match(app, /else if\(k==='snd'\)\{SET\.snd=v==='1';b\.classList\.toggle\('on',SET\.snd\)/, 'the switch toggles on the element that is on screen');
+  assert.match(app, /else if\(k==='board'\)\{SET\.board=v;\$\$\('#v-set \.bsw'\)\.forEach/, 'and the swatch ring moves between the elements that are there');
+  assert.match(app, /b\.dataset\.set='snd:'\+\(SET\.snd\?0:1\);store\.set\(\)\.catch\(\(\)=>\{\}\);return\}/, 'without a re-render behind it');
+});

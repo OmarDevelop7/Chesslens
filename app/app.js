@@ -1433,8 +1433,12 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   // thrown away, which is what made this look broken twice.
   else if(k==='keytest'){if(VIEW==='set')drawKeyLog();return}
   else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
-  else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
-  else if(k==='snd'){SET.snd=v==='1'}
+  /* These two answer in place. The card used to be rebuilt on the click, so the element that carried
+     the transition was thrown away and replaced by one born in its final state: the switch snapped and
+     the swatch ring jumped, although both had transitions all along. Toggling the class on the element
+     that is on screen is what lets the transition run. */
+  else if(k==='board'){SET.board=v;$$('#v-set .bsw').forEach(x=>x.classList.toggle('on',x.dataset.set==='board:'+v));if(P&&R&&VIEW==='game')board();else render();store.set().catch(()=>{});return}
+  else if(k==='snd'){SET.snd=v==='1';b.classList.toggle('on',SET.snd);b.setAttribute('aria-checked',String(SET.snd));b.dataset.set='snd:'+(SET.snd?0:1);store.set().catch(()=>{});return}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set().catch(()=>{});fillDepth();renderSet();return}
   // The switch is saved first: the server reads it when it builds the pool, and /api/info then
   // reports the threads and hash the pool really asked for, so the line above stays true.
