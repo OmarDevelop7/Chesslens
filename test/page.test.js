@@ -156,3 +156,14 @@ test('F flips the free board, not only the analysis game', () => {
   assert.match(app, /\(hit\.id==='flip'&&VIEW==='board'\)/, 'the flip key is let through on the board route');
   assert.match(app, /flip:\(\)=>\{if\(VIEW==='board'\)\{BV\.flip=!BV\.flip;renderBoard\(\);return\}/, 'and it flips that board, not a game that is not open');
 });
+
+test('a finished position on the free board says so, and stops taking moves', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'board', 'view.js'), 'utf8');
+  // Check detection already worked; the mate itself was only a badge and a sound, so the board sat
+  // there with a mated king and nothing that said the game had ended.
+  assert.match(view, /in_checkmate\(\)\)o\.end=\{w:g\.turn\(\)==='w'\?'b':'w',k:'mate'\}/, 'mate is detected');
+  assert.match(app, /if\(end\)\{this\.note=endText\(end\);this\.endNote=true\}/, 'the move that ends the game writes the result on the note line');
+  assert.match(app, /EB\.note=e0\?endText\(e0\):/, 'and a position that is already over says so when play starts');
+  assert.match(app, /function endText\(end\)\{/, 'one function words the result');
+});

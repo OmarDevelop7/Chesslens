@@ -355,6 +355,14 @@ function outcome(){
  if(w==='d'||!k){if(w==='d')k=g.in_stalemate()||/stalemate|جمود/.test(t)?'stale':/repetition|تكرار/.test(t)||g.in_threefold_repetition()?'rep':/insufficient|نقص|كفاية/.test(t)||g.insufficient_material()?'insuf':/50|خمسين/.test(t)?'fifty':'agree';else k='end'}
  return{w,k}}
 const REASON={mate:['بالكش مات','by checkmate'],resign:['بالاستسلام','by resignation'],time:['على الوقت','on time'],abandon:['بالانسحاب','by abandonment'],stale:['بالجمود','by stalemate'],rep:['بالتكرار','by repetition'],insuf:['بنقص القوة','by insufficient material'],fifty:['بقاعدة 50 نقلة','by the 50-move rule'],agree:['بالاتفاق','by agreement'],end:['','']};
+
+// The result of a finished position in one line, for the board's own note line.
+function endText(end){
+ const ar=SET.lang==='ar';
+ const why=(REASON[end.k]||REASON.end)[ar?0:1];
+ if(end.w==='d')return L('تعادل','Draw')+' '+why;
+ const w=end.w==='w'?L('الأبيض','White'):L('الأسود','Black');
+ return L('انتهت اللعبة','Game over')+' — '+w+' '+L('فاز','wins')+' '+why}
 function resultText(){const o=outcome(),h=P.hd,wn=h.White||L('الأبيض','White'),bn=h.Black||L('الأسود','Black'),r=REASON[o.k][SET.lang==='ar'?0:1];
  if(o.w==='d')return L(`تعادل ${r}`,`Draw ${r}`.trim());if(!o.w)return L('انتهت اللعبة','Game over');
  const n=o.w==='w'?wn:bn;return L(`فاز ${n} ${r}`.trim(),`${n} won ${r}`.trim())}
@@ -401,6 +409,12 @@ class Explorer{
  this.hist.push({san:m.san,color:m.color,from:m.from,to:m.to,uci:m.from+m.to+(m.promotion||''),fen:g.fen(),fenBefore:before,rawBefore,legal,judge:null});
  this.fen=g.fen();this.lm={from:m.from,to:m.to};snd(m);
   const end=boardStatus(this.fen).end||null;sndEnd(end,this.fen);
+  /* The board said a game was over only with a badge and a sound. On the free board that left him
+     looking at a mated king with the check glow on it and nothing that said the game had ended, so
+     the result is written where the board already speaks: the note line under it. It goes when the
+     player takes the move back or plays on from another position. */
+  if(end){this.note=endText(end);this.endNote=true}
+  else if(this.endNote){this.note='';this.endNote=false}
   this.render(true);if(this.c.onMove)this.c.onMove(m,this);else this.analyze();if(this.c.sync)this.c.sync(this)}
  undo(){if(this.lock||!this.hist.length)return;this.fut.push(this.hist.pop());const l=this.hist[this.hist.length-1];this.fen=l?l.fen:this.fen0;this.lm=l?{from:l.from,to:l.to}:null;this.sel=null;this.render();this.analyze();if(this.c.sync)this.c.sync(this)}
  redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze();if(this.c.sync)this.c.sync(this)}
@@ -1252,7 +1266,12 @@ function bdAnalyse(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,
  BV.err='';BV.mode='play';EB.on=true;EB.note=L('يحلّل المحرك هذا الوضع ويعرض أفضل الخطوط. العب نقلة لترى ما بعدها.','The engine evaluates this position and shows the best lines. Play a move to see what follows.');EB.start(fen);renderBoard()}
 function bdGo(){const fen=gridFen(BV.grid,BV.turn,BV.ep),e=gridErr(BV.grid,BV.turn);
  if(e||!new Chess().validate_fen(fen).valid){BV.err=e||L('الوضع غير صالح.','Invalid position.');renderBoard();return}
- BV.err='';BV.mode='play';EB.on=true;EB.note=L('جرّب نقلاتك ويقيّم المحرك كل وضع.','Try your moves; the engine evaluates each position.');EB.start(fen);renderBoard()}
+ BV.err='';BV.mode='play';EB.on=true;
+ // A position that is already over says so at once: he pasted a mated position and the board sat
+ // there looking playable.
+ const e0=boardStatus(fen).end||null;
+ EB.note=e0?endText(e0):L('جرّب نقلاتك ويقيّم المحرك كل وضع.','Try your moves; the engine evaluates each position.');
+ EB.endNote=!!e0;EB.start(fen);renderBoard()}
 /* ---------- router ---------- */
 // The screens, in one table. Each entry says what shell the screen wears while it is on, and what
 // it draws. A screen with nothing to draw (the game view draws itself when a game is opened) has no
