@@ -1372,7 +1372,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.b){const a=d.b;
   if(a==='undo'){if(BV.mode==='play')EB.undo();else bdUndo(true)}
   else if(a==='redo'){if(BV.mode==='play')EB.redo();else bdUndo(false)}
-  else if(a==='flip'){BV.flip=!BV.flip;renderBoard()}else if(a==='snd'){SET.snd=!SET.snd;store.set();renderBoard()}
+  else if(a==='flip'){BV.flip=!BV.flip;renderBoard()}else if(a==='snd'){SET.snd=!SET.snd;store.set().catch(()=>{});renderBoard()}
   else if(a==='start'){bdSnap();BV.grid=fenGrid(START);BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;EB.on=false;renderBoard()}
   else if(a==='empty'){bdSnap();BV.grid={};BV.turn='w';BV.ep='-';BV.mode='edit';BV.err='';BV.sel=null;BV.pal=null;EB.on=false;renderBoard()}
   else if(a==='edit'){BV.grid=fenGrid(EB.fen);BV.turn=EB.fen.split(' ')[1];BV.ep=EB.fen.split(' ')[3]||'-';BV.mode='edit';EB.sel=null;EB.on=false;BV.fut=[];renderBoard()}
@@ -1396,7 +1396,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   else if(k==='netcheck'){runNetcheck(/** @type {HTMLButtonElement} */ (d));return}
   else if(k==='board'){SET.board=v;if(P&&R&&VIEW==='game')board();else render()}
   else if(k==='snd'){SET.snd=v==='1'}
-  else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set();fillDepth();renderSet();return}
+  else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set().catch(()=>{});fillDepth();renderSet();return}
   // The switch is saved first: the server reads it when it builds the pool, and /api/info then
   // reports the threads and hash the pool really asked for, so the line above stays true.
   else if(k==='light'){SET.light=v==='1';store.set().then(()=>{POOL=[];KIND='';ENGT='';return ensureEngine()}).then(()=>{fillDepth();renderSet()}).catch(()=>renderSet());return}
@@ -1405,14 +1405,16 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   else if(k==='depthdlg'){dlgDepth();return}
   else if(k==='export'){exportBackup();return}
   else if(k==='wipe'){dlgWipe();return}
-  store.set();if(k!=='lang')renderSet();return}
+  store.set().catch(()=>{});if(k!=='lang')renderSet();return}
  if(b.id==='igo'){doImport();return}
  if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
  if(b.dataset&&b.dataset.impmore){IMPWIN+=40;renderGames();return}if(/** @type {any} */ (b).dataset.impretry){doImport(true);return}
  if(d.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
  if(b.id==='pup'){dlgPaste();return}
- if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set();applyLang()}
+ // Saved, not awaited: the save reports its own failure with a toast, so a caller that has nothing
+ // to do about it must not turn that into an unhandled rejection in the console.
+ if(b.dataset&&b.dataset.lang){SET.lang=b.dataset.lang;store.set().catch(()=>{});applyLang()}
 });
 // The two requests the Connection check makes, in one place so the click handler stays flat.
 function runNetcheck(btn){
@@ -1455,12 +1457,12 @@ document.addEventListener('keydown',e=>{
   const n=items[(i+d+items.length)%items.length];if(!n)return;n.click();refocus();return}
 });
 document.addEventListener('input',e=>{const t=/** @type {HTMLInputElement} */ (e.target);if(t.id==='pgn')t.dir=t.value?'ltr':document.documentElement.dir;
- if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set();sfx('move')},250)}
+ if(t.id==='vol'){SET.vol=+t.value;t.style.setProperty('--volp',(SET.vol*100)+'%');const pv=$('#volpct');if(pv)pv.textContent=Math.round(SET.vol*100)+'%';clearTimeout(VOLT);VOLT=setTimeout(()=>{store.set().catch(()=>{});sfx('move')},250)}
  else if(t.id==='lsrch'){clearTimeout(SRCHT);SRCHT=setTimeout(renderLib,120)}});
 // The depth dialog sets the index and dispatches this event, so this one listener is the single
 // path a level is chosen by. It marks the level as the user's: without that, the engine finishing
 // its boot a second later would resolve the machine's default over the top of the choice.
-$('#dp').addEventListener('change',e=>{SET.di=/** @type {HTMLSelectElement} */ (e.target).selectedIndex;SET.diChosen=true;store.set();syncDD()});
+$('#dp').addEventListener('change',e=>{SET.di=/** @type {HTMLSelectElement} */ (e.target).selectedIndex;SET.diChosen=true;store.set().catch(()=>{});syncDD()});
 $('#anclr').addEventListener('click',()=>{clearAN();board()});
 let TIP=null,TIPT=null,SRCHT=null;
 function tipEl(){if(!TIP){TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP)}return TIP}
@@ -1742,7 +1744,7 @@ document.addEventListener('change',e=>{
  ['#sme-c','#sme-l'].forEach(q=>{const e=$(q);if(e)e.removeAttribute('aria-invalid')});
  SET.me.c=c?c.value.trim().toLowerCase():SET.me.c;
  SET.me.l=l?l.value.trim().toLowerCase():SET.me.l;
- store.set();toast(L('تم الحفظ','Saved'));
+ store.set().catch(()=>{});toast(L('تم الحفظ','Saved'));
 },true);
 
 // What the bootstrap and the frame use. Everything else in this file is private to it.
