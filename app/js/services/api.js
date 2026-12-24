@@ -29,7 +29,10 @@ export async function apiRaw(p, o = {}) {
     } catch (_) {
       /* the body was not JSON; the status still says what happened */
     }
-    const e = /** @type {Error & {code?: string, status?: number, detail?: string}} */ (new Error(m || 'api ' + r.status));
+    // The server names its own failure in `error` (and only sometimes in `message`), so a 500 used to
+    // reach the page as the bare words "api 500" - no route, no reason, nothing to report. The code is
+    // what the caller already keys on, so using it here costs nothing and says what happened.
+    const e = /** @type {Error & {code?: string, status?: number, detail?: string}} */ (new Error(m || c || 'api ' + r.status));
     e.code = c;
     e.status = r.status;
     e.detail = d;
