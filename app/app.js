@@ -438,7 +438,7 @@ class Explorer{
   // cannot be drawn outside the board on an edge file. The number is White's point of view,
   // the same as the eval bar beside it.
   const wcp=this.cp;   // the lines the page keeps are already White's point of view, like the eval bar
-  const evb=moveBadge(this,wcp);
+  const evb=moveBadge(this);
   drawBoard($(c.bd),{grid:gr,flip:fl,lm:this.lm,sel:this.sel,tg,check:st.check,evb,end:st.end&&K.w&&K.b?{ws:K.w,bs:K.b,w:st.end.w,k:st.end.k}:null});
   promoLayer($(c.bd),this.promo,fl,this);
   if(this.cp!=null)setEval($(c.wrap),st.end?(st.end.w==='d'?0:st.end.w==='w'?1e4:-1e4):this.cp,fl);
@@ -1750,17 +1750,20 @@ document.addEventListener('change',e=>{
 // What the bootstrap and the frame use. Everything else in this file is private to it.
 export { $, DB, L, CNTn, D, nm, gameHeader, board, graph, mv, OP, opInit, P, SET, cur };
 
-/* The badge on the square the move landed on: the verdict's own icon beside the score, and on a move
-   the book knows the icon is the book. It belongs to the piece that moved, so stepping back and
-   forward carries it, and it is the square's own child, so flipping the board moves it too. */
-function moveBadge(ex,wcp){
+/* The badge on the square the move landed on: the mark, and only the mark. The score used to sit
+   beside it, which made a small square carry two things and put a number where chess.com puts a
+   mark; the number belongs to the engine's line under the board and to the analysis list, where
+   there is room to read it. It belongs to the piece that moved, so stepping back and forward carries
+   it, and it is the square's own child, so flipping the board moves it too. */
+function moveBadge(ex){
  const last=/** @type {any} */ (ex.hist.length?ex.hist[ex.hist.length-1].judge:null);
  let inBook=false;
  try{opInit();inBook=!!ex.hist.length&&CLOpenings.analyse(ex.hist.map(h=>String(h.san).replace(/[+#]/g,'')),/** @type {any} */ (OP),/** @type {any} */ (OPRE)).depth>=ex.hist.length}catch(e){inBook=false}
  const mark=inBook?'book':last?last.k:'';
- if(!ex.lm||(wcp==null&&!mark))return null;
-  // The book is the one mark the board badge shows on its own: the disc sprite reads as a smudge at
- // 22px, so the badge carries the open-book glyph itself, at the size of the score beside it.
- const icon=mark==='book'?'<svg class="i" style="width:15px;height:15px;flex:none"><use href="#i-book-open"/></svg>':(mark?bdg(mark,20):'');
- return {sq:ex.lm.to,text:wcp!=null?evTxt(wcp):'',icon};
+ // No mark, no badge: an empty pill on the square is worse than nothing there.
+ if(!ex.lm||!mark)return null;
+ // The book is the one mark the board badge shows on its own: the disc sprite reads as a smudge at
+ // 22px, so the badge carries the open-book glyph itself.
+ const icon=mark==='book'?'<svg class="i" style="width:15px;height:15px;flex:none"><use href="#i-book-open"/></svg>':bdg(mark,20);
+ return {sq:ex.lm.to,text:'',icon};
 }

@@ -28,4 +28,6 @@ export const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t;
 // two different colours there; they used to share one red and be told apart by the glyph alone.
 // width/height are attributes as well as CSS so the row cannot reflow once the sprite resolves.
 export const bdg=(k,n=18)=>`<svg class="bdg" width="${n}" height="${n}" viewBox="0 0 64 64" role="img" aria-label="${cln(k)}"><use href="#mb-${k}"/></svg>`;
-export const evTxt=c=>Math.abs(c)>=9000?(c>0?'+':'−')+'M'+(1e4-Math.abs(c)):(c>=0?'+':'−')+(Math.abs(c)/100).toFixed(1);
+// A tenth of a pawn is the smallest thing worth printing, so the sign is taken from the rounded
+// figure and not from the raw centipawns: -3cp used to print "−0.0", a zero with a sign on it.
+export const evTxt=c=>{if(Math.abs(c)>=9000)return (c>0?'+':'−')+'M'+(1e4-Math.abs(c));const v=Math.round(c/10)/10;return (v>0?'+':v<0?'−':'+')+Math.abs(v).toFixed(1)};
