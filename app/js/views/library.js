@@ -21,7 +21,7 @@ import { accuracyOf } from '../domain/stats.js';
 import { desc } from '../util/errors.js';
 import { byNewest } from '../util/format.js';
 
-const hooks = { syncNav: () => {} };
+const hooks = { syncNav: () => {}, confirmDelete: (/** @type {string} */ _id) => {} };
 /** app.js gives the screen the pieces of itself it cannot import. */
 export const wireLibrary = h => Object.assign(hooks, h);
 function syncLibCount(n){const c=/** @type {HTMLElement} */ (document.querySelector('#v-lib .fgHead .c'));if(!c)return;
@@ -368,42 +368,18 @@ export function renderLib(){hooks.syncNav();
  // The positions arrive after the rows: the list is readable first, then the cards fill in.
  fillThumbs()}
 
-/* ---------- delete with five seconds to change your mind ----------
-   The card goes at once, the file does not: the delete is committed when the bar runs out. Until
-   then nothing has happened that cannot be undone by one click, which is the only honest way to
-   offer a delete that cannot be undone afterwards. */
-/** @type {{id:string, t:any}|null} */
-let UNDO = null;
-function libDelete(id) {
-  const open = document.querySelector(`[data-open="${id}"]`);
-  const found = open && open.closest('.lcard, .ro');
-  const host = found instanceof window.HTMLElement ? found : null;
-  if (host) host.style.display = 'none';
-  const el = document.createElement('div');
-  el.className = 'lundo';
-  el.innerHTML = html`${raw(`<span class="sm">${L('حُذفت اللعبة','Game deleted')}</span><button type="button" class="bt sm" data-undo="1">${L('تراجع','Undo')}</button><i class="lundo-bar"></i>`)}`;
-  document.body.appendChild(el);
-  const drop = () => { try { el.remove(); } catch (e) { /* gone */ } };
-  const commit = () => {
-    if (!UNDO || UNDO.id !== id) return;
-    UNDO = null; drop();
-    store.del(id).then(() => { renderLib(); }).catch(() => { renderLib(); });
-  };
-  const t = setTimeout(commit, 5000);
-  UNDO = { id, t };
-  const undoBtn = el.querySelector('[data-undo]');
-  if (undoBtn) undoBtn.addEventListener('click', () => {
-    clearTimeout(t); UNDO = null; drop();
-    if (host) host.style.display = '';
-  });
-}
+/* ---------- delete, with a question first ----------
+   He asked for two things in one breath: the press must work, and it must ask him before anything
+   goes. The undo bar answered the first and not the second, so the card now opens the app's own
+   dialog - in the app's language and chrome, with نعم and لا, and لا the one under the cursor - and
+   nothing is removed until he says yes. */
 // Capture phase, so the page's own two-step delete never sees a library card's delete.
 document.addEventListener('click', e => {
   const hit = e.target instanceof window.Element ? e.target.closest('#lib [data-del]') : null;
   if (!(hit instanceof window.HTMLElement)) return;
   const b = hit;
   e.preventDefault(); e.stopPropagation();
-  libDelete(b.dataset.del);
+  hooks.confirmDelete(b.dataset.del || '');
 }, true);
 // Arrows walk the cards, Enter opens, Delete asks - the list is a list, so it behaves like one.
 document.addEventListener('keydown', e => {
@@ -422,6 +398,6 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'Enter' && i >= 0) {
     e.preventDefault(); items[i].click();
   } else if ((e.key === 'Delete' || e.key === 'Backspace') && i >= 0) {
-    e.preventDefault(); libDelete(items[i].dataset.open);
+    e.preventDefault(); hooks.confirmDelete(items[i].dataset.open || '');
   }
 });

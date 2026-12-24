@@ -1730,7 +1730,7 @@ function repairOwnAccount(){
   SET.me[s]=best;SET.prof={...(SET.prof||{}),[s]:{...prof,name:best}};changed=true;
  }
  return changed}
-(async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
+(async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame,confirmDelete:dlgDelete});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
  $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();backfillCountries().catch(()=>{});ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------
@@ -1815,7 +1815,7 @@ function dlgDelete(id){
  dlgOpen(`<div class="tl" style="font-size:18px;margin-bottom:6px">${DLG_T('أتحذف هذه اللعبة؟','Delete this game?')}</div>
   <div class="sm" style="line-height:1.7">${DLG_T('ستُحذف اللعبة وتحليلها من جهازك ولن تتمكّن من استرجاعهما. إن أردت نسخة، فأنشئ نسخة احتياطية أولًا.','The game and its analysis will be removed from your device and cannot be recovered. If you want a copy, make a backup first.')}</div>
   ${g?`<div class="gr" style="margin-top:10px"><div class="ro" style="min-height:46px;border-bottom:0"><div class="fx"><div class="nm"><span class="n">${esc(g.w)}</span> ${DLG_T('ضد','vs')} <span class="n">${esc(g.b)}</span></div></div></div></div>`:''}
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok>${DLG_T('احذف','Delete')}</button></div>`,p=>{
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose data-autofocus>${DLG_T('لا','No')}</button><button class="bt dn" data-ok>${DLG_T('نعم','Yes')}</button></div>`,p=>{
   p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{
    // The game on screen is the one that just went: leaving the reader on a screen for a game that no
    // longer exists is how a delete looks like a no-op. The library is where the rest of them are.

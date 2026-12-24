@@ -168,6 +168,18 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('deleting a game asks him first, in the app, with yes and no', () => {
+  const lib = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'library.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // He asked for two things in one message: the press must work, and it must ask before anything goes.
+  // The undo bar answered the first and not the second.
+  assert.match(lib, /hooks\.confirmDelete\(b\.dataset\.del \|\| ''\)/, 'the press asks, it does not delete');
+  assert.ok(!/function libDelete\(/.test(lib), 'and the undo-bar delete is gone, not left beside the question');
+  assert.match(app, /wireLibrary\(\{syncNav:syncNavGame,confirmDelete:dlgDelete\}\)/, 'the library asks through the app\'s own dialog');
+  assert.match(app, /data-dlgclose data-autofocus>\$\{DLG_T\('لا','No'\)\}/, 'no is the button under the cursor');
+  assert.match(app, /data-ok>\$\{DLG_T\('نعم','Yes'\)\}/, 'and yes is the one that deletes');
+});
+
 test('the library fills in the flags of rows stored before the country was kept', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   const blk = app.slice(app.indexOf('async function backfillCountries()'), app.indexOf('async function backfillCountries()') + 6000);
