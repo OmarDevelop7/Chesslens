@@ -1,7 +1,8 @@
 'use strict';
 // Phase 5.1: the flag comes from the profile the import already fetches (chess.com) or from one
 // batched POST (lichess). These tests hold the shapes: a country URL, a two-letter flag, a missing
-// country, a failed batch, and the IL decision that the card shows a plain black flag.
+// country and a failed batch. The card's own rules are held in page.test.js: every code draws its
+// own flag, IL included, and a row with no country keeps the app's pawn in the flag slot.
 const test = require('node:test'), assert = require('node:assert');
 const IMP = require('../src/server/import/normalize.js');
 

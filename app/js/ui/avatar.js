@@ -13,6 +13,8 @@ import { esc } from './dom.js';
 const PAWN_VB='8.9 9.1 32.2 38.6';
 const PAWN=`<svg viewBox="${PAWN_VB}" aria-hidden="true"><use href="#wP" width="50" height="50"/></svg>`;
 const pic=u=>/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/([\w-]+\.)?chesscomfiles\.com\//.test(u);
+/** The pawn on its own, for a slot that is not a circle of its own: the flag column of a row. */
+export const pawnMark = (px = 14) => `<svg viewBox="${PAWN_VB}" width="${px}" height="${px}" aria-hidden="true"><use href="#wP" width="50" height="50"/></svg>`;
 export function avatar(name,url,lg,side){const c=(lg?' lg':'')+(side?' av-'+side:'');
  if(url&&pic(url))return `<img class="av${c}" src="${esc(url)}" referrerpolicy="no-referrer" loading="lazy" alt="">`;
  // The pawn keeps the neutral circle: a side-coloured one (av-w) is near-white and would hide it.

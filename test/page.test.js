@@ -255,3 +255,16 @@ test('the flag stays with the name in both directions', () => {
   // stays where it is in both.
   assert.match(imp, /<bdi>\$\{flag\(opp&&opp\.c\)\}\$\{nameRating\(/, 'the flag is inside the name block');
 });
+
+test('a row always has something in the flag slot, and no code draws a black box', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'ui', 'flag.js'), 'utf8');
+  // IL drew a plain black rectangle by an idea of ours, never his: it is Israel's flag like any other
+  // code now, and there is no second path to a black image.
+  assert.ok(!/_black/.test(src), 'no code maps to a black placeholder');
+  assert.match(src, /src="assets\/flags\/\$\{c\}\.svg"/, 'every code draws its own file');
+  assert.ok(!/BLACK/.test(src), 'and nothing special-cases one country');
+  // A row with no country, an unknown code, or a failed image keeps the app's pawn, so the slot is
+  // never an empty gap (item 20's rule, applied to the flag column).
+  assert.match(src, /return `<span class="flgn"[^`]*\$\{pawnMark\(13\)\}<\/span>`/, 'a missing flag draws the pawn');
+  assert.match(src, /classList\.contains\('flg'\)/, 'and an image that fails to load becomes the pawn too');
+});
