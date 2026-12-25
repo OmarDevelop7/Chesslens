@@ -1,5 +1,5 @@
 {
-  "warnings": 319,
+  "warnings": 318,
   "note": "the gate fails above this count; lower it as the count falls",
   "keys": [
     "app/app.js:1000 no-unused-vars",
@@ -171,7 +171,6 @@
     "app/js/ui/avatar.js:15 no-useless-escape",
     "app/js/ui/chrome.js:28 no-undef",
     "app/js/ui/chrome.js:30 no-undef",
-    "app/js/ui/flag.js:42 no-restricted-syntax",
     "app/js/util/format.js:29 no-useless-escape",
     "app/js/util/format.js:29 no-useless-escape",
     "app/js/views/import.js:202 complexity",

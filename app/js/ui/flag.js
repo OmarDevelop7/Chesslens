@@ -11,6 +11,7 @@
 // that fails to load draws the app's white pawn - the same placeholder a player with no picture gets
 // everywhere else (item 20) - so a row can never show an empty gap where a flag belongs.
 import { pawnMark } from './avatar.js';
+import { html, raw } from './dom.js';
 
 const BLACK = 'il';
 const CODES = new Set(('ad ae af afu ag ai al am ao aq ar arab as asean at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq bq-bo bq-se br bs bt bv bw by bz ca cc cd cefta cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz eac ec ee eg eh er es es-ct es-ga es-pv et eu fi fj fk fm fo fr ga gb gb-eng gb-nir gb-sct gb-wls gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq iq-kr ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nato nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh sh-ac sh-hl sh-ta si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um un us uy uz va vc ve vg vi vn vu wf ws xk xx ye yt za zm zw').split(' '));
@@ -39,7 +40,7 @@ document.addEventListener('error', e => {
     const s = document.createElement('span');
     s.className = 'flgn';
     s.setAttribute('style', 'display:inline-block;vertical-align:-2px;margin:0 6px');
-    s.innerHTML = pawnMark(13);
+    s.innerHTML = html`${raw(pawnMark(13))}`;
     t.replaceWith(s);
   }
 }, true);
