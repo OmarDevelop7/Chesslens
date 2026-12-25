@@ -14,7 +14,7 @@ on:
     # a branch push builds without anyone dispatching by hand; only a tag publishes.
     # v3.0.0-design was deleted after the 4.0.0 merge, which left this trigger pointing at a
     # branch that no longer exists: pushes to the working branches built nothing.
-    branches: [main, 4.3.0]   # TEMPORARY: builds the installer for a branch push so it can be judged before any tag
+    branches: [main]
 
 # Read-only by default: only the release job needs to write, and it says so itself. Before this,
 # every job - including the ones that run third-party install scripts - carried a write token.
