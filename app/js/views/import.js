@@ -58,15 +58,15 @@ const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.u
    a long name shortens with an ellipsis instead of pushing the picture onto a line of its own, which
    is what made the picture look off-centre whenever the name was long or the rating line was empty. */
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px;flex-wrap:nowrap">${avatar(p.name,p.avatar,1)}<div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
-/* One game, two lines, the way the site's own archive reads it: White on the first line, Black on the
-   second, and each line carries that player's picture, flag, name and rating. He asked for exactly
-   this shape, with the result, the accuracy, the moves and the date alongside, and he said the two
-   correct lines matter more than cramming every column onto one. The line a player is on also answers
-   "which one was me": his own line carries the side, the other one does not. */
+/* One game, two lines, always - the site's own archive shape. Line one is White, line two is Black,
+   and each line is one group: picture, flag, name and rating move together or not at all. The columns
+   are fixed, so scanning down the page works and a long name shortens inside its own column instead of
+   pushing the rest of the row around. A missing value leaves its column empty rather than collapsing
+   it, which is why every cell is rendered even when it has nothing to say. */
 function impLine(p, mine, side){
  const who=p||{};
- return `<span class="nm el"><bdi>${avatar(who.n,who.a)}${flag(who.c)}${nameRating(who.n||'?',who.r||'','sm n')}</bdi>`
-  +(mine?` <span class="sm">${side}</span>`:'')+`</span>`;
+ return `<span class="imp-line">${avatar(who.n,who.a)}${flag(who.c)}<span class="nm el"><bdi>${nameRating(who.n||'?',who.r||'','sm n')}</bdi></span>`
+  +(mine?`<span class="sm">${side}</span>`:'')+`</span>`;
 }
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
@@ -76,11 +76,13 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
  const nm=(String(g.pgn||'').match(/\d+\./g)||[]).length;
- const facts=[g.open?esc(g.open):'',nm?`<span class="n">${nm}</span> ${L('نقلة','moves')}`:'',g.date?`<span class="n">${esc(g.date)}</span>`:''].filter(Boolean).join(' \u00b7 ');
- return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
-  <span class="fx">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}
-   <span class="sm el">${facts}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}</span></span>
-  ${bar}<span class="cv"></span></div>`}
+ return `<div class="ro k impg" style="display:grid;grid-template-columns:74px minmax(0,1fr) minmax(88px,1fr) 44px 92px 62px 122px;align-items:center;column-gap:10px" data-open-card="${done?esc(done.id):''}">${res}
+  <span class="imp2">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}</span>
+  <span class="imp-col op el">${esc(g.open||'')}</span>
+  <span class="imp-col n">${nm||''}</span>
+  <span class="imp-col n">${esc(g.date||'')}</span>
+  <span class="imp-col n">${esc(g.tc||'')}</span>
+  <span class="imp-acc">${bar}</span></div>`}
 /* ---------- finding an old game (5.2 search, 5.3 filters) ----------
    The rules themselves live in js/domain/import-filter.js, where a test can hold them; this is the
    bar that drives them. Nothing here fetches: it narrows the games already in hand, and when the

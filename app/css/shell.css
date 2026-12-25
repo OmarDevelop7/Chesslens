@@ -732,6 +732,10 @@ html[dir="rtl"] .pghead .pgt {
 
 
 .pin{animation:rise var(--m-base) var(--m-move) both}
+/* 18: the archive shape. Two fixed lines per game, one group per player, and columns that stay put so a
+   long name shortens inside its own cell instead of pushing the row around. */
+.imp-line{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.imp2{display:flex;flex-direction:column;gap:4px;min-width:0}
 .stg{animation:rise var(--m-base) var(--m-move) both;animation-delay:calc(var(--m-stagger) * var(--n,0))}
 @keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--m-travel) * 1.4)); } to { opacity: 1; transform: none; } }
 

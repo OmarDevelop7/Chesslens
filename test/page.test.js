@@ -325,7 +325,7 @@ test('the flag stays with the name in both directions', () => {
   // The flag sat beside an isolated name, so it swapped sides with the page direction: right of the
   // name in Arabic, left of it in English. Inside the name's own isolation it belongs to the name and
   // stays where it is in both.
-  assert.match(imp, /<bdi>\$\{avatar\(who\.n,who\.a\)\}\$\{flag\(who\.c\)\}\$\{nameRating\(/, 'the picture and the flag are inside the name block');
+  assert.match(imp, /\$\{avatar\(who\.n,who\.a\)\}\$\{flag\(who\.c\)\}<span class="nm el"><bdi>\$\{nameRating\(/, 'the picture and the flag travel with the name in one group');
 });
 
 test('a row always has something in the flag slot, and no code draws a black box', () => {
