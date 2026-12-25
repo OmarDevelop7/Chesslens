@@ -121,9 +121,11 @@
   gap: var(--space-4);
   min-height: 58px;
   padding: 10px var(--space-5);
-  /* The divider is drawn inside the row rather than as a border. A border is part of the box, so the
+  /* The divider is drawn inside the row rather than as a border, and the border is switched off here
+     because css/ios.css sets one on .ro for every list in the app. A border is part of the box, so the
      last row - which switches it off - was a pixel shorter than the rows above it, and a list of rows
      that hold the same thing must be the same height to the pixel. */
+  border-bottom: 0;
   box-shadow: inset 0 -1px 0 var(--color-row-divider);
   color: var(--color-text-primary);
   font-size: var(--text-body);
