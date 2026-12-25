@@ -103,7 +103,9 @@ export const IMPQ = { q: '', tc: 'all', res: 'all', stop: false, busy: false };
 const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${o.on}" class="${o.on ? 'on' : ''}" data-${o.kind}="${o.key}">${esc(o.label)} <span class="n">${o.n}</span></b>`;
 // A changed list settles instead of jumping: every row takes the next step of the same stagger.
 function settle(){
- const rows=[...document.querySelectorAll('#gl > .ro')];
+ // The rows live inside the list's own <div class="gr">, one level below #gl, so a selector for the
+ // direct children of #gl found nothing and the list arrived in one frame however many games it held.
+ const rows=[...document.querySelectorAll('#gl .ro.k.impg')];
  rows.forEach((el,i)=>{if(el instanceof window.HTMLElement){el.classList.add('stg');el.style.setProperty('--n',String(Math.min(i,8)))}});
 }
 const countBy = (list, fn) => list.reduce((a, g) => { const k = fn(g); if (k) a[k] = (a[k] || 0) + 1; return a; }, /** @type {Record<string,number>} */ ({}));
@@ -208,7 +210,10 @@ export function renderGames(head){
  $('#gl').innerHTML=html`${raw((head?`<p class="mu" style="margin:0 0 8px">${head}</p>`:'')
   +`<button type="button" class="hd accthd" data-impfold="1" aria-expanded="${IMPST.fold?'false':'true'}"><span>${L('ألعاب الحساب','Account games')} · <span class="n">${IG.length}</span></span>${ic('chevron-down')}</button><div class="gr"${IMPST.fold?' hidden':''}>`+shown.map(gameCard).join('')
   +tail
-  +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+'</div>')}`}
+  +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+'</div>')}`;
+ // Every list this function writes settles the same way, so a filter, a search and a fresh import all
+ // arrive one row after another instead of landing in one frame.
+ settle();}
 // The bar's own listeners, wired once: the elements are in the page, not in a render.
 (function wireFilterBar(){
   const bar = $('#impf');
@@ -255,7 +260,7 @@ export async function doImport(more){
   // refreshed when the games being imported are his.
   if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
   IMPPROF=j.profile||{};pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
-  if(IG.length){renderGames();settle()}else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
+  if(IG.length){renderGames()}else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
 /* many games in one PGN (Chess.com "Download games", Lichess export…) */

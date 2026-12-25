@@ -355,3 +355,16 @@ test('the site switch has something to fade with', () => {
   const hold = Number((page.match(/gl\.classList\.add\('impfade'\)[\s\S]{0,400}?\},(\d+)\)/) || [])[1]);
   assert.ok(fast > 0 && hold >= fast, 'the list outlives its fade: ' + hold + 'ms hold, ' + fast + 'ms fade');
 });
+
+test('the import list arrives one row at a time', () => {
+  // The rows are drawn inside the list's own <div class="gr">, so a stagger that looks for the direct
+  // children of #gl matches nothing and the list lands in one frame. The selector and the row's own
+  // class are held together here, because they have to agree for the stagger to exist at all.
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  assert.match(imp, /class="ro k impg"/, 'the row carries its own class');
+  assert.match(imp, /querySelectorAll\('#gl \.ro\.k\.impg'\)/, 'and the stagger looks for exactly that');
+  assert.match(imp, /classList\.add\('stg'\)/, 'each row takes the staggered rise');
+  // and the settle has to be inside the render: at the top level of the module it runs once, on an
+  // empty list, and every list after that lands in one frame again.
+  assert.match(imp, /function renderGames\([\s\S]*?\n settle\(\);\}/, 'the list settles inside its own render');
+});
