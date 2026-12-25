@@ -463,8 +463,10 @@
 /* The chip groups keep one line. They were the items that gave way inside the one-line bar, so each
    group wrapped inside itself - "كل النتائج" on one line and its counts on the next - and the field
    beside them was squeezed until its own placeholder was cut in half by the magnifier. Below the
-   breakpoint the bar stacks instead, which is a shape a reader can read. */
-#v-home .impbar .sg{flex-wrap:nowrap;min-width:0}
+   breakpoint the bar stacks instead, which is a shape a reader can read. The group also refuses to
+   shrink: a chip narrower than its own label cut a letter off سريع, and a label that loses a letter is
+   worse than a bar that takes a second line. */
+#v-home .impbar .sg{flex-wrap:nowrap;flex:none}
 #v-home .impbar .bt{white-space:nowrap}
 #v-home #gl:empty{display:none}
 #v-home .pgncard{margin-top:14px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
