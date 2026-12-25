@@ -70,7 +70,7 @@ function impLine(p, mine, side){
 }
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
- const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d">= ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
+ const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d"><span style="display:inline-block;transform:translateY(.5px)">=</span> ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
  const sideW=L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'), sideB=L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black');
  const acc=done?accuracyOf(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`

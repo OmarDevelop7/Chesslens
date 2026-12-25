@@ -276,7 +276,11 @@ function libCard(e){
  const won=(res==='1-0'&&c==='w')||(res==='0-1'&&c==='b');
  const lost=(res==='1-0'&&c==='b')||(res==='0-1'&&c==='w');
  const draw=/^1\/2|^½/.test(res);
- const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw','=']:['mu',res||'—',res||'—',''];
+ // The equals sign is the one result glyph whose ink sits a pixel below the middle of the line box, so
+ // inside a badge it reads low however the badge is sized. It carries its own half-pixel lift, which is
+ // the same lift at every size and in both languages, instead of each badge being nudged by hand.
+ const DGM='<span style="display:inline-block;transform:translateY(.5px)">=</span>';
+ const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw',DGM]:['mu',res||'—',res||'—',''];
  const opp=c==='w'?e.b:c==='b'?e.w:'';
  const elo=c==='w'?e.be:c==='b'?e.we:'';
  const tc=((e.meta||{}).tc)||tcOf(e);
