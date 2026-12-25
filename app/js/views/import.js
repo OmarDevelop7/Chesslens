@@ -195,10 +195,17 @@ export function paintProfile(){
  const pf=$('#iprof');if(!pf)return;
  if(!IMPPROF){pf.innerHTML='';return}
  pf.innerHTML=html`${raw(profileCard(IMPPROF))}`}
+/* Which of the two states the list under the filters is in. It is kept here so the hand-over can be
+   detected: a filter that empties the list, and the Clear that fills it again, are the same change in
+   opposite directions and both have to look like a state change rather than a frame dropping. */
+let IMPSHAPE='';
 export function renderGames(head){
  paintProfile();
  paintFilters();
  const hits=filterImport(IG,IMPQ.q,IMPQ.tc,IMPQ.res);
+ const shape=hits.length?'list':'empty';
+ const handover=IMPSHAPE!==''&&IMPSHAPE!==shape;
+ IMPSHAPE=shape;
  const shown=hits.slice(0,IMPWIN),left=hits.length-shown.length;
   // One state at a time under the list. When nothing matches, the empty block carries the way
   // forward itself: the search-in-progress line, or the one action that goes further back. The
@@ -213,7 +220,10 @@ export function renderGames(head){
   +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+'</div>')}`;
  // Every list this function writes settles the same way, so a filter, a search and a fresh import all
  // arrive one row after another instead of landing in one frame.
- settle();}
+ settle();
+ // The two states hand over to each other on the scale a view arrives on. Re-adding the class is what
+ // restarts the animation when the same hand-over happens twice in a row.
+ if(handover){const gl=$('#gl');if(gl){gl.classList.remove('impswap');void gl.offsetWidth;gl.classList.add('impswap')}}}
 // The bar's own listeners, wired once: the elements are in the page, not in a render.
 (function wireFilterBar(){
   const bar = $('#impf');

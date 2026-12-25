@@ -443,6 +443,18 @@
 #v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b,#v-home .sg button{cursor:pointer}
 #v-home .sg b.on,#v-home .sg button.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
+/* The speed and result chips answer the pointer on the same step as the settings segments: the
+   selected state is a class swap, and without this the highlight arrived in one frame while every
+   other control in the app eased. The count inside the chip stays instant - a number that counts up
+   is worse than one that is simply right. */
+html[data-motion] #v-home .sg b,
+html[data-motion] #v-home .sg button {
+  transition: background-color var(--m-fast) var(--m-fade),
+              color var(--m-fast) var(--m-fade),
+              border-color var(--m-fast) var(--m-fade),
+              box-shadow var(--m-fast) var(--m-fade),
+              transform var(--m-fast) var(--m-move);
+}
 /* The source switch is two real buttons now. The design's .sg rule styles <b>, and widening it to
    every .sg button would have resized the other segmented controls (the free board's Turn pair
    among them), so the button form is dressed here, for this control only. */

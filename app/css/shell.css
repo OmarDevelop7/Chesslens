@@ -742,6 +742,10 @@ html[dir="rtl"] .pghead .pgt {
    lands on something instead of on a blank. It runs before the new list is written - app.js holds the
    replacement for exactly this duration, because a fade cut off halfway reads as a glitch, not a move. */
 .impfade{animation:impfade-out var(--m-fast) var(--m-fade) both}
+/* One state handing over to the other. The rows settle one after another and the empty block used to
+   appear from nothing in the same frame, so filtering down to nothing read as the screen breaking
+   rather than as the list answering. Both states now arrive the way a view does. */
+html[data-motion] #gl.impswap{animation:rise var(--m-slow) var(--m-move) both}
 @keyframes impfade-out { to { opacity: 0; transform: translateY(calc(var(--m-travel) * -1)); } }
 
 /* the first dozen cards of a screen arrive one after another */

@@ -1,55 +1,55 @@
 {
- "duplicateSelectors3plus": 162,
- "important": 306,
- "rules": 2060,
- "worst": [
-  [
-   ":root",
-   11
-  ],
-  [
-   "#gh .res2 .rs",
-   8
-  ],
-  [
-   "body.fgB #v-board",
-   8
-  ],
-  [
-   ".card",
-   7
-  ],
-  [
-   "#gh .res2",
-   7
-  ],
-  [
-   "#gh .res2 small",
-   7
-  ],
-  [
-   "#v-home #recent",
-   7
-  ],
-  [
-   "#v-board .bwrap",
-   7
-  ],
-  [
-   "#hd .in",
-   6
-  ],
-  [
-   ".rc",
-   6
-  ],
-  [
-   ".bd",
-   6
-  ],
-  [
-   "#gh",
-   6
+  "duplicateSelectors3plus": 162,
+  "important": 306,
+  "rules": 2062,
+  "worst": [
+    [
+      ":root",
+      11
+    ],
+    [
+      "#gh .res2 .rs",
+      8
+    ],
+    [
+      "body.fgB #v-board",
+      8
+    ],
+    [
+      ".card",
+      7
+    ],
+    [
+      "#gh .res2",
+      7
+    ],
+    [
+      "#gh .res2 small",
+      7
+    ],
+    [
+      "#v-home #recent",
+      7
+    ],
+    [
+      "#v-board .bwrap",
+      7
+    ],
+    [
+      "#hd .in",
+      6
+    ],
+    [
+      ".rc",
+      6
+    ],
+    [
+      ".bd",
+      6
+    ],
+    [
+      "#gh",
+      6
+    ]
   ]
- ]
 }
