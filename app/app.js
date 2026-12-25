@@ -1438,8 +1438,8 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';
   // The switch answers: the list it is about to replace fades and lifts, then the new one is written in.
   // Nothing waits on the animation - it runs on the way out, not in front of him.
-  const gl=$('#gl');gl.classList.add('impfade');
-  setTimeout(()=>{gl.innerHTML='';$('#iprof').innerHTML='';renderImportHint();gl.classList.remove('impfade')},90);return}
+  const gl=$('#gl');gl.classList.add('impfade'); //120ms is --m-fast, the fade's own length
+  setTimeout(()=>{gl.innerHTML='';$('#iprof').innerHTML='';renderImportHint();gl.classList.remove('impfade')},120);return}
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}

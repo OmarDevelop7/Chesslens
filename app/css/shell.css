@@ -738,6 +738,11 @@ html[dir="rtl"] .pghead .pgt {
 .imp2{display:flex;flex-direction:column;gap:4px;min-width:0}
 .stg{animation:rise var(--m-base) var(--m-move) both;animation-delay:calc(var(--m-stagger) * var(--n,0))}
 @keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--m-travel) * 1.4)); } to { opacity: 1; transform: none; } }
+/* The site switch answers: the list it is about to replace lifts and fades on its way out, so the press
+   lands on something instead of on a blank. It runs before the new list is written - app.js holds the
+   replacement for exactly this duration, because a fade cut off halfway reads as a glitch, not a move. */
+.impfade{animation:impfade-out var(--m-fast) var(--m-fade) both}
+@keyframes impfade-out { to { opacity: 0; transform: translateY(calc(var(--m-travel) * -1)); } }
 
 /* the first dozen cards of a screen arrive one after another */
 html[data-motion] main.wrap > section.view.enter .lcard {

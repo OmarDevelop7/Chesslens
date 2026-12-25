@@ -1,11 +1,11 @@
 {
  "duplicateSelectors3plus": 162,
- "important": 317,
- "rules": 2058,
+ "important": 306,
+ "rules": 2059,
  "worst": [
   [
    ":root",
-   12
+   11
   ],
   [
    "#gh .res2 .rs",

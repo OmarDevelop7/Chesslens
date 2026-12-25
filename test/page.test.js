@@ -343,3 +343,15 @@ test('a row always has something in the flag slot, and no code draws a black box
   assert.match(src, /return `<span class="flgn"[^`]*\$\{pawnMark\(13\)\}<\/span>`/, 'a missing flag draws the pawn');
   assert.match(src, /classList\.contains\('flg'\)/, 'and an image that fails to load becomes the pawn too');
 });
+
+test('the site switch has something to fade with', () => {
+  // app.js adds this class and replaces the list after it. A class with no rule is a no-op, and the
+  // switch is one frame again - which is what it was before the motion pass.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'shell.css'), 'utf8');
+  assert.match(css, /\.impfade\{animation:impfade-out var\(--m-fast\)/, 'the class the switch adds is styled');
+  const tokens = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'tokens.css'), 'utf8');
+  const fast = Number((tokens.match(/--m-fast:\s*(\d+)ms/) || [])[1]);
+  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const hold = Number((page.match(/gl\.classList\.add\('impfade'\)[\s\S]{0,400}?\},(\d+)\)/) || [])[1]);
+  assert.ok(fast > 0 && hold >= fast, 'the list outlives its fade: ' + hold + 'ms hold, ' + fast + 'ms fade');
+});
