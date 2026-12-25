@@ -455,11 +455,16 @@
    before the second button was pushed onto a line of its own - so "get my games" dropped under
    the toggle at exactly the widths a laptop window sits at. Below 760 the bar still stacks,
    which is the only place it is allowed to. */
-@media (min-width:760px){
+@media (min-width:1000px){
   #v-home .impbar{flex-wrap:nowrap}
   #v-home .impbar .in,#v-home .impbar .lfield{flex:1 1 120px;min-width:80px}
   #v-home .impbar .bt{flex:none}
 }
+/* The chip groups keep one line. They were the items that gave way inside the one-line bar, so each
+   group wrapped inside itself - "كل النتائج" on one line and its counts on the next - and the field
+   beside them was squeezed until its own placeholder was cut in half by the magnifier. Below the
+   breakpoint the bar stacks instead, which is a shape a reader can read. */
+#v-home .impbar .sg{flex-wrap:nowrap;min-width:0}
 #v-home .impbar .bt{white-space:nowrap}
 #v-home #gl:empty{display:none}
 #v-home .pgncard{margin-top:14px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
