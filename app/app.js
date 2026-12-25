@@ -1069,8 +1069,8 @@ async function saveGame(txt){
  P.id=id;
  // The country is part of the game, and it was being thrown away here: the import answer carries it,
  // the row drew a pawn for ever after, and nothing could ask for it again once the list was gone.
- const cc0=(P.meta&&P.meta.cc)||{};
- await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',wc:cc0.w||'',bc:cc0.b||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
+ const cc0=/** @type {any} */ ((P.meta&&P.meta)||{});
+ await store.put({id,t:Date.now(),w:h.White||'',b:h.Black||'',we:h.WhiteElo||'',be:h.BlackElo||'',res:h.Result||'',date:h.Date||'',open:P.open||'',wc:(cc0.cc||{}).w||'',bc:(cc0.cc||{}).b||'',me:cc0.me||'',pgn:txt.trim(),d:DEPTH,meta:P.meta||{},
   v:4,ev:EV.map(l=>l.map(x=>({cp:x.cp,pv:x.pv.slice(0,6)}))),pm:EV.map(l=>l.played==null?null:l.played),S:{aw:acc('w'),ab:acc('b'),cw:cnt('w'),cb:cnt('b'),pw:ph('w'),pb:ph('b')}});renderRecent()}
 /* ---------- the flags of rows stored before the country was kept ----------
    The save used to drop the country, so a library built before that fix has rows with no flag and no
@@ -1436,7 +1436,7 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}
- if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},tc:g.tc,url:g.url,site:ISITE});return}
+ if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},me:g.me||'',tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
  if(d.ms){setMineSide(d.ms);renderMis();return}
