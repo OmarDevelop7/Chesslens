@@ -172,7 +172,7 @@ test('the mistakes player filter actually filters', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
   // The segmented control was drawn and wired to nothing: pressing a side moved no state, so the list
   // under it never changed. The press answers in the store, where the state lives.
-  assert.match(app, /\[data-ms\]'\);if\(!b\)return;/, 'the press is accepted by the page handler');
+  assert.match(app, /closest\('[^']*\[data-ms\][^']*'\);if\(!b\)return;/, 'the press is accepted by the page handler');
   assert.match(app, /if\(d\.ms\)\{setMineSide\(d\.ms==='b'\?'b':d\.ms==='w'\?'w':'both'\);renderMis\(\);return\}/, 'and it moves the state the list reads');
 });
 
@@ -367,4 +367,14 @@ test('the import list arrives one row at a time', () => {
   // and the settle has to be inside the render: at the top level of the module it runs once, on an
   // empty list, and every list after that lands in one frame again.
   assert.match(imp, /function renderGames\([\s\S]*?\n settle\(\);\}/, 'the list settles inside its own render');
+});
+
+test('a game card in the import list answers the mouse', () => {
+  // The row is a div that carries data-open-card, and the delegated handler only starts from the
+  // elements in its own selector list. The row was not in it, so a press on an imported game did
+  // nothing at all - the row looked pressable, hovered like a control and was dead.
+  const page = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  assert.match(page, /closest\('button,a\[data-nav\],\[data-set\],\[role="button"\],\[data-i\],\[data-act\],\[data-del\],\[data-ms\],\[data-open-card\]'\)/, 'the handler starts from the import row');
+  const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
+  assert.match(imp, /data-open-card="\$\{done\?esc\(done\.id\):''\}"/, 'and the row is the thing that carries it');
 });
