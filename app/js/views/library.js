@@ -143,7 +143,7 @@ function libRow(e){
  const pv=pct===null?'':Math.max(3,Math.min(100,pct)).toFixed(1);
  return `<div class="ro"><button type="button" class="rok" data-open="${esc(e.id)}">`
   +badge
-  +`<span class="fx"><span class="nm el"><span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span>${meta?`<span class="sm el">${esc(meta)}</span>`:''}</span>`
+  +`<span class="fx"><span class="nm el">${flag(oppCountry(e,c))}<span class="nmt">${nm}</span>${elo?` <span class="mu n">${esc(elo)}</span>`:''}</span>${meta?`<span class="sm el">${esc(meta)}</span>`:''}</span>`
   +`<span class="mu op el lgo">${esc(e.open||'')}</span>`
   +`<span class="acw">${pct===null?'':`<span class="bar"><i style="width:${pv}%;background:${col}"></i></span><span class="n">${pct.toFixed(1)}%</span>`}</span>`
   +`<span class="cv">${chev()}</span></button>`
