@@ -33,7 +33,10 @@ test('3.0 the played move shows its mark on the destination square, inside the b
     const click=s=>{const el=sq(s);if(!el)return false;const q=el.getBoundingClientRect();
       const o={bubbles:true,cancelable:true,clientX:q.left+q.width/2,clientY:q.top+q.height/2,pointerId:1,pointerType:'mouse',button:0,buttons:1,isPrimary:true};
       el.dispatchEvent(new PointerEvent('pointerdown',o));el.dispatchEvent(new PointerEvent('pointerup',{...o,buttons:0}));return true};
-    const read=()=>{const b=sq('a4')&&sq('a4').querySelector('.evb');const br=bd.getBoundingClientRect();
+    // The mark on the square is the verdict's disc, drawn as the square's own <u> child; it was a
+    // .evb pill before the disc replaced it. The old selector stayed here after the drawing changed,
+    // so this test failed on a correct app - the mark was there, under another name.
+    const read=()=>{const b=sq('a4')&&(sq('a4').querySelector('u')||sq('a4').querySelector('.evb'));const br=bd.getBoundingClientRect();
       if(!b)return null;const q=b.getBoundingClientRect();
       return {text:b.textContent.trim(),mark:!!b.querySelector('svg,use'),inside:q.left>=br.left-0.5&&q.right<=br.right+0.5&&q.top>=br.top-0.5&&q.bottom<=br.bottom+0.5}};
     click('a2');await w(150);click('a4');
