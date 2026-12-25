@@ -168,6 +168,16 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('the piece that is about to be taken is ringed, not left bare', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'base.css'), 'utf8');
+  const view = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'board', 'view.js'), 'utf8');
+  // A capture target is marked `tc` on its own, without `t`, so the old rule inherited nothing and drew
+  // no box: the capture squares showed nothing at all, which is what he reported.
+  assert.match(view, /o\.tg&&o\.tg\.has\(n\)\?\(p\?' tc':' t'\)/, 'a square holding a piece gets tc alone');
+  assert.match(css, /\.sq\.tc::after\{content:"";position:absolute;/, 'so the capture rule carries its own box');
+  assert.match(css, /\.sq\.tc::after\{[^}]*border-radius:50%/, 'and the mark is a ring round the piece');
+});
+
 test('deleting a game asks him first, in the app, with yes and no', () => {
   const lib = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'library.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
