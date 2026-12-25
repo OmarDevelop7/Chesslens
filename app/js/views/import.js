@@ -76,12 +76,17 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
  const nm=(String(g.pgn||'').match(/\d+\./g)||[]).length;
- return `<div class="ro k impg" style="display:grid;grid-template-columns:74px minmax(0,1fr) minmax(88px,1fr) 44px 92px 62px 122px;align-items:center;column-gap:10px" data-open-card="${done?esc(done.id):''}">${res}
+ // A narrow window keeps the two lines and the players' group whole and drops the two columns that can
+ // live without: the opening and the time control. A row that shortens its names to five letters so a
+ // date can stay is a row that lost the thing it is about.
+ const wide=innerWidth>=1000;
+ const grid=wide?'74px minmax(0,1fr) minmax(88px,1fr) 44px 92px 62px 122px':'62px minmax(0,1fr) 78px 86px 104px';
+ return `<div class="ro k impg" style="display:grid;grid-template-columns:${grid};align-items:center;column-gap:${wide?10:8}px" data-open-card="${done?esc(done.id):''}">${res}
   <span class="imp2">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}</span>
-  <span class="imp-col op el">${esc(g.open||'')}</span>
+  ${wide?`<span class="imp-col op el">${esc(g.open||'')}</span>`:''}
   <span class="imp-col n">${nm?`${nm} ${L('نقلة','moves')}`:''}</span>
   <span class="imp-col n">${esc(g.date||'')}</span>
-  <span class="imp-col n">${esc(g.tc||'')}</span>
+  ${wide?`<span class="imp-col n">${esc(g.tc||'')}</span>`:''}
   <span class="imp-acc">${bar}</span></div>`}
 /* ---------- finding an old game (5.2 search, 5.3 filters) ----------
    The rules themselves live in js/domain/import-filter.js, where a test can hold them; this is the
