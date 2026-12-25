@@ -325,7 +325,9 @@ test('the flag stays with the name in both directions', () => {
   // The flag sat beside an isolated name, so it swapped sides with the page direction: right of the
   // name in Arabic, left of it in English. Inside the name's own isolation it belongs to the name and
   // stays where it is in both.
-  assert.match(imp, /\$\{avatar\(who\.n,who\.a\)\}\$\{flag\(who\.c\)\}<span class="nm el"><bdi>\$\{nameRating\(/, 'the picture and the flag travel with the name in one group');
+  assert.match(imp, /\$\{avatar\(who\.n,who\.a\)\}\$\{mark\}<span class="nm el"><bdi>\$\{nameRating\(/, 'the picture and the flag travel with the name in one group');
+  assert.match(imp, /const mark=who\.c\?flag\(who\.c\):/, 'a known country draws its flag');
+  assert.match(imp, /u2013<\/span>/, 'and an unknown one draws a neutral dash, never a placeholder flag');
 });
 
 test('a row always has something in the flag slot, and no code draws a black box', () => {

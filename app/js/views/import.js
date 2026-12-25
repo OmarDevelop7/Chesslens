@@ -65,7 +65,11 @@ const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--ch
    it, which is why every cell is rendered even when it has nothing to say. */
 function impLine(p, mine, side){
  const who=p||{};
- return `<span class="imp-line">${avatar(who.n,who.a)}${flag(who.c)}<span class="nm el"><bdi>${nameRating(who.n||'?',who.r||'','sm n')}</bdi></span>`
+ // Lichess does not publish a player's country in the game export, so an unknown country is common
+ // there and it must read as unknown: a muted dash in the flag's slot, never a placeholder that could be
+ // mistaken for a country at a glance.
+ const mark=who.c?flag(who.c):'<span style="display:inline-block;width:18px;text-align:center;color:var(--mute);font-weight:700">\u2013</span>';
+ return `<span class="imp-line">${avatar(who.n,who.a)}${mark}<span class="nm el"><bdi>${nameRating(who.n||'?',who.r||'','sm n')}</bdi></span>`
   +(mine?`<span class="sm">${side}</span>`:'')+`</span>`;
 }
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
@@ -80,11 +84,11 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  // live without: the opening and the time control. A row that shortens its names to five letters so a
  // date can stay is a row that lost the thing it is about.
  const wide=innerWidth>=1000;
- const grid=wide?'74px minmax(0,1fr) minmax(88px,1fr) 44px 92px 62px 122px':'62px minmax(0,1fr) 78px 86px 104px';
+ const grid=wide?'74px minmax(0,1fr) minmax(88px,1fr) 62px 92px 62px 122px':'62px minmax(0,1fr) 96px 86px 104px';
  return `<div class="ro k impg" style="display:grid;grid-template-columns:${grid};align-items:center;column-gap:${wide?10:8}px" data-open-card="${done?esc(done.id):''}">${res}
   <span class="imp2">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}</span>
   ${wide?`<span class="imp-col op el">${esc(g.open||'')}</span>`:''}
-  <span class="imp-col n">${nm?`${nm} ${L('نقلة','moves')}`:''}</span>
+  <span class="imp-col n" style="white-space:nowrap">${nm?`${nm} ${L('نقلة','moves')}`:''}</span>
   <span class="imp-col n">${esc(g.date||'')}</span>
   ${wide?`<span class="imp-col n">${esc(g.tc||'')}</span>`:''}
   <span class="imp-acc">${bar}</span></div>`}
