@@ -82,6 +82,11 @@ export const IMPQ = { q: '', tc: 'all', res: 'all', stop: false, busy: false };
 // The app's segmented controls are <b> elements inside .sg, and that is what carries the pill
 // styling here too: a <button> in this strip drew as a bare white box.
 const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${o.on}" class="${o.on ? 'on' : ''}" data-${o.kind}="${o.key}">${esc(o.label)} <span class="n">${o.n}</span></b>`;
+// A changed list settles instead of jumping: every row takes the next step of the same stagger.
+function settle(){
+ const rows=[...document.querySelectorAll('#gl > .ro')];
+ rows.forEach((el,i)=>{if(el instanceof window.HTMLElement){el.classList.add('stg');el.style.setProperty('--n',String(Math.min(i,8)))}});
+}
 const countBy = (list, fn) => list.reduce((a, g) => { const k = fn(g); if (k) a[k] = (a[k] || 0) + 1; return a; }, /** @type {Record<string,number>} */ ({}));
 function paintTimeChips() {
   const el = $('#itc');
@@ -231,7 +236,7 @@ export async function doImport(more){
   // refreshed when the games being imported are his.
   if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
   IMPPROF=j.profile||{};pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
-  if(IG.length)renderGames();else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
+  if(IG.length){renderGames();settle()}else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
 /* many games in one PGN (Chess.com "Download games", Lichess export…) */

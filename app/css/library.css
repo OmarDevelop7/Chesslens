@@ -433,11 +433,6 @@ html[dir="rtl"] .lres{right:14px;left:auto}
 
 /* The delete bar: five seconds, then the file goes. The bar is the countdown, so the wait is
    visible rather than something the reader has to trust. */
-.lundo{position:fixed;inset-block-end:24px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--color-surface-2,#1b201d);border:1px solid var(--line);box-shadow:0 10px 30px #0008;z-index:9998;overflow:hidden}
-.lundo .bt{padding:6px 12px}
-.lundo-bar{position:absolute;inset-block-end:0;inset-inline-start:0;height:2px;width:100%;background:var(--acc);transform-origin:left;animation: lundo-count var(--m-countdown) var(--m-linear) forwards}
-html[dir="rtl"] .lundo-bar{transform-origin:right}
-@keyframes lundo-count{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 /* While a card's position is being fetched it shimmers instead of showing a pawn, so the card reads
    as loading rather than as a game with no data. */
 .lmini.pending{background:linear-gradient(100deg,#131a16 30%,#1d2620 50%,#131a16 70%);background-size:200% 100%;animation: lskel var(--m-shimmer) var(--m-linear) infinite}

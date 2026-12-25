@@ -912,7 +912,10 @@ const panelEl=k=>{
 document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (e.target).closest&&/** @type {HTMLElement} */ (e.target).closest('#tabs [data-tab]');
  if(!b)return;setTab(b.dataset.tab)});
 function setTab(n){setTabValue(n);$$('#tabs b').forEach(b=>b.classList.toggle('s',b.dataset.tab===n));
- ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none')});if(n==='mv')hl()}
+ ['sum','mv','mis','tl'].forEach(k=>{const p=panelEl(k);if(!p)return;p.hidden=(k!==n);p.style.display=(k===n?'':'none');
+  // The panel arrives instead of appearing; the class comes off and goes back so every switch runs it,
+  // and the panel is readable from its first frame.
+  p.classList.remove('pin');if(k===n){void p.offsetWidth;p.classList.add('pin')}});if(n==='mv')hl()}
 
 function renderGameAll(){gameHeader();renderSum();renderMoves();renderMis();renderTools();setTab(TAB);board();fitFold()}
 /* Narrow widths only: the screen is one scroll container, so its height is set to the gap between
@@ -1432,7 +1435,11 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  const ep=/** @type {HTMLElement} */ (e.target).closest('[data-empty-pgn]');
  if(ep){route('home');const pc=$('#pgnc');if(pc)pc.hidden=false;const t2=$('#pgn');if(t2){t2.focus();t2.scrollIntoView({block:'center',behavior:'smooth'})}e.preventDefault();return}
  if(d.s&&b.parentNode.id==='isite'){$$('#isite [data-s]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});
-  setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';$('#gl').innerHTML='';$('#iprof').innerHTML='';renderImportHint();return}
+  setSite(d.s);$('#iuser').value=SET.me[ISITE]||'';
+  // The switch answers: the list it is about to replace fades and lifts, then the new one is written in.
+  // Nothing waits on the animation - it runs on the way out, not in front of him.
+  const gl=$('#gl');gl.classList.add('impfade');
+  setTimeout(()=>{gl.innerHTML='';$('#iprof').innerHTML='';renderImportHint();gl.classList.remove('impfade')},90);return}
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}
