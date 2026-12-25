@@ -58,20 +58,28 @@ const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.u
    a long name shortens with an ellipsis instead of pushing the picture onto a line of its own, which
    is what made the picture look off-centre whenever the name was long or the rating line was empty. */
 const profileCard=p=>p?`<div class="row" style="padding:10px;background:var(--chip);border-radius:14px;flex-wrap:nowrap">${avatar(p.name,p.avatar,1)}<div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><div class="mu">${eloLine(p)}</div></div></div>`:'';
+/* One game, two lines, the way the site's own archive reads it: White on the first line, Black on the
+   second, and each line carries that player's picture, flag, name and rating. He asked for exactly
+   this shape, with the result, the accuracy, the moves and the date alongside, and he said the two
+   correct lines matter more than cramming every column onto one. The line a player is on also answers
+   "which one was me": his own line carries the side, the other one does not. */
+function impLine(p, mine, side){
+ const who=p||{};
+ return `<span class="nm el"><bdi>${avatar(who.n,who.a)}${flag(who.c)}${nameRating(who.n||'?',who.r||'','sm n')}</bdi>`
+  +(mine?` <span class="sm">${side}</span>`:'')+`</span>`;
+}
 function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
- // One row per game: result, the opponent and their rating, then mode, date and opening,
- // then either the accuracy you scored or the Analyze button. Same shape as the design.
  const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d">= ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
- const opp=me==='w'?g.b:me==='b'?g.w:(g.b&&g.b.n?g.b:g.w);
- const side=me==='w'?L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'):me==='b'?L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black'):'';
+ const sideW=L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'), sideB=L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black');
  const acc=done?accuracyOf(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
+ const nm=(String(g.pgn||'').match(/\d+\./g)||[]).length;
+ const facts=[g.open?esc(g.open):'',nm?`<span class="n">${nm}</span> ${L('نقلة','moves')}`:'',g.date?`<span class="n">${esc(g.date)}</span>`:''].filter(Boolean).join(' \u00b7 ');
  return `<div class="ro k" data-open-card="${done?esc(done.id):''}">${res}
-  <span class="fx"><span class="nm el"><bdi>${avatar(opp&&opp.n,opp&&opp.a)}${flag(opp&&opp.c)}${nameRating((opp&&opp.n)||'?',(opp&&opp.r)||'','sm n')}</bdi></span>
-   <span class="sm">${side}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}${g.date?` \u00b7 <span class="n">${esc(g.date)}</span>`:''}</span></span>
-  <span class="sm el" style="width:min(38%,300px)">${esc(g.open||'')}</span>
+  <span class="fx">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}
+   <span class="sm el">${facts}${g.tc?` \u00b7 <span class="n">${esc(g.tc)}</span>`:''}</span></span>
   ${bar}<span class="cv"></span></div>`}
 /* ---------- finding an old game (5.2 search, 5.3 filters) ----------
    The rules themselves live in js/domain/import-filter.js, where a test can hold them; this is the
