@@ -79,7 +79,7 @@ function gameCard(g,i){const me=g.me,done=analyzedFor(g);
  return `<div class="ro k impg" style="display:grid;grid-template-columns:74px minmax(0,1fr) minmax(88px,1fr) 44px 92px 62px 122px;align-items:center;column-gap:10px" data-open-card="${done?esc(done.id):''}">${res}
   <span class="imp2">${impLine(g.w,me==='w',sideW)}${impLine(g.b,me==='b',sideB)}</span>
   <span class="imp-col op el">${esc(g.open||'')}</span>
-  <span class="imp-col n">${nm||''}</span>
+  <span class="imp-col n">${nm?`${nm} ${L('نقلة','moves')}`:''}</span>
   <span class="imp-col n">${esc(g.date||'')}</span>
   <span class="imp-col n">${esc(g.tc||'')}</span>
   <span class="imp-acc">${bar}</span></div>`}
