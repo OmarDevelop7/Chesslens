@@ -168,6 +168,14 @@ test('a finished position on the free board says so, and stops taking moves', ()
   assert.match(app, /function endText\(end\)\{/, 'one function words the result');
 });
 
+test('the mistakes player filter actually filters', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  // The segmented control was drawn and wired to nothing: pressing a side moved no state, so the list
+  // under it never changed. The press answers in the store, where the state lives.
+  assert.match(app, /\[data-ms\]'\);if\(!b\)return;/, 'the press is accepted by the page handler');
+  assert.match(app, /if\(d\.ms\)\{setMineSide\(d\.ms==='b'\?'b':d\.ms==='w'\?'w':'both'\);renderMis\(\);return\}/, 'and it moves the state the list reads');
+});
+
 test('the piece that is about to be taken is ringed, not left bare', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'css', 'base.css'), 'utf8');
   const view = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'board', 'view.js'), 'utf8');

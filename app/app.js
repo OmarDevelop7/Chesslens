@@ -1404,12 +1404,15 @@ document.addEventListener('click',e=>{
  // dead to the mouse while the arrow keys and the transport buttons still worked.
  /* [data-del] belongs in this list: the Tools tab's delete row is a div, so the press was dropped
    before anything could read it - the button looked dead on every screen that draws that row. */
- const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act],[data-del]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
+ const b=/** @type {HTMLElement} */ (e.target).closest('button,a[data-nav],[data-set],[role="button"],[data-i],[data-act],[data-del],[data-ms]');if(!b)return;if(b.tagName==='A')e.preventDefault();const d=b.dataset;
  if(d.nav==='game'){openLastGame();return}
  if(d.nav){route(d.nav);return}
  if(d.act==='retryeng'){setEngineNote(L('تجري إعادة محاولة تشغيل المحرك…','Trying the desktop engine again…'),false);POOL=[];KIND='';ensureEngine().then(()=>{if(KIND!=='native'){setEngineNote(NATIVE_WHY||'',true);return}fillDepth();setEngineNote('',false);toast(L('المحرك يعمل','Desktop engine is running'))}).catch(e=>setEngineNote(L('لا يزال تعذّر تشغيله (','Still not starting (')+desc(e)+')',true));return}
  if(d.sync){refreshAcct(d.sync,true);toast(L('يتم التحديث…','Refreshing…'));return}
 
+ // The mistakes tab's player filter. It was drawn and it was wired to nothing: pressing a side moved
+ // no state, so the list never changed. The state lives in the store, so the press answers there.
+ if(d.ms){setMineSide(d.ms==='b'?'b':d.ms==='w'?'w':'both');renderMis();return}
  if(d.tab){setTab(d.tab);return}
  const st=/** @type {HTMLElement} */ (e.target).closest('#ststop');
  if(st){cancelAnalysis();return}
