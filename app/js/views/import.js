@@ -220,10 +220,10 @@ export function renderGames(head){
   +((/** @type {any} */ (IMPST).fail)?`<div class="showmore" id="impfail" role="status"><span>${L('تعذّر تحميل ألعاب أقدم.','Could not load older games.')} <span class="sm">${acctError((/** @type {any} */ (IMPST).fail).code)}</span></span><button type="button" class="bt" data-impretry="1">${L('إعادة المحاولة','Try again')}</button></div>`:'')+'</div>')}`;
  // Every list this function writes settles the same way, so a filter, a search and a fresh import all
  // arrive one row after another instead of landing in one frame.
- settle();
  // The two states hand over to each other on the scale a view arrives on. Re-adding the class is what
  // restarts the animation when the same hand-over happens twice in a row.
- if(handover){const gl=$('#gl');if(gl){gl.classList.remove('impswap');void gl.offsetWidth;gl.classList.add('impswap')}}}
+ if(handover){const gl=$('#gl');if(gl){gl.classList.remove('impswap');void gl.offsetWidth;gl.classList.add('impswap')}}
+ settle();}
 // The bar's own listeners, wired once: the elements are in the page, not in a render.
 (function wireFilterBar(){
   const bar = $('#impf');
