@@ -172,7 +172,7 @@ function emptySearchBox() {
   // One block, one state: while the search is running it says where it has got to and offers Stop;
   // otherwise it offers the single action that goes further back.
   const action = IMPQ.busy
-    ? `<span class="sm" id="impsearch"><span class="sp"></span> ${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
+    ? `<span class="sm impwait" id="impsearch"><span class="sp lg"></span><span>${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
     : more ? `<button type="button" class="bt" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '';
   return `<div class="ro" id="impempty"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
    <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div>${action}</div>`;

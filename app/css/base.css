@@ -336,6 +336,12 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .pcard .pb{margin:9px 0 7px}
 .pcard #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .sp{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc2);border-radius:50%;animation: spin var(--m-spin) var(--m-linear) infinite;vertical-align:middle}
+/* One loader, two sizes. The inline one sits in a sentence - "analysing", "checking your move" - and
+   16px is right there. A wait that owns a panel is a different thing: the import search and the two
+   empty states draw the spinner in the middle of a full-width dark box, where 16px read as a full
+   stop rather than as the app working. The panel size is 30px, and .empty gets it automatically so
+   every empty state that waits is the same. */
+.sp.lg,.empty .sp{width:30px;height:30px;border-width:3px}
 /* The progress bar. :not(.bt) because .pb is also the primary-button modifier (ios.css) and a
    button that carried both took this rule's 5px height and 12px top margin: it sat 6px below the
    centre line of every row it was in, which is what a user sees as a button hanging low. Scoped

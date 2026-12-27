@@ -443,6 +443,10 @@
 #v-home .impbar .bt{flex:0 1 auto;max-width:100%}
 #v-home .sg b,#v-home .sg button{cursor:pointer}
 #v-home .sg b.on,#v-home .sg button.on{background:rgba(255,255,255,.16);border-radius:9px;color:#fff}
+/* The waiting line inside the empty panel: the spinner takes its own line above the sentence, so the
+   panel is not a big dark box with a 16px dot in the middle of it. */
+#v-home .impwait{display:inline-flex;align-items:center;gap:10px}
+#v-home .impwait .sp{margin:0}
 /* The speed and result chips answer the pointer on the same step as the settings segments: the
    selected state is a class swap, and without this the highlight arrived in one frame while every
    other control in the app eased. The count inside the chip stays instant - a number that counts up
