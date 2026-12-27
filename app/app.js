@@ -1501,7 +1501,20 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set().catch(()=>{});fillDepth();renderSet();return}
   // The switch is saved first: the server reads it when it builds the pool, and /api/info then
   // reports the threads and hash the pool really asked for, so the line above stays true.
-  else if(k==='light'){SET.light=v==='1';store.set().then(()=>{POOL=[];KIND='';ENGT='';return ensureEngine()}).then(()=>{fillDepth();renderSet()}).catch(()=>renderSet());return}
+  else if(k==='light'){
+   // The switch answers in place, like the move-sounds one. This branch used to save first and rebuild
+   // the card when the engine came back, so the element that carries the transition was thrown away and
+   // replaced by one born in its final state: the knob jumped instead of sliding, while the switch one
+   // row above it moved. The rebuild still happens - the engine line under it has to say the new
+   // thread count - but by then the class is already on the element the reader is looking at.
+   SET.light=v==='1';b.classList.toggle('on',SET.light);b.setAttribute('aria-checked',String(SET.light));b.dataset.set='light:'+(SET.light?0:1);
+   // The rebuild waits for the knob to finish. When the engine is already up it answers in a few
+   // milliseconds, and the card was redrawn on top of a switch that had moved 4px of its 16: the
+   // reader saw a jump, not a slide. 220ms is the slow step, longer than the 160 the knob takes.
+   const t0=Date.now();
+   store.set().then(()=>{POOL=[];KIND='';ENGT='';return ensureEngine()})
+    .then(()=>{setTimeout(()=>{fillDepth();renderSet()},Math.max(0,220-(Date.now()-t0)))}
+    ).catch(()=>setTimeout(renderSet,220));return}
   else if(k==='acc'){SET.me.c=($('#sme-c').value||'').trim().toLowerCase();SET.me.l=($('#sme-l').value||'').trim().toLowerCase();toast(L('تم الحفظ','Saved'))}
   else if(k==='restore'){$('#rfile').click();return}
   else if(k==='depthdlg'){dlgDepth();return}
