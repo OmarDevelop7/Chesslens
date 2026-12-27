@@ -19,6 +19,14 @@ export function endBadge(e,col){const d=e.w==='d',win=e.w===col,bg=d?'#8b8b8b':w
  return `<u style="background:${bg}">${d?'=':win?ic('crown'):e.k==='mate'?'#':e.k==='time'?ic('clock'):ic('flag')}</u>`}
 // Coordinates sit in the gutter outside the squares, in the same place and weight on
 // every board, and they turn with the board when it is flipped.
+/* The capture ring is drawn in the piece's own 50x50 space, not on the square. The sprite's glyphs are
+   not centred in that box - the pawn sits 2.96 units low, the knight 2.45 left - so a ring measured
+   from the square is off-centre against every piece by a different amount, which is what he saw as a
+   piece falling out of its circle. These are the glyph boxes, read from the sprite itself; the ring
+   takes the glyph's own centre and a radius that clears its widest side. */
+const RING={P:[25,27.96,32.89],N:[22.55,25.28,38.24],B:[25,25.08,38.63],R:[25,26.66,35.48],Q:[25,24.7,39.4],K:[25,23.88,41.04]};
+function ringMark(pc){const k=String(pc||'').slice(1).toUpperCase(),r=RING[k];if(!r)return '';
+ return `<circle class="tcr" cx="${r[0]}" cy="${r[1]}" r="${(r[2]/2*1.1).toFixed(2)}"/>`}
 export function drawBoard(el,o){
  const gr=o.grid||fenGrid(o.fen),fl=o.flip;let h='';
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
@@ -29,7 +37,7 @@ export function drawBoard(el,o){
   // shows, in the place the eye already is. It is drawn inside the square, so an edge square cannot
   // push it off the board, and it is the square's own child, so flipping moves it with the piece.
   else if(o.evb&&n===o.evb.sq)b=`<b class="evb">${o.evb.icon||''}${o.evb.text||''}</b>`;
-  h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}${o.an&&o.an.sq&&o.an.sq.has(n)?' an':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/></svg>`:''}${b}</div>`}
+  h+=`<div class="sq ${(f+rk)%2?'l':'d'}${o.lm&&(n===o.lm.from||n===o.lm.to)?' h':''}${o.tg&&o.tg.has(n)?(p?' tc':' t'):''}${n===o.sel?' s':''}${n===o.check?' ck':''}${o.an&&o.an.sq&&o.an.sq.has(n)?' an':''}" data-sq="${n}">${p?`<svg class="pc" viewBox="0 0 50 50"><use href="#${p}"/>${o.tg&&o.tg.has(n)?ringMark(p):''}</svg>`:''}${b}</div>`}
  el.className='bd '+(SET.board||'green');
  el.innerHTML=html`${raw(h+'<svg class="ov" viewBox="0 0 8 8">'+(o.arrow?arrowSvg(o.arrow,fl):'')+((o.an&&o.an.ar)?o.an.ar.map(a=>arrowSvg(a,fl,'#ffb43a')).join(''):'')+'</svg>')}`;
  boardCoords(el,fl)}

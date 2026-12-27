@@ -207,7 +207,11 @@ textarea{unicode-bidi:plaintext;width:100%;height:130px;font:13px/1.5 ui-monospa
    a frame at the square's edge: the ring is what says "this one goes". The rule carries its own content
    and position because a capture square is marked `tc` alone, without `t`, so it never had a box to
    draw in at all - the capture targets were drawing nothing. */
-.sq.tc::after{content:"";position:absolute;left:8%;top:8%;width:84%;height:84%;transform:none;border-radius:50%;background:none;border:.7cqw solid rgba(20,20,20,.34);z-index:1;animation: dotIn var(--m-fast) var(--m-move)}
+.sq.tc::after{content:none}
+/* The capture ring lives inside the piece's own SVG now (ringMark in board/view.js): its centre is the
+   glyph's centre and its radius clears the glyph, so it is concentric with every piece at every board
+   size instead of being concentric with the square. */
+.tcr{fill:none;stroke:rgba(20,20,20,.34);stroke-width:.8;transform-box:fill-box;transform-origin:center;animation:dotIn var(--m-fast) var(--m-move)}
 .pc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .sq i{position:absolute;left:3px;top:1px;z-index:2;font:700 2.6cqw/1.2 Cairo,sans-serif;font-style:normal}
 .sq i.f{left:auto;top:auto;right:3px;bottom:1px}

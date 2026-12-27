@@ -182,8 +182,12 @@ test('the piece that is about to be taken is ringed, not left bare', () => {
   // A capture target is marked `tc` on its own, without `t`, so the old rule inherited nothing and drew
   // no box: the capture squares showed nothing at all, which is what he reported.
   assert.match(view, /o\.tg&&o\.tg\.has\(n\)\?\(p\?' tc':' t'\)/, 'a square holding a piece gets tc alone');
-  assert.match(css, /\.sq\.tc::after\{content:"";position:absolute;/, 'so the capture rule carries its own box');
-  assert.match(css, /\.sq\.tc::after\{[^}]*border-radius:50%/, 'and the mark is a ring round the piece');
+  // The ring is drawn in the piece's own space, from the glyph's own box: a ring measured from the
+  // square is off-centre against every piece by a different amount, because the sprite's glyphs are
+  // not centred in their 50x50 box.
+  assert.match(view, /const RING=\{P:\[25,27\.96/, 'the glyph boxes are the sprite\'s own');
+  assert.match(view, /class="tcr" cx="\$\{r\[0\]\}" cy="\$\{r\[1\]\}"/, 'the ring takes the glyph centre');
+  assert.match(css, /\.tcr\{fill:none;stroke:/, 'and it is drawn as a ring in that space');
 });
 
 test('deleting a game asks him first, in the app, with yes and no', () => {
