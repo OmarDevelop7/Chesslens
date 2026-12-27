@@ -1,7 +1,11 @@
 /* The volume fill is a gradient driven by --volp, and a gradient does not interpolate on its own.
    Declaring the property as a percentage makes it a real animatable value, so the fill eases to its
-   new length instead of stepping - the one control in the settings card that still snapped. */
-@property --volp{syntax:'<percentage>';inherits:false;initial-value:0%}
+   new length instead of stepping - the one control in the settings card that still snapped.
+   It has to inherit: the gradient is painted by the track pseudo-element, not by the input, and a
+   registered property that does not inherit hands the pseudo its initial value instead of the
+   slider's. With inherits:false the fill was painted at 0% for every value - a grey track and a
+   green knob, which is what he saw on 4.3.0. */
+@property --volp{syntax:'<percentage>';inherits:true;initial-value:0%}
 /* Component layer: the pieces every screen is built from.
    Semantic names, tokens only, no !important. Scoped to a screen while that screen is still
    the only one migrated; the scope comes off when the next screen adopts the same components. */
