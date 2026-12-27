@@ -1229,7 +1229,7 @@ function stateEmpty(title,line,action){return `<div class="cd st-card"><div clas
 function syncHomeState(){const g=$('#gl');if(!g)return;
  if(busy){const n=ANST?ANST.n:0,tot=ANST?ANST.tot:0,pc=tot?Math.round(n/tot*100):0;
   const head=tot?L('جارٍ تحليل النقلة <span class="n">'+n+'</span> من <span class="n">'+tot+'</span>','Analyzing move <span class="n">'+n+'</span> of <span class="n">'+tot+'</span>'):L('جارٍ تحليل اللعبة…','Analyzing the game…');
-  g.innerHTML=`<div class="cd st-card"><div class="st-in st-left"><div class="tl">${head}</div><div class="st-bar"><i style="width:${pc}%"></i></div><div class="sm">${L('عمق','Depth')} <span class="n">${DEPTH}</span></div><div class="sm st-gap">${L('يمكنك تصفّح النقلات المكتملة الآن.','You can look through the moves that are done so far.')}</div><button type="button" class="bt" id="ststop">${L('إيقاف التحليل','Stop the analysis')}</button></div></div>`;return}
+  g.innerHTML=`<div class="cd st-card"><div class="st-in st-left"><div class="tl">${head}</div><div class="st-bar"><i style="--p:${(pc/100).toFixed(3)}"></i></div><div class="sm">${L('عمق','Depth')} <span class="n">${DEPTH}</span></div><div class="sm st-gap">${L('يمكنك تصفّح النقلات المكتملة الآن.','You can look through the moves that are done so far.')}</div><button type="button" class="bt" id="ststop">${L('إيقاف التحليل','Stop the analysis')}</button></div></div>`;return}
  if(IG.length){renderGames();return}
  renderImportHint()}
 function renderImportHint(){const g=$('#gl');if(!g||IG.length||busy)return;

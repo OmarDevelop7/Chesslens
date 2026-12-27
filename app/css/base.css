@@ -360,6 +360,10 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 @keyframes grow{from{transform:scaleX(0)}}
 
 @keyframes spin{to{transform:rotate(360deg)}}
+/* A bar growing is a scale, not a width: width forces the browser to lay the row out again on every
+   frame, which is the one thing this machine cannot afford. --p is the fraction the bar is full. */
+@keyframes barX{from{transform:scaleX(0)}to{transform:scaleX(var(--p,0))}}
+@keyframes barY{from{transform:scaleY(0)}to{transform:scaleY(var(--p,0))}}
 @media (max-width:900px){.ctl{position:sticky;bottom:64px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px;box-shadow:var(--sh);gap:4px}
 .ctl .btn{flex:1;min-width:0;padding:9px 0}
 .acc strong{font-size:24px}
@@ -1064,7 +1068,9 @@ body.game-open .wrap{padding-top:var(--sp-4)}
 #pbw .anhead{display:flex;align-items:center;justify-content:space-between;gap:18px}
 #pbw .anhead b{font-size:16px;font-weight:700;letter-spacing:-.01em}
 #pbw .anbar{height:10px;border-radius:99px;background:var(--edge);overflow:hidden;margin:10px 0 12px}
-#pbw .anbar i{display:block;height:100%;width:0;background:var(--acc2);border-radius:99px;transition: width var(--m-slow)}
+#pbw .anbar i{display:block;height:100%;width:100%;background:var(--acc2);border-radius:99px;transform-origin:left center;
+  animation:barX var(--m-slow) var(--m-move) both}
+html[dir="rtl"] #pbw .anbar i{transform-origin:right center}
 #pbw .anfoot{display:flex;align-items:center;justify-content:flex-start;gap:16px;font-size:13px;color:var(--mute);min-height:26px}
 #pbw .anfoot .mu{font-variant-numeric:tabular-nums}
 #pbw #pmove{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink);font-weight:600;font-size:13.5px;background:var(--chip);border-radius:8px;padding:3px 9px}

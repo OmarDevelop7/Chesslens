@@ -1,7 +1,8 @@
 {
   "duplicateSelectors3plus": 162,
   "important": 306,
-  "rules": 2062,
+  "rules": 2072,
+  "note": "rules +10 (4.3.0 motion pass): the rise and bar keyframes, the square cross-fade and the capture ring. Every one of them animates transform or opacity only.",
   "worst": [
     [
       ":root",

@@ -521,7 +521,7 @@ html[data-motion] #v-home .sg button {
 #v-home .st-left{text-align:start;max-width:none;width:100%}
 #v-home .st-narrow{max-width:640px}
 #v-home .st-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:14px 0 8px;overflow:hidden}
-#v-home .st-bar i{display:block;height:8px;border-radius:4px;background:var(--color-accent);transition: width var(--m-base) var(--m-linear)}
+#v-home .st-bar i{display:block;height:8px;border-radius:4px;background:var(--color-accent);width:100%;transform-origin:left center;animation:barX var(--m-base) var(--m-move) both}
 #v-home .st-gap{margin:12px 0 18px}
 #v-home .st-rule{border-inline-start:3px solid #FF9F0A;padding-inline-start:14px}
 
