@@ -1532,7 +1532,17 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(b.id==='go'){analyzeText($('#pgn').value);return}
  if(b.id==='imore'){doImport(true);return}
  if(/** @type {any} */ (b).dataset.impretry){doImport(true);return}
- if(d.impfold){IMPST.fold=!IMPST.fold;renderGames();return}
+ if(d.impfold){
+  // The fold answers on the element that is on screen. Redrawing the list here replaced the heading
+  // and its chevron with fresh ones, so the chevron's 160ms turn never ran: it appeared already
+  // turned. Toggling the list's own hidden attribute lets the turn happen, and the rows arrive with
+  // the same rise a view does when it opens again.
+  IMPST.fold=!IMPST.fold;
+  const gr=/** @type {HTMLElement|null} */ (document.querySelector('#gl .gr'));
+  if(gr){gr.hidden=IMPST.fold;
+   if(!IMPST.fold){gr.classList.remove('impswap');void gr.offsetWidth;gr.classList.add('impswap')}}
+  const hd=document.querySelector('#gl .accthd');if(hd)hd.setAttribute('aria-expanded',String(!IMPST.fold));
+  return}
  if(b.id==='pup'){dlgPaste();return}
  // Saved, not awaited: the save reports its own failure with a toast, so a caller that has nothing
  // to do about it must not turn that into an unhandled rejection in the console.
