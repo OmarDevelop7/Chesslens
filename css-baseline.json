@@ -1,8 +1,8 @@
 {
   "duplicateSelectors3plus": 162,
   "important": 306,
-  "rules": 2072,
-  "note": "rules +10 (4.3.0 motion pass): the rise and bar keyframes, the square cross-fade and the capture ring. Every one of them animates transform or opacity only.",
+  "rules": 2076,
+  "note": "rules +14 (4.3.0 motion pass and its empty state): the rise and bar keyframes, the square cross-fade, the capture ring, and the rule that centres a card waiting for data. Every animation is transform or opacity only.",
   "worst": [
     [
       ":root",

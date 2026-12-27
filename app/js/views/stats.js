@@ -79,6 +79,11 @@ function markChanged(el){
  const vals=nums.map(n=>/** @type {HTMLElement} */ (n).textContent.trim());
  const prev=STLAST;if(prev&&prev.length===vals.length)nums.forEach((n,i)=>{if(prev[i]!==vals[i])/** @type {HTMLElement} */ (n).setAttribute('data-chg','1')});
  STLAST=vals}
+// What the accuracy card says while there is nothing to plot. Its own line, so the render function
+// stays the length it was.
+const accWait=(n,any)=>n===1?L('لعبة واحدة محللة حتى الآن. يظهر الاتجاه من لعبتين.','One game analysed so far. The trend appears from two.')
+ :any?L('لا توجد لعبة محللة منسوبة إليك بعد. اكتب اسمك في الأعلى وستُحسب ألعابك هنا.','No analysed game is credited to you yet. Type your username above and your games count here.')
+ :L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.');
 export function renderStats(quiet){
  const el=$('#stc');if(!el)return;
  // A screen with no username used to count nothing and then print that nothing as results: 0%
@@ -134,7 +139,7 @@ export function renderStats(quiet){
  // Three states, the same three the hero has: nothing analysed, games analysed but none the app
  // can credit to this user, or a chart. "Analyse a game" was the wrong offer in the middle case -
  // another analysis changes nothing while the attribution is missing.
- const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),anyAnalysed?L('من ألعابك أنت، لا من كل المكتبة.','From your own games, not the whole library.'):L('يظهر الاتجاه من لعبتين محللتين فأكثر.','The trend needs two analysed games or more.'))
+ const accCard=trN<2?emptyCard(L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games'),accWait(trN,anyAnalysed),trN===0&&!anyAnalysed?importBtn:null)
   :`<div class="stcard"><h4>${L('الدقة في آخر 7 ألعاب','Accuracy, last 7 games')}</h4><div class="stcols">${tr.map((v,i)=>`<div class="stcol${i===tr.length-1?' last':''}"><span class="pv">${v==null?'\u2014':Math.round(v)+'%'}</span><span class="trk"><i style="--p:${v==null?0:(Math.max(2,Math.round(v))/100).toFixed(3)}"></i></span><span class="dt">${esc(dates[i]||'')}</span></div>`).join('')}</div></div>`;
  const ph=S.phaseTotal>1?S.phase.map((v,i)=>({v,p:Math.round(v/S.phaseTotal*100),n:[L('الافتتاح','Opening'),L('الوسط','Middlegame'),L('النهاية','Endgame')][i]})):[];
  const mis=`<div class="stcard"><h4>${L('الأخطاء حسب المرحلة','Mistakes by phase')}</h4>${ph.length?ph.map(x=>`<div class="stph"><span>${x.n}</span><i><b style="--p:${(x.p/100).toFixed(3)}"></b></i><em>${x.p}%</em></div>`).join(''):`<div class="stempty"><p class="stquiet">${anyAnalysed?L('تُحسب من ألعابك أنت.','Counted from your own games.'):L('لا توجد أخطاء مسجّلة بعد. تظهر هنا مع أول تحليل.','No mistakes recorded yet. They appear with the first analysis.')}</p>${anyAnalysed?'':importBtn}</div>`}</div>`;
