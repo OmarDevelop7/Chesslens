@@ -1842,7 +1842,9 @@ function dlgDelete(id){
   p.querySelector('[data-ok]').addEventListener('click',()=>{dlgClose();store.del(id).then(()=>{
    // The game on screen is the one that just went: leaving the reader on a screen for a game that no
    // longer exists is how a delete looks like a no-op. The library is where the rest of them are.
-   if(P&&P.id===id){P=null;R=null;EX.on=false;route('lib')}
+   // P and R are imported bindings: assigning to them throws a TypeError and the delete looks like
+   // nothing happened. The store's setters are the only way to clear the open game.
+   if(P&&P.id===id){setGame(null);setRows(null);EX.on=false;route('lib')}
    renderLib();renderRecent()})});
   dlgWire(p);
  });
