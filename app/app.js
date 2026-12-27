@@ -378,7 +378,7 @@ function lineInfo(){
 /* ---------- explorer (what-if analysis) ---------- */
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 class Explorer{
- constructor(c){this.c=c;this.on=false;this.note='';this.reset(START)}
+ constructor(c){this.c=c;this.on=false;this.note='';this._lnVis=false;this.reset(START)}
  reset(fen){this.lock=false;this.fen0=fen;this.fen=fen;this.hist=/** @type {any[]} */ ([]);this.fut=/** @type {any[]} */ ([]);this.lm=null;this.sel=null;this.cp=null;this.lines=null;this.raw=null;this.tok=0;this.status=''}
  start(fen){this.reset(fen);this.on=true;this.render();this.analyze()}
  gameFor(sq){const g0=new Chess(this.fen),p=g0.get(sq);if(!p||p.color!==g0.turn())return null;return g0}   // only the side to move may be moved
@@ -471,7 +471,14 @@ class Explorer{
   const el=$(c.lines);if(!el)return;
   const mvs=this.hist.map((h,i)=>`<span class="btn sm mvi" style="pointer-events:none">${h.judge?bdg(h.judge.k,15):'<span class="dlgsp"></span>'}${fig(h.san,h.color,h.color==='w'?(Math.floor(i/2)+1)+'.':'')}${h.judge?`<span class="n ev" style="color:${CL[h.judge.k].c}">${evTxt(h.judge.cp)}</span>`:''}</span>`).join('');
   const ls=st.end?`<div><b>${st.end.k==='mate'?'#':'='}</b><span>${st.end.k==='mate'?L('كش مات','Checkmate'):st.end.k==='stale'?L('تعادل بالجمود','Stalemate'):L('تعادل','Draw')}</span></div>`:(!RT&&this.lines)?this.lines.map(l=>`<div><b>${evTxt(l.cp)}</b><span>${l.pv.map(x=>fig(x.san,x.color,x.num)).join(' ')}</span></div>`).join(''):'';
-  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${this.fut.length?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs&&!c.noChips?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`}
+  el.innerHTML=`${RT?`<div class="exn">${L('تمرين','Exercise')} ${RT.k+1} <span class="of">/ ${RT.L.length}</span></div>`:''}<div class="lb">${this.note||''}</div>${c.noAct?'':`<div class="row act">${c.btns?c.btns(this):''}${this.lock?'':`<button class="btn sm ico" data-x="undo" title="${L('تراجع','Undo')}" aria-label="${L('تراجع','Undo')}">${ic('undo-2')}</button><button class="btn sm ico" data-x="redo" title="${L('إعادة','Redo')}" aria-label="${L('إعادة','Redo')}"${this.fut.length?'':' disabled'}><svg class="i" style="transform:scaleX(-1)"><use href="#i-undo-2"/></svg></button><button class="btn sm ico" data-x="reset" title="${L('من البداية','Reset')}" aria-label="${L('من البداية','Reset')}">${ic('rotate-ccw')}</button>`}</div>`}${mvs&&!c.noChips?`<div class="ch">${mvs}</div>`:''}<div class="ln"${ls?'':' hidden'}>${st.end?ls:this.status==='load'?`<div><span class="sp"></span> ${L('جارٍ التحليل…','Analyzing…')}</div>`:this.status==='err'?`<div class="err">${L('المحرك غير متاح','Engine unavailable')}</div>`:ls}</div>`
+  // The strip under the board arrives once, when it first has something to show. Its updates - the
+  // engine answering deeper two or three times for one move - must not re-run it, or the strip would
+  // blink on every answer.
+  const vis=!!ls;
+  if(vis&&!this._lnVis){el.classList.remove('lnin');void /** @type {HTMLElement} */ (el).offsetWidth;el.classList.add('lnin')}
+  this._lnVis=vis;
+}
 }
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Solution')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});

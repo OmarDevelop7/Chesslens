@@ -329,6 +329,9 @@ html[dir="rtl"] #v-set .segmented button {
   list-style: none;
 }
 
+/* Opening a disclosure is content arriving, so it arrives the way a view does: 160ms and a short
+   lift, opacity and transform only. The summary's own chevron was the only thing that moved. */
+html[data-motion] #v-set .disc[open] > *:not(summary){animation:rise var(--m-base) var(--m-move) both}
 #v-set .disc > summary::-webkit-details-marker {
   display: none;
 }

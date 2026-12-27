@@ -291,6 +291,7 @@ tr.cl:hover td,tr.cl.on td{background:var(--chip)}
 .tg .row .btn::after{content:'';margin-inline-start:auto;flex:none;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);opacity:.4}
 [dir="rtl"] .tg .row .btn::after{transform:rotate(135deg)}
 .tg .row .btn:hover::after{opacity:.75}
+html[data-motion] .ln.lnin{animation:rise var(--m-base) var(--m-move) both}
 .ln{display:grid;gap:4px;margin-top:8px;direction:ltr;text-align:left;font-size:14px}
 .ln div{display:flex;gap:8px;align-items:baseline;background:var(--chip);border-radius:8px;padding:5px 9px;overflow:hidden;white-space:nowrap}
 .ln b{min-width:48px}
