@@ -210,7 +210,7 @@ body.fgB #v-stats .card {
    its own track now, the track takes the room the labels do not use, and the height is a
    percentage of that track - so the three heights are the three values. */
 .stcol .trk{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center}
-.stcol .trk i{display:block;width:100%;max-width:38px;border-radius:8px;background:rgba(255,255,255,.26);transform-origin:bottom center;animation:barY var(--m-base) var(--m-move) both}
+.stcol .trk i{display:block;width:100%;max-width:38px;height:100%;border-radius:8px;background:rgba(255,255,255,.26);transform-origin:bottom center;animation:barY var(--m-base) var(--m-move) both}
 .stcol.last .trk i{background:var(--color-accent)}
 .stcol .pv{font-size:11px;color:var(--color-text-secondary);min-height:14px}
 .stcol.last .pv{color:var(--color-accent)}
@@ -455,7 +455,7 @@ body.fgB #v-stats .card {
    its own track now, the track takes the room the labels do not use, and the height is a
    percentage of that track - so the three heights are the three values. */
 .stcol .trk{flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center}
-.stcol .trk i{display:block;width:100%;max-width:38px;border-radius:8px;background:rgba(255,255,255,.26);transform-origin:bottom center;animation:barY var(--m-base) var(--m-move) both}
+.stcol .trk i{display:block;width:100%;max-width:38px;height:100%;border-radius:8px;background:rgba(255,255,255,.26);transform-origin:bottom center;animation:barY var(--m-base) var(--m-move) both}
 .stcol.last .trk i{background:var(--color-accent)}
 .stcol .pv{font-size:11px;color:var(--color-text-secondary);min-height:14px}
 .stcol.last .pv{color:var(--color-accent)}
