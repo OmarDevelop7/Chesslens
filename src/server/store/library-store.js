@@ -131,7 +131,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
   /* eslint-disable-next-line complexity -- one write is write, flush, back up, rename, retry with a
      growing wait, and a copy fallback. The steps are the contract; splitting them would hide the
      order that makes the file survive a power cut. */
-  const writeEnc = async (file, obj, keepBackup = true) => {
+  const writeEnc = async (file, obj, keepBackup = true, durable = true) => {
     if (degraded) throw Object.assign(new Error(storeErr || 'the library is not writable'), { code: 'store_readonly' });
     const tmp = file + '.tmp';
     await fsp.mkdir(path.dirname(file), { recursive: true });
@@ -141,7 +141,11 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     const fh = await fsp.open(tmp, 'w', FILE_MODE);
     try {
       await fh.writeFile(encrypt(obj));
-      await fh.sync();
+      // A single game is flushed here: the rename says which name exists, not that the bytes
+      // behind it reached the disk. A bulk restore passes durable=false and pays for one flush of
+      // the folder at the end instead of one per game, because a torn run is recoverable
+      // (adoptOrphans finds the files that arrived) and a thousand fsyncs is not free.
+      if (durable) await fh.sync();
     } finally {
       await fh.close();
     }
@@ -156,7 +160,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     for (let i = 0; i < RETRIES; i++) {
       try {
         await fsp.rename(tmp, file);
-        if (process.platform !== 'win32') await fsyncDir(path.dirname(file));
+        if (durable && process.platform !== 'win32') await fsyncDir(path.dirname(file));
         return;
       } catch (e) {
         if (!RETRY_CODES.includes(e.code)) throw e;
@@ -550,9 +554,16 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
         // wants to say how far along it is; the batch boundary is where that is cheap to do.
         for (let i = 0; i < list.length; i += BATCH) {
           const batch = list.slice(i, i + BATCH);
-          for (const g of batch) await writeEnc(gameFile(g.id), g);
+          for (const g of batch) await writeEnc(gameFile(g.id), g, false, false);
           if (onProgress) onProgress(Math.min(i + batch.length, list.length), list.length);
           await new Promise(r => setTimeout(r, 0));
+        }
+        // One flush for the whole restore, before the index that points at these files is written:
+        // the index must not name a game whose bytes are still in the page cache.
+        try {
+          if (process.platform !== 'win32') await fsyncDir(gamesDir);
+        } catch (e) {
+          /* a folder that will not flush is no worse than the per-file path on this machine */
         }
         const next = [...list.map(toIndex), ...index.filter(x => !seen.has(x.id))];
         await flushIndex(next);
