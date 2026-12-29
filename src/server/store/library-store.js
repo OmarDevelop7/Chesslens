@@ -118,6 +118,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
   // index from the same starting list and the later write would drop the earlier one's games. Every
   // mutation goes through this queue, one at a time, in the order it was asked for.
   let queue = Promise.resolve();
+  /** @type {(fn: () => Promise<any>) => Promise<any>} */
   const serial = fn => {
     const run = queue.then(fn, fn);
     queue = run.then(
