@@ -35,7 +35,7 @@ export async function refreshAcct(site,force){const u=SET.me[site];if(!u)return;
   // copy was null on a fresh start (the store fills SET.prof when it opens), so the account's picture
   // was read from the site and then dropped on the floor, and the header chip kept the pawn.
   if(AV){const PF=/** @type {any} */ (SET);PF.prof=PF.prof||{};PF.prof[site]={...(PF.prof[site]||{}),...rest,avatar:AV}}
-  store.set();hooks.renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast(acctError(e.code))}}
+  store.set().catch(()=>{});hooks.renderMe();if(VIEW==='stats')renderStats(true)}catch(e){if(VIEW==='stats')toast(acctError(e.code))}}
 // The API keys the time controls by their English names. They are names a player reads, so they
 // are said in the language the rest of the screen is in, not printed raw.
 const MODEN={bullet:['بوليت','Bullet'],blitz:['بليتز','Blitz'],rapid:['رابيد','Rapid'],classical:['كلاسيك','Classical'],daily:['يومي','Daily']};
@@ -176,7 +176,7 @@ document.addEventListener('click',e=>{const b=/** @type {HTMLElement} */ (/** @t
 // still said Lichess - the click worked and the card forgot it.
 
 function saveStUser(){const i=$('#stuser');if(!i)return;const u=String(i.value||'').trim();if(!u){i.focus();return}
- SET.me[STASK_SITE]=u.toLowerCase();store.set();hooks.renderMe();renderStats(true);refreshAcct(STASK_SITE,true);
+ SET.me[STASK_SITE]=u.toLowerCase();store.set().catch(()=>{});hooks.renderMe();renderStats(true);refreshAcct(STASK_SITE,true);
  toast(L('حُفظ الاسم','Username saved'))}
 document.addEventListener('click',e=>{
  const s=/** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest('[data-stsite]'));

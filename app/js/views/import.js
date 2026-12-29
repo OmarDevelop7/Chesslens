@@ -268,7 +268,7 @@ export async function doImport(more){
   SET.searched={...(SET.searched||{}),[ISITE]:u.toLowerCase()};
   // The recent-results strip on the home screen belongs to the reader's own account, so it is only
   // refreshed when the games being imported are his.
-  if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set();hooks.renderMe()}
+  if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set().catch(()=>{});hooks.renderMe()}
   IMPPROF=j.profile||{};pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
   if(IG.length){renderGames()}else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
