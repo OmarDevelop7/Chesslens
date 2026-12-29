@@ -200,3 +200,17 @@ test('the reader itself finds the calls it is looking for', () => {
   assert.equal(one.length, 1);
   assert.equal(one[0].args.length, 1, 'a one-language call is seen as one argument');
 });
+
+test('every static key in index.html is in the dictionary', async () => {
+  // The page carries words as attributes too: data-l, data-lp and data-lt are read by the language
+  // switch and written from the dictionary. A key that is not in the dictionary used to throw in the
+  // middle of that loop, leaving the page half translated; now it keeps its old word, but a key with
+  // nothing behind it is still a bug worth failing on.
+  const { D } = await import(pathToFileURL(path.join(APP, 'js', 'i18n', 'index.js')).href);
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const missing = [];
+  for (const m of html.matchAll(/data-(l|lp|lt)="([^"]+)"/g)) {
+    if (!Object.prototype.hasOwnProperty.call(D, m[2])) missing.push('data-' + m[1] + '="' + m[2] + '"');
+  }
+  assert.deepEqual(missing, [], 'keys used in index.html with no dictionary entry: ' + missing.join(', '));
+});

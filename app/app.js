@@ -63,7 +63,13 @@ const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().v
 /* The flip itself, without the fade: everything that has to happen in the frame the direction
    changes. */
 function flipLang(){setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
- $$('[data-l]').forEach(e=>e.textContent=D[e.dataset.l][ar?0:1]);$$('[data-lp]').forEach(e=>e.placeholder=D[e.dataset.lp][ar?0:1]);$$('[data-lt]').forEach(e=>e.title=D[e.dataset.lt][ar?0:1]);
+ // One missing key used to throw in the middle of this loop and leave the page half translated:
+ // the keys before it in Arabic, the keys after it still in English. A key with no entry keeps the
+ // word it already has instead.
+ const tx=(k,i)=>D[k]&&D[k][i]!=null?D[k][i]:null;
+ $$('[data-l]').forEach(e=>{const t=tx(e.dataset.l,ar?0:1);if(t!=null)e.textContent=t});
+ $$('[data-lp]').forEach(e=>{const t=tx(e.dataset.lp,ar?0:1);if(t!=null)e.placeholder=t});
+ $$('[data-lt]').forEach(e=>{const t=tx(e.dataset.lt,ar?0:1);if(t!=null)e.title=t});
 // Attributes carry words too: an Arabic screen with an English aria-label reads as English to
 // anyone on a screen reader. They are set here, with the rest of the language.
 const A=[['#appnav',ar?'التنقل':'Main'],['#iuser',ar?'اسم المستخدم':'username'],['.tbgear',ar?'الإعدادات':'Settings'],['#anclr',ar?'امسح الأسهم':'Clear arrows']];
