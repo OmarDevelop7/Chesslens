@@ -467,7 +467,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     typeof g.pgn === 'string' &&
     g.pgn.length < 300000 &&
     Array.isArray(g.ev) &&
-    g.ev.length < 1000 &&
+    g.ev.length <= 1000 &&
     !hasProtoKey(g);
   const readGame = id => {
     if (!GAME_RE.test(String(id))) return null;
