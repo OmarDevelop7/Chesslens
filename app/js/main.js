@@ -1,4 +1,7 @@
 import { setOpeningBook } from '../app.js';
+// The open game, read from the store rather than guessed at: this file is a module, so `typeof P`
+// was always 'undefined' here and the signature could not tell one game from another.
+import { P } from './state/store.js';
 import { CLUI, FG } from '../clui.js';
 
 (function(){
@@ -27,8 +30,8 @@ import { CLUI, FG } from '../clui.js';
    if(v&&!v.hasAttribute('hidden')) view='game';
    else { var b=document.querySelector('#v-board'); if(b&&!b.hasAttribute('hidden')) view='board'; else view='other'; }
    var p=document.querySelector('#p-mv');
-   var id=(typeof P!=='undefined'&&P)?(P.id||''):'';
-   var nm=(typeof P!=='undefined'&&P&&P.moves)?P.moves.length:0;
+   var id=P?(P.id||''):'';
+   var nm=P&&P.moves?P.moves.length:0;
    return [view,p?p.childElementCount:0,id,nm,innerWidth<=860?1:0,document.documentElement.dataset.theme||'',document.documentElement.lang||''].join('|');
  }
  function tick(){

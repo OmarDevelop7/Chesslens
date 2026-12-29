@@ -382,3 +382,16 @@ test('a game card in the import list answers the mouse', () => {
   const imp = fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'views', 'import.js'), 'utf8');
   assert.match(imp, /data-open-card="\$\{done\?esc\(done\.id\):''\}"/, 'and the row is the thing that carries it');
 });
+
+test('the board width one file adds is the width the other subtracts', () => {
+  // clui.js reports #v-game .gm as 432px wider than it is, and app.js takes 432 back off before it
+  // sizes the board. Two halves of one measurement in two files, with nothing but the number tying
+  // them together: change one and the board is 432px out. This fails if either moves alone.
+  const clui = fs.readFileSync(path.join(__dirname, '..', 'app', 'clui.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app', 'app.js'), 'utf8');
+  const added = /\.width\+(\d+)/.exec(clui);
+  const taken = /getBoundingClientRect\(\)\.width\)-(\d+)/.exec(app);
+  assert.ok(added, 'clui.js still widens the game canvas it reports');
+  assert.ok(taken, 'app.js still takes that width back off');
+  assert.equal(added[1], taken[1], 'the two halves of the board measurement disagree');
+});
