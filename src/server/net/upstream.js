@@ -138,17 +138,47 @@ function makeNet(fetchImpl, version) {
   const postText = async (url, body, type) =>
     (await readCapped(await raw(url, 'application/json', { method: 'POST', body, type }), MAX_TEXT)).toString('utf8');
   const postJSON = async (url, body, type) => JSON.parse(await postText(url, body, type));
+  /* An avatar is a picture of a player, and the same rule that governs every other request governs
+     this one: each hop is checked before it is followed. This used redirect:'follow', which checked
+     the URL it started from and nothing after it, so an avatar URL that answered with a Location to
+     another host had us read that host. The hop loop is the one raw() uses, in miniature. */
   async function dataUri(url) {
     try {
       if (!avOk(url)) return '';
       const ac = new AbortController(),
         to = setTimeout(() => ac.abort(), 8000);
       try {
-        const r = await fetchImpl(url, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'follow' });
-        const ct = (r.headers.get('content-type') || '').split(';')[0];
-        if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
-        const buf = await readCapped(r, MAX_IMAGE); // stops reading at the ceiling, not after it
-        return `data:${ct};base64,${buf.toString('base64')}`;
+        // An avatar lives on the site's picture host, which is not the API host the request list
+        // names, so a hop is checked against the avatar rule as well as the request list.
+        const hopOk = u => {
+          try {
+            return avOk(u) || redirectOk.has(hostOf(u));
+          } catch (e) {
+            return false;
+          }
+        };
+        let at = url;
+        for (let hop = 0; hop <= MAX_HOPS; hop++) {
+          const r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual' });
+          const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
+          if (loc) {
+            let next;
+            try {
+              next = new URL(loc, at).toString();
+            } catch (e) {
+              return '';
+            }
+            if (!hopOk(next)) return '';
+            at = next;
+            continue;
+          }
+          if (!hopOk(r.url || at)) return '';
+          const ct = (r.headers.get('content-type') || '').split(';')[0];
+          if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
+          const buf = await readCapped(r, MAX_IMAGE); // stops reading at the ceiling, not after it
+          return `data:${ct};base64,${buf.toString('base64')}`;
+        }
+        return '';
       } finally {
         clearTimeout(to);
       }
