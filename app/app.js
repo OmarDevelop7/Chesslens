@@ -177,6 +177,10 @@ function an(w,fen,d,mt,only){
   // sleep. One restart and one repeat of this position is the difference between losing the whole
   // analysis and finishing it, and the position is the same one, so the result still belongs to it.
   return post().catch(async e=>{
+   // Cancelling a search is not the engine dying. /api/stop answers 409 {error:'aborted'}, which
+   // arrives here as code 'aborted'; treating it as a crash pushed a false error, emptied the pool
+   // and re-issued the search the reader had just cancelled.
+   if(e&&e.code==='aborted')throw e;
    ERRS.push('native analyze: '+desc(e));console.warn('desktop engine died under an analysis:',desc(e));
    POOL=[];KIND='';await ensureEngine();
    if(KIND!=='native')throw e;
