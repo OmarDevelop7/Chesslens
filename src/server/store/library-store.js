@@ -605,54 +605,58 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     // The index write is attempted for a healthy store and skipped when the key is unreadable; the
     // next start finds no games and no list, and comes up empty rather than degraded.
     async wipe() {
-      index = [];
-      cache.clear();
-      try {
-        for (const f of fs.readdirSync(gamesDir))
-          if (/\.enc(\.bak)?$/.test(f)) {
-            try {
-              fs.unlinkSync(path.join(gamesDir, f));
-            } catch (e) {}
-          }
-      } catch (e) {}
-      for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) {
+      return serial(async () => {
+        index = [];
+        cache.clear();
         try {
-          fs.unlinkSync(f);
+          for (const f of fs.readdirSync(gamesDir))
+            if (/\.enc(\.bak)?$/.test(f)) {
+              try {
+                fs.unlinkSync(path.join(gamesDir, f));
+              } catch (e) {}
+            }
         } catch (e) {}
-      }
-      if (!degraded) {
-        try {
-          await flushIndex([]);
-        } catch (e) {}
-      }
+        for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) {
+          try {
+            fs.unlinkSync(f);
+          } catch (e) {}
+        }
+        if (!degraded) {
+          try {
+            await flushIndex([]);
+          } catch (e) {}
+        }
+      });
     },
     // The way out of a library this machine cannot open: put every file that makes it up into a
     // folder beside it, untouched, and start an empty library in the folder itself. Nothing is
     // deleted, so the games are still there if the machine that made them comes back, and the app
     // is usable now instead of refusing to save anything for ever.
     async setAside() {
-      const to = asideTarget();
-      fs.mkdirSync(to, { recursive: true });
-      for (const f of [keyFile, keyFile + '.tmp', indexFile, indexFile + '.bak', settingsFile, legacyFile, legacyFile + '.bak']) {
+      return serial(async () => {
+        const to = asideTarget();
+        fs.mkdirSync(to, { recursive: true });
+        for (const f of [keyFile, keyFile + '.tmp', indexFile, indexFile + '.bak', settingsFile, legacyFile, legacyFile + '.bak']) {
+          try {
+            if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f)));
+          } catch (e) {}
+        }
         try {
-          if (fs.existsSync(f)) fs.renameSync(f, path.join(to, path.basename(f)));
+          if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games'));
         } catch (e) {}
-      }
-      try {
-        if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games'));
-      } catch (e) {}
-      key = null;
-      index = [];
-      settings = {};
-      cache.clear();
-      degraded = false;
-      storeErr = null;
-      storeCode = null;
-      storeN = 0;
-      getKey(); // mints a fresh key.bin for the new, empty library
-      await flushIndex([]);
-      pendingAside = null;
-      return to;
+        key = null;
+        index = [];
+        settings = {};
+        cache.clear();
+        degraded = false;
+        storeErr = null;
+        storeCode = null;
+        storeN = 0;
+        getKey(); // mints a fresh key.bin for the new, empty library
+        await flushIndex([]);
+        pendingAside = null;
+        return to;
+      });
     },
     // A backup has to carry the whole game, not the index the page loads at startup: the index
     // drops pgn, ev and pm, so a backup built from it restores games with no moves and no analysis.
