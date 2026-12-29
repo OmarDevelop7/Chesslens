@@ -58,8 +58,8 @@ const cacheSet=(k,v)=>{if(CACHE.size>=CACHE_MAX){const old=CACHE.keys().next().v
    A judgement is only made when the drop exceeds 5 / 10 / 15 win% points,
    which is lila's 0.1 / 0.2 / 0.3 in its -1..1 winning-chance scale. */
 /* The judgement maths (win%, accuracy, loss, the nine verdicts, game accuracy) lives in
-   analysis.js, loaded before this script: it is pure arithmetic, and keeping it in a file of its
-   own is what lets test/analysis.test.js check it against known values. */
+   js/domain/judge.js, imported at the top of this file: it is pure arithmetic, and keeping it in a
+   file of its own is what lets test/analysis.test.js check it against known values. */
 /* The flip itself, without the fade: everything that has to happen in the frame the direction
    changes. */
 function flipLang(){setLang(SET.lang);const ar=SET.lang==='ar';document.documentElement.lang=SET.lang;document.documentElement.dir=ar?'rtl':'ltr';
@@ -93,9 +93,10 @@ function fig(san,col,num){let s,m=/^([KQRBN])(.*)$/.exec(san);
 const pnum=i=>Math.ceil((i+1)/2)+(P.moves[i].color==='w'?'.':'…');
 // The nine verdicts, in both languages. Feminine because the noun the reader supplies is
 // نقلة; the wording follows what Arabic chess review products already use.
-/* ---------- storage ---------- */
+/* ---------- unhandled rejections ---------- */
+// A cancelled request is not an error to report: the engine answers an abort with code 'aborted',
+// and a rejection nobody caught for a search the reader cancelled is noise, not a fault.
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='aborted')e.preventDefault()});
-;
 /* ---------- engine ---------- */
 // NOT SPLIT, and this is the note that says why. Moving this section to js/services/engine-client.js
 // was tried twice on 18 December and reverted both times. The first attempt threw at runtime: a
