@@ -69,6 +69,20 @@ There are no accounts, no uploads and no servers in the middle. Everything runs 
 
 ![ChessLens home screen](docs/screenshots/home.png)
 
+## What's new in 4.3.0
+
+The build after the audit: every fault reported from the running app, fixed and re-measured in the
+running app, plus the motion pass. The full list, one line per item, is in
+[`docs/release-notes/v4.3.0.md`](docs/release-notes/v4.3.0.md).
+
+- **The volume control paints its fill again.** Its custom property was registered as non-inheriting, so the track never saw the slider's value.
+- **A capture ring sits on the piece it belongs to.** The ring is drawn in the piece's own SVG at the glyph's own centre, so it is concentric with every piece at every board size.
+- **A cancelled search stays cancelled.** Stopping the engine used to be read as a crash: an error, a fresh pool, and the same search started again.
+- **Deleting the game you have open no longer throws.** It cleared the open game by assigning to an imported binding, which is a runtime error in a module.
+- **The import list analyses the game on the row.** A row carried its position in the filtered list and the click read that position out of the full import.
+- **Motion everywhere, on the compositor.** Every screen has its own arrival: rows, cards, bars, squares and dialogs animate on transform and opacity only, so nothing on the page forces a layout pass per frame.
+- **Smaller fixes**: one loader at two sizes, the low-memory switch answering in place, the accuracy card saying what it is waiting for.
+
 ## What's new in 4.2.0
 
 The audit release: what a full read of the code found, fixed. Nothing a user sees was meant to
@@ -185,23 +199,25 @@ Four fixes, found by sweeping the screens the 3.0.2 review had not covered. Noth
 
 ## Download and install
 
-The current version is **4.1.0**, published as [v4.1.0](https://github.com/OmarDevelop7/Chesslens/releases/tag/v4.1.0). Every release is listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
+The current version is **4.3.0**. The newest published release is [v4.2.1](https://github.com/OmarDevelop7/Chesslens/releases/tag/v4.2.1);
+4.3.0's installers are attached to its own release when that release is published. Every release is
+listed on the [Releases](https://github.com/OmarDevelop7/Chesslens/releases) page.
 
 | Platform | File |
 | --- | --- |
-| Windows 10/11 (x64) | [`ChessLens.Setup.4.1.0.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens.Setup.4.1.0.exe) |
-| macOS (Apple Silicon and Intel) | [`ChessLens-4.1.0.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens-4.1.0.dmg) |
-| Linux (x64) | [`ChessLens-4.1.0.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.1.0/ChessLens-4.1.0.AppImage) |
+| Windows 10/11 (x64) | [`ChessLens.Setup.4.2.1.exe`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.2.1/ChessLens.Setup.4.2.1.exe) |
+| macOS (Apple Silicon and Intel) | [`ChessLens-4.2.1.dmg`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.2.1/ChessLens-4.2.1.dmg) |
+| Linux (x64) | [`ChessLens-4.2.1.AppImage`](https://github.com/OmarDevelop7/Chesslens/releases/download/v4.2.1/ChessLens-4.2.1.AppImage) |
 
 Windows: run the installer and choose where to install. macOS: open the `.dmg` and drag ChessLens into Applications. Linux: make the AppImage executable and run it.
 
 ```bash
-chmod +x ChessLens-4.1.0.AppImage
-./ChessLens-4.1.0.AppImage
+chmod +x ChessLens-4.2.1.AppImage
+./ChessLens-4.2.1.AppImage
 
 On Ubuntu 22.04 and newer an AppImage needs FUSE 2, which those releases no longer install by
 default: `sudo apt install libfuse2`. Without it, run the same file with
-`./ChessLens-4.1.0.AppImage --appimage-extract-and-run`, which unpacks it to a temporary folder
+`./ChessLens-4.2.1.AppImage --appimage-extract-and-run`, which unpacks it to a temporary folder
 instead.
 ```
 
@@ -243,7 +259,7 @@ Grab a binary from the [official Stockfish releases](https://github.com/official
 npm run dist               # electron-builder for the current platform, output in dist/
 ```
 
-Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v4.1.0` and the installers are attached to a GitHub Release as well.
+Or run the **Build desktop app** workflow from the Actions tab; push a tag like `v4.3.0` and the installers are attached to a GitHub Release as well.
 
 The workflow downloads the official Stockfish 19 universal build for each platform, drops it into `engine/` and packages it next to the app. A separate job then opens the packaged build and analyses a game through it, so an installer that cannot start its own engine fails the build instead of reaching a download page.
 
