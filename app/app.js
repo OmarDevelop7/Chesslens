@@ -1251,7 +1251,7 @@ function renderRecent(){const a=DB.games.slice().sort(byNewest).slice(0,6),w=$('
  if(w)w.innerHTML=a.length?a.map(e=>entryCard(e)).join(''):'';
  if(bx)bx.hidden=!a.length;
  if(!a.length)renderImportHint();setTimeout(()=>{try{fitPage()}catch(e){}},60);
- if(CLUI.decoRecent)try{CLUI.decoRecent()}catch(e){}}
+}
 // The 4.0.0 header carries its own game count. It used to be read once from a selector that
 // matches nothing, so it said "0 games" above six rows and never moved after an import.
 function renderMe(){const p=SET.prof&&(SET.prof.c||SET.prof.l),el=$('#me');if(!p){el.hidden=true;return}el.hidden=false;el.innerHTML=avatar(p.name,p.avatar)+`<span>${esc(p.name)}</span>`}
@@ -1277,7 +1277,7 @@ function bdSnap(){BV.fut=[];BV.hist.push({g:Object.assign({},BV.grid),t:BV.turn,
 function bdUndo(isUndo){
  const st=isUndo?BV.hist.pop():BV.fut.pop();if(!st)return;
  (isUndo?BV.fut:BV.hist).push({g:Object.assign({},BV.grid),t:BV.turn,e:BV.ep});
- BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';BV.pal=BV.pal;renderBoard()}
+ BV.grid=Object.assign({},st.g);BV.turn=st.t;BV.ep=st.e;BV.sel=null;BV.err='';renderBoard()}
 // The 8 palette keys are the only way to put a piece on the board or empty a square. They sit
 // in the design's own rows: one above the board, one below it, eight keys of 48px each.
 // noEnds draws the piece keys only: the Select and Clear keys belong to the palette, and drawing

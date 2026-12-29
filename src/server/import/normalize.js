@@ -52,7 +52,6 @@
       } catch (e) { /* no avatar, no country: the answer is kept for ten minutes, then asked again */ }
       avCache.set(name, out); return out;
     }
-    const avatarOf = async name => (await playerOf(name)).a;
     const pause = ms => new Promise(r => setTimeout(r, ms));
     // Every name asked about gets an answer back, but only the ones we do not already know are looked
     // up. The cap is on lookups, not on names: a page of a hundred names used to spend its twenty-four

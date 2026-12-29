@@ -73,25 +73,6 @@ export function FG(V){
     var repick=function(){['.appbrand img','.brand img','#v-home .hero img'].forEach(function(q){var im=document.querySelector(q);if(!im)return;var ss=im.getAttribute('srcset');if(!ss)return;im.removeAttribute('srcset');im.setAttribute('srcset',ss)})};
     [1,2,3].forEach(function(d){var mq=window.matchMedia('(resolution: '+d+'dppx)');if(mq.addEventListener)mq.addEventListener('change',repick);else if(mq.addListener)mq.addListener(repick)});
   }catch(e){}
-  function decoRecent(){
-    var cards=document.querySelectorAll('#recent .rc');
-    for(var i=0;i<cards.length;i++){
-      var c=cards[i], m=c.querySelector('.m'); if(!m||m.dataset.done)continue;
-      var parts=(m.textContent||'').split(' \u00b7 ');
-      var isRes=function(t){return /^(\d+[-\u2013]\d+|1\/2)/.test((t||'').trim())};
-      var date=parts[0]||'', res=parts[1]||'', open=parts.slice(2).join(' \u00b7 ');
-      if(parts.length===2&&isRes(parts[0])){date='';res=parts[0];open=parts[1]||'';}
-      m.textContent=open; m.dataset.done='1';
-      var box=document.createElement('span'); box.className='m2';
-      var d=document.createElement('span'); d.className='d'; d.textContent=date;
-      var r=document.createElement('span'); r.className='r'; r.textContent=res;
-      box.appendChild(d); box.appendChild(r); c.appendChild(box);
-    }
-  }
-  // renderRecent calls this after it draws. It used to be a wrapper installed on window.renderRecent,
-  // which only worked while the page script's functions were window properties.
-  CLUI.decoRecent=decoRecent;
-  setTimeout(decoRecent,60);
   // This used to walk every leaf label on five screens and strip its uppercase and its tracking,
   // which was written for the pixel face and was still undoing the deliberate tracking of the
   // credit and of the Library's section headings. Type is the stylesheet's to set now.

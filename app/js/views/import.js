@@ -45,13 +45,6 @@ export let IMPST={page:0,before:0,more:false,fold:false};
 /* Whose games this import is about, for this import only. It is not the reader's identity and it is
    never written to SET: his account comes from settings, and a search must not be able to rename him. */
 export let IMPWHO={site:'',user:''};
-function siteImporter(){if(IMPORTER)return IMPORTER;
- const UP={chesscom:'https://api.chess.com',lichess:'https://lichess.org'};
- const getText=async(url,accept)=>{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
-  try{const r=await fetch(url,{signal:ac.signal,headers:{Accept:accept||'application/json'},credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok){const e=new Error('upstream '+r.status);e.code=r.status===404?'not_found':r.status===403?'blocked':r.status===429?'rate_limited':'upstream';throw e}return r.text()}
-  catch(e){if(!e.code)e.code=e.name==='AbortError'?'timeout':'network';throw e}finally{clearTimeout(to)}};
- return IMPORTER=CLIMP.mk({UP,getText,getJSON:async u=>JSON.parse(await getText(u))})}
 const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 /* The avatar sits on the card's own centre line, not on the text beside it. The row does not wrap:
