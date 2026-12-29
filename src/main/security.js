@@ -68,10 +68,5 @@ function refusePermissions() {
 }
 
 // The key file is encrypted by the OS when the OS offers it, and left as raw bytes when it does not.
-function keyProtection(safeStorage) {
-  return safeStorage.isEncryptionAvailable()
-    ? { enc: b => safeStorage.encryptString(b.toString('base64')), dec: b => Buffer.from(safeStorage.decryptString(b), 'base64') }
-    : undefined;
-}
 
-module.exports = { lockDownWebContents, registerWindowCommands, refusePermissions, injectToken, keyProtection, OK_HOSTS };
+module.exports = { lockDownWebContents, registerWindowCommands, refusePermissions, injectToken, OK_HOSTS };

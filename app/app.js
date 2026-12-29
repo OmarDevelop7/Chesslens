@@ -533,10 +533,6 @@ function bestTail(c){
  const pv=EV[cur][0].pv;if(!pv.length)return '';
  const san=sanOf(cur,pv[0]);if(!san)return '';
  return `<span class="bt">${L('الأفضل','Best')} <b>${fig(san,c)}</b></span>`}
-function nameRows(){
- // The design puts the players in the header, not in plates beside the board, so the plates the
- // old frame drew are gone. Kept as a no-op for the callers that still ask for them.
- if(!$('#ntop'))return;}
 
 /* ---------- the game screen: why this block stays whole ----------
    The game screen is board(), renderGameAll() and its five renderers, mv(), the explorer panel and
@@ -649,7 +645,7 @@ function board(anim){
   CLUI.fitBoard=fit;
   if(!CLUI.fitOn){CLUI.fitOn=1;addEventListener('resize',()=>{try{window.CLUI.fitBoard()}catch(e){}})}}
   fit();requestAnimationFrame(fit)}
- nameRows();graph();chips();hl()}
+ graph();chips();hl()}
 function hl(){$$('#p-mv [data-i],#p-mis [data-i],#fl [data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===cur));
  const bx=$('#p-mv'),on=bx&&bx.querySelector('button.on');if(on&&!bx.hidden){const o=on.offsetTop;if(o<bx.scrollTop||o+on.offsetHeight>bx.scrollTop+bx.clientHeight)bx.scrollTop=o-bx.clientHeight/2}}
 /* The predicted-line strip is gone from the analysis page: a hint line and a row of chips above the
