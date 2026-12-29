@@ -161,3 +161,52 @@ test('the key never crosses the port except at startup, and only for seal and un
     'main answers, it does not ask'
   );
 });
+
+test('a body that runs past the ceiling is stopped in main, not measured afterwards', async () => {
+  // The answer arrives as a stream. Main must stop reading the moment the caller's ceiling is
+  // passed, cancel the stream, and tell the server process it was too large - not buffer the whole
+  // thing, base64 it, and let the other process decide.
+  let cancelled = false;
+  const chunks = [new Uint8Array(8), new Uint8Array(8), new Uint8Array(8)];
+  let i = 0;
+  const fetchUpstream = async () => ({
+    status: 200,
+    rawHeaders: [],
+    body: {
+      getReader: () => ({
+        read: async () => (i < chunks.length ? { done: false, value: chunks[i++] } : { done: true, value: undefined }),
+        cancel: async () => {
+          cancelled = true;
+        }
+      })
+    },
+    arrayBuffer: async () => new ArrayBuffer(0)
+  });
+  const c = fakeChild({ port: 5001, token: 't' });
+  const h = /** @type {any} */ (await startHost({ fork: () => c, safeStorage, fetchUpstream, onRestart() {}, onFatal() {} }));
+  c.emitMessage({ type: 'fetch', id: 'q1', data: { id: 'q1', url: 'https://api.chess.com/x', cap: 10 } });
+  await new Promise(r => setTimeout(r, 30));
+  const answer = c.sent.find(m => m.id === 'q1');
+  assert.ok(answer, 'the child was answered');
+  assert.equal(answer.ok, false, 'and told the body was too large');
+  assert.equal(answer.code, 'too_large');
+  assert.equal(cancelled, true, 'the stream was cancelled rather than read to the end');
+  h.close();
+});
+
+test('a body under the ceiling still crosses whole', async () => {
+  const fetchUpstream = async () => ({
+    status: 200,
+    rawHeaders: [],
+    body: { getReader: () => ({ read: (() => { let done = false; return async () => (done ? { done: true } : ((done = true), { done: false, value: new Uint8Array([104, 105]) })); })(), cancel: async () => {} }) },
+    arrayBuffer: async () => new ArrayBuffer(0)
+  });
+  const c = fakeChild({ port: 5002, token: 't' });
+  const h = /** @type {any} */ (await startHost({ fork: () => c, safeStorage, fetchUpstream, onRestart() {}, onFatal() {} }));
+  c.emitMessage({ type: 'fetch', id: 'q2', data: { id: 'q2', url: 'https://api.chess.com/x', cap: 100 } });
+  await new Promise(r => setTimeout(r, 30));
+  const answer = c.sent.find(m => m.id === 'q2');
+  assert.ok(answer && answer.ok, 'the answer came back');
+  assert.equal(Buffer.from(answer.data.body, 'base64').toString(), 'hi', 'with the body intact');
+  h.close();
+});

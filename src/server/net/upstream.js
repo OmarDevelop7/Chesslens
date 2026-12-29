@@ -59,6 +59,9 @@ function makeNet(fetchImpl, version) {
     body: o.body,
     headers: { 'User-Agent': UA_NOW, Accept: accept || 'application/json', ...(o.body ? { 'Content-Type': o.type || 'application/x-www-form-urlencoded' } : {}) },
     redirect: 'manual',
+    // The ceiling travels with the request: the process that reads the socket stops at it, instead
+    // of handing over everything and letting this process measure it afterwards.
+    cap: o.cap,
   });
   async function raw(url, accept, opts) {
     const o = opts || {};
@@ -131,12 +134,12 @@ function makeNet(fetchImpl, version) {
     throw last;
   }
   /* eslint-enable complexity, max-depth */
-  const getText = async (url, accept) => (await readCapped(await raw(url, accept), MAX_TEXT)).toString('utf8');
+  const getText = async (url, accept) => (await readCapped(await raw(url, accept, { cap: MAX_TEXT }), MAX_TEXT)).toString('utf8');
   const getJSON = async url => JSON.parse(await getText(url));
   // One POST, for the lichess user batch: the same host list, the same retry ladder and the same
   // redirect rules as a GET, so nothing here can reach a host the GET path could not.
   const postText = async (url, body, type) =>
-    (await readCapped(await raw(url, 'application/json', { method: 'POST', body, type }), MAX_TEXT)).toString('utf8');
+    (await readCapped(await raw(url, 'application/json', { method: 'POST', body, type, cap: MAX_TEXT }), MAX_TEXT)).toString('utf8');
   const postJSON = async (url, body, type) => JSON.parse(await postText(url, body, type));
   /* An avatar is a picture of a player, and the same rule that governs every other request governs
      this one: each hop is checked before it is followed. This used redirect:'follow', which checked
@@ -159,7 +162,7 @@ function makeNet(fetchImpl, version) {
         };
         let at = url;
         for (let hop = 0; hop <= MAX_HOPS; hop++) {
-          const r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual' });
+          const r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual', cap: MAX_IMAGE });
           const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
           if (loc) {
             let next;

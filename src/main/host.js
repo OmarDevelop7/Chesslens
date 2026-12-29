@@ -75,8 +75,47 @@ function startHost({
     Promise.resolve()
       .then(() => fetchUpstream(d.url, { method: d.method || 'GET', headers: d.headers || {}, redirect: d.redirect || 'follow', signal: ctl.signal }))
       .then(async r => {
-        const body = Buffer.from(await r.arrayBuffer());
-        c.postMessage({ id: m.id, ok: true, data: { status: r.status, headers: r.rawHeaders || {}, body: body.toString('base64') } });
+        // The ceiling is enforced here, while the body is still arriving. It used to be checked in
+        // the server process after this one had already buffered the whole answer, base64'd it and
+        // copied it across the channel: a large answer was in memory three times before anyone
+        // called it too large.
+        const cap = Number(d.cap) > 0 ? Number(d.cap) : 0;
+        const chunks = [];
+        let n = 0;
+        const over = () => {
+          c.postMessage({ id: m.id, ok: false, error: 'too large', code: 'too_large' });
+          try {
+            ctl.abort();
+          } catch (_) {
+            /* already stopped */
+          }
+        };
+        if (r.body && typeof r.body.getReader === 'function') {
+          const rd = r.body.getReader();
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            n += value.length;
+            if (cap && n > cap) {
+              try {
+                await rd.cancel();
+              } catch (_) {
+                /* the stream is already gone */
+              }
+              over();
+              return;
+            }
+            chunks.push(Buffer.from(value));
+          }
+        } else {
+          const b = Buffer.from(await r.arrayBuffer());
+          if (cap && b.length > cap) {
+            over();
+            return;
+          }
+          chunks.push(b);
+        }
+        c.postMessage({ id: m.id, ok: true, data: { status: r.status, headers: r.rawHeaders || {}, body: Buffer.concat(chunks).toString('base64') } });
       })
       .catch(e => c.postMessage({ id: m.id, ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'network' }))
       .finally(() => {

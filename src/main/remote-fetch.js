@@ -41,7 +41,7 @@ function responseOf(r, url) {
 function makeRemoteFetch(ask, post) {
   let nextId = 1;
   return function remoteFetch(url, init = {}) {
-    const { signal, headers = {}, redirect = 'follow', method = 'GET' } = init;
+    const { signal, headers = {}, redirect = 'follow', method = 'GET', cap } = init;
     if (signal && signal.aborted) return Promise.reject(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }));
     const id = 'f' + nextId++;
     const hdr = { ...headers };
@@ -65,7 +65,7 @@ function makeRemoteFetch(ask, post) {
         finish(reject, Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }));
       };
       if (signal) signal.addEventListener('abort', onAbort, { once: true });
-      ask('fetch', { id, url, method, headers: hdr, redirect, timeoutMs }).then(r => finish(resolve, responseOf(r, url)), e => finish(reject, e));
+      ask('fetch', { id, url, method, headers: hdr, redirect, timeoutMs, cap }).then(r => finish(resolve, responseOf(r, url)), e => finish(reject, e));
     });
   };
 }
