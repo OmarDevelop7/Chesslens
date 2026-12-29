@@ -1,5 +1,5 @@
 {
-  "warnings": 309,
+  "warnings": 308,
   "note": "the gate fails above this count; lower it as the count falls",
   "keys": [
     "app/app.js:1014 complexity",
@@ -167,8 +167,7 @@
     "app/js/util/format.js:29 no-useless-escape",
     "app/js/views/import.js:195 complexity",
     "app/js/views/import.js:244 complexity",
-    "app/js/views/import.js:271 complexity",
-    "app/js/views/import.js:42 no-unused-vars",
+    "app/js/views/import.js:276 complexity",
     "app/js/views/import.js:43 prefer-const",
     "app/js/views/import.js:68 complexity",
     "app/js/views/import.js:79 no-undef",

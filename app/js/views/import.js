@@ -262,7 +262,12 @@ export async function doImport(more){
   // The recent-results strip on the home screen belongs to the reader's own account, so it is only
   // refreshed when the games being imported are his.
   if((SET.me[ISITE]||'')===u.toLowerCase()){SET.recent={...(SET.recent||{}),[ISITE]:IG.slice(0,150).map(g=>({res:g.res,me:g.me,date:g.date}))};store.set().catch(()=>{});hooks.renderMe()}
-  IMPPROF=j.profile||{};pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
+  // A re-import of the same account, or a fetch that came back without a picture, used to replace
+  // the profile with an empty one: the avatar the app already had was thrown away and the card fell
+  // back to the pawn. keepProf was written for this and never called - the new answer wins where it
+  // has something to say, and what it does not say keeps the value the card is already showing.
+  IMPPROF=keepProf(IMPPROF,j.profile);
+  pf.innerHTML=html`${raw(profileCard(IMPPROF))}`;
   if(IG.length){renderGames()}else box.innerHTML=html`${raw(emptyBox('search',L('لم يتم العثور على ألعاب.','No games found.')))}`}
  catch(e){const code=/** @type {any} */ (e).code;if(!more)box.innerHTML=html`${raw(impErrBox(code,e))}`;else{/** @type {any} */ (IMPST).fail={code};renderGames()}}
  $('#igo').disabled=false}
