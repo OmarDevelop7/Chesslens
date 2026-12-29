@@ -145,43 +145,43 @@ function makeNet(fetchImpl, version) {
      this one: each hop is checked before it is followed. This used redirect:'follow', which checked
      the URL it started from and nothing after it, so an avatar URL that answered with a Location to
      another host had us read that host. The hop loop is the one raw() uses, in miniature. */
+  /* An avatar is a picture of a player, and the same rule that governs every other request governs
+     this one: each hop is checked before it is followed. This used redirect:'follow', which checked
+     the URL it started from and nothing after it, so an avatar URL that answered with a Location to
+     another host had us read that host. The hop loop is the one raw() uses, in miniature, and it is
+     its own function so this one stays a short statement of what an avatar is. */
+  const avatarAt = (at, hopOk, signal) => fetchImpl(at, { signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual', cap: MAX_IMAGE }).then(r => {
+    const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
+    if (!loc) return hopOk(r.url || at) ? r : null;
+    let next;
+    try {
+      next = new URL(loc, at).toString();
+    } catch (e) {
+      return null;
+    }
+    return hopOk(next) ? avatarAt(next, hopOk, signal) : null;
+  });
   async function dataUri(url) {
     try {
       if (!avOk(url)) return '';
+      // An avatar lives on the site's picture host, which is not the API host the request list
+      // names, so a hop is checked against the avatar rule as well as the request list.
+      const hopOk = u => {
+        try {
+          return avOk(u) || redirectOk.has(hostOf(u));
+        } catch (e) {
+          return false;
+        }
+      };
       const ac = new AbortController(),
         to = setTimeout(() => ac.abort(), 8000);
       try {
-        // An avatar lives on the site's picture host, which is not the API host the request list
-        // names, so a hop is checked against the avatar rule as well as the request list.
-        const hopOk = u => {
-          try {
-            return avOk(u) || redirectOk.has(hostOf(u));
-          } catch (e) {
-            return false;
-          }
-        };
-        let at = url;
-        for (let hop = 0; hop <= MAX_HOPS; hop++) {
-          const r = await fetchImpl(at, { signal: ac.signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual', cap: MAX_IMAGE });
-          const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
-          if (loc) {
-            let next;
-            try {
-              next = new URL(loc, at).toString();
-            } catch (e) {
-              return '';
-            }
-            if (!hopOk(next)) return '';
-            at = next;
-            continue;
-          }
-          if (!hopOk(r.url || at)) return '';
-          const ct = (r.headers.get('content-type') || '').split(';')[0];
-          if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
-          const buf = await readCapped(r, MAX_IMAGE); // stops reading at the ceiling, not after it
-          return `data:${ct};base64,${buf.toString('base64')}`;
-        }
-        return '';
+        const r = await avatarAt(url, hopOk, ac.signal);
+        if (!r) return '';
+        const ct = (r.headers.get('content-type') || '').split(';')[0];
+        if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(ct)) return '';
+        const buf = await readCapped(r, MAX_IMAGE); // stops reading at the ceiling, not after it
+        return `data:${ct};base64,${buf.toString('base64')}`;
       } finally {
         clearTimeout(to);
       }

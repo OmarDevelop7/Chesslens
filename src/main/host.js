@@ -24,6 +24,44 @@ const SHUTDOWN_GRACE_MS = 2000;
 // within it is still part of the same failure and counts against the same budget.
 const STABLE_MS = 30000;
 
+/* The ceiling is enforced here, while the body is still arriving. It used to be checked in the
+   server process after this one had already buffered the whole answer, base64'd it and copied it
+   across the channel: a large answer was in memory three times before anyone called it too large.
+   Returns the body, or null when it ran past the ceiling - in which case the stream is cancelled
+   and the request is aborted. */
+async function readBodyCapped(r, cap, ctl) {
+  const chunks = [];
+  let n = 0;
+  const over = () => {
+    try {
+      ctl.abort();
+    } catch (_) {
+      /* already stopped */
+    }
+    return null;
+  };
+  if (!r.body || typeof r.body.getReader !== 'function') {
+    const b = Buffer.from(await r.arrayBuffer());
+    return cap && b.length > cap ? over() : b;
+  }
+  const rd = r.body.getReader();
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    n += value.length;
+    if (cap && n > cap) {
+      try {
+        await rd.cancel();
+      } catch (_) {
+        /* the stream is already gone */
+      }
+      return over();
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
+}
+
 /* eslint-disable-next-line max-lines-per-function -- the supervisor is one state machine: start,
    wait for ready, restart on exit, give up after three. Splitting it would spread the state across
    closures that all have to agree. */
@@ -75,47 +113,12 @@ function startHost({
     Promise.resolve()
       .then(() => fetchUpstream(d.url, { method: d.method || 'GET', headers: d.headers || {}, redirect: d.redirect || 'follow', signal: ctl.signal }))
       .then(async r => {
-        // The ceiling is enforced here, while the body is still arriving. It used to be checked in
-        // the server process after this one had already buffered the whole answer, base64'd it and
-        // copied it across the channel: a large answer was in memory three times before anyone
-        // called it too large.
-        const cap = Number(d.cap) > 0 ? Number(d.cap) : 0;
-        const chunks = [];
-        let n = 0;
-        const over = () => {
+        const body = await readBodyCapped(r, Number(d.cap) > 0 ? Number(d.cap) : 0, ctl);
+        if (!body) {
           c.postMessage({ id: m.id, ok: false, error: 'too large', code: 'too_large' });
-          try {
-            ctl.abort();
-          } catch (_) {
-            /* already stopped */
-          }
-        };
-        if (r.body && typeof r.body.getReader === 'function') {
-          const rd = r.body.getReader();
-          for (;;) {
-            const { done, value } = await rd.read();
-            if (done) break;
-            n += value.length;
-            if (cap && n > cap) {
-              try {
-                await rd.cancel();
-              } catch (_) {
-                /* the stream is already gone */
-              }
-              over();
-              return;
-            }
-            chunks.push(Buffer.from(value));
-          }
-        } else {
-          const b = Buffer.from(await r.arrayBuffer());
-          if (cap && b.length > cap) {
-            over();
-            return;
-          }
-          chunks.push(b);
+          return;
         }
-        c.postMessage({ id: m.id, ok: true, data: { status: r.status, headers: r.rawHeaders || {}, body: Buffer.concat(chunks).toString('base64') } });
+        c.postMessage({ id: m.id, ok: true, data: { status: r.status, headers: r.rawHeaders || {}, body: body.toString('base64') } });
       })
       .catch(e => c.postMessage({ id: m.id, ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'network' }))
       .finally(() => {
