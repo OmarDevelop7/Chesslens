@@ -120,8 +120,15 @@ export function renderSet(){
  // be put back every time or it disappears after any settings change.
  hooks.renderAbout();hooks.fitPage()}
 /* restore a backup made with the Backup button: keep every game that has an id, a PGN and evaluations */
+/* The file is parsed whole, in this window: f.text() and then JSON.parse, which holds the text and
+   the objects it becomes at the same time. 150MB was a ceiling the machine could not carry - the
+   text alone is 150MB, the parse doubles it, and the games are then copied again for the store. The
+   ceiling is now the largest backup a 4GB machine can parse without swapping, and the message says
+   what it is, so a file that is too large is a sentence the reader can act on rather than a window
+   that stops answering. */
+const RESTORE_MAX=60000000;
 export async function restoreBackup(e){const f=e.target.files[0];e.target.value='';
- if(!f||f.size>1.5e8){toast(L('الملف كبير جدًا','That file is too large'));return}
+ if(!f||f.size>RESTORE_MAX){toast(L('الملف أكبر من 60 ميجابايت. قسّمه إلى نسختين أو استخدم نسخة أصغر.','That file is over 60 MB. Split it into two backups, or use a smaller one.'));return}
  let arr;try{arr=JSON.parse(await f.text())}catch(x){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  if(!Array.isArray(arr)){toast(L('الملف ليس نسخة احتياطية صالحة','Not a valid ChessLens backup'));return}
  const {good}=goodGames(arr);
