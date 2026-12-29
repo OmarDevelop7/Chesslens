@@ -47,3 +47,21 @@ test('search reads the opponent and the opening, and combines with the filters',
   assert.equal(M.filterImport(list, '  ', 'all', 'all').length, 3, 'blank search matches everything');
   assert.equal(M.filterImport(list, 'MAGNUS', 'all', 'all').length, 1, 'and it ignores case');
 });
+
+test('a row names its own game, so a filtered list analyses the game on the row', () => {
+  // Three imported games; the reader searches "bravo", so the list on screen is one row while the
+  // full import is three. The row used to carry its position in the shown list, and the click read
+  // that position out of the full import: row 0 of a filtered list is not game 0.
+  const list = [
+    g({ url: 'https://site/alpha', b: { n: 'Alpha' } }),
+    g({ url: 'https://site/bravo', b: { n: 'Bravo' } }),
+    g({ url: 'https://site/charlie', b: { n: 'Charlie' } })
+  ];
+  const shown = M.filterImport(list, 'bravo', 'all', 'all');
+  assert.equal(shown.length, 1, 'one row matches the search');
+  assert.notStrictEqual(shown[0], list[0], 'and it is not the first game in the import');
+  assert.equal(M.rowGame(list, M.rowKey(shown[0])), shown[0], 'the row resolves to the game it shows');
+  assert.equal(M.rowGame(list, M.rowKey(list[0])), list[0], 'and each row still names its own game');
+  assert.equal(M.rowGame(list, 'https://site/gone'), null, 'a key that is no longer in the list resolves to nothing');
+  assert.equal(M.rowKey(g({})), '', 'a game with no url has no key rather than a made-up one');
+});

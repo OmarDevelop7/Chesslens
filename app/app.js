@@ -1,6 +1,7 @@
 /* global Chess */
 import { CLS, winPct, wpf, lossPct, judgeRow, judgeOne, gameAccuracy, hasLine } from './js/domain/judge.js';
 import { pickBestWorst, explainMove } from './js/domain/explain.js';
+import { rowGame } from './js/domain/import-filter.js';
 import * as CLStats from './js/domain/stats.js';
 import * as CLOpenings from './js/domain/openings.js';
 import { CLUI } from './clui.js';
@@ -1450,7 +1451,12 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(d.open){openEntry(d.open);return}
  if(d.openCard){openEntry(d.openCard);return}
  if(d.del){dlgDelete(d.del);return}
- if(d.ig!==undefined){const g=IG[+d.ig];$('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},me:g.me||'',tc:g.tc,url:g.url,site:ISITE});return}
+ if(d.gurl!==undefined){
+  // The row carries the game's own url, not its position: the list on screen is a filtered slice, so
+  // a position read against IG picked whatever game sat at that index in the full import - with a
+  // search active, a different game from the one the reader pressed.
+  const g=rowGame(IG,d.gurl);if(!g)return;
+  $('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},me:g.me||'',tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
  if(d.ms){setMineSide(d.ms);renderMis();return}
@@ -1611,7 +1617,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
 (function(){const b=$('#ddb');if(!b)return;
  b.addEventListener('click',e=>{e.stopPropagation();dlgDepth()});
 })();
-function impLock(b){const u=$('#pup');if(u)u.disabled=b;document.querySelectorAll('[data-ig]').forEach(x=>x.disabled=b)}
+function impLock(b){const u=$('#pup');if(u)u.disabled=b;document.querySelectorAll('[data-gurl]').forEach(x=>x.disabled=b)}
 $('#pfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';
  if(!f)return;
  if(busy){toast(L('هناك تحليل قيد التشغيل — انتظر أو ألغِه أولًا.','An analysis is already running — wait for it or cancel it first.'));return}

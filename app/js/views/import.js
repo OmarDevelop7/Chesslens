@@ -10,7 +10,7 @@ import { ic } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { avatar } from '../ui/avatar.js';
 import { flag } from '../ui/flag.js';
-import { TC_KEYS, tcOf, resOf, filterImport } from '../domain/import-filter.js';
+import { TC_KEYS, tcOf, resOf, filterImport, rowKey } from '../domain/import-filter.js';
 import { store } from '../services/library-store.js';
 
 const hooks = { renderMe: () => {} };
@@ -72,13 +72,13 @@ function impLine(p, mine, side){
  return `<span class="imp-line">${avatar(who.n,who.a)}${mark}<span class="nm el"><bdi>${nameRating(who.n||'?',who.r||'','sm n')}</bdi></span>`
   +(mine?`<span class="sm">${side}</span>`:'')+`</span>`;
 }
-function gameCard(g,i){const me=g.me,done=analyzedFor(g);
+function gameCard(g){const me=g.me,done=analyzedFor(g);
  const rc=!me||g.res==='1/2-1/2'||g.res==='*'?'':(g.res==='1-0')===(me==='w')?'w':'l';
  const res=rc==='w'?`<span class="rs w">\u2713 ${L('\u0643\u0633\u0628\u062a','Won')}</span>`:rc==='l'?`<span class="rs l">\u2715 ${L('\u062e\u0633\u0631\u062a','Lost')}</span>`:`<span class="rs d"><span style="display:inline-block;transform:translateY(.5px)">=</span> ${L('\u062a\u0639\u0627\u062f\u0644','Draw')}</span>`;
  const sideW=L('\u0628\u0627\u0644\u0623\u0628\u064a\u0636','as White'), sideB=L('\u0628\u0627\u0644\u0623\u0633\u0648\u062f','as Black');
  const acc=done?accuracyOf(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
-   :`<button type="button" class="btn" data-ig="${i}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
+   :`<button type="button" class="btn" data-gurl="${esc(rowKey(g))}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
  const nm=(String(g.pgn||'').match(/\d+\./g)||[]).length;
  // A narrow window keeps the two lines and the players' group whole and drops the two columns that can
  // live without: the opening and the time control. A row that shortens its names to five letters so a

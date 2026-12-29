@@ -56,3 +56,21 @@ export function filterImport(games, q, tc, res) {
   const t = String(q || '').trim().toLowerCase();
   return (games || []).filter(g => matchesChips(g, tc, res) && matchesText(g, t));
 }
+
+/**
+ * The key a row carries to say which game it is: the game's own url, not its place in the list.
+ * The list on screen is a filtered slice of the imported games, so a row's position among the rows
+ * is not its position among the games - with any search text or chip active, row 0 is some other
+ * game. Reading the row by position analysed a game the reader was not looking at.
+ * @param {any} g
+ * @returns {string}
+ */
+export const rowKey = g => String((g && g.url) || '');
+
+/**
+ * The game a row stands for, found by that key.
+ * @param {any[]} games the imported games, unfiltered
+ * @param {string} key what rowKey wrote on the row
+ * @returns {any|null}
+ */
+export const rowGame = (games, key) => (games || []).find(g => rowKey(g) === key) || null;
