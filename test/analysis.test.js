@@ -86,6 +86,10 @@ test('a side with nothing judged has no accuracy, not a zero', () => {
 });
 
 test('gameAccuracy needs a game to score', () => {
-  assert.deepEqual(A.gameAccuracy([], []), { w: 100, b: 100 });
-  assert.deepEqual(A.gameAccuracy([50, 50], [{ m: { color: 'w' }, acc: 90 }]), { w: 100, b: 100 });
+  // This expectation used to be 100 for both sides, and that was an invented number: a game with no
+  // positions, and a game of one move, were each told both players had played perfectly. Nothing was
+  // measured, so the answer is that there is no accuracy - the same null a side with no judged moves
+  // gets, which the store keeps and the screen prints as a dash.
+  assert.deepEqual(A.gameAccuracy([], []), { w: null, b: null }, 'no positions, no accuracy');
+  assert.deepEqual(A.gameAccuracy([50, 50], [{ m: { color: 'w' }, acc: 90 }]), { w: null, b: null }, 'one move is too short to measure');
 });

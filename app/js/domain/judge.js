@@ -112,7 +112,10 @@ function judgeRow(o){
 // disaster cannot be hidden by fifty easy moves.
 /** @returns {{w:number,b:number}} */
 function gameAccuracy(winW,rows){
- const n=winW.length;if(n<3||!rows||!rows.length)return{w:100,b:100};
+ // A game too short to measure has no accuracy, and 100 is the one number it must not be: the
+ // volatility window needs two moves before it means anything, and a one-move game was told it had
+ // played both sides perfectly. null travels to the store as null and the card says it does not know.
+ const n=winW.length;if(n<3||!rows||!rows.length)return{w:null,b:null};
  const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};
  const sq=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  const size=Math.max(2,Math.min(8,Math.floor((n-1)/10)));
