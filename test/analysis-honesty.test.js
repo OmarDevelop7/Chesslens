@@ -92,11 +92,12 @@ test('a refused move neither raises nor lowers the accuracy', () => {
   });
   const clean = J.gameAccuracy(winW, [row(95), row(95), row(95), row(95), row(95), row(95)]);
   const withRefused = J.gameAccuracy(winW, [row(95), row(95), refused, row(95), row(95), row(95)]);
-  assert.ok(Math.abs(clean.w - 95) < 0.01, 'six judged moves at 95 read as 95, got ' + clean.w);
-  assert.ok(Math.abs(withRefused.w - 95) < 0.01, 'and a refused move among them changes nothing, got ' + withRefused.w);
+  const cw = clean.w == null ? NaN : clean.w, rw = withRefused.w == null ? NaN : withRefused.w;
+  assert.ok(Math.abs(cw - 95) < 0.01, 'six judged moves at 95 read as 95, got ' + cw);
+  assert.ok(Math.abs(rw - 95) < 0.01, 'and a refused move among them changes nothing, got ' + rw);
   // What the old code did with the same row: a null accuracy coerced to 0 in the weighted mean.
   const dragged = (95 * 5 + 0) / 6;
-  assert.ok(withRefused.w > dragged + 10, 'not the 79 the null would have produced (' + dragged.toFixed(1) + ')');
+  assert.ok(rw > dragged + 10, 'not the 79 the null would have produced (' + dragged.toFixed(1) + ')');
 });
 
 test('a failed desktop engine still shows its warning, and the warning keeps the retry', async () => {

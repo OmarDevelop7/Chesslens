@@ -110,7 +110,7 @@ function judgeRow(o){
 // position was around it (a quiet game should not be scored as if every move
 // were critical), then average the weighted mean with the harmonic mean so one
 // disaster cannot be hidden by fifty easy moves.
-/** @returns {{w:number,b:number}} */
+/** @returns {{w:number|null,b:number|null}} a side with nothing judged has no accuracy, not a zero */
 function gameAccuracy(winW,rows){
  // A game too short to measure has no accuracy, and 100 is the one number it must not be: the
  // volatility window needs two moves before it means anything, and a one-move game was told it had
@@ -132,7 +132,7 @@ function gameAccuracy(winW,rows){
  // A move with no accuracy was never judged (see unjudged): it is left out entirely rather than
  // counted as a zero, which would read as the worst move in the game.
  rows.forEach((r,i)=>{const w=weights[i];if(w==null||r.acc==null)return;acc[r.m.color].push([r.acc,w])});
- const out={};
+ const out=/** @type {{w:number|null,b:number|null}} */ ({});
  for(const c of ['w','b']){
   const a=acc[c];
   // A side with nothing judged has no accuracy, and 0 is the one number it must not be: this file

@@ -71,7 +71,8 @@ test('gameAccuracy is the lila blend of weighted mean and harmonic mean', () => 
   near(out.b, 90, 1e-9);
   const one = winW.map((w, i) => ({ m: { color: i % 2 ? 'b' : 'w' }, acc: i === 4 ? 20 : 95 }));   // index 4 is white
   const bad = A.gameAccuracy(winW, one);
-  assert.ok(bad.w < 90, 'one disaster pulls that side down, it is not averaged away: ' + bad.w);
+  const bw = bad.w == null ? NaN : bad.w;   // null would mean nothing was judged, which the next line would fail on anyway
+  assert.ok(bw < 90, 'one disaster pulls that side down, it is not averaged away: ' + bw);
 });
 
 test('a side with nothing judged has no accuracy, not a zero', () => {
