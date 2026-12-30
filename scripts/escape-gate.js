@@ -255,6 +255,98 @@ function topLevelOperator(e, ops) {
   return null;
 }
 
+/* ---------- a bare identifier, and what this file says it holds ----------
+   `${name}` is the other shape a mistake takes. A name on its own carries no clue, so the gate reads
+   the declaration in the same file and asks what it was initialised with: a number is left alone, a
+   string is a violation, and a name this file does not declare (a parameter, an import, a global)
+   is not judged at all rather than guessed at. */
+
+/** The text right after `const|let|var <name> =`, or null when this file does not declare it. */
+function initialiserOf(src, name) {
+  const re = new RegExp('(?:^|[\\s;{(,])const\\s+' + name + '\\s*=|(?:^|[\\s;{(,])let\\s+' + name + '\\s*=|(?:^|[\\s;{(,])var\\s+' + name + '\\s*=', 'm');
+  const m = re.exec(src);
+  if (!m) return null;
+  // Up to the end of the declaration: the first ; or newline that is not inside a string, a template
+  // or a bracket. Without this the initialiser carried the statement's own ; and nothing matched it.
+  const from = m.index + m[0].length;
+  let i = from, depth = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "'" || c === '"') { i = skipString(src, i); continue; }
+    if (c === '`') { i = skipTemplate(src, i); continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (!depth && (c === ';' || c === '\n')) break;
+    i++;
+  }
+  return src.slice(from, i);
+}
+
+/** What a declaration's initialiser is, from its first token: 'number', 'safe', 'string', 'unknown'. */
+function kindOfInitialiser(init) {
+  const e = String(init || '').trim();
+  if (!e) return 'unknown';
+  // A string literal is a constant the app wrote down, not a value from anywhere: a path, a class
+  // name, a fixed sentence. No user data arrives as a literal.
+  if (/^(['"])/.test(e)) return 'safe';
+  // A template is judged the way any other template is: unsafe when one of its holes is a data
+  // chain, safe when every hole is safe, and unknown when a hole is something the gate cannot judge.
+  if (e.startsWith('`')) {
+    const t = readTemplate(e, 0);
+    const kinds = t.exprs.map(x => holeVerdict(x, ''));
+    if (kinds.includes('unsafe')) return 'string';
+    return kinds.every(k => k === 'safe') ? 'safe' : 'unknown';
+  }
+  if (/^-?\d/.test(e)) return 'number';
+  if (/^(Math\.|Number\s*\(|parseInt\s*\(|parseFloat\s*\(|Date\.now)/.test(e)) return 'number';
+  const name = calleeName(e);
+  if (name) {
+    const last = name.split('.').pop() || '';
+    if (SAFE_CALLS.has(last) || SAFE_NUMERIC_CALLS.has(last) || name.startsWith('Math.')) return 'safe';
+    // A call that is neither: the gate cannot tell a number from a name without types, so it says
+    // so instead of guessing. (A function returning a string is the case this leaves open, and the
+    // file says so at the top.)
+    return 'unknown';
+  }
+  // A length is a number, whatever it is the length of.
+  if (/\.length\s*$/.test(e)) return 'number';
+  // An index into an array: a number in this app far more often than a name, and not provable either.
+  if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*\[/.test(e)) return 'unknown';
+  // A dotted chain is the shape user data takes here (e.w, g.open, e.message, SET.me.c).
+  if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/.test(e)) return 'string';
+  if (/^\[/.test(e) || /^new\s/.test(e)) return 'unknown';
+  // A concatenation or a conditional: a string until its parts say otherwise.
+  const arith = e.replace(/[()]/g, ' ').split(/[-+*/%]/).map(x => x.trim()).filter(Boolean);
+  if (arith.length > 1 && arith.every(x => isSafe(x))) return 'number';
+  return 'unknown';
+}
+
+/**
+ * One hole, judged as far as the gate can: 'safe', 'unsafe' or 'unknown'.
+ * A dotted chain is the shape user data takes, so it is judged. A bare identifier is judged by its
+ * declaration. Anything else is safe when isSafe() can prove it and unknown when it cannot.
+ * @param {string} expr
+ * @param {string} src
+ * @returns {'safe'|'unsafe'|'unknown'}
+ */
+function holeVerdict(expr, src) {
+  const e = String(expr || '').trim();
+  if (DATA_SHAPE.test(e)) return isSafe(e) ? 'safe' : 'unsafe';
+  if (BARE.test(e)) {
+    const kind = kindOfName(src, e);
+    if (kind === 'number' || kind === 'safe') return 'safe';
+    return kind === 'string' ? 'unsafe' : 'unknown';
+  }
+  return isSafe(e) ? 'safe' : 'unknown';
+}
+
+/** What a bare identifier holds, by its declaration in this file. 'unknown' when it is not declared here. */
+function kindOfName(src, name) {
+  const init = initialiserOf(src, name);
+  if (init === null) return 'unknown';
+  return kindOfInitialiser(init);
+}
+
 /* ---------- the walk ---------- */
 function files(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -271,6 +363,8 @@ function files(dir, out = []) {
 // index into an array of numbers, an arithmetic expression - is not judged, and the count of those
 // is printed with the result so nobody reads "0 violations" as "0 interpolations".
 const DATA_SHAPE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/;
+// A name on its own: judged by its declaration in the same file (see kindOfName).
+const BARE = /^[A-Za-z_$][\w$]*$/;
 
 function scan() {
   const violations = [], all = [];
@@ -287,8 +381,14 @@ function scan() {
       for (const e of t.exprs) {
         holes++;
         const expr = e.replace(/\s+/g, ' ');
-        if (!DATA_SHAPE.test(e.trim())) { notJudged++; continue; }
-        const safe = isSafe(e);
+        const hole = e.trim();
+        let safe;
+        if (DATA_SHAPE.test(hole)) safe = isSafe(e);
+        else if (BARE.test(hole)) {
+          const kind = kindOfName(src, hole);
+          if (kind === 'unknown') { notJudged++; continue; }
+          safe = kind === 'number' || kind === 'safe';
+        } else { notJudged++; continue; }
         all.push({ where: rel + ':' + line, expr: expr.slice(0, 120), safe });
         if (!safe) violations.push(rel + ':' + line + '  ${' + expr.slice(0, 100) + '}');
       }

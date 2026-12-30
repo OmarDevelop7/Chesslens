@@ -175,7 +175,7 @@ function emptySearchBox() {
     ? `<span class="sm impwait" id="impsearch"><span class="sp lg"></span><span>${L('أبحث في ألعاب أقدم', 'Searching older games')} · <span class="n">${IG.length}</span></span></span><button type="button" class="bt" data-impstop="1">${L('إيقاف', 'Stop')}</button>`
     : more ? `<button type="button" class="bt" id="impsearch" data-impsearch="1">${ic('history')} ${L('ابحث في ألعاب أقدم', 'Search older games')}</button>` : '';
   return `<div class="ro" id="impempty"><div class="fx"><div class="nm">${L('لا توجد لعبة مطابقة', 'No matching game')}</div>
-   <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div>${action}</div>`;
+   <div class="sm">${L('لا شيء في الألعاب المحمّلة يطابق', 'Nothing in the loaded games matches')} ${what}.</div></div>${raw(action)}</div>`;
 }
 
 

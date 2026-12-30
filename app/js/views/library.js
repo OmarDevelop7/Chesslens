@@ -230,7 +230,7 @@ function miniBoardFrom(fen) {
         continue;
       }
       const black = ch === ch.toLowerCase(), t = ch.toUpperCase();
-      out += `<i class="lms${(r + f) % 2 ? ' d' : ''}"><svg class="lmp"><use href="#${black ? 'b' : 'w'}${t}"/></svg></i>`;
+      out += `<i class="lms${(r + f) % 2 ? ' d' : ''}"><svg class="lmp"><use href="#${black ? 'b' : 'w'}${esc(t)}"/></svg></i>`;
       f++;
     }
   }

@@ -1268,7 +1268,7 @@ const entryCard=(e,del)=>{
  // to repeat "Your accuracy" and the same percentage a second time, an inch under the first.
  const dt=fmtDate(e.date,true);
  const sub=[side==='w'?L('بالأبيض','as White'):L('بالأسود','as Black'),dt].filter(Boolean).join(' · ');
- return `<div class="cd acc-card${del?' hasdel':''}"><button type="button" class="acc-open" data-open="${esc(e.id)}">${ring}<span class="fx"><span class="nm">${esc(opp||'?')}</span><span class="sm">${esc(sub)}</span></span><span class="rs ${r}">${bd[0]} ${L(bd[1],bd[2])}</span></button>${del?`<button type="button" class="btn sm ic acc-del" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`};
+ return `<div class="cd acc-card${del?' hasdel':''}"><button type="button" class="acc-open" data-open="${esc(e.id)}">${ring}<span class="fx"><span class="nm">${esc(opp||'?')}</span><span class="sm">${esc(sub)}</span></span><span class="rs ${esc(r)}">${bd[0]} ${L(bd[1],bd[2])}</span></button>${del?`<button type="button" class="btn sm ic acc-del" data-del="${esc(e.id)}" title="${L('حذف','Delete')}">${ic('trash-2')}</button>`:''}</div>`};
 // One empty state everywhere: icon, headline, one line of why, and the action that fills it.
 // The import card is empty until a username is searched: say so instead of leaving a hole.
 /* The design's empty state (screens/States.png, "فاضي"): a card with a headline, one line, and

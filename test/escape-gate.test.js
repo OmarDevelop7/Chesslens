@@ -38,6 +38,27 @@ test('a value inserted through insertAdjacentHTML is judged too', () => {
   assert.equal(run(d).code, 1);
 });
 
+test('a name declared as a string fails, a name declared as a number does not', () => {
+  // The other shape a mistake takes: the value is put in a variable first, so the template hole is a
+  // bare name. The gate reads the declaration in the same file: a member expression is a string, a
+  // number and a literal are not, and a call it cannot judge is left alone rather than guessed at.
+  const bad = tree({ 'a.js': "const nm = g.white.username;\nconst s = `<b>${nm}</b>`;\nel.innerHTML = s;\n" });
+  const r = run(bad);
+  assert.equal(r.code, 1, 'a name holding a string fails: ' + r.out);
+  assert.match(r.out, /\$\{nm\}/, 'and it is named');
+
+  const good = tree({
+    'a.js': [
+      'const n = rows.length;',
+      'const label = \'a fixed word\';',
+      'const chip = `<i>${n}</i>`;',
+      'const tag = `<b>${label}</b>`;',
+      ''
+    ].join('\n')
+  });
+  assert.equal(run(good).code, 0, 'a number and a literal pass: ' + run(good).out);
+});
+
 test('the shapes the app already uses pass', () => {
   const d = tree({
     'a.js': [
