@@ -1245,7 +1245,10 @@ const accColor=v=>v==null?'#9AA89F':(v>=80?'#75a53c':(v>=65?'#FF9F0A':'#FF453A')
 const entryCard=(e,del)=>{
  const a=cardAcc(e)||[],W=(e.w||'').toLowerCase(),B=(e.b||'').toLowerCase();
  const mine=(SET.me.c&&W===SET.me.c.toLowerCase())?'w':((SET.me.l&&B===SET.me.l.toLowerCase())?'b':(SET.me.c&&B===SET.me.c.toLowerCase()?'b':(SET.me.l&&W===SET.me.l.toLowerCase()?'w':null)));
- const side=mine||'w',pct=a[side==='w'?0:1],opp=side==='w'?e.b:e.w;
+ // With no username set, the side the library recorded when the game was saved is the only evidence
+ // of whose game this is - the same rule the statistics screen uses. Without it every recent card
+ // claimed White, and a game saved as Black showed the opponent's accuracy in its ring.
+ const side=mine||(e.me==='b'?'b':'w'),pct=a[side==='w'?0:1],opp=side==='w'?e.b:e.w;
  let r='d';if(e.res==='1-0')r=side==='w'?'w':'l';else if(e.res==='0-1')r=side==='b'?'w':'l';
  const bd=RESBADGE[r],v=pct==null?null:Math.round(pct*10)/10,C=2*Math.PI*25.6,dash=(v==null?0:v/100*C).toFixed(1);
  const ring=`<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25.6" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="7"/><circle cx="32" cy="32" r="25.6" fill="none" stroke="${accColor(v)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="700" fill="#F2F6F3">${v==null?'—':Math.round(v)}</text></svg>`;
