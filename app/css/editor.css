@@ -18,7 +18,9 @@
 }
 
 #v-board .pgsub {
-  margin: 2px 0 0;
+  /* The same token the other screens' subtitles use: a literal 2px here left 3.5px of air under the
+     heading where the app's own layout check asks for 4. */
+  margin: var(--space-1) 0 0;
   color: var(--color-text-secondary);
   font-size: var(--text-secondary);
 }
@@ -388,7 +390,10 @@ body.fgB #v-board .edfen {
 }
 
 #v-board .pgsub {
-  margin: 2px 0 0;
+  /* The same token the other screens' subtitles use. This block is the later of the two in this file
+     and was still on a literal 2px, which left 3.5px of air under the heading where the app's own
+     layout check asks for 4. */
+  margin: var(--space-1) 0 0;
   color: var(--color-text-secondary);
   font-size: var(--text-secondary);
 }

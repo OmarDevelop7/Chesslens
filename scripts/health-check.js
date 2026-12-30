@@ -430,7 +430,7 @@ async function main() {
 
     if (want('layout')) try {
       console.log('\n[layout — overlaps, cut-off text, off-centre labels, no air under headings]');
-      let total = 0; const byKind = {}; const sample = {};
+      let total = 0, screens = 0; const byKind = {}; const sample = {};
       for (const lang of ['en', 'ar']) {
         // The language control is a segmented button carrying data-set="lang:ar", not data-lang. The
         // selector here was [data-lang=...], which matches nothing, so the "ar" pass of this loop was
@@ -446,7 +446,7 @@ async function main() {
           for (const s of ['home', 'lib', 'stats', 'set', 'board', 'game']) {
             if (s === 'game') { await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(800); } else await app.nav(s);
             const still = await app.ev(SETTLE);
-            const r = await app.ev(DETECT); total += r.total;
+            const r = await app.ev(DETECT); total += r.total; screens++;
             if (still) console.log(`        (${still} endless animation(s) still running on ${lang} ${w}x${h} ${s})`);
             for (const i of r.issues) { byKind[i.k] = (byKind[i.k] || 0) + 1; (sample[i.k] = sample[i.k] || []).push(`${lang} ${w}x${h} ${s}: ${JSON.stringify(i)}`); }
             // A screenshot of a failing screen has to show what failed, and the defect is often below
@@ -455,9 +455,24 @@ async function main() {
           }
         }
       }
+      // The app ships one UI theme by design (design/PROMPT.md: dark only, no light palette), so the
+      // theme dimension here is the board's four palettes: the same board in each, at two widths.
+      for (const bt of ['green', 'brown', 'blue', 'slate']) {
+        await app.nav('set');
+        const hit = await app.ev(`(()=>{const b=document.querySelector('[data-set="board:${bt}"]');if(!b)return false;b.click();return true})()`);
+        if (!hit) { rec('layout', 'the board palette ' + bt + ' can be chosen', false, 'no [data-set="board:' + bt + '"] control'); continue; }
+        await sleep(300);
+        for (const [w, h] of [[1180, 800], [420, 560]]) {
+          await app.call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(300);
+          await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(600);
+          await app.ev(SETTLE);
+          const r = await app.ev(DETECT); total += r.total; screens++;
+          for (const i of r.issues) { byKind[i.k] = (byKind[i.k] || 0) + 1; (sample[i.k] = sample[i.k] || []).push(`board ${bt} ${w}x${h}: ${JSON.stringify(i)}`); }
+        }
+      }
       await app.call('Emulation.clearDeviceMetricsOverride');
       const soft = byKind['no-air-under-heading'] || 0, hard = total - soft; delete byKind['no-air-under-heading'];
-      rec('layout', `no layout defects across 36 screens (limit ${MAX_LAYOUT})`, hard <= MAX_LAYOUT, `${hard} found: ${JSON.stringify(byKind)}`);
+      rec('layout', `no layout defects across ${screens} screens (limit ${MAX_LAYOUT})`, hard <= MAX_LAYOUT, `${hard} found: ${JSON.stringify(byKind)}`);
       rec('layout', 'headings have air under them (at least 4px)', soft === 0, soft ? `${soft} tight headings (a heading sits under 4px above the next line)` : '', 'warn');
       for (const [k, v] of Object.entries(sample)) console.log(`        e.g. ${k}: ${v[0].slice(0, 230)}`);
     } catch (e) { rec('layout', 'this group crashed before it finished', false, String(e.message).split('\n')[0].slice(0, 160)); }
