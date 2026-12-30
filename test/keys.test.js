@@ -11,7 +11,7 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path'),
   crypto = require('crypto');
-const { loadKey, readKeyFile, resolveKey, open, seal, aadV2, AAD_WRITE } = require('../src/server/store/crypto.js');
+const { loadKey, readKeyFile, keyProtection, resolveKey, open, seal, aadV2, AAD_WRITE } = require('../src/server/store/crypto.js');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-keys-'));
@@ -48,9 +48,72 @@ test('a key minted without a credential store says so, and reads back with or wi
   const j = JSON.parse(fs.readFileSync(keyFileIn(d), 'utf8'));
   assert.deepEqual({ v: j.v, form: j.form }, { v: 2, form: 'raw' });
   assert.deepEqual(loadKey(keyFileIn(d), undefined), minted, 'reads back where it was made');
-  // The keyring turned up later. The file is not rewritten: a key that opens today must keep
-  // opening tomorrow, and the store that holds it is the one thing that can change under us.
+  // The keyring turned up later. The key is the same key - the games are not touched - but the file
+  // is rewritten so the key stops sitting on the disk in the clear. This used to be left alone on
+  // the argument that the store under it can change again; the file now records which store holds
+  // it, so sealing it is safe to do and safe to undo by moving the folder back to a machine with no
+  // store, which is the case the marker was added for.
   assert.deepEqual(loadKey(keyFileIn(d), osStore()), minted, 'and reads back where a store exists now');
+  const after = JSON.parse(fs.readFileSync(keyFileIn(d), 'utf8'));
+  assert.deepEqual({ v: after.v, form: after.form }, { v: 2, form: 'os' }, 'and the file now says the OS holds it');
+  assert.equal(after.key.includes(minted.toString('base64')), false, 'the key is no longer in the file in the clear');
+});
+
+test('a raw library is sealed in place when a credential store turns up, and its games still open', async () => {
+  const d = dir();
+  const plain = makeStore(d, undefined);
+  await plain.putGame({ id: 'g1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 12, pv: [] }]], pm: [null, {}] });
+  const rawBefore = fs.readFileSync(keyFileIn(d));
+  assert.equal(JSON.parse(rawBefore.toString()).form, 'raw', 'the library starts with its key on the disk');
+
+  // The keyring starts, or the folder arrives on a machine that has one: the same store, opened with
+  // a credential store available.
+  const p = osStore();
+  const sealed = makeStore(d, p);
+  assert.deepEqual(sealed.index().games.map(g => g.id), ['g1'], 'the library still opens');
+  assert.equal(sealed.writable(), true);
+  assert.deepEqual(sealed.game('g1').ev.length, 2, 'and the game inside it is readable');
+
+  const j = JSON.parse(fs.readFileSync(keyFileIn(d), 'utf8'));
+  assert.deepEqual({ v: j.v, form: j.form }, { v: 2, form: 'os' }, 'the file now says the OS holds the key');
+  assert.notDeepEqual(fs.readFileSync(keyFileIn(d)), rawBefore, 'the file on disk changed');
+  assert.ok(!fs.existsSync(keyFileIn(d) + '.tmp'), 'and no temporary file was left beside it');
+  // The same key: a second open on this machine reads the library exactly as before.
+  assert.deepEqual(loadKey(keyFileIn(d), p), loadKey(keyFileIn(d), p), 'the key did not change');
+  assert.deepEqual(makeStore(d, p).index().games.map(g => g.id), ['g1'], 'and the library still opens through it');
+  // The trade the sealing makes, stated where it can be seen: a sealed key needs the store that
+  // sealed it. A machine with none is told so and offered the set-aside, the same as a library made
+  // on a machine with a keyring has always been.
+  assert.throws(
+    () => loadKey(keyFileIn(d), undefined),
+    e => /** @type {any} */ (e).code === 'key_os_locked',
+    'and a machine with no credential store can no longer open it'
+  );
+});
+
+test('a credential store that cannot seal leaves a raw library exactly as it was', async () => {
+  const d = dir();
+  const plain = makeStore(d, undefined);
+  await plain.putGame({ id: 'g2', pgn: '[White "b"]\n\n1. d4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 5, pv: [] }]], pm: [null, {}] });
+  const before = fs.readFileSync(keyFileIn(d));
+  const broken = {
+    enc: () => {
+      throw new Error('no keyring here');
+    },
+    dec: () => {
+      throw new Error('nothing to open');
+    }
+  };
+  const s = makeStore(d, broken);
+  assert.deepEqual(s.index().games.map(g => g.id), ['g2'], 'the library still opens');
+  assert.deepEqual(fs.readFileSync(keyFileIn(d)), before, 'and the key file is byte for byte what it was');
+  assert.ok(!fs.existsSync(keyFileIn(d) + '.tmp'), 'with nothing left beside it');
+  // A store that seals but cannot open its own blob again is refused too: writing that blob would
+  // lock the library on the next launch.
+  const oneWay = { enc: b => Buffer.concat([Buffer.from('OS:'), b]), dec: () => Buffer.from('wrong length') };
+  const t = makeStore(d, oneWay);
+  assert.deepEqual(t.index().games.map(g => g.id), ['g2'], 'the library opens through the raw key');
+  assert.deepEqual(fs.readFileSync(keyFileIn(d)), before, 'and the file is still untouched');
 });
 
 test('a key held by another machine says which, instead of "not a valid key"', () => {
@@ -267,4 +330,126 @@ test('every seal uses a fresh random IV, and every open checks the tag', () => {
   assert.throws(() => open(k, JSON.stringify({ ...a, tag: flip(a.tag) }), [AAD_WRITE]), 'a changed tag is refused');
   assert.throws(() => open(k, JSON.stringify(a), [Buffer.from('chesslens-v2|game|another')]), 'the tag covers the file it was written for');
   assert.deepEqual(open(k, JSON.stringify(a), [AAD_WRITE]), { x: 1 }, 'and the untouched file opens');
+});
+
+// ---- the migration, on the terms the security review set ----
+// It is one write of a few hundred bytes that decides whether a library's key sits on the disk in
+// the clear. These hold the conditions it has to meet: atomic, recoverable, honest about what
+// happened, and never a reason to refuse a key that still works.
+
+test('the temporary file is beside the key, and the old key is never removed first', async () => {
+  const d = dir();
+  makeStore(d, undefined).index();
+  const keyPath = keyFileIn(d);
+  const seen = [];
+  const realOpen = fs.openSync,
+    realRename = fs.renameSync,
+    realUnlink = fs.unlinkSync;
+  // Only the opens that write are interesting: reading the key file is not a write to it, and the
+  // assertion below is about which file is written and where.
+  fs.openSync = function (p, flags, ...rest) {
+    if (String(flags).includes('w')) seen.push(['open-w', p]);
+    return realOpen.call(fs, p, flags, ...rest);
+  };
+  fs.renameSync = function (from, to) {
+    seen.push(['rename', from, to]);
+    return realRename.call(fs, from, to);
+  };
+  fs.unlinkSync = function (p) {
+    seen.push(['unlink', p]);
+    return realUnlink.call(fs, p);
+  };
+  try {
+    loadKey(keyPath, osStore());
+  } finally {
+    fs.openSync = realOpen;
+    fs.renameSync = realRename;
+    fs.unlinkSync = realUnlink;
+  }
+  const opened = seen.filter(x => x[0] === 'open-w').map(x => x[1]);
+  assert.deepEqual(opened, [keyPath + '.tmp'], 'the only file written is the temporary one, and it is the key file\'s own name plus .tmp');
+  assert.equal(path.dirname(opened[0]), path.dirname(keyPath), 'in the same folder, so the rename is a real replace');
+  const renamed = seen.filter(x => x[0] === 'rename');
+  assert.deepEqual(renamed, [['rename', keyPath + '.tmp', keyPath]], 'and the only step that touches the key file is the rename over it');
+  assert.equal(seen.filter(x => x[0] === 'unlink' && x[1] === keyPath).length, 0, 'the old key file is never removed');
+});
+
+test('a migration that dies before the rename leaves a library that opens', async () => {
+  const d = dir();
+  const s = makeStore(d, undefined);
+  await s.putGame({ id: 'i1', pgn: '[White "c"]\n\n1. c4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 7, pv: [] }]], pm: [null, {}] });
+  const before = fs.readFileSync(keyFileIn(d));
+  // The exact state a kill between the write and the rename leaves: a temporary file that is a
+  // valid sealed body, and the real key file still raw.
+  fs.writeFileSync(keyFileIn(d) + '.tmp', JSON.stringify({ v: 2, form: 'os', key: Buffer.from('half a migration').toString('base64') }));
+  const after = makeStore(d, osStore());
+  assert.deepEqual(after.index().games.map(g => g.id), ['i1'], 'the next launch opens the library');
+  assert.deepEqual(after.game('i1').ev.length, 2, 'with the game inside it readable');
+  assert.ok(!fs.existsSync(keyFileIn(d) + '.tmp'), 'and the leftover temporary file is gone');
+  assert.notDeepEqual(fs.readFileSync(keyFileIn(d)), before, 'the key it migrated from is now sealed');
+});
+
+test('a failed rename keeps the old key file and the library open, and says which failure it was', async () => {
+  const d = dir();
+  const s = makeStore(d, undefined);
+  await s.putGame({ id: 'r1', pgn: '[White "d"]\n\n1. Nf3 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 3, pv: [] }]], pm: [null, {}] });
+  const before = fs.readFileSync(keyFileIn(d));
+  const realRename = fs.renameSync;
+  fs.renameSync = () => {
+    throw Object.assign(new Error('EXDEV: cross-device link'), { code: 'EXDEV' });
+  };
+  let got;
+  try {
+    got = loadKey(keyFileIn(d), osStore());
+  } finally {
+    fs.renameSync = realRename;
+  }
+  assert.equal(got.length, 32, 'the key still comes back');
+  assert.deepEqual(fs.readFileSync(keyFileIn(d)), before, 'the key file on disk is byte for byte what it was');
+  assert.ok(!fs.existsSync(keyFileIn(d) + '.tmp'), 'and the temporary file is not left behind');
+  const st = keyProtection();
+  assert.equal(st.form, 'raw', 'the state still says the key is raw');
+  assert.equal(st.migration, 'rename-failed', 'and names the failure, so a log can tell it from a machine with no keyring');
+  assert.equal(makeStore(d, undefined).writable(), true, 'the library is not read-only over a failed migration');
+  assert.deepEqual(makeStore(d, undefined).index().games.map(g => g.id), ['r1'], 'and it still opens');
+});
+
+test('no credential store and a failed migration are two different states, and neither carries the key', async () => {
+  const d = dir();
+  const plain = makeStore(d, undefined);
+  await plain.putGame({ id: 'k1', pgn: '[White "e"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 1, pv: [] }]], pm: [null, {}] });
+  const raw = JSON.parse(fs.readFileSync(keyFileIn(d), 'utf8')).key;
+
+  loadKey(keyFileIn(d), undefined);
+  assert.deepEqual(keyProtection(), { form: 'raw', migration: 'no-store', created: false }, 'a machine with no keyring says so');
+
+  const broken = {
+    enc: () => {
+      throw new Error('no keyring');
+    },
+    dec: () => {
+      throw new Error('nothing to open');
+    }
+  };
+  loadKey(keyFileIn(d), broken);
+  assert.deepEqual(keyProtection(), { form: 'raw', migration: 'seal-failed', created: false }, 'a keyring that refused is its own state');
+
+  const p = osStore();
+  loadKey(keyFileIn(d), p);
+  assert.deepEqual(keyProtection(), { form: 'os', migration: 'migrated', created: false }, 'and a successful one is a third');
+
+  // The state is words only: the key is not in it, in any form a log or a diagnostics dump could
+  // print. This is the assertion that keeps a future field from carrying bytes.
+  const dumped = JSON.stringify(keyProtection());
+  assert.equal(dumped.includes(raw), false, 'the key is not in the state');
+  assert.equal(/[A-Za-z0-9+/]{40,}/.test(dumped), false, 'and no long base64 run is either');
+  assert.deepEqual(Object.keys(keyProtection()).sort(), ['created', 'form', 'migration'], 'three words and a flag');
+});
+
+test('a new library on a machine with no keyring is the one case flagged for the warning', async () => {
+  const d = dir();
+  loadKey(keyFileIn(d), undefined);
+  assert.equal(keyProtection().created, true, 'the launch that made it is told');
+  loadKey(keyFileIn(d), undefined);
+  assert.equal(keyProtection().created, false, 'the next launch is not');
 });

@@ -100,8 +100,23 @@ async function start({ root, engine, port = 0, dataDir, protect, key, version, f
     port: () => actualPort,
     engine: () => eng,
     engineError: () => engError,
-    secure: () => !!protect
+    secure: () => !!protect,
+    // What the key file is, and what happened to it when it was opened. Read by /api/info so the
+    // settings screen can say which protection this library has, and written to the log below so a
+    // migration that failed is a line a maintainer can find rather than a silence.
+    keyState: () => require('./store/crypto.js').keyProtection()
   };
+  // The two raw states are not the same thing and are not logged the same way. "no-store" is the
+  // normal condition of a machine without a keyring: one line, once, at startup, and nothing else.
+  // A credential store that was there and did not take the key is a fault - a fixable one - so it
+  // is logged as a warning with the reason. No key material reaches this line: keyState() carries
+  // words, never bytes.
+  {
+    const ks = ctx.keyState();
+    if (ks.migration === 'no-store') log.note('key: raw storage, no credential store on this machine');
+    else if (ks.migration === 'migrated') log.note('key: raw key sealed with the system credential store');
+    else if (ks.migration) log.note('key: WARN a credential store is present and the key was not sealed (' + ks.migration + ')');
+  }
   const server = http.createServer(createRouter(ctx));
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   actualPort = server.address().port;

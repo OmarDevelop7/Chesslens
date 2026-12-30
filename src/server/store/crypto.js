@@ -82,7 +82,150 @@ function writeFreshKey(keyFile, body) {
   fs.renameSync(tmp, keyFile);
 }
 
+// What the key file turned out to be, and what happened when it was looked at. The store does not
+// need this to open the library - it is for the two places a person and a maintainer look: the
+// settings screen, and the log. It carries no key material, only these words.
+//
+// The two raw states are deliberately distinct. "No credential store on this machine" is the normal
+// condition of a machine without a keyring, and there is nothing to fix. "A credential store is
+// here and the migration failed" is a fault that can be fixed, and a fixable fault must not read
+// like a normal condition in a log or on a screen.
+const KEY_STATE = { form: '', migration: '', created: false };
+
+/** What the key file is, and what happened to it when it was opened. No key material. */
+function keyProtection() {
+  return { form: KEY_STATE.form, migration: KEY_STATE.migration, created: KEY_STATE.created };
+}
+
+// A migration that dies between writing the temporary file and renaming it leaves that file behind.
+// It is never read - the real key file is the only one this module opens - but it must not sit
+// there for ever, and a later launch has to open a working library without it. Best effort: a
+// temporary file that cannot be removed is not a reason to refuse the key that just opened.
+function clearStaleTmp(keyFile) {
+  try {
+    fs.unlinkSync(keyFile + '.tmp');
+  } catch (e) {
+    /* nothing was there, or it cannot be removed: neither changes the key */
+  }
+}
+
+// Rewriting the key file in place, for the one case where its contents change without the key
+// changing. A temporary file in the same folder, on the same filesystem - so the rename is a real
+// atomic replace, not a copy - flushed to the disk, then renamed over the old one. The old file is
+// never removed first: a rename either lands whole or leaves the old file exactly as it was, which
+// is what keeps the library open if anything here fails.
+//
+// Returns what happened, in words a log can carry: 'ok', 'write-failed' or 'rename-failed'.
+function rewriteKey(keyFile, body) {
+  const tmp = keyFile + '.tmp';
+  let fd;
+  try {
+    fd = fs.openSync(tmp, 'w', MODE_PRIVATE);
+    fs.writeFileSync(fd, body);
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd = undefined;
+  } catch (e) {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch (x) {
+        /* the handle went with the failure */
+      }
+    }
+    clearStaleTmp(keyFile);
+    return 'write-failed';
+  }
+  try {
+    fs.renameSync(tmp, keyFile);
+    return 'ok';
+  } catch (e) {
+    // The rename is the commit. It failed, so the old key file is still the one that opens the
+    // library and the temporary file is cleaned up rather than left as a second candidate.
+    clearStaleTmp(keyFile);
+    return 'rename-failed';
+  }
+}
+
+// A library made on a machine with no credential store keeps its key in the clear on disk. When one
+// turns up - the keyring starts, the folder moves to a machine that has one - the same 32 bytes can
+// be sealed and the file rewritten. Nothing about the games changes, because the key does not.
+//
+// Best-effort by design: every failure leaves the raw file exactly as it was and the library keeps
+// opening. What it must not do is stay silent - the result is recorded in KEY_STATE, and the server
+// writes the ones that are faults to the log.
+function sealAndRewrite(keyFile, sealed) {
+  if (!sealed || !sealed.length) return 'seal-failed';
+  const r = rewriteKey(keyFile, JSON.stringify({ v: 2, form: 'os', key: Buffer.from(sealed).toString('base64') }));
+  if (r === 'ok') {
+    KEY_STATE.form = 'os';
+    KEY_STATE.migration = 'migrated';
+  }
+  return r;
+}
+
+function migrateRawKey(keyFile, bytes, protect) {
+  if (!protect || typeof protect.enc !== 'function' || typeof protect.dec !== 'function') {
+    KEY_STATE.migration = 'no-store';
+    return 'no-store';
+  }
+  let sealed;
+  try {
+    sealed = protect.enc(bytes);
+  } catch (e) {
+    KEY_STATE.migration = 'seal-failed';
+    return 'seal-failed';
+  }
+  // Only a blob this store can open again is written: a seal that cannot be undone would lock the
+  // library on the next launch.
+  try {
+    const back = protect.dec(sealed);
+    if (!back || back.length !== KEY_BYTES || !back.equals(bytes)) {
+      KEY_STATE.migration = 'verify-failed';
+      return 'verify-failed';
+    }
+  } catch (e) {
+    KEY_STATE.migration = 'verify-failed';
+    return 'verify-failed';
+  }
+  const r = sealAndRewrite(keyFile, sealed);
+  if (r !== 'ok') KEY_STATE.migration = r;
+  return r;
+}
+
+async function migrateRawKeyAsync(keyFile, bytes, io) {
+  if (!io || typeof io.seal !== 'function') {
+    KEY_STATE.migration = 'no-store';
+    return 'no-store';
+  }
+  let sealed;
+  try {
+    sealed = await io.seal(bytes);
+  } catch (e) {
+    KEY_STATE.migration = 'seal-failed';
+    return 'seal-failed';
+  }
+  if (typeof io.unlock === 'function') {
+    try {
+      const back = Buffer.from(await io.unlock(sealed));
+      if (!back.equals(bytes)) {
+        KEY_STATE.migration = 'verify-failed';
+        return 'verify-failed';
+      }
+    } catch (e) {
+      KEY_STATE.migration = 'verify-failed';
+      return 'verify-failed';
+    }
+  }
+  const r = sealAndRewrite(keyFile, sealed);
+  if (r !== 'ok') KEY_STATE.migration = r;
+  return r;
+}
+
 function loadKey(keyFile, protect) {
+  KEY_STATE.form = '';
+  KEY_STATE.migration = '';
+  KEY_STATE.created = false;
   let raw;
   try {
     raw = fs.readFileSync(keyFile);
@@ -98,11 +241,26 @@ function loadKey(keyFile, protect) {
     const tmp = keyFile + '.tmp';
     fs.writeFileSync(tmp, body, { mode: MODE_PRIVATE });
     fs.renameSync(tmp, keyFile);
+    KEY_STATE.form = protect ? 'os' : 'raw';
+    // A library created on a machine with no credential store: the one moment the warning about an
+    // unprotected key is worth showing unprompted, because it is the moment the choice is made.
+    KEY_STATE.created = !protect;
+    if (!protect) KEY_STATE.migration = 'no-store';
     return fresh;
   }
+  clearStaleTmp(keyFile);
   const marked = readKeyFile(raw);
   if (marked) {
-    if (marked.form === 'raw') return keyBytes(marked.bytes);
+    if (marked.form === 'raw') {
+      const bytes = keyBytes(marked.bytes);
+      // The keyring turned up after this library was made: seal the same key and rewrite the file,
+      // so the key stops sitting on the disk in the clear. The key itself is returned either way -
+      // a migration that failed is not a library that cannot open.
+      KEY_STATE.form = 'raw';
+      migrateRawKey(keyFile, bytes, protect);
+      return bytes;
+    }
+    KEY_STATE.form = 'os';
     if (!protect) throw osLocked('there is no credential store on this machine');
     let out;
     try {
@@ -121,6 +279,9 @@ function loadKey(keyFile, protect) {
       if (k && k.length === KEY_BYTES) return k;
     } catch (e) {}
   }
+  // A bare key from before the marker is left exactly as it is: the file does not say which store
+  // holds it, and rewriting it would take the one thing that made it portable - it opens on any
+  // machine. The migration is for a file that says, in as many words, that its key is raw.
   if (raw.length === KEY_BYTES) return raw;
   throw Object.assign(new Error('the key file is not a valid key'), { code: 'key_unreadable' });
 }
@@ -134,11 +295,17 @@ function loadKey(keyFile, protect) {
 // Failure is the same failure as a key that cannot be read: key_os_locked, read-only, never a
 // plaintext fallback and never a fresh key written over an existing library.
 async function resolveKey(keyFile, io) {
+  KEY_STATE.form = '';
+  KEY_STATE.migration = '';
+  KEY_STATE.created = false;
   const st = readKeyState(keyFile);
   if (st.kind === 'missing') {
     const fresh = crypto.randomBytes(KEY_BYTES);
     if (!io || !io.seal) {
       writeFreshKey(keyFile, JSON.stringify({ v: 2, form: 'raw', key: fresh.toString('base64') }));
+      KEY_STATE.form = 'raw';
+      KEY_STATE.created = true;
+      KEY_STATE.migration = 'no-store';
       return fresh;
     }
     let sealed;
@@ -148,10 +315,17 @@ async function resolveKey(keyFile, io) {
       throw osLocked('the credential store refused it');
     }
     writeFreshKey(keyFile, JSON.stringify({ v: 2, form: 'os', key: Buffer.from(sealed).toString('base64') }));
+    KEY_STATE.form = 'os';
     return fresh;
   }
-  if (st.kind === 'raw') return keyBytes(st.bytes);
+  if (st.kind === 'raw') {
+    const bytes = keyBytes(st.bytes);
+    KEY_STATE.form = 'raw';
+    await migrateRawKeyAsync(keyFile, bytes, io);
+    return bytes;
+  }
   if (st.kind === 'os') {
+    KEY_STATE.form = 'os';
     if (!io || !io.unlock) throw osLocked('there is no credential store on this machine');
     let out;
     try {
@@ -201,4 +375,4 @@ function open(key, txt, aads) {
   throw last;
 }
 
-module.exports = { loadKey, resolveKey, readKeyState, seal, open, AAD, AAD_WRITE, aadV2, readKeyFile };
+module.exports = { loadKey, resolveKey, readKeyState, keyProtection, seal, open, AAD, AAD_WRITE, aadV2, readKeyFile };

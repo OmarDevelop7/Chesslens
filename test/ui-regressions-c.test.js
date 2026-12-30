@@ -227,3 +227,23 @@ test('Ctrl+V is left to the browser, so the paste it carries actually happens', 
   assert.equal(r.outside, false, 'Ctrl+V outside a field must reach the browser');
   assert.equal(r.inside, false, 'Ctrl+V in the PGN box must reach the browser, or nothing is pasted');
 });
+
+// The warning about an unprotected key is shown exactly when the app says the key is unprotected, so
+// the assertion is against the app's own report rather than against what this machine happens to
+// have. A runner with a keyring and a runner without one both pass, and neither can pass by accident
+// if the warning stops appearing where it is owed.
+test('2.4 the settings screen warns about an unprotected key exactly when the key is unprotected', { skip }, async () => {
+  const { ev, waitFor } = /** @type {any} */ (app);
+  const st = await ev(`fetch('/api/info').then(async r=>({status:r.status,key:(await r.json().catch(()=>null)||{}).key})).catch(()=>({status:0}))`);
+  await ev(`document.querySelector('[data-nav="set"]').click()`);
+  await waitFor("!!document.querySelector('#setc')", 'the settings card', 10000);
+  const warn = await ev("(()=>{const w=document.querySelector('#keywarn');return w?w.textContent.replace(/\\s+/g,' ').trim():''})()");
+  const form = st && st.key && st.key.form;
+  if (form === 'raw') {
+    assert.ok(warn.length > 0, 'the key is raw, so the warning is shown: ' + JSON.stringify(st));
+    assert.match(warn, /Raw Key Storage/, 'and names the storage state: ' + warn);
+    assert.match(warn, /AES-256-GCM/, 'with the cipher it is about: ' + warn);
+  } else {
+    assert.equal(warn, '', 'the key is not raw, so there is nothing to warn about: ' + JSON.stringify(st));
+  }
+});

@@ -27,7 +27,7 @@ export async function copyTxt(t) {
     try {
       ok = document.execCommand('copy');
     } catch (_) {
-      ok = false;
+      /* no execCommand here either: the toast below says it did not land */
     }
     a.remove();
     toast(ok ? L('تم النسخ', 'Copied') : L('تعذّر النسخ — الصق يدويًا', 'Copy failed — paste it manually'));

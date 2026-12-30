@@ -3,4 +3,7 @@
 
 import { $ } from './dom.js';
 
-export function toast(s){const e=$('#toast');e.textContent=s;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2000)}
+// A toast lives for two seconds, except where the message is one the reader has to be able to finish
+// reading - the warning about an unprotected key is three lines in the settings screen and one line
+// here, and one line of it still needs longer than two seconds.
+export function toast(s,ms){const e=$('#toast');e.textContent=s;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',ms||2000)}

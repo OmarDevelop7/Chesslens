@@ -128,6 +128,10 @@ let ENGT='',ABORT=null;const WPEND=new Set();
 // per-position budget and its whole-stage cap from this, so a laptop with several
 // cores gets a real search and a weak machine still finishes.
 let CORES=1,JUDGE_D=0,SECURE=false;
+// What protects the library's key: {form:'os'|'raw', migration:'...', created:bool}, words only. The
+// settings screen prints the warning from this, and a library created without a credential store says
+// so once, on the launch that created it, instead of on every launch.
+let KEYPROT=/** @type {any} */ (null);
 const vCap=()=>Math.max(15000,Math.min(90000,20000*CORES));
 const CANC=()=>Object.assign(new Error('cancelled'),{code:'aborted'});
 // The level a machine gets when the user has not chosen one; the rule is levelFor in the store, so
@@ -149,11 +153,19 @@ let NATIVE_TIMER=/** @type {any} */ (0),NATIVE_FAILS=0,NATIVE_WHY='';
 async function startNative(){
  const j=await api('/api/info');
  if(!j.name)throw new Error((j&&j.message)||'the engine is not running');
- POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;
+ POOL=Array.from({length:Math.max(1,Math.min(8,j.pool||1))},()=>({native:true}));KIND='native';SECURE=!!j.secure;KEYPROT=j.key||null;
+ noteNewRawKey();
  const th=n=>n+(n===1?' thread':' threads');
  CORES=Math.max(1,j.cores||j.threads||1);
  ENGT=(j.pool>1?`${j.name} · ${j.pool}×${th(j.threads)} · ${j.hash}MB`:`${j.name} · ${th(j.threads)} · ${j.hash}MB`);
  return j}
+/* The one unprompted telling about the key: this launch created the library and there was no
+   credential store to hold its key. Every later launch is quiet - Settings carries the warning from
+   then on - because a sentence that repeats on every start stops being read. */
+function noteNewRawKey(){
+ if(!KEYPROT||!KEYPROT.created||KEYPROT.form!=='raw')return;
+ toast(L('حماية المفتاح محدودة — مفتاح التشفير محفوظ على هذا الجهاز دون حماية من نظام إدارة بيانات الاعتماد. التفاصيل في الإعدادات.','Limited key protection — the encryption key is stored on this device without the system credential store. Details in Settings.'),5000);
+}
 async function initPool(){
  for(let i=0;i<=NATIVE_WAIT.length;i++){
   if(i)await new Promise(r=>setTimeout(r,NATIVE_WAIT[i-1]));
@@ -1817,7 +1829,7 @@ function repairOwnAccount(){
   SET.me[s]=best;SET.prof={...(SET.prof||{}),[s]:{...prof,name:best}};changed=true;
  }
  return changed}
-(async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame,confirmDelete:dlgDelete});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE});wireImport({renderMe,refreshAcct});syncNavGame();
+(async()=>{drawSign();await store.load();if(repairOwnAccount())store.set().catch(()=>{});setSite('c');wireLibrary({syncNav:syncNavGame,confirmDelete:dlgDelete});wireStats({renderMe});wireSettings({depths,dlgRestore,renderRecent,renderAbout:renderSetAbout,fitPage,engineType:()=>ENGT,version:()=>VERSION,isSecure:()=>SECURE,keyState:()=>KEYPROT});wireImport({renderMe,refreshAcct});syncNavGame();
  $('#iuser').value=SET.me.c||'';applyMotion();applyLang(true);renderMe();['c','l'].filter(s=>SET.me[s]).forEach(s=>refreshAcct(s));route('home');loadSounds();backfillCountries().catch(()=>{});ensureEngine().then(()=>{fillDepth();if(VIEW==='set')renderSet()}).catch(()=>{})})();
 
 /* ---------- dialogs ----------

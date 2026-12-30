@@ -21,10 +21,30 @@ const hooks = {
   fitPage: () => {},
   engineType: () => '',
   version: () => '',
-  isSecure: () => false
+  isSecure: () => false,
+  keyState: () => /** @type {any} */ (null)
 };
 /** app.js gives the screen the pieces of itself it cannot import. */
 export const wireSettings = h => Object.assign(hooks, h);
+
+/* The warning about a key that sits on the disk unprotected.
+   It is shown beside the protection status, and only while that is what the library has. A machine
+   with no credential store is a normal condition, but it is also the one condition where the
+   encryption does less than a reader would assume, so it is said in full rather than in a footnote:
+   what the cipher is, what protects the key, and what that means if someone reaches the files. A
+   credential store that was there and did not take the key is a different sentence on top of it -
+   a fault that can be fixed must not read like the normal case. */
+function keyWarn(){
+ const k = hooks.keyState && hooks.keyState();
+ if(!k || k.form !== 'raw') return '';
+ const failed = !!k.migration && k.migration !== 'no-store' && k.migration !== 'migrated';
+ return `<div class="ro t2" id="keywarn"><div class="fx"><div style="color:#FF9F0A;font-weight:600">${L('حماية المفتاح محدودة','Limited key protection')}</div>
+   <div class="sm" style="line-height:1.7;margin-top:4px">${L('مكتبة ChessLens تستخدم تشفير AES-256-GCM، لكن مفتاح التشفير محفوظ على الجهاز دون حماية بواسطة نظام إدارة بيانات الاعتماد.','ChessLens encrypts the library with AES-256-GCM, but the encryption key is stored on this device without protection from the system credential store.')}</div>
+   <div class="sm" style="line-height:1.7;margin-top:4px">${L('إذا تمكن شخص من الوصول إلى ملفات المكتبة ومفتاحها، فقد يستطيع قراءة بيانات اللعبة.','If someone can reach both the library files and its key, they may be able to read your game data.')}</div>
+   <div class="sm n" dir="ltr" style="margin-top:6px">${L('حالة التخزين','Storage state')}: Raw Key Storage</div>
+   ${failed?`<div class="sm" style="line-height:1.7;margin-top:6px">${L('يوجد نظام إدارة بيانات اعتماد على هذا الجهاز لكنه لم يتمكن من حماية المفتاح ('+k.migration+').','A system credential store is present on this device but could not protect the key ('+k.migration+').')}</div>`:''}
+  </div></div>`;
+}
 
 /* ---------- settings ---------- */
 export function renderSet(){
@@ -115,6 +135,9 @@ export function renderSet(){
      `<div class="ro" id="ktout" hidden></div>`+
      row(`<span class="sm">${L('ChessLens يعمل على جهازك. ألعابك وتحليلاتك لا تُرسل إلى أي مكان.','ChessLens runs on your device. Your games and analysis are not sent anywhere.')}</span>`,'t2')+
      row(`<span class="sm">${libLine}</span>`,'t2')+
+     // Directly under the sentence that says how the library is protected, because it is the rest
+     // of that sentence: what protects the key, and what that costs if the files are reached.
+     keyWarn()+
      `<div class="ro t2" id="aboutgrp"></div>`)}
 
   </div>

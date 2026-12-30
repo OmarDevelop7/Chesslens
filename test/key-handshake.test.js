@@ -68,13 +68,29 @@ test('a sealed key opens through main, once', async () => {
   assert.equal(seen.unlocked, 1);
 });
 
-test('a raw key is read without asking anyone', async () => {
+// This used to assert that a raw key is read without a single call to main. That was the old
+// policy, and the security review changed it: a library whose key sits on the disk in the clear is
+// sealed as soon as a credential store is there to hold it. So the raw key is read, sealed once,
+// and the file says so from then on - the cost is one seal and one check on the launch that
+// migrates, and one unlock per launch after it, which is what a library made with a keyring has
+// always paid.
+test('a raw key is read, sealed once, and never sealed again', async () => {
   const d = dir(),
     f = path.join(d, 'key.bin');
   fs.writeFileSync(f, JSON.stringify({ v: 2, form: 'raw', key: KEY.toString('base64') }));
   const { io, seen } = ioFor();
-  assert.deepEqual(await resolveKey(f, io), KEY);
-  assert.equal(seen.unlocked + seen.sealed, 0);
+  assert.deepEqual(await resolveKey(f, io), KEY, 'the same key comes back');
+  assert.equal(seen.sealed, 1, 'and it is handed to the credential store once');
+  const stored = JSON.parse(fs.readFileSync(f, 'utf8'));
+  assert.equal(stored.form, 'os', 'the file now says the OS holds it');
+  // Whether the key is still legible inside the blob is the credential store's business, and this
+  // stand-in does not encrypt at all - it prefixes the bytes. The assertion that the clear key is
+  // gone lives in test/keys.test.js, where the stand-in actually transforms them.
+  seen.sealed = 0;
+  seen.unlocked = 0;
+  assert.deepEqual(await resolveKey(f, io), KEY, 'the next launch reads it the sealed way');
+  assert.equal(seen.sealed, 0, 'and does not seal it again');
+  assert.equal(seen.unlocked, 1, 'one unlock, which is what an OS-held key costs');
 });
 
 test('when main refuses, the failure is key_os_locked - never a plaintext fallback, never a new key', async () => {
