@@ -98,6 +98,28 @@ async function launch(env) {
   return { call, ev, until, api, press, shot, nav, close, events, profile, log: () => log };
 }
 
+/* ---------- wait for the motion to finish, so the sample is about the layout ----------
+ * The detector measures rectangles, and a rectangle is the layout only once the motion that moves it
+ * has finished. Every screen arrives with a rise and a stagger, and the sample was taken a fixed 420ms
+ * after the resize whatever was still running: the same commit then read 0, 14 and 36 depending on how
+ * far the entrances had got. This waits for every animation with a finite number of iterations, then
+ * for a few frames, and returns how many endless ones are still running (a spinner, a loop) so the
+ * report can say what was left moving. */
+const SETTLE = `(async () => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  for (let i = 0; i < 80; i++) {
+    const running = document.getAnimations().filter(a => {
+      if (a.playState !== 'running' && a.playState !== 'pending') return false;
+      const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+      return !t || t.iterations !== Infinity;
+    });
+    if (!running.length) break;
+    await new Promise(r => setTimeout(r, 40));
+  }
+  await frame(); await frame(); await frame();
+  return document.getAnimations().filter(a => a.playState === 'running').length;
+})()`;
+
 /* ---------- the layout detector: runs inside the page ---------- */
 const DETECT = `(() => {
   const view = [...document.querySelectorAll('[id^=v-]')].find(e => !e.hidden && e.offsetParent !== null);
@@ -108,15 +130,33 @@ const DETECT = `(() => {
   for (const e of els) { if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const c = getComputedStyle(e); if (c.display === 'inline') continue;
     if (e.scrollWidth > e.clientWidth + 2 && c.textOverflow !== 'ellipsis') out.push({ k: 'text-cut-sideways', el: d(e), text: e.textContent.trim().slice(0, 28) });
     if (e.scrollHeight > e.clientHeight + 3 && /hidden|clip/.test(c.overflowY)) out.push({ k: 'text-cut-vertically', el: d(e), text: e.textContent.trim().slice(0, 28) }); }
+  // What is painted, not what the text would be if nothing clipped it. A name shortened with an
+  // ellipsis still reports a range as wide as the whole name, so measuring that counted a row that
+  // shortens correctly as sliced text and as overlapping the label beside it. Each rect is cut down
+  // to the nearest ancestor that clips; the original is kept, so text cut by an ancestor without an
+  // ellipsis is still reported.
   const rects = []; const tw = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
-  for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) if (q.width > 3 && q.height > 3) rects.push({ p, q, t: n.textContent.trim().slice(0, 24) }); }
+  const paint = (q, p) => {
+    let v = { left: q.left, right: q.right, top: q.top, bottom: q.bottom }, shortened = false;
+    for (let a = p.parentElement; a && a !== view.parentElement; a = a.parentElement) {
+      const c = getComputedStyle(a);
+      if (!/hidden|clip/.test(c.overflowX) && !/hidden|clip/.test(c.overflowY)) continue;
+      const ar = a.getBoundingClientRect();
+      v = { left: Math.max(v.left, ar.left), right: Math.min(v.right, ar.right), top: Math.max(v.top, ar.top), bottom: Math.min(v.bottom, ar.bottom) };
+      shortened = c.textOverflow === 'ellipsis';
+      break;
+    }
+    v.width = Math.max(0, v.right - v.left); v.height = Math.max(0, v.bottom - v.top);
+    return { v, shortened };
+  };
+  for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { if (!(q.width > 3 && q.height > 3)) continue; const { v, shortened } = paint(q, p); if (v.width > 3 && v.height > 3) rects.push({ p, q: v, o: q, shortened, t: n.textContent.trim().slice(0, 24) }); } }
   const seen = new Set();
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; if (a.p === b.p || (a.p.contains(b.p) && a.p.childNodes.length === 1)) continue;
     const ix = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), iy = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top);
     if (ix > 2 && iy > 4 && ix * iy > 0.25 * Math.min(a.q.width * a.q.height, b.q.width * b.q.height)) { const key = a.t + '|' + b.t; if (!seen.has(key)) { seen.add(key); out.push({ k: 'text-over-text', a: a.t + ' [' + d(a.p) + ']', b: b.t + ' [' + d(b.p) + ']' }); } } }
   for (const e of els) { const r = e.getBoundingClientRect(); if ((r.right > innerWidth + 2 || r.left < -2) && !e.closest('[style*="overflow"],.scroll,.hs,.tabs')) { const t = e.textContent.trim().slice(0, 20); if (t && e.children.length < 3) out.push({ k: 'outside-window', el: d(e), text: t }); } }
   for (const e of view.querySelectorAll('button, .bt, [role=button]')) { if (!vis(e)) continue; const tn = [...e.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()) || (e.querySelector('span') && e.querySelector('span').firstChild); if (!tn || tn.nodeType !== 3) continue; const rg = document.createRange(); rg.selectNodeContents(tn); const q = rg.getBoundingClientRect(), r = e.getBoundingClientRect(); const dy = (q.top + q.height / 2) - (r.top + r.height / 2); if (Math.abs(dy) > 3 && r.height > 20) out.push({ k: 'label-not-centred', el: d(e), text: tn.textContent.trim().slice(0, 18), offBy: Math.round(dy) + 'px' }); }
-  for (const x of rects) { if (getComputedStyle(x.p).textOverflow === 'ellipsis') continue; for (let a = x.p; a && a !== view.parentElement; a = a.parentElement) { const c = getComputedStyle(a); if (/hidden|clip/.test(c.overflowX)) { const ar = a.getBoundingClientRect(); if (x.q.right > ar.right + 1.5 || x.q.left < ar.left - 1.5) { out.push({ k: 'text-sliced-by-ancestor', text: x.t, el: d(x.p), clippedBy: d(a) }); break; } } } }
+  for (const x of rects) { if (x.shortened || getComputedStyle(x.p).textOverflow === 'ellipsis') continue; for (let a = x.p; a && a !== view.parentElement; a = a.parentElement) { const c = getComputedStyle(a); if (/hidden|clip/.test(c.overflowX)) { const ar = a.getBoundingClientRect(); if (x.o.right > ar.right + 1.5 || x.o.left < ar.left - 1.5) { out.push({ k: 'text-sliced-by-ancestor', text: x.t, el: d(x.p), clippedBy: d(a) }); break; } } } }
   const big = rects.filter(x => parseFloat(getComputedStyle(x.p).fontSize) >= 20).sort((a, b) => a.q.top - b.q.top);
   for (const x of big) { if (/[\\d.,%+\\-\u2212:\\s\u00b7\\/]+$/.test(x.t)) continue; const below = rects.filter(y => y.p !== x.p && y.q.top >= x.q.bottom - 1 && y.q.top - x.q.bottom < 400 && y.q.left < x.q.right && y.q.right > x.q.left).sort((a, b) => a.q.top - b.q.top)[0]; if (below && below.q.top - x.q.bottom < 4 && parseFloat(getComputedStyle(below.p).fontSize) < parseFloat(getComputedStyle(x.p).fontSize)) out.push({ k: 'no-air-under-heading', heading: x.t, next: below.t, gap: Math.round(below.q.top - x.q.bottom) + 'px' }); }
   const sk = new Set(), dd = []; for (const o of out) { const k = JSON.stringify(o); if (!sk.has(k)) { sk.add(k); dd.push(o); } }
@@ -219,10 +259,13 @@ async function main() {
       let boxed = true; try { await app.until("!!document.querySelector('#impdet')", 'the error box', 12000); } catch (e) { boxed = false; }
       const sentence = String(await app.ev("(document.querySelector('.st-rule .sm')||{}).textContent||''")).trim();
       const tech = String(await app.ev("(document.querySelector('#imptech')||{}).textContent||''")).trim();
-      const copyBtn = await app.ev("!!document.querySelector('#impcopy')");
+      // 6888585 deleted the Copy button from this card on purpose; the technical line is selectable
+      // text now. What the gate checks is the design that ships - the line is on screen, and a person
+      // can select it - not a button that is gone.
+      const techSel = await app.ev("(()=>{const d=document.querySelector('#impdet');if(d)d.open=true;const e=document.querySelector('#imptech');if(!e)return null;const c=getComputedStyle(e),r=e.getBoundingClientRect();return {us:String(c.userSelect||c.webkitUserSelect||''),w:Math.round(r.width),h:Math.round(r.height),n:(e.textContent||'').trim().length}})()");
       rec('errors', 'a failed import shows a sentence a person can act on, not the code', boxed && sentence.length > 10 && !/^(blocked|upstream|network|rate_limited)$/.test(sentence), sentence.slice(0, 90));
       rec('errors', 'the technical line carries the status, the code and the host', /HTTP \d{3}/.test(tech) && /chess\.com/.test(tech), tech.slice(0, 120));
-      rec('errors', 'the technical line can be copied in one click', copyBtn === true);
+      rec('errors', 'the technical line is on screen as selectable text', !!techSel && techSel.w > 40 && techSel.h > 6 && techSel.n > 10 && techSel.us !== 'none', techSel ? techSel.n + ' chars, user-select ' + (techSel.us || 'default') + ', ' + techSel.w + 'x' + techSel.h : 'no #imptech');
       mock.M.fail = false;
       // The same question the reader asks after that box: can this machine reach the hosts at all?
       const nc = await app.api('/api/netcheck'); let ncj = {}; try { ncj = JSON.parse(nc.t); } catch (e) { /* not json */ }
@@ -377,9 +420,13 @@ async function main() {
           await app.call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(420);
           for (const s of ['home', 'lib', 'stats', 'set', 'board', 'game']) {
             if (s === 'game') { await app.nav('lib'); await app.ev("document.querySelector('[data-open=g0]').click()"); await sleep(800); } else await app.nav(s);
+            const still = await app.ev(SETTLE);
             const r = await app.ev(DETECT); total += r.total;
+            if (still) console.log(`        (${still} endless animation(s) still running on ${lang} ${w}x${h} ${s})`);
             for (const i of r.issues) { byKind[i.k] = (byKind[i.k] || 0) + 1; (sample[i.k] = sample[i.k] || []).push(`${lang} ${w}x${h} ${s}: ${JSON.stringify(i)}`); }
-            if (SHOTS && r.total) await app.shot(`layout-${lang}-${w}x${h}-${s}.png`);
+            // A screenshot of a failing screen has to show what failed, and the defect is often below
+            // the fold: the view is scrolled to its end before the picture is taken.
+            if (SHOTS && r.total) { await app.ev("(()=>{const v=[...document.querySelectorAll('[id^=v-]')].find(e=>!e.hidden&&e.offsetParent!==null);if(v)v.scrollTop=v.scrollHeight;return 1})()"); await sleep(200); await app.shot(`layout-${lang}-${w}x${h}-${s}.png`); }
           }
         }
       }

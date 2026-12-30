@@ -1451,13 +1451,10 @@ document.addEventListener('click',e=>{
  if(d.tab){setTab(d.tab);return}
  const st=/** @type {HTMLElement} */ (e.target).closest('#ststop');
  if(st){cancelAnalysis();return}
-  const cp=/** @type {HTMLElement} */ (e.target).closest('#impcopy');
- // The technical line exists so it can be sent to someone; a Copy button is the difference between
- // "read it off the screen" and "one click". Clipboard writes can be refused, and a silent no-op
- // reads as a broken button, so the refusal says so.
+ // One copy path for anything that offers its text on a data attribute. Clipboard writes can be
+ // refused, and a silent no-op reads as a broken button, so the refusal says so.
  const anycp=/** @type {HTMLElement} */ (e.target).closest('[data-copy]');
  if(anycp){const t=anycp.dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
- if(cp){const t=/** @type {HTMLElement} */ (cp).dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
 const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(ag){doImport();return}
  const sg=/** @type {HTMLElement} */ (e.target).closest('#stgo');
