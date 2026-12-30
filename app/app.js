@@ -503,7 +503,9 @@ class Explorer{
 const EX=new Explorer({bd:'#bd1',wrap:'#bw1',lines:'#ln',flip:()=>flip,onMove:(m,x)=>RT?retryCheck(m):x.analyze(),btns:x=>`<button class="btn sm" data-x="back">${ic('house')} ${L('العودة إلى اللعبة','Back to game')}</button>${RT?((RT.verdict==='no'?`<button class="btn sm pri" data-x="again">${ic('rotate-ccw')} ${L('حاول مرة أخرى','Try again')}</button>`:RT.verdict==='yes'?`<button class="btn sm pri" data-x="next">${RT.k+1>=RT.L.length?L('تم','Done'):L('التالي','Next')}</button>`:'')+(RT.verdict?`<button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`:`<button class="btn sm" data-x="hint">${ic('lightbulb')} ${L('الحل','Solution')}</button><button class="btn sm" data-x="skip">${ic('chevron-right')} ${L('تخطّي','Skip')}</button>`)):''}`});
 Object.defineProperty(EX,'on',{get(){return this._on===true},set(v){this._on=!!v;document.body.classList.toggle('x-on',!!v)}});
 /* ---------- game view ---------- */
-const accOf=c=>{const a=P.acc&&P.acc[c];return a?Math.round(a*10)/10:0};
+// null, not zero, when the analysis judged nothing for this side: the card says it does not know.
+// A zero here is the same number gameAccuracy stopped writing, printed one layer up.
+const accOf=c=>{const a=P.acc&&P.acc[c];return a==null||!isFinite(a)?null:Math.round(a*10)/10};
 const nm=c=>c==='w'?(P.hd.White||L('الأبيض','White')):(P.hd.Black||L('الأسود','Black')),rtg=c=>c==='w'?P.hd.WhiteElo:P.hd.BlackElo;
 // A player's name and the rating that belongs to it are one unit, the way a SAN is one unit. In an
 // Arabic sentence they are two separate runs, and the bidi algorithm puts the isolated number in
@@ -782,7 +784,8 @@ function renderSum(){
  const tpi=tpIndex(),km=top.map(x=>x[1]);
  if(tpi>=0&&km.indexOf(tpi)<0)km.push(tpi);
  km.sort((a,b)=>a===tpi?-1:b===tpi?1:R[b].loss-R[a].loss);
- const acc=['w','b'].map(c=>`<div><div class="num n">${stale?dash:accOf(c).toFixed(1)+'%'}</div><div class="sm">${esc(nm(c))} · ${L('الدقة','Accuracy')}</div></div>`).join('');
+ const accTxt=c=>{const v=accOf(c);return stale||v==null?dash:v.toFixed(1)+'%'};
+ const acc=['w','b'].map(c=>`<div><div class="num n">${accTxt(c)}</div><div class="sm">${esc(nm(c))} · ${L('الدقة','Accuracy')}</div></div>`).join('');
  // Every verdict the judge can produce, in the app's own order: a tally that leaves one out is a
  // row that does not add up to the number of moves the side played.
  // Each verdict carries the mark the move list and the move rows already use for it: the same
@@ -792,7 +795,7 @@ function renderSum(){
  // label between them. Counting one player's verdicts made the reader do the comparison in their
  // head, which is the one thing this table exists to save.
  const avOf=c=>(P&&P.meta&&P.meta.av&&P.meta.av[c])||null;
- const who=c=>`<div class="vp ${c}">${avatar(nm(c),avOf(c),1)}<span class="vpn"><b class="nm">${esc(nm(c))}</b><span class="sm n">${stale?dash:accOf(c).toFixed(1)+'%'}</span></span></div>`;
+ const who=c=>`<div class="vp ${c}">${avatar(nm(c),avOf(c),1)}<span class="vpn"><b class="nm">${esc(nm(c))}</b><span class="sm n">${accTxt(c)}</span></span></div>`;
  // The row is the mark and the two counts, nothing else: the badge carries the verdict on its
  // own and the names only made the table wide and loud. The names are still there for a screen
  // reader, on the row, in the reader's language.
