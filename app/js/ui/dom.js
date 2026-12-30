@@ -19,10 +19,14 @@ export const $$ = s => [...document.querySelectorAll(s)];
  *
  * `raw()` is the only way markup gets through, and it is greppable on purpose.
  */
-export const raw = s => ({ __html: String(s == null ? '' : s) });
+// The marker is a symbol, not a property name. With `'__html' in v`, any object that happened to
+// carry that key - a game restored from a backup, a header field, anything that came in as JSON -
+// was interpolated as markup without passing through esc(). A symbol cannot arrive in JSON at all.
+const RAW = Symbol('raw');
+export const raw = s => ({ [RAW]: String(s == null ? '' : s) });
 
 const asHtml = v => {
-  if (v && typeof v === 'object' && '__html' in v) return v.__html;
+  if (v && typeof v === 'object' && RAW in v) return v[RAW];
   if (Array.isArray(v)) return v.map(asHtml).join('');   // an array of html`` fragments or of raw()
   return esc(v);
 };
