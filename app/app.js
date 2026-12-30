@@ -1903,7 +1903,7 @@ function dlgDelete(id){
    // P and R are imported bindings: assigning to them throws a TypeError and the delete looks like
    // nothing happened. The store's setters are the only way to clear the open game.
    if(P&&P.id===id){setGame(null);setRows(null);EX.on=false;route('lib')}
-   renderLib();renderRecent()})});
+   renderLib();renderRecent()}).catch(()=>toast(L('تعذّر حذف اللعبة — لم يُحذف شيء.','Could not delete the game — nothing was removed.')))});
   dlgWire(p);
  });
 }
@@ -1921,7 +1921,9 @@ function dlgWipe(){
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button class="bt" data-dlgclose>${DLG_T('إلغاء','Cancel')}</button><button class="bt dn" data-ok disabled>${DLG_T('احذف الكل','Delete all')}</button></div>`,p=>{
   const w=p.querySelector('#wipeword'),ok=p.querySelector('[data-ok]');
   w.addEventListener('input',()=>{ok.disabled=w.value.trim().toUpperCase()!=='WIPE'});
-  ok.addEventListener('click',()=>{if(w.value.trim().toUpperCase()!=='WIPE')return;dlgClose();store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))}).catch(()=>{})});
+  // A wipe the server refuses used to end in an empty catch: the dialog closed, nothing was deleted,
+  // and the reader was told nothing at all. The library is still there, so the sentence says so.
+  ok.addEventListener('click',()=>{if(w.value.trim().toUpperCase()!=='WIPE')return;dlgClose();store.wipe().then(()=>{renderSet();renderRecent();toast(L('تم المسح','Deleted'))}).catch(()=>toast(L('تعذّر حذف الألعاب — لم يُحذف شيء.','Could not delete the games — nothing was removed.')))});
   dlgWire(p);
   setTimeout(()=>w.focus(),30);
  });
