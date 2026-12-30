@@ -572,3 +572,34 @@ test('two settings saves at the same time both land', async () => {
   );
   assert.equal(makeStore(d).index().settings.lang, 'en', 'and the file holds the later value');
 });
+
+// A game that is not there and a game that is there and will not open used to be the same null, so
+// the route answered 404 "not found" for both and the page said "could not load this game" for both.
+// The file being on the disk is the difference between "remove the row" and "do not touch anything".
+test('a game that will not open is not a game that is not there', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cl-read-'));
+  const s = makeStore(d, undefined);
+  await s.putGame({ id: 'ok1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 1, pv: [] }]], pm: [null, {}] });
+  await s.putGame({ id: 'ok2', pgn: '[White "b"]\n\n1. d4 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 2, pv: [] }]], pm: [null, {}] });
+  assert.deepEqual(s.gameRead('ok1').g.id, 'ok1', 'a game that is there reads');
+
+  // Not there at all.
+  assert.equal(s.gameRead('nope1').code, 'missing', 'a row with no file is missing');
+
+  // There, and damaged: the ciphertext no longer opens.
+  const file = path.join(d, 'games', 'ok1.enc');
+  const body = JSON.parse(fs.readFileSync(file, 'utf8'));
+  body.ct = body.ct.slice(0, -8) + 'AAAAAAAA';
+  fs.writeFileSync(file, JSON.stringify(body));
+  const fresh = makeStore(d, undefined);
+  assert.equal(fresh.gameRead('ok1').code, 'unreadable', 'a damaged file is not a missing game');
+  assert.equal(fresh.gameRead('ok1').g, undefined, 'and no game comes back for it');
+
+  // There, opens, and holds a different game: one file copied over another's name.
+  const g2 = fs.readFileSync(path.join(d, 'games', 'ok2.enc'), 'utf8');
+  fs.writeFileSync(path.join(d, 'games', 'ok1.enc'), g2);
+  const third = makeStore(d, undefined);
+  assert.equal(third.gameRead('ok1').code, 'mismatched', 'a copied file is not a missing game either');
+  // The list still carries the row: a file that will not open is not a row to prune.
+  assert.equal(third.index().games.some(g => g.id === 'ok1'), true, 'and the row is still in the list');
+});

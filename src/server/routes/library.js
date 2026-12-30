@@ -85,9 +85,20 @@ async function library(ctx, req, res, u) {
       json(res, 400, { error: 'bad id' });
       return true;
     }
-    const g = store.game(id);
-    if (g) json(res, 200, g);
-    else json(res, 404, { error: 'not found' });
+    // Three answers, not two. A game that is not there is 404; a game whose file is there and will
+    // not open - a damaged file, a file from another library, a file whose record names a different
+    // id - is not "not found", and saying so sent a reader looking for a game that is on the disk.
+    const r = store.gameRead(id);
+    if (r.g) json(res, 200, r.g);
+    else if (r.code === 'missing') json(res, 404, { error: 'not found' });
+    else
+      json(res, 500, {
+        error: r.code === 'mismatched' ? 'game_mismatched' : 'game_unreadable',
+        message:
+          r.code === 'mismatched'
+            ? 'the file for this game holds a different game'
+            : 'the file for this game is on the disk and this library cannot open it'
+      });
     return true;
   }
   if (P === '/api/game' && M === 'PUT') {

@@ -527,26 +527,40 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     Array.isArray(g.ev) &&
     g.ev.length <= 1000 &&
     !hasProtoKey(g);
-  const readGame = id => {
-    if (!GAME_RE.test(String(id))) return null;
+  // Reading one game, and saying why when it does not come back. A single null for all of them made
+  // four different things look like the same thing: no such game, a file that is not there, a file
+  // that is there and will not open, and a file that holds a different game. The page said "could
+  // not load this game" for every one, and the route said 404 - "not found" - even when the file was
+  // sitting on the disk and the library simply could not open it.
+  const readGameState = id => {
+    if (!GAME_RE.test(String(id))) return { code: 'bad_id' };
     const hit = cache.get(id);
     if (hit) {
       remember(id, hit);
-      return hit;
+      return { g: hit };
+    }
+    let txt;
+    try {
+      txt = fs.readFileSync(gameFile(id), 'utf8');
+    } catch (e) {
+      // A file that is not there is a game that is not there. A file that is there and cannot be
+      // read at all is not the same thing, and must not be reported as missing.
+      return { code: e && e.code === 'ENOENT' ? 'missing' : 'unreadable' };
     }
     let g;
     try {
-      g = decrypt(fs.readFileSync(gameFile(id), 'utf8'), 'game', id);
+      g = decrypt(txt, 'game', id);
     } catch (e) {
-      return null;
+      return { code: 'unreadable' };
     }
     // The file name is the id, so a swapped or copied games/<id>.enc would show one game's
     // content under another's name. The pattern check let that through; the id has to be the
     // one that was asked for.
-    if (!g || g.id !== id) return null;
+    if (!g || g.id !== id) return { code: 'mismatched' };
     remember(id, g);
-    return g;
+    return { g };
   };
+  const readGame = id => readGameState(id).g || null;
 
   // The folder a set-aside would move the library into. It is named once, when the page asks where
   // the games will go, and that same name is used when the second click comes: the folder the user
@@ -566,6 +580,8 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     index: () => ({ settings, games: index }),
     previewAside: asideTarget,
     game: readGame,
+    // The same read, with the reason when there is no game: { g } or { code }.
+    gameRead: readGameState,
     // No cap: a library that quietly drops the oldest game to make room for a new one loses data
     // the user never agreed to lose. Growth is the user's call.
     // The list in memory changes only after the list on disk was written: a failed index write

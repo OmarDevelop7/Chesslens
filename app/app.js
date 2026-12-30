@@ -1240,7 +1240,12 @@ async function openEntry(id){const e=DB.games.find(x=>x.id===id);if(!e)return;
  setLastGame(id);
  // The library index carries no PGN and no evals, so a game's body is fetched the first time it
  // is opened and kept in memory after that.
- if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){toast(L('تعذّر جلب اللعبة','Could not load this game'));return}}
+ if(!e.pgn){try{const full=await api('/api/game?id='+encodeURIComponent(id));if(!full||!full.pgn)throw new Error('empty');Object.assign(e,full)}catch(x){
+   // A game that is gone and a game whose file will not open are two different sentences: the first
+   // is an empty row to remove, the second is a file on the disk that this library cannot read.
+   const c=/** @type {any} */ (x).code;
+   toast(c==='game_unreadable'?L('ملف هذه اللعبة موجود لكن المكتبة لا تستطيع فتحه — لم يُحذف شيء.','This game\'s file is there but the library cannot open it — nothing was removed.'):c==='game_mismatched'?L('ملف هذه اللعبة يحتوي لعبة أخرى.','The file for this game holds a different game.'):L('تعذّر جلب اللعبة','Could not load this game'));
+   return}}
  try{setGame(parse(e.pgn));P.pgn=e.pgn;P.meta=e.meta||{};setEV(e.ev);if(e.pm)EV.forEach((l,i)=>{if(l&&e.pm[i]!=null)l.played=e.pm[i]});setDepth(e.d||DEPTH);evaluate();OLDAN=!(e.v>=4&&e.pm&&e.pm.some(x=>x!=null));openGameView(e.id)}catch(x){toast(L('هذه اللعبة لا تُفتح','This game cannot be opened'))}}
 /* ---------- home: recent / library cards ---------- */
 // Newest first, by the time it was saved, then by the game's own date. The store appends, so
