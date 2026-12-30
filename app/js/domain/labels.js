@@ -21,8 +21,6 @@ export const ORDER=['brilliant','great','book','best','excellent','good','inacc'
 // colours (teal, blue, yellow) measured 2.4 to 3.3:1 - the mark read as a bullet, not a verdict -
 // so the ink is chosen per colour: dark on every verdict light enough to carry it, white only on
 // the blunder red, which is too dark for it.
-const lumOf=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-export const inkOf=k=>lumOf(CL[k].c)>0.2?'#04200E':'#FFFFFF';
 export const clg=k=>CL[k].i?ic(CL[k].i):CL[k].t;
 // The mark is the 3D sprite inlined in index.html (11 symbols, gradient-based). miss and blunder are
 // two different colours there; they used to share one red and be told apart by the glyph alone.

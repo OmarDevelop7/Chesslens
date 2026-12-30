@@ -30,7 +30,6 @@ export function flag(code, cls) {
 }
 
 /** The codes that ship, for the tests to hold the two lists together. */
-export const FLAG_CODES = CODES;
 
 // An image that fails to load is the same case as a code we do not have: the slot keeps the pawn
 // rather than a broken box. Capture phase, because an image error does not bubble.

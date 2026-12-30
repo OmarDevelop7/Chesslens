@@ -40,7 +40,6 @@ const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-nar
 // handed it over in time, so a plain spread replaced a known avatar with '' and the card fell back to
 // the pawn while the header, reading the profile from before, still had the photo.
 const keepProf=(old,fresh)=>{const o={...(old||{})};for(const[k,v]of Object.entries(fresh||{}))if(v!==''&&v!=null)o[k]=v;return o};
-export let IMPORTER=null;
 export let IMPST={page:0,before:0,more:false,fold:false};
 /* Whose games this import is about, for this import only. It is not the reader's identity and it is
    never written to SET: his account comes from settings, and a search must not be able to rename him. */
