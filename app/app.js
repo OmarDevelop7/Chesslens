@@ -201,6 +201,13 @@ function an(w,fen,d,mt,only){
    else if(t.startsWith('bestmove')){clearTimeout(guard);w.removeEventListener('message',h);WPEND.delete(no);const o=Ls.filter(Boolean),r=o.length?o:[{cp:0,pv:[]}];cacheSet(key,r);ok(r)}};
   const guard=setTimeout(()=>{try{w.removeEventListener('message',h)}catch(_){}WPEND.delete(no);no(Object.assign(new Error('engine stopped'),{code:'engine_dead'}))},30000+d*3000+(mt||0)*2);
   w.addEventListener('message',h);w.postMessage('position fen '+fen);w.postMessage('go depth '+d+(only?' searchmoves '+only:'')+(mt?' movetime '+mt:''))})}
+// A cancelled search has no answer, so it is not a result. /api/stop answers 409 {error:'aborted'},
+// which arrives here as code 'aborted', and the stage that asked for the search already stops on
+// that code through CANC(). Turning it into CANC() at the four awaits inside a stage keeps one
+// cancellation signal in the app: the abort ends the stage the way a stop does, instead of being
+// read as a line of evaluations or as a crash.
+const anOrCancel=p=>p.catch(e=>{if(e&&e.code==='aborted')throw CANC();throw e});
+
 // Which positions deserve the deeper second look: the ones whose verdict sits within
 // two win% points of a judgement boundary, and the ones that could become "great"
 // because the engine's second choice is much worse than its first.
@@ -238,12 +245,12 @@ async function verifyMoves(p,ev,depth,list,tk,onp,bud,capMs){
   if(tk&&tk.stop)throw CANC();
   if(Date.now()-t0>capMs){capped=true;break}
   const i=list[k];
-  const L=await an(POOL[0],p.fens[i],depth,bud);
+  const L=await anOrCancel(an(POOL[0],p.fens[i],depth,bud));
   const mv=p.moves[i];
   if(L[0]&&mv){const u=mv.uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;
    else if(u===alt)L.played=L[1].cp;
-   else{const one=await an(POOL[0],p.fens[i],depth,bud,u);L.played=one&&one[0]?one[0].cp:null}}
+   else{const one=await anOrCancel(an(POOL[0],p.fens[i],depth,bud,u));L.played=one&&one[0]?one[0].cp:null}}
   out[i]=L;
   onp(k+1,list.length);
  }
@@ -256,13 +263,13 @@ async function analyzeAll(fens,d,onp,tk,mt,moves){const out=new Array(fens.lengt
  // search as the score of the best move. Borrowing the next position's evaluation
  // instead mixes two searches, and at any depth that noise looks like a real loss.
  const step=async w=>{while(next<fens.length){if(tk&&tk.stop)throw CANC();const i=next++;
-  const L=await an(w,fens[i],d,mt);
+  const L=await anOrCancel(an(w,fens[i],d,mt));
   if(moves&&moves[i]&&hasLine(L)){const u=moves[i].uci,top=(L[0].pv||[])[0],alt=(L[1]&&L[1].pv||[])[0];
    if(u===top)L.played=L[0].cp;else if(u===alt)L.played=L[1].cp;
    // The played move's own search can come back with no line at all, and the protocol's
    // {cp:0,pv:[]} placeholder is not a score. Recording it judged the move against a fabricated
    // dead-equal position; unknown is the honest answer, and evaluate() then refuses to judge it.
-   else{const p=await an(w,fens[i],d,mt,u);L.played=hasLine(p)?p[0].cp:null}}
+   else{const p=await anOrCancel(an(w,fens[i],d,mt,u));L.played=hasLine(p)?p[0].cp:null}}
   out[i]=L;if(tk&&tk.stop)throw CANC();onp(++done)}};
  await Promise.all(POOL.map(step));return out}
 // Hard per-position time cap in ms, by level. The time is what buys depth: on the shipped engine
@@ -432,7 +439,7 @@ class Explorer{
  redo(){if(this.lock||!this.fut.length)return;const h=this.fut.pop();this.hist.push(h);this.fen=h.fen;this.lm={from:h.from,to:h.to};this.sel=null;this.render(true);this.analyze();if(this.c.sync)this.c.sync(this)}
  async analyze(){const tk=++this.tok;this.status='load';this.render();
   try{await ensureEngine();if(tk!==this.tok)return;const Ls=await an(POOL[0],this.fen,Math.min(DEPTH,18),1200);if(tk!==this.tok)return;
-   this.cp=Ls[0].cp;this.raw=Ls;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status='err'}
+   this.cp=Ls[0].cp;this.raw=Ls;this.lines=Ls.map(l=>({cp:l.cp,pv:pvSan(this.fen,l.pv)}));this.status=''}catch(e){this.status=e&&e.code==='aborted'?'':'err'}
   if(tk===this.tok)this.render();
   if(tk===this.tok)this.judgeLast(tk)}
  // The move that produced this position, judged with the same maths the game analysis uses
@@ -972,9 +979,19 @@ function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء ل�
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){setRetry(null);EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}
  const i=RT.L[RT.k],r=R[i];setCur(i);setViewRow(null);setFlip(r.m.color==='b');EX.start(P.fens[i]);
  EX.note=`<b>${esc(nm(r.m.color))} ${L('لعب','played')} ${fig(r.m.san,r.m.color)}</b> (${cln(r.k)}). ${L('اعثر على الحركة الأفضل!','Find the better move!')}`;EX.render()}
-async function retryCheck(m){const i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
+// How much the move on the board loses against the engine's own answer, in win% points. null when
+// the search did not happen - cancelled, or the engine died - because that is not a verdict on the
+// move, and judging it anyway told the reader their move "is not enough" on the strength of an
+// answer that never came.
+async function checkLoss(fen,sg,i){
+ try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);return wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg)}
+ catch(e){return null}}
+async function retryCheck(m){const rt=RT,i=RT.L[RT.k],r=R[i],u=m.from+m.to+(m.promotion||''),sg=r.m.color==='w'?1:-1,fen=EX.fen,tk=RT.k;
  let ok=u===r.best,loss=0;
- if(!ok){EX.note=`<span class="sp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();try{await ensureEngine();const A=await an(POOL[0],fen,Math.min(DEPTH,16),900);loss=wpf(EV[i][0].cp*sg)-wpf(A[0].cp*sg);ok=loss<5}catch(e){}}
+ if(!ok){const prev=EX.note;EX.note=`<span class="sp"></span> ${L('يتم تقييم حركتك…','Checking your move…')}`;EX.render();
+  const lost=await checkLoss(fen,sg,i);
+  if(lost==null){if(RT===rt){EX.note=prev;EX.render()}return}
+  loss=lost;ok=loss<5}
  if(!RT||RT.k!==tk)return;
  if(ok){sfx('ok');RT.verdict='yes';EX.lock=true;EX.note=`<b class="ok">${ic('check')} ${fig(m.san,m.color)} ${u===r.best?L('هي الأفضل!','is the best move!'):L('حركة جيدة','is a good move')}</b>`;EX.lines=null;EX.render()}
  else{sfx('bad');RT.verdict='no';EX.lock=true;EX.lines=null;EX.note=`<b class="err">${ic('x')} ${fig(m.san,m.color)} ${L('غير كافية','is not enough')} (−${loss.toFixed(0)}%).</b> <span class="mu">${L('حاول مرة أخرى من بداية الوضع.','Try again from the position.')}</span>`;EX.render()}}
