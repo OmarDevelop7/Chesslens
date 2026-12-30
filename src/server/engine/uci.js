@@ -142,10 +142,23 @@ class Engine {
     this.gen++;
     this.waiters.slice().forEach(w => w(null, true));
     this.send('stop');
-    const r = this.until(l => l.startsWith('readyok'));
+    // The barrier needs its own deadline. Every other wait in this file has one; this one did not,
+    // so an engine that is alive but silent left the queue - and the Cancel button that awaits it -
+    // waiting for a readyok that was never coming. A timeout here means the process is no use any
+    // more, so it is killed and the pool replaces it.
+    const r = this.until(l => l.startsWith('readyok'), INIT_TIMEOUT_MS, 'engine did not answer after stop');
     this.send('isready');
     this.queue = this.queue.then(() => r, () => r).catch(() => {});
-    try { await r; } catch (e) {}
+    try {
+      await r;
+    } catch (e) {
+      this.dead = true;
+      try {
+        this.proc.kill();
+      } catch (_) {
+        /* already gone */
+      }
+    }
   }
   close() { try { this.send('quit'); this.proc.kill(); } catch (e) {} }
 }
