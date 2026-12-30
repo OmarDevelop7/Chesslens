@@ -54,8 +54,11 @@ function statsFrom(games, names, noOpening, ownSide) {
     for (let i = 0; i < 3; i++) ph[i] += +phase[i] || 0;
     tr.push(a);
     const key = (e.open || noOpening || '').replace(/:.*/, '');
-    const o = op[key] = op[key] || { n: 0, a: 0, s: 0 };
-    o.n++; o.a += a; o.s += score || 0;
+    // The opening card shows how many games and the win rate, so that is what is kept. An accuracy
+    // sum was accumulated here too and never read, and it divided games with no accuracy as if they
+    // were zero - the same zero this file refuses in the average above.
+    const o = op[key] = op[key] || { n: 0, s: 0 };
+    o.n++; o.s += score || 0;
   }
   const n = games.length || 1;
   return {
