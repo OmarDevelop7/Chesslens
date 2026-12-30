@@ -234,6 +234,20 @@ test('wipe empties the library and the games on disk', async () => {
   assert.equal(files.length, 0, 'no game files left behind');
 });
 
+// The dialog says every game and every analysis will be removed. A preference is neither, and
+// settings.enc used to be deleted with the library: the language, the board colours and the level
+// all went back to their defaults on the next start, with nothing on screen having said so.
+test('a wipe keeps the preferences it never said it would remove', async () => {
+  const put = await call('/api/settings', { method: 'PUT', body: JSON.stringify({ lang: 'ar', board: 'blue', vol: 0.25 }) });
+  assert.equal(put.status, 200);
+  assert.equal((await call('/api/wipe', { method: 'POST', body: JSON.stringify({ confirm: 'WIPE' }) })).status, 200);
+  const s = await (await call('/api/store')).json();
+  assert.equal(s.settings.lang, 'ar', 'the language survives the wipe');
+  assert.equal(s.settings.board, 'blue', 'and the board colours');
+  assert.equal(s.settings.vol, 0.25, 'and the volume');
+  assert.ok(fs.existsSync(path.join(srv.store.dir, 'settings.enc')), 'the settings file is still on disk');
+});
+
 test('a backup says when a game file cannot be read instead of leaving it out quietly', async () => {
   const many = Array.from({ length: 8 }, (_, i) => game('c' + i));
   assert.equal((await call('/api/games', { method: 'PUT', body: JSON.stringify(many) })).status, 200);

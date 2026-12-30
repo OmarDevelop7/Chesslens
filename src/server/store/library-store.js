@@ -650,7 +650,11 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
               } catch (e) {}
             }
         } catch (e) {}
-        for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak', settingsFile]) {
+        // The settings are not part of the library: the dialog says every game and every analysis
+        // will be removed, and a preference - the language, the board colours, the level - is not
+        // one of those. Deleting settings.enc here reset all of them on the next start without
+        // saying so.
+        for (const f of [indexFile, indexFile + '.bak', legacyFile, legacyFile + '.bak']) {
           try {
             fs.unlinkSync(f);
           } catch (e) {}
