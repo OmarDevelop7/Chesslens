@@ -329,7 +329,11 @@ test('the flag stays with the name in both directions', () => {
   // The flag sat beside an isolated name, so it swapped sides with the page direction: right of the
   // name in Arabic, left of it in English. Inside the name's own isolation it belongs to the name and
   // stays where it is in both.
-  assert.match(imp, /\$\{avatar\(who\.n,who\.a\)\}\$\{mark\}<span class="nm el"><bdi>\$\{nameRating\(/, 'the picture and the flag travel with the name in one group');
+  // The cell that shortens holds the name alone now, with the rating beside it as its own box, so the
+  // assertion names the group the same way the row is written: picture, flag, then the name cell, in
+  // that order and in the same line.
+  assert.match(imp, /\$\{avatar\(who\.n,who\.a\)\}\$\{mark\}\$\{cell\}/, 'the picture and the flag travel with the name in one group');
+  assert.match(imp, /<span class="nm el"><bdi>\$\{esc\(who\.n\|\|'\?'\)\}<\/bdi>/, 'and the name is the box that shortens, not the rating beside it');
   assert.match(imp, /const mark=who\.c\?flag\(who\.c\):/, 'a known country draws its flag');
   assert.match(imp, /u2013<\/span>/, 'and an unknown one draws a neutral dash, never a placeholder flag');
 });
