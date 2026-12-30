@@ -210,3 +210,20 @@ test('2.3 the copy button in the engine notice copies the line it sits next to',
   const copied = got.seen == null ? got.read : got.seen;
   assert.equal(copied, got.why, 'the button copies the line it sits next to: ' + JSON.stringify(got));
 });
+
+test('Ctrl+V is left to the browser, so the paste it carries actually happens', { skip }, async () => {
+  // The keydown handler cancelled every shortcut it recognised, and Ctrl+V is on the list. The paste
+  // event is the default action of that key, so cancelling the keydown means no paste event ever
+  // fires: the documented shortcut did nothing in the PGN box and nothing anywhere else. The app now
+  // notes the key and leaves it to the browser, which is where the paste listener gets it from.
+  const { ev } = /** @type {any} */ (app);
+  const r = await ev(`(()=>{
+    const box=document.querySelector('#pgn');
+    const make=()=>new KeyboardEvent('keydown',{key:'v',code:'KeyV',ctrlKey:true,bubbles:true,cancelable:true});
+    const outside=make();document.body.dispatchEvent(outside);
+    const inside=make();if(box)box.dispatchEvent(inside);
+    return {outside:outside.defaultPrevented, inside:box?inside.defaultPrevented:false};
+  })()`);
+  assert.equal(r.outside, false, 'Ctrl+V outside a field must reach the browser');
+  assert.equal(r.inside, false, 'Ctrl+V in the PGN box must reach the browser, or nothing is pasted');
+});

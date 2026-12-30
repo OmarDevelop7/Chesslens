@@ -1706,6 +1706,12 @@ document.addEventListener('keydown',e=>{
  // F belongs to whichever board is on screen: the free board is a board too, and it even shows the
  // F hint beside its own flip button, so the key was documented there and did nothing there.
  if(hit.when==='game'&&!(VIEW==='game'&&R)&&!(hit.id==='flip'&&VIEW==='board')){noteKey(e,'no game');return}
+ // Ctrl+V belongs to the browser. The paste event is that key's default action, so cancelling the
+ // keydown cancels the paste itself - and this handler cancelled it, on the way to a KEYRUN entry
+ // that does nothing ("handled by the paste event", which then never fired). The documented Ctrl+V
+ // did nothing in the PGN box and nothing anywhere else; the paste listener below is the one that
+ // reads it, so the key is noted and left alone.
+ if(hit.id==='paste'){noteKey(e,'browser paste');return}
  e.preventDefault();noteKey(e,'handled');
  (KEYRUN[hit.id]||(()=>{}))(e);
 });
