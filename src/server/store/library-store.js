@@ -41,7 +41,11 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
   const indexFile = path.join(dir, 'index.enc');
   const settingsFile = path.join(dir, 'settings.enc');
   const gamesDir = path.join(dir, 'games');
-  let key = null,
+  // The key a packaged build resolved before this store existed. It is cleared by setAside, because
+  // that key belongs to the library that was just moved aside: the new, empty library needs a key of
+  // its own, and one that is written down in its own key.bin.
+  let seededKey = resolvedKey,
+    key = null,
     index = [],
     settings = {},
     storeErr = null,
@@ -65,7 +69,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     // F07: in a packaged build the key was resolved before this store existed, in the process that
     // owns it, because the OS credential store is not reachable from there. Everything below this
     // line is the same either way: the primitives take a key, they never own one.
-    key = resolvedKey || loadKey(keyFile, protect);
+    key = seededKey || loadKey(keyFile, protect);
     return key;
   };
   const encrypt = (obj, aad) => seal(getKey(), obj, aad);
@@ -683,6 +687,10 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
           if (fs.existsSync(gamesDir)) fs.renameSync(gamesDir, path.join(to, 'games'));
         } catch (e) {}
         key = null;
+        // The seeded key went into the folder with the library it belongs to. Without this the store
+        // would keep sealing the new library with the old key and never write a key.bin for it, so
+        // the next launch would mint a fresh key and every game saved in between would be lost.
+        seededKey = null;
         index = [];
         settings = {};
         cache.clear();

@@ -11,7 +11,7 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path'),
   crypto = require('crypto');
-const { loadKey, readKeyFile } = require('../src/server/store/crypto.js');
+const { loadKey, readKeyFile, resolveKey } = require('../src/server/store/crypto.js');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-keys-'));
@@ -120,6 +120,28 @@ test('the folder a set-aside is announced in is the folder it uses', async () =>
   assert.ok(fs.existsSync(path.join(shown, 'key.bin')), 'and the old key is in it');
   assert.ok(fs.existsSync(path.join(shown, 'games', 'y1.enc')), 'and so is the game');
   assert.notEqual(locked.previewAside(), shown, 'a later set-aside is offered a new folder');
+});
+
+test('a packaged store that sets its library aside gives the new one a key of its own', async () => {
+  // The packaged app resolves the key before the store exists and hands it in (src/main/server-host.js).
+  // A set-aside then has to forget that handed-in key, or the store keeps sealing the new library with
+  // the key it just moved into the folder beside it: the games look fine until the next launch, which
+  // finds no key.bin, mints a fresh one, and cannot open a single one of them.
+  const d = dir();
+  const seeded = makeStore(d);
+  await seeded.putGame({ id: 'z1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }]], pm: [{}] });
+  const resolved = await resolveKey(keyFileIn(d), null);
+  const packaged = makeStore(d, undefined, resolved);
+  const to = await packaged.setAside();
+  assert.ok(fs.existsSync(path.join(to, 'key.bin')), 'the old key is in the folder beside the library');
+  assert.ok(fs.existsSync(keyFileIn(d)), 'the new library has a key file of its own');
+  assert.notDeepEqual(fs.readFileSync(keyFileIn(d)), fs.readFileSync(path.join(to, 'key.bin')), 'and it is not the old key');
+  await packaged.putGame({ id: 'n1', pgn: '[White "a"]\n\n1. e4 *', ev: [[{ cp: 0, pv: [] }]], pm: [{}] });
+  // The next launch: the key is resolved from the folder the way the app resolves it, and the game
+  // that was saved after the set-aside has to open with it.
+  const reopened = makeStore(d, undefined, await resolveKey(keyFileIn(d), null));
+  const g = reopened.game('n1');
+  assert.ok(g && g.id === 'n1', 'the game saved after the set-aside still opens after a restart');
 });
 
 test('setting a locked library aside keeps it and starts an empty one', async () => {
