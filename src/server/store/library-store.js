@@ -176,6 +176,25 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     }
   };
 
+  /* A batch of restored games, flushed together. A folder fsync persists names, not contents:
+     the rename is durable, the bytes behind it are not, so a power cut in the middle of a
+     restore could leave a game file that exists and is empty. The per-game path flushes each
+     file as it writes it; a restore flushes one batch at a time instead of one game at a time,
+     which is where the speed comes from, and the folder is flushed once at the end. */
+  const syncFiles = async files => {
+    for (const f of files) {
+      let fh = null;
+      try {
+        fh = await fsp.open(f, 'r+');
+        await fh.sync();
+      } catch (e) {
+        /* a file that will not open for a flush is reported by the index write that follows */
+      } finally {
+        if (fh) await fh.close().catch(() => {});
+      }
+    }
+  };
+
   // The startup writer: same sequence, no waiting. A rename held open by a scanner at startup is
   // answered by trying again immediately and then by the copy fallback, which is what the old
   // Atomics.wait loop did after six 25 ms sleeps - it just does not stall the process to get there.
@@ -555,11 +574,13 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
         for (let i = 0; i < list.length; i += BATCH) {
           const batch = list.slice(i, i + BATCH);
           for (const g of batch) await writeEnc(gameFile(g.id), g, false, false);
+          await syncFiles(batch.map(g => gameFile(g.id)));
           if (onProgress) onProgress(Math.min(i + batch.length, list.length), list.length);
           await new Promise(r => setTimeout(r, 0));
         }
-        // One flush for the whole restore, before the index that points at these files is written:
-        // the index must not name a game whose bytes are still in the page cache.
+        // The folder is flushed once, after the last batch's files were flushed: the names are
+        // durable from the renames and the contents from syncFiles, so the index written below
+        // names files whose bytes are on the disk rather than in the page cache.
         try {
           if (process.platform !== 'win32') await fsyncDir(gamesDir);
         } catch (e) {
