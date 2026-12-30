@@ -973,7 +973,14 @@ function fitPage(){const w=/** @type {HTMLElement} */ (document.querySelector('m
  // snap to the nearest card edge below the fold, which left the last card clipped by the frame
  // and a band of dead space above the bar at 420. Content taller than the frame scrolls inside it.
  w.style.height=avail+'px'}
-addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}syncNavPill(true)});
+// The imported-games row is drawn for the width it is drawn at: wide, normal, and a compact tier that
+// drops the moves column so the players' group has room. A window that crosses a tier has to draw the
+// list again, or the row keeps columns that no longer fit and a name ends up in a column with no width
+// at all. That is what happened at 420: the row was drawn at 1180 and then squeezed.
+const impTier=()=>window.innerWidth>=1000?'wide':window.innerWidth<560?'compact':'normal';
+let IMP_TIER=impTier();
+window.addEventListener('resize',()=>{try{fitPage()}catch(e){}try{if(typeof VIEW!=='undefined'&&VIEW==='lib')renderLib()}catch(e){}
+ const t=impTier();if(t!==IMP_TIER){IMP_TIER=t;try{if(IG.length)renderGames()}catch(e){/* the list stays as it was drawn */}}syncNavPill(true)});
 /* retry */
 function startRetry(list){if(!list.length){toast(L('لا توجد أخطاء للتمرّن عليها','No mistakes to train on'));return}setRetry({L:list,k:-1,verdict:null});nextRetry()}
 function nextRetry(){RT.k++;RT.verdict=null;EX.lock=false;if(RT.k>=RT.L.length){setRetry(null);EX.on=false;EX.note='';board();toast(L('أكملت كل التمارين','All exercises done'));sfx('ok');return}

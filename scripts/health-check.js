@@ -147,9 +147,13 @@ const DETECT = `(() => {
       break;
     }
     v.width = Math.max(0, v.right - v.left); v.height = Math.max(0, v.bottom - v.top);
-    return { v, shortened };
+    return { v, shortened, clipped: v.width <= 3 || v.height <= 3 };
   };
-  for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { if (!(q.width > 3 && q.height > 3)) continue; const { v, shortened } = paint(q, p); if (v.width > 3 && v.height > 3) rects.push({ p, q: v, o: q, shortened, t: n.textContent.trim().slice(0, 24) }); } }
+  for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { if (!(q.width > 3 && q.height > 3)) continue; const { v, shortened, clipped } = paint(q, p);
+      // Text with a box of its own that is painted nowhere is not "nothing to measure": it is a row
+      // whose column collapsed, and every name in it is unreadable. That is its own defect.
+      if (clipped) { out.push({ k: 'text-clipped-away', text: n.textContent.trim().slice(0, 24), el: d(p), box: Math.round(q.width) + 'x' + Math.round(q.height) }); continue; }
+      if (v.width > 3 && v.height > 3) rects.push({ p, q: v, o: q, shortened, t: n.textContent.trim().slice(0, 24) }); } }
   const seen = new Set();
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j]; if (a.p === b.p || (a.p.contains(b.p) && a.p.childNodes.length === 1)) continue;
     const ix = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), iy = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top);
@@ -426,7 +430,7 @@ async function main() {
             for (const i of r.issues) { byKind[i.k] = (byKind[i.k] || 0) + 1; (sample[i.k] = sample[i.k] || []).push(`${lang} ${w}x${h} ${s}: ${JSON.stringify(i)}`); }
             // A screenshot of a failing screen has to show what failed, and the defect is often below
             // the fold: the view is scrolled to its end before the picture is taken.
-            if (SHOTS && r.total) { await app.ev("(()=>{const v=[...document.querySelectorAll('[id^=v-]')].find(e=>!e.hidden&&e.offsetParent!==null);if(v)v.scrollTop=v.scrollHeight;return 1})()"); await sleep(200); await app.shot(`layout-${lang}-${w}x${h}-${s}.png`); }
+            if (SHOTS) { if (r.total) { await app.ev("(()=>{const v=[...document.querySelectorAll('[id^=v-]')].find(e=>!e.hidden&&e.offsetParent!==null);if(v)v.scrollTop=v.scrollHeight;return 1})()"); await sleep(200); } await app.shot(`layout-${lang}-${w}x${h}-${s}.png`); }
           }
         }
       }
