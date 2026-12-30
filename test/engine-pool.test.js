@@ -60,10 +60,26 @@ test('the plan uses every core from four up, and Light is one thread and 128MB',
     const eco = enginePlan(false, 'eco');
     assert.deepEqual([eco.procs, eco.threads, eco.hash], [1, 1, 64], 'eco is one process, one thread, 64MB');
     assert.equal(eco.light, true, 'eco is the Light plan under a newer name');
+    // Max spends the same total as balanced and spends it on the whole machine: the budget is the
+    // pool's, not each process's, and the threads are the cores spread over the processes. The old
+    // assertion pinned procs=3 and threads=7 per process, which was 2.4GB of hash tables and 21
+    // threads on an eight-core machine.
     const max = enginePlan(false, 'max');
-    assert.equal(max.procs, Math.min(4, 8 - 1), 'max uses every core but one');
-    assert.equal(max.threads, 7, 'and gives the threads to match');
+    const bal = enginePlan(false, 'balanced');
     assert.equal(max.profile, 'max');
+    assert.equal(max.procs * max.hash, bal.procs * bal.hash, 'the same total hash as the automatic plan');
+    assert.ok(max.procs * max.hash <= 1024, 'and never past the 1GB ceiling');
+    assert.ok(max.procs * max.threads <= 8, 'no more threads than the machine has cores');
+    assert.equal(max.procs, 4, 'it still fills the pool');
+    assert.equal(max.threads, 2, 'with the cores spread across the processes, not repeated in each');
+    // A four-core machine: three processes, a thread each, one core left to the app.
+    box(4, 8);
+    const max4 = enginePlan(false, 'max');
+    assert.equal(max4.procs, 3);
+    assert.equal(max4.threads, 1);
+    assert.ok(max4.procs * max4.hash <= 1024, 'still inside the ceiling on a small machine');
+    assert.ok(max4.procs * max4.threads <= 4, 'and never more threads than cores');
+    box(8, 16);
     assert.equal(enginePlan(false, 'balanced').profile, 'balanced', 'balanced is the automatic plan');
     assert.equal(enginePlan(false, 'nonsense').profile, 'balanced', 'an unknown profile is not a failed boot');
     assert.equal(enginePlan(true, 'max').profile, 'max', 'a stored profile wins over the Light switch');

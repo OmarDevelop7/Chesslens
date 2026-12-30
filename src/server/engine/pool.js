@@ -9,7 +9,9 @@ const { Engine, ABORTED } = require('./uci.js');
 // with all the threads is slower in total because Lazy SMP gains flatten out while positions queue.
 // Engine memory is sized to the machine instead of a fixed number: a small laptop must never
 // hand Stockfish more RAM than the app itself uses. Roughly a tenth of system RAM in total, never
-// below 128MB or above 1GB, split across the processes below.
+// below 128MB or above 1GB - and that is the total for the whole pool, in every profile, not a
+// figure per process. The same budget is what "max" spends; it spends it on more processes and
+// more threads, not on a bigger pile of hash tables.
 const HASH_SHARE = 1 / 10, HASH_MIN = 128, HASH_MAX = 1024, HASH_FLOOR = 64, HASH_PER_CORE = 128;
 // The Light switch: one process, one thread, and a hash a 2GB machine will not miss. It is the
 // smallest footprint the app can analyse in, and it is the slowest analysis it can do.
@@ -30,7 +32,18 @@ function enginePlan(light, profile) {
   // unknown value falls back to the automatic plan rather than failing a boot.
   const p = PROFILES.includes(profile) ? profile : (light ? 'eco' : 'balanced');
   if (p === 'eco') return { cores, procs: 1, hash: light ? LIGHT_HASH : ECO_HASH, threads: 1, light: true, profile: 'eco' };
-  if (p === 'max') return { cores, procs: Math.max(1, Math.min(4, cores - 1)), hash: Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE))), threads: Math.max(1, cores - 1), light: false, profile: 'max' };
+  // Max means the whole machine working on one position at a time: every process it can run, and
+  // every thread those processes can hold. The memory is the same tenth of RAM the automatic plan
+  // spends, divided across them - the old line handed the whole budget to each process and asked
+  // for cores-1 threads in each, which on 8 cores/16GB was 4GB of hash tables and 28 threads.
+  if (p === 'max') {
+    const procs = Math.max(1, Math.min(4, cores - 1));
+    const total = Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE)));
+    // The cores are spread over the processes rather than given to each of them: 8 cores and 4
+    // processes is 2 threads each, not 7 each. Rounded, so a machine that does not divide evenly
+    // still uses its cores instead of leaving the remainder idle.
+    return { cores, procs, hash: Math.max(HASH_FLOOR, Math.round(total / procs)), threads: Math.max(1, Math.round(cores / procs)), light: false, profile: 'max' };
+  }
   const procs = cores >= 8 && ramMb >= 8192 ? 4 : cores >= 4 && ramMb >= 4096 ? 2 : 1;
   // a machine with few cores has nothing to cache for, so core count caps the share too
   const totalHash = Math.min(HASH_MAX, Math.max(HASH_MIN, Math.round(ramMb * HASH_SHARE)), Math.max(HASH_MIN, cores * HASH_PER_CORE));
