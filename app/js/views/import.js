@@ -100,7 +100,7 @@ export const IMPQ = { q: '', tc: 'all', res: 'all', stop: false, busy: false };
 
 // The app's segmented controls are <b> elements inside .sg, and that is what carries the pill
 // styling here too: a <button> in this strip drew as a bare white box.
-const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${o.on}" class="${o.on ? 'on' : ''}" data-${o.kind}="${o.key}">${esc(o.label)} <span class="n">${o.n}</span></b>`;
+const chipBtn = o => `<b role="tab" tabindex="0" aria-selected="${esc(o.on)}" class="${o.on ? 'on' : ''}" data-${esc(o.kind)}="${esc(o.key)}">${esc(o.label)} <span class="n">${esc(o.n)}</span></b>`;
 // A changed list settles instead of jumping: every row takes the next step of the same stagger.
 function settle(){
  // The rows live inside the list's own <div class="gr">, one level below #gl, so a selector for the

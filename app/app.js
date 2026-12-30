@@ -300,7 +300,7 @@ function fillDepth(){const s=$('#dp'),d=depths(),cap=KIND!=='wasm'&&KIND!=='asm'
 // fault that took the site segment and the verdict frame out earlier tonight.
 const GO_KEY=['go_fast','go_bal','go_strong','go_max'];
 function syncDD(){const s=$('#dp'),lab=$('#ddlab'),m=$('#ddm');if(!s||!lab||!m)return;const o=[...s.options];const cur=s.selectedIndex<0?0:s.selectedIndex;lab.textContent=o[cur]?o[cur].textContent:'';
- const g=$('#go span[data-l]');if(g){const k=GO_KEY[cur]||'go';g.dataset.l=k;g.textContent=D[k][SET.lang==='ar'?0:1]}m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${op.textContent}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
+ const g=$('#go span[data-l]');if(g){const k=GO_KEY[cur]||'go';g.dataset.l=k;g.textContent=D[k][SET.lang==='ar'?0:1]}m.innerHTML=o.map((op,i)=>`<button type="button" role="option" data-di="${i}" aria-selected="${i===cur}"><span>${esc(op.textContent)}</span><svg class="i tick"><use href="#i-check"/></svg></button>`).join('')}
 /* ---------- the opening book and the judge ---------- */
 let OP,OPRE,BOOK=null;
 function opInit(){if(OP)return;OP=BOOK||{};OPRE=CLOpenings.prefixSet(OP)}

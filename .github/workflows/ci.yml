@@ -40,6 +40,11 @@ jobs:
         # R8: the stylesheet may not grow more duplicate selectors or more !important declarations
         # than the baseline. It only comes down, like the lint and typecheck ratchets beside it.
         run: npm run css:gate
+      - name: Escaping
+        # Every interpolation into markup goes through esc(), html`` or a builder that escapes. The
+        # tree is clean where it was read, and this keeps it that way: a new innerHTML site that
+        # interpolates a value straight in fails here instead of in a review nobody had time for.
+        run: npm run escape:gate
       - name: Typecheck
         # A ratchet, not a clean bill of health. The count open when the gate was armed is in
         # typecheck-baseline.json, and the step fails when the count rises above it. That blocks
