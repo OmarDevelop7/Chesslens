@@ -12,8 +12,34 @@ const fs = require('fs'),
 // The additional authenticated data binds a ciphertext to what it is for. v1 is one constant for
 // every file, so a ciphertext is not tied to the file it lives in; v2 names the kind and the id.
 // F10: both are READ (v2 first, then v1, so a file written by a future build is never unreadable),
-// and v1 is what this release WRITES. That is deliberate: with v1 writes, a user can go back to the
-// build that worked and their library still opens. Flipping the write is one constant, below.
+// and v1 is what this release WRITES.
+//
+// THIS IS A DECISION, NOT AN OVERSIGHT. v1 writes are kept on purpose, and the next person to open
+// this file should not "finish the migration" without reading the rest of this comment.
+//
+// What v2 would buy: a ciphertext tied to its kind and its id, so a game file could not be read as
+// the settings file, or as a different game's file, even with the key.
+//
+// What it would cost: a library written with v2 could not be opened by any build that only knows
+// v1 - which is every build that has shipped. Someone who installs a new version, then goes back to
+// the one that worked for them, would find their whole library unreadable. For an app handed to
+// strangers who can install and uninstall it whenever they like, that is the wrong trade: the risk
+// it removes is small and the way it fails is total.
+//
+// What it leaves open, named so it is not discovered later as a surprise:
+// - A sealed file is bound to its library only by the key, not by the tag. A games/<id>.enc copied
+//   from another library is refused because that library's key is different, not because the AAD
+//   says so.
+// - THE IDENTITY CHECK IS AT THE APPLICATION LEVEL, NOT INSIDE AES-256-GCM. GCM authenticates that
+//   a ciphertext was produced with this key and these AAD bytes; it does not know what game or what
+//   file it is looking at. The binding to a particular record is readGame checking that the record's
+//   id is the id that was asked for (library-store.js) - an ordinary comparison after the decrypt,
+//   in the app, not a property of the cipher. Anyone reading this must not think the tag is doing
+//   work it is not doing.
+// - Nothing separates one kind of file from another at the tag level either, so what stops a
+//   settings file being read as a game is the shape of what comes back, not the cipher.
+// If v2 writes ever ship, they ship together with a reader that accepts both and a way back that
+// does not depend on the user keeping an older build.
 const AAD = Buffer.from('chesslens-v1');
 const AAD_WRITE = AAD; // <- the one line that changes when v2 writes ship
 const aadV2 = (kind, id) => Buffer.from(`chesslens-v2|${kind}|${id}`);
