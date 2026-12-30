@@ -111,7 +111,7 @@ test('a batch the server refuses falls back to one game at a time', async () => 
 // over the server's body cap for long analysed ones, and the refusal cost a "Could not save" toast
 // for a restore that then worked.
 test('a restore batch is cut by bytes as well as by count, and a refused batch is not a failure', async () => {
-  const { restoreGames, BATCH_BYTES } = await import('../app/js/services/backup.js');
+  const { restoreGames } = await import('../app/js/services/backup.js');
   const long = '1. ' + 'e4 e5 '.repeat(120) + '*';
   const heavy = Array.from({ length: 7 }, (_, i) => game('h' + i, long));
   const parts = [];

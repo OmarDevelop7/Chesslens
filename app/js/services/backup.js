@@ -58,21 +58,37 @@ export const BATCH_GAMES = 100;
  * @param {number} [budget]
  * @returns {Promise<{saved:number, failed:number, ids:Set<string>}>}
  */
+/**
+ * The next batch: at most `batch` games and at most `budget` characters of their JSON, whichever
+ * comes first. A single game heavier than the budget still goes, alone - refusing to send it would
+ * lose it - which is why the size check only ends a batch that has something in it.
+ * @param {any[]} good
+ * @param {number} from
+ * @param {number} batch
+ * @param {number} budget
+ * @returns {any[]}
+ */
+function nextBatch(good, from, batch, budget) {
+  const part = [];
+  let bytes = 0;
+  while (from + part.length < good.length && part.length < batch) {
+    // The length of the text this game will put in the request. It is measured rather than guessed,
+    // because a PGN and its evaluations are the whole of the weight and neither has a size the game
+    // carries on its own.
+    const size = JSON.stringify(good[from + part.length]).length;
+    if (part.length && bytes + size > budget) break;
+    bytes += size;
+    part.push(good[from + part.length]);
+  }
+  return part;
+}
+
 export async function restoreGames(good, store, batch = BATCH_GAMES, budget = BATCH_BYTES) {
   let saved = 0, failed = 0;
   const ids = new Set();
   for (let i = 0; i < good.length; ) {
-    const part = [];
-    let bytes = 0;
-    while (i < good.length && part.length < batch) {
-      // The length of the text this game will put in the request. It is measured rather than
-      // guessed, because a PGN and its evaluations are the whole of the weight and neither has a
-      // size the game carries on its own.
-      const size = JSON.stringify(good[i]).length;
-      if (part.length && bytes + size > budget) break;
-      bytes += size;
-      part.push(good[i++]);
-    }
+    const part = nextBatch(good, i, batch, budget);
+    i += part.length;
     try {
       // Quiet: a batch the reader is about to have retried game by game is not a failure to report.
       // The per-game attempt that follows reports the ones that really fail.
