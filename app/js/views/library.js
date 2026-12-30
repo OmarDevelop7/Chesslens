@@ -283,7 +283,6 @@ function libCard(e){
  const rs=won?['w','كسبت','Won','\u2713']:lost?['l','خسرت','Lost','\u2715']:draw?['d','تعادل','Draw',DGM]:['mu',res||'—',res||'—',''];
  const opp=c==='w'?e.b:c==='b'?e.w:'';
  const elo=c==='w'?e.be:c==='b'?e.we:'';
- const tc=((e.meta||{}).tc)||tcOf(e);
  const acc=accuracyOf(e)||[];const mine=c==='b'?acc[1]:acc[0];
  const pct=typeof mine==='number'&&isFinite(mine)&&mine>0?mine:null;
  const col=pct===null?'#4a5a50':pct>=75?'#75a53c':pct>=65?'#FFD60A':'#FF9F0A';

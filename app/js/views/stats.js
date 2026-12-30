@@ -16,7 +16,6 @@ import { eloLine } from '../util/format.js';
 // SET.acct and SET.prof are open objects: a site key holds whatever that site answered. Naming them
 // here keeps the screen readable without widening the store's own types.
 const ACCT = /** @type {Record<string, any>} */ (SET.acct);
-const PROF = /** @type {any} */ (SET.prof);
 
 const hooks = { renderMe: () => {} };
 /** app.js gives the screen the pieces of itself it cannot import. */
