@@ -107,6 +107,39 @@ test('a batch the server refuses falls back to one game at a time', async () => 
   assert.deepEqual({ saved: res.saved, failed: res.failed }, { saved: 130, failed: 0 });
 });
 
+// A batch is sized by weight, not only by count. A flat 100 games is fine for short ones and well
+// over the server's body cap for long analysed ones, and the refusal cost a "Could not save" toast
+// for a restore that then worked.
+test('a restore batch is cut by bytes as well as by count, and a refused batch is not a failure', async () => {
+  const { restoreGames, BATCH_BYTES } = await import('../app/js/services/backup.js');
+  const long = '1. ' + 'e4 e5 '.repeat(120) + '*';
+  const heavy = Array.from({ length: 7 }, (_, i) => game('h' + i, long));
+  const parts = [];
+  /** @type {any[]} */ const opts = [];
+  const store = {
+    putMany: async (list, opt) => { parts.push(list); opts.push(opt); },
+    put: async () => { throw new Error('nothing should have needed a single write'); },
+  };
+  const budget = 1500;
+  const res = await restoreGames(heavy, store, 100, budget);
+  assert.equal(res.saved, 7, 'every game was written');
+  assert.ok(parts.length > 1, 'the batch was split: ' + parts.length + ' requests for 7 heavy games');
+  for (const part of parts) {
+    const bytes = JSON.stringify(part).length;
+    assert.ok(bytes <= budget, 'a request of ' + bytes + ' characters is over the ' + budget + ' budget');
+    assert.ok(part.length < 100, 'and the split was by weight, not by the count');
+  }
+  assert.ok(opts.every(o => o && o.quiet === true), 'the batch attempt is quiet, because a refused one is retried per game');
+});
+
+test('the batch budget leaves room under the body cap the server enforces', async () => {
+  const { BATCH_BYTES } = await import('../app/js/services/backup.js');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'routes', 'library.js'), 'utf8');
+  const cap = Number((src.match(/MAX_GAMES_BODY\s*=\s*(\d+)/) || [])[1]);
+  assert.ok(cap > 0, 'the server cap is readable');
+  assert.ok(BATCH_BYTES * 3 <= cap, 'a batch is a third of the cap at most: ' + BATCH_BYTES + ' against ' + cap);
+});
+
 // The page reads chess.js from its vendor script, and so does this test.
 function chessClass() {
   const vm = require('vm');

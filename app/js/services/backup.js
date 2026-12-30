@@ -37,22 +37,46 @@ export function goodGames(arr) {
   return { good, skipped };
 }
 
+// One number for a restore request, not three that have to agree by luck. The server refuses a
+// body over 24MB (MAX_GAMES_BODY in src/server/routes/library.js) and the page refuses a file over
+// 60MB (RESTORE_MAX in views/settings.js). A batch used to be a flat 100 games, which on heavy ones
+// - a 300KB PGN with an evaluation per position - is well over the server's ceiling: the request
+// was refused, every game in it was written again one at a time, and the reader saw "Could not
+// save" for a restore that then succeeded. A third of the ceiling leaves room for the JSON around
+// the games and for text that is more than one byte a character.
+export const BATCH_BYTES = 8000000;
+export const BATCH_GAMES = 100;
+
 /**
- * Write the games back. Batches of 100: one request per game was far too many, and one request for
- * a 50MB file is a spike. A batch that fails falls back to game by game, so one bad entry cannot
- * cost the rest.
+ * Write the games back. One request per game was far too many, and one request for a 50MB file is
+ * a spike, so they go in batches: at most BATCH_GAMES of them and at most BATCH_BYTES of their
+ * JSON, whichever comes first. A batch that fails falls back to game by game, so one bad entry
+ * cannot cost the rest.
  * @param {any[]} good
  * @param {{putMany:Function, put:Function}} store
  * @param {number} [batch]
+ * @param {number} [budget]
  * @returns {Promise<{saved:number, failed:number, ids:Set<string>}>}
  */
-export async function restoreGames(good, store, batch = 100) {
+export async function restoreGames(good, store, batch = BATCH_GAMES, budget = BATCH_BYTES) {
   let saved = 0, failed = 0;
   const ids = new Set();
-  for (let i = 0; i < good.length; i += batch) {
-    const part = good.slice(i, i + batch);
+  for (let i = 0; i < good.length; ) {
+    const part = [];
+    let bytes = 0;
+    while (i < good.length && part.length < batch) {
+      // The length of the text this game will put in the request. It is measured rather than
+      // guessed, because a PGN and its evaluations are the whole of the weight and neither has a
+      // size the game carries on its own.
+      const size = JSON.stringify(good[i]).length;
+      if (part.length && bytes + size > budget) break;
+      bytes += size;
+      part.push(good[i++]);
+    }
     try {
-      await store.putMany(part);
+      // Quiet: a batch the reader is about to have retried game by game is not a failure to report.
+      // The per-game attempt that follows reports the ones that really fail.
+      await store.putMany(part, { quiet: true });
       for (const g of part) ids.add(g.id);
       saved += part.length;
     } catch (x) {

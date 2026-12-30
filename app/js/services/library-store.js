@@ -17,8 +17,10 @@ export const store={
   SET.diChosen=saved.di!==undefined&&saved.di!==1;DB.notice=j.notice||null;DB.writable=j.writable!==false}catch(e){ERRS.push('store: '+desc(e))}DB.loaded=true},
  async put(e){const before=DB.games;DB.games=[e,...DB.games.filter(x=>x.id!==e.id)];
   try{await api('/api/game',{method:'PUT',body:JSON.stringify(e)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}},
- async putMany(list){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;const before=DB.games;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
-  try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){DB.games=before;toast(L('تعذّر الحفظ','Could not save'));throw x}return list.length},
+ // opt.quiet: a restore tries a batch first and writes the games one at a time if it is refused, so
+ // a toast here announced a failure that the next line was about to repair.
+ async putMany(list,opt){const seen=new Set();list=list.filter(g=>!seen.has(g.id)&&(seen.add(g.id),true));const ids=seen;const before=DB.games;DB.games=[...list,...DB.games.filter(x=>!ids.has(x.id))];
+  try{await api('/api/games',{method:'PUT',body:JSON.stringify(list)})}catch(x){DB.games=before;if(!(opt&&opt.quiet))toast(L('تعذّر الحفظ','Could not save'));throw x}return list.length},
  async del(id){try{await api('/api/game?id='+encodeURIComponent(id),{method:'DELETE'})}catch(e){toast(L('تعذّر الحذف','Could not delete'));throw e}DB.games=DB.games.filter(x=>x.id!==id)},
  async set(){try{await api('/api/settings',{method:'PUT',body:JSON.stringify(SET)})}catch(e){toast(L('تعذّر حفظ الإعدادات','Could not save settings'));throw e}},
  // The way forward when this machine cannot open the key: the library is moved into a folder
