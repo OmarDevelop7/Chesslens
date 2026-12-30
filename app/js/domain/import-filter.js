@@ -58,6 +58,21 @@ export function filterImport(games, q, tc, res) {
 }
 
 /**
+ * How many moves a PGN holds, read from the movetext and never from the tags.
+ *
+ * The import card counted `\d+\.` over the whole PGN, and a tag carries both a number and a full
+ * stop: chess.com writes [Date "2026.12.23"] and an [ECOUrl "...-Giuoco-Piano-4.d3"], so every card
+ * from chess.com printed two or three more moves than the game had. The tags come out first, and
+ * what is left is the move numbers, one per move.
+ * @param {string} pgn
+ * @returns {number}
+ */
+export const moveCount = pgn => {
+  const body = String(pgn || '').replace(/\[[^\]]*\]/g, ' ');
+  return (body.match(/\d+\./g) || []).length;
+};
+
+/**
  * The key a row carries to say which game it is: the game's own url, not its place in the list.
  * The list on screen is a filtered slice of the imported games, so a row's position among the rows
  * is not its position among the games - with any search text or chip active, row 0 is some other

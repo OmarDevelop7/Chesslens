@@ -65,3 +65,14 @@ test('a row names its own game, so a filtered list analyses the game on the row'
   assert.equal(M.rowGame(list, 'https://site/gone'), null, 'a key that is no longer in the list resolves to nothing');
   assert.equal(M.rowKey(g({})), '', 'a game with no url has no key rather than a made-up one');
 });
+
+test('the move count on an import card comes from the moves, not from the tags', () => {
+  // chess.com writes a dotted date and a dotted ECOUrl, and the count used to be taken over the
+  // whole PGN: a three-move game read "6 moves" on every card from that site.
+  const pgn = '[Event "Live Chess"]\n[Date "2026.12.23"]\n[ECOUrl "https://www.chess.com/openings/Italian-Game-Giuoco-Piano-4.d3"]\n[TimeControl "600"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0';
+  assert.equal(M.moveCount(pgn), 3, 'three moves, not three moves plus the numbers inside the tags');
+  assert.equal(M.moveCount('1. e4 e5 2. Nf3 *'), 2);
+  assert.equal(M.moveCount(''), 0);
+  assert.equal(M.moveCount(null), 0);
+  assert.equal(M.moveCount('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *'), 5);
+});

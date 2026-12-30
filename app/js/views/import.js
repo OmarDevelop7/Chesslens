@@ -10,7 +10,7 @@ import { ic } from '../ui/icons.js';
 import { emptyBox } from '../ui/boxes.js';
 import { avatar } from '../ui/avatar.js';
 import { flag } from '../ui/flag.js';
-import { TC_KEYS, tcOf, resOf, filterImport, rowKey } from '../domain/import-filter.js';
+import { TC_KEYS, tcOf, resOf, filterImport, rowKey, moveCount } from '../domain/import-filter.js';
 import { store } from '../services/library-store.js';
 
 const hooks = { renderMe: () => {} };
@@ -73,7 +73,7 @@ function gameCard(g){const me=g.me,done=analyzedFor(g);
  const acc=done?accuracyOf(done):null,ap=acc?(me==='w'?acc[0]:acc[1]):null;
  const bar=ap!=null?`<span class="accwrap"><span class="bar"><i style="width:${Math.round(ap)}%;background:${ap>=75?'var(--color-accent)':ap>=60?'var(--color-caution)':'var(--color-warning)'}"></i></span><span class="n">${cardPct(ap)}</span></span>`
    :`<button type="button" class="btn" data-gurl="${esc(rowKey(g))}" style="height:32px">${L('\u062d\u0644\u0651\u0644','Analyze')}</button>`;
- const nm=(String(g.pgn||'').match(/\d+\./g)||[]).length;
+ const nm=moveCount(g.pgn);
  // A narrow window keeps the two lines and the players' group whole and drops the two columns that can
  // live without: the opening and the time control. A row that shortens its names to five letters so a
  // date can stay is a row that lost the thing it is about.
