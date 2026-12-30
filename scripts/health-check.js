@@ -54,9 +54,11 @@ function startMock() {
     // R3: a host that refuses, so the page's own error surface can be read off the screen.
     if (M.fail && /\/games\/archives|\/api\/games\/user\//.test(u.pathname)) { s.writeHead(403, { 'content-type': 'application/json' }); s.end('{"message":"forbidden"}'); return; }
     const hop = () => { if (M.redirect && !u.searchParams.get('r')) { s.writeHead(301, { location: base + u.pathname + (u.search ? u.search + '&r=1' : '?r=1') }); s.end(); return true; } return false; };
+    // White's name is forty characters on purpose: the imported-games row has to shorten the name
+    // and keep the rating beside it, and a fixture with short names never shows whether it does.
     const pgn = n => `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.1${n}"]\n[White "alice"]\n[Black "bob"]\n[Result "1-0"]\n[WhiteElo "1500"]\n[BlackElo "1480"]\n[TimeControl "600"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 1-0`;
     if (/^\/pub\/player\/[^/]+\/games\/archives$/.test(u.pathname)) { if (hop()) return; return send({ archives: [base + u.pathname.replace('/archives', '/2026/12')] }); }
-    if (/^\/pub\/player\/[^/]+\/games\/2026\/12$/.test(u.pathname)) { if (hop()) return; return send({ games: [1, 2, 3].map(n => ({ url: base + '/game/live/' + n, pgn: pgn(n), time_control: '600', time_class: 'rapid', rules: 'chess', end_time: 1797000000 + n, white: { username: 'alice', rating: 1500, result: 'win' }, black: { username: 'bob', rating: 1480, result: 'resigned' } })) }); }
+    if (/^\/pub\/player\/[^/]+\/games\/2026\/12$/.test(u.pathname)) { if (hop()) return; return send({ games: [1, 2, 3].map(n => ({ url: base + '/game/live/' + n, pgn: pgn(n), time_control: '600', time_class: 'rapid', rules: 'chess', end_time: 1797000000 + n, white: { username: 'alexander_the_great_player_of_chess_2026', rating: 1500, result: 'win' }, black: { username: 'bob', rating: 1480, result: 'resigned' } })) }); }
     if (/^\/pub\/player\/[^/]+\/stats$/.test(u.pathname)) return send({ chess_rapid: { last: { rating: 1500 }, best: { rating: 1550 }, record: { win: 10, loss: 5, draw: 1 } } });
     if (/^\/pub\/player\/[^/]+$/.test(u.pathname)) return send({ username: 'alice', country: 'https://api.chess.com/pub/country/EG' });
     if (/^\/api\/games\/user\//.test(u.pathname)) { if (hop()) return; return send([1, 2].map(n => JSON.stringify({ id: 'lg' + n, variant: 'standard', speed: 'blitz', status: 'mate', createdAt: 1797000000000 + n, winner: 'white', clock: { initial: 300, increment: 3 }, opening: { name: 'Italian Game' }, players: { white: { user: { name: 'alice' }, rating: 1600 }, black: { user: { name: 'bob' }, rating: 1580 } }, pgn: pgn(n) })).join('\n'), 'application/x-ndjson'); }
@@ -138,7 +140,9 @@ const DETECT = `(() => {
   const rects = []; const tw = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
   const paint = (q, p) => {
     let v = { left: q.left, right: q.right, top: q.top, bottom: q.bottom }, shortened = false;
-    for (let a = p.parentElement; a && a !== view.parentElement; a = a.parentElement) {
+    // From the text's own parent: the box that shortens a name is usually the element the text is
+    // written in, and starting at its parent measured the whole name and called it an overlap.
+    for (let a = p; a && a !== view.parentElement; a = a.parentElement) {
       const c = getComputedStyle(a);
       if (!/hidden|clip/.test(c.overflowX) && !/hidden|clip/.test(c.overflowY)) continue;
       const ar = a.getBoundingClientRect();
@@ -147,7 +151,9 @@ const DETECT = `(() => {
       break;
     }
     v.width = Math.max(0, v.right - v.left); v.height = Math.max(0, v.bottom - v.top);
-    return { v, shortened, clipped: v.width <= 3 || v.height <= 3 };
+    // A cell that shortens its text with an ellipsis is doing its job: the sliver the clamp leaves in
+    // RTL is the ellipsis itself, not a name painted nowhere.
+    return { v, shortened, clipped: !shortened && (v.width <= 3 || v.height <= 3) };
   };
   for (let n; (n = tw.nextNode());) { if (!n.textContent.trim()) continue; const p = n.parentElement; if (!p || !vis(p)) continue; const dt = p.closest('details'); if (dt && !dt.open && !p.closest('summary')) continue; const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) { if (!(q.width > 3 && q.height > 3)) continue; const { v, shortened, clipped } = paint(q, p);
       // Text with a box of its own that is painted nowhere is not "nothing to measure": it is a row
@@ -270,6 +276,13 @@ async function main() {
       rec('errors', 'a failed import shows a sentence a person can act on, not the code', boxed && sentence.length > 10 && !/^(blocked|upstream|network|rate_limited)$/.test(sentence), sentence.slice(0, 90));
       rec('errors', 'the technical line carries the status, the code and the host', /HTTP \d{3}/.test(tech) && /chess\.com/.test(tech), tech.slice(0, 120));
       rec('errors', 'the technical line is on screen as selectable text', !!techSel && techSel.w > 40 && techSel.h > 6 && techSel.n > 10 && techSel.us !== 'none', techSel ? techSel.n + ' chars, user-select ' + (techSel.us || 'default') + ', ' + techSel.w + 'x' + techSel.h : 'no #imptech');
+      // The card's whole point is that it can be tried again, and the Copy button came out of the same
+      // card: the retry has to still be wired to the import. Asking the mock whether it was asked
+      // again is the check that does not depend on what the list already holds.
+      mock.M.hits.length = 0;
+      const retried = await app.ev("(()=>{const b=document.querySelector('#impagain');if(!b)return false;b.click();return true})()");
+      let asked = 0; try { await app.until('true', 'the retry', 10); for (let i = 0; i < 40 && !asked; i++) { asked = mock.M.hits.length; if (!asked) await sleep(250); } } catch (e) { /* none */ }
+      rec('errors', 'the retry button on that card asks the host again', retried === true && asked > 0, retried ? asked + ' request(s) after the retry' : 'no #impagain');
       mock.M.fail = false;
       // The same question the reader asks after that box: can this machine reach the hosts at all?
       const nc = await app.api('/api/netcheck'); let ncj = {}; try { ncj = JSON.parse(nc.t); } catch (e) { /* not json */ }

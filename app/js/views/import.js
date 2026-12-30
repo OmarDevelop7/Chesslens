@@ -18,7 +18,7 @@ const hooks = { renderMe: () => {} };
 export const wireImport = h => Object.assign(hooks, h);
 import { api } from '../services/api.js';
 import { acctError } from '../services/account.js';
-import { eloLine, cardPct, nameRating, fmtName } from '../util/format.js';
+import { eloLine, cardPct, fmtName } from '../util/format.js';
 
 // The PGN/import parser is a classic script the page loads before this module; it lives on the window.
 const CLIMP = /** @type {any} */ (window).CLIMP;
@@ -62,7 +62,11 @@ function impLine(p, mine, side){
  // there and it must read as unknown: a muted dash in the flag's slot, never a placeholder that could be
  // mistaken for a country at a glance.
  const mark=who.c?flag(who.c):'<span style="display:inline-block;width:18px;text-align:center;color:var(--mute);font-weight:700">\u2013</span>';
- return `<span class="imp-line">${avatar(who.n,who.a)}${mark}<span class="nm el"><bdi>${nameRating(who.n||'?',who.r||'','sm n')}</bdi></span>`
+ // The name and the rating are two boxes, not one run of text. As one run, a 40-character name
+ // took the rating with it: the cell shortened the whole line, so the number at the end of it was
+ // painted nowhere. The name is the part that may shorten; the rating keeps its width.
+ const cell=`<span class="nm el"><bdi>${esc(who.n||'?')}</bdi>${who.r?`<span class="sm n">${esc(who.r)}</span>`:''}</span>`;
+ return `<span class="imp-line">${avatar(who.n,who.a)}${mark}${cell}`
   +(mine?`<span class="sm">${side}</span>`:'')+`</span>`;
 }
 function gameCard(g){const me=g.me,done=analyzedFor(g);

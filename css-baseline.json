@@ -1,8 +1,8 @@
 {
   "duplicateSelectors3plus": 162,
   "important": 306,
-  "rules": 2078,
-  "note": "rules +14 (4.3.0 motion pass and its empty state): the rise and bar keyframes, the square cross-fade, the capture ring, and the rule that centres a card waiting for data. Every animation is transform or opacity only. +2 (the imported-games row at 420): the name cell may shrink and ellipsize, and the picture, flag and side label keep their width.",
+  "rules": 2079,
+  "note": "rules +14 (4.3.0 motion pass and its empty state): the rise and bar keyframes, the square cross-fade, the capture ring, and the rule that centres a card waiting for data. Every animation is transform or opacity only. +2 (the imported-games row at 420): the name cell may shrink and ellipsize, and the picture, flag and side label keep their width. +1 (the rating after a long name): the name and the rating are two boxes, so the name shortens and the number keeps its width.",
   "worst": [
     [
       ":root",
