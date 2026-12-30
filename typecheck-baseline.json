@@ -1,5 +1,5 @@
 {
-  "diagnostics": 431,
+  "diagnostics": 430,
   "note": "the gate fails above this count; lower it as the count falls",
   "keys": [
     "app/app.js TS18047: 'CF' is possibly 'null'.",
@@ -194,7 +194,6 @@
     "app/app.js TS2339: Property 'click' does not exist on type 'Element'.",
     "app/app.js TS2339: Property 'content' does not exist on type 'HTMLElement'.",
     "app/app.js TS2339: Property 'cp' does not exist on type 'never'.",
-    "app/app.js TS2339: Property 'dataset' does not exist on type 'Element'.",
     "app/app.js TS2339: Property 'dataset' does not exist on type 'Element'.",
     "app/app.js TS2339: Property 'dataset' does not exist on type 'Element'.",
     "app/app.js TS2339: Property 'dataset' does not exist on type 'Element'.",

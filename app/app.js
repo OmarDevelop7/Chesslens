@@ -1458,10 +1458,6 @@ document.addEventListener('click',e=>{
  if(d.tab){setTab(d.tab);return}
  const st=/** @type {HTMLElement} */ (e.target).closest('#ststop');
  if(st){cancelAnalysis();return}
- // One copy path for anything that offers its text on a data attribute. Clipboard writes can be
- // refused, and a silent no-op reads as a broken button, so the refusal says so.
- const anycp=/** @type {HTMLElement} */ (e.target).closest('[data-copy]');
- if(anycp){const t=anycp.dataset.copy||'';navigator.clipboard.writeText(t).then(()=>toast(L('تم النسخ','Copied'))).catch(()=>toast(L('تعذّر النسخ','Could not copy')));return}
 const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
  if(ag){doImport();return}
  const sg=/** @type {HTMLElement} */ (e.target).closest('#stgo');
