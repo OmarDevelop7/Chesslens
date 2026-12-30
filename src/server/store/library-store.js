@@ -238,6 +238,15 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
   };
 
   const gameFile = id => path.join(gamesDir, id + '.enc');
+  // What is in games/, by name. Used to tell "there is nothing here" from "there are games here that
+  // this machine's key will not open", which are two very different states to be in.
+  const gameFiles = () => {
+    try {
+      return fs.readdirSync(gamesDir).filter(f => /^[a-z0-9]{1,16}\.enc$/.test(f));
+    } catch (e) {
+      return [];
+    }
+  };
   const remember = (id, g) => {
     cache.delete(id);
     cache.set(id, g);
@@ -376,6 +385,35 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
     // cannot read at all, and a key that belongs to another machine's credential store.
     note(e && e.code === 'key_os_locked' ? 'key_os_locked' : 'key_unreadable', String((e && e.message) || 'the key file could not be read'));
   }
+  // A list that will not open is repaired from the games. When the games will not open either, the
+  // key on this machine is not the key they were sealed with - a set-aside interrupted after the key
+  // was moved, a key file deleted, a folder copied without its key. Calling that "the list could not
+  // be read" left the app looking at an empty, writable library over games that were still on the
+  // disk, and the next save wrote a new library on top of them. It is its own state: read-only,
+  // named, and the games are left exactly as they are. It lives here rather than inside the catch so
+  // the recovery does not add a nesting level to a constructor that already has more than the linter
+  // allows.
+  const recoverIndex = () => {
+    if (rebuildIndex()) return;
+    try {
+      index = decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || [];
+      note('index_backup', 'the library list was restored from its backup');
+      return;
+    } catch (_) {
+      /* nothing decrypted: not the list, not the backup of it, and not one of the games */
+    }
+    if (gameFiles().length) {
+      degraded = true;
+      note('key_mismatch', 'the key on this machine does not open the games that are here, so the library was left untouched and nothing new will be saved');
+      index = [];
+      return;
+    }
+    try {
+      fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now());
+    } catch (_) {}
+    index = [];
+    note('index_unreadable', 'the library list could not be read');
+  };
   try {
     if (!keyOk) {
       /* nothing to read: the library stays as it is on disk */
@@ -383,20 +421,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
       try {
         index = decrypt(fs.readFileSync(indexFile, 'utf8')).games || [];
       } catch (e) {
-        // The list is only a cache of what is in games/: rebuild it from there, which loses
-        // nothing, and fall back to the previous copy of the list only if that finds nothing.
-        if (!rebuildIndex()) {
-          try {
-            index = decrypt(fs.readFileSync(indexFile + '.bak', 'utf8')).games || [];
-            note('index_backup', 'the library list was restored from its backup');
-          } catch (_) {
-            try {
-              fs.renameSync(indexFile, indexFile + '.corrupt-' + Date.now());
-            } catch (_) {}
-            index = [];
-            note('index_unreadable', 'the library list could not be read');
-          }
-        }
+        recoverIndex();
       }
       // A migration that failed partway leaves the old file behind and an index that holds only the
       // games that made it. Retrying here is what stops those games from being on disk and invisible
@@ -404,7 +429,11 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
       if (fs.existsSync(legacyFile)) migrate();
     } else if (fs.existsSync(legacyFile)) {
       settings = migrate() || {};
-    } else rebuildIndex(); // no index at all, but the game files may still be there
+    } else if (!rebuildIndex() && gameFiles().length) {
+      // No list, and games that will not open: the same state as above, reached by the other door.
+      degraded = true;
+      note('key_mismatch', 'the key on this machine does not open the games that are here, so the library was left untouched and nothing new will be saved');
+    }
   } catch (e) {
     degraded = true;
     if (!storeCode) note('read_failed', 'the library could not be read, so changes will not be saved');

@@ -39,6 +39,7 @@ const STORE_NOTICE={
  key_unreadable:['تعذّر على البرنامج قراءة مفتاح المكتبة. الألعاب كما هي، لكن لن يُحفظ أي تغيير جديد.','The app cannot read the library key. The games are untouched, but nothing new will be saved.'],
  key_os_locked:['مفتاح المكتبة محمي بخزنة مفاتيح جهاز آخر، فلا يمكن فتحه هنا. الألعاب كما هي ولن يُحفظ أي تغيير جديد.','The library key is protected by another machine\'s credential store, so it cannot be opened here. The games are untouched, but nothing new will be saved.'],
  pruned:n=>CNTn(n,'حُذف صف واحد من القائمة لأن ملفه غير موجود.','حُذف صفان من القائمة لأن ملفيهما غير موجودين.','حُذفت # صفوف من القائمة لأن ملفاتها غير موجودة.','حُذف # صف من القائمة لأن ملفه غير موجود.'),
+ key_mismatch:['مفتاح المكتبة على هذا الجهاز لا يفتح الألعاب الموجودة. ألعابك كما هي، ولن يُحفظ أي تغيير جديد. ابدأ مكتبة جديدة لتحتفظ بالقديمة جانبًا.','The key on this machine does not open the games that are here. Your games are untouched, and nothing new will be saved. Start a new library to keep the old one aside.'],
  moved_aside:['تعذّر فكّ تشفير المكتبة فنُقلت جانبًا. الألعاب القديمة لا تزال موجودة على الجهاز.','The library could not be decrypted and was moved aside. The old games are still on this computer.'],
  restored_backup:['استُعيدت المكتبة من النسخة الاحتياطية.','The library was restored from its backup.'],
  index_rebuilt:['أُعيد بناء قائمة المكتبة من الألعاب المحفوظة.','The library list was rebuilt from the saved games.'],

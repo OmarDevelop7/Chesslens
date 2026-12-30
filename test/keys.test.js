@@ -11,7 +11,7 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path'),
   crypto = require('crypto');
-const { loadKey, readKeyFile, resolveKey } = require('../src/server/store/crypto.js');
+const { loadKey, readKeyFile, resolveKey, open, seal, aadV2, AAD_WRITE } = require('../src/server/store/crypto.js');
 const { makeStore } = require('../src/server/index.js');
 
 const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cl-keys-'));
@@ -160,4 +160,111 @@ test('setting a locked library aside keeps it and starts an empty one', async ()
   assert.deepEqual(fresh.index().games, [], 'the new library starts empty');
   assert.equal(fresh.writable(), true);
   assert.notDeepEqual(fs.readFileSync(path.join(d, 'key.bin')), fs.readFileSync(path.join(to, 'key.bin')), 'with a new key');
+});
+
+// ---- the key's life around a set-aside -------------------------------------------------------
+// A set-aside moves the key, the list and the games into a folder beside the library and starts an
+// empty one. Three things have to stay true through that, and one thing has to stay true when it is
+// interrupted: the old library still opens, the new one has a key of its own, putting the old one
+// back brings its key back with it, and a crash in the middle never leaves the app looking at an
+// empty library while the games are still on the disk.
+
+const GAME_A = { id: 'a1', pgn: '[White "a"]\n\n1. e4 e5 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 10, pv: [] }], [{ cp: 5, pv: [] }]], pm: [{}] };
+const GAME_B = { id: 'b1', pgn: '[White "b"]\n\n1. d4 d5 *', ev: [[{ cp: 0, pv: [] }], [{ cp: 8, pv: [] }], [{ cp: 4, pv: [] }]], pm: [{}] };
+
+// A library with one game in it, and the key the packaged app would hand the store.
+async function libraryWithOneGame() {
+  const d = dir();
+  const seeded = makeStore(d);
+  await seeded.putGame(GAME_A);
+  return { d, resolvedKey: await resolveKey(keyFileIn(d), null) };
+}
+
+test('the library that was set aside still opens from the folder it was moved into', async () => {
+  const { d, resolvedKey } = await libraryWithOneGame();
+  const packaged = makeStore(d, undefined, resolvedKey);
+  const to = await packaged.setAside();
+  assert.ok(fs.existsSync(path.join(to, 'key.bin')), 'the key went with the library');
+  assert.ok(fs.existsSync(path.join(to, 'games', 'a1.enc')), 'and so did the game');
+  // The old library is a library of its own now: same folder layout, its own key beside it.
+  const oldKey = await resolveKey(path.join(to, 'key.bin'), null);
+  const old = makeStore(to, undefined, oldKey);
+  const g = old.game('a1');
+  assert.ok(g && g.id === 'a1', 'the game that was set aside still opens');
+  assert.equal(old.index().games.length, 1, 'and it is still in the old library\'s list');
+});
+
+test('the library started after a set-aside has a key of its own, in every sense', async () => {
+  const { d, resolvedKey } = await libraryWithOneGame();
+  const packaged = makeStore(d, undefined, resolvedKey);
+  const to = await packaged.setAside();
+  const oldKey = await resolveKey(path.join(to, 'key.bin'), null);
+  await packaged.putGame(GAME_B);
+  // The key the next launch resolves for the new library is not the old one.
+  const newKey = await resolveKey(keyFileIn(d), null);
+  assert.notDeepEqual(newKey, oldKey, 'a new library gets a new key');
+  // The new key opens the game saved after the set-aside ...
+  const saved = fs.readFileSync(path.join(d, 'games', 'b1.enc'), 'utf8');
+  assert.equal(open(newKey, saved, [aadV2('game', 'b1'), AAD_WRITE]).id, 'b1');
+  // ... and the old key does not, in any of the shapes this app has written.
+  assert.throws(() => open(oldKey, saved, [aadV2('game', 'b1'), AAD_WRITE]), 'the old key cannot read the new library');
+  assert.throws(() => open(oldKey, saved, [AAD_WRITE]), 'nor under the constant this build still writes');
+});
+
+test('putting the old library back brings its own key back with it', async () => {
+  const { d, resolvedKey } = await libraryWithOneGame();
+  const packaged = makeStore(d, undefined, resolvedKey);
+  const to = await packaged.setAside();
+  const oldKey = await resolveKey(path.join(to, 'key.bin'), null);
+  await packaged.putGame(GAME_B); // the new library has something in it, as it would after a day's use
+  // Restoring is the move back: the folder's files replace the new library's.
+  fs.rmSync(path.join(d, 'games'), { recursive: true, force: true });
+  for (const f of fs.readdirSync(to)) fs.renameSync(path.join(to, f), path.join(d, f));
+  const restored = await resolveKey(keyFileIn(d), null);
+  assert.deepEqual(restored, oldKey, 'the restored library is opened by the key it was sealed with');
+  const old = makeStore(d, undefined, restored);
+  const g = old.game('a1');
+  assert.ok(g && g.id === 'a1', 'and its games open again');
+  assert.equal(old.index().games.length, 1, 'its list is the one it had, not the new library\'s');
+});
+
+test('a set-aside that is interrupted never leaves an empty library over games that are still there', async () => {
+  const { d, resolvedKey } = await libraryWithOneGame();
+  const packaged = makeStore(d, undefined, resolvedKey);
+  const to = packaged.previewAside();
+  // A crash after the first rename: the key is in the folder, the list and the games are still here.
+  fs.mkdirSync(to, { recursive: true });
+  fs.renameSync(keyFileIn(d), path.join(to, 'key.bin'));
+  assert.ok(fs.existsSync(path.join(d, 'games', 'a1.enc')), 'the games are still in the library folder');
+  // The next launch, exactly as src/main/server-host.js starts one.
+  const nextKey = await resolveKey(keyFileIn(d), null);
+  const next = makeStore(d, undefined, nextKey);
+  const games = next.index().games;
+  const readable = games.length === 1 && !!next.game('a1');
+  const saysWhy = !readable && !!next.code();
+  assert.ok(readable || saysWhy, 'either the library opens, or the app says what is wrong with it');
+  if (!readable) {
+    assert.equal(next.writable(), false, 'and it does not write over a library it cannot read');
+    assert.ok(/key|lock/i.test(String(next.code())), 'the reason names the key, not a corrupt list: ' + next.code());
+  }
+});
+
+test('every seal uses a fresh random IV, and every open checks the tag', () => {
+  // Read off the code, and held here so it stays true: seal() calls crypto.randomBytes(12) for each
+  // file it writes, and open() sets the tag before final(), which is what refuses a changed byte.
+  const k = crypto.randomBytes(32);
+  const a = JSON.parse(seal(k, { x: 1 }));
+  const b = JSON.parse(seal(k, { x: 1 }));
+  assert.equal(Buffer.from(a.iv, 'base64').length, 12, 'a 96-bit IV');
+  assert.notEqual(a.iv, b.iv, 'a fresh IV for every seal, even of the same plaintext');
+  assert.notEqual(a.ct, b.ct, 'so the same file sealed twice is two different ciphertexts');
+  const flip = (b64) => {
+    const buf = Buffer.from(b64, 'base64');
+    buf[0] ^= 1;
+    return buf.toString('base64');
+  };
+  assert.throws(() => open(k, JSON.stringify({ ...a, ct: flip(a.ct) }), [AAD_WRITE]), 'a changed ciphertext is refused');
+  assert.throws(() => open(k, JSON.stringify({ ...a, tag: flip(a.tag) }), [AAD_WRITE]), 'a changed tag is refused');
+  assert.throws(() => open(k, JSON.stringify(a), [Buffer.from('chesslens-v2|game|another')]), 'the tag covers the file it was written for');
+  assert.deepEqual(open(k, JSON.stringify(a), [AAD_WRITE]), { x: 1 }, 'and the untouched file opens');
 });
