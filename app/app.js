@@ -1517,6 +1517,12 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
      the swatch ring jumped, although both had transitions all along. Toggling the class on the element
      that is on screen is what lets the transition run. */
   else if(k==='board'){SET.board=v;$$('#v-set .bsw').forEach(x=>x.classList.toggle('on',x.dataset.set==='board:'+v));if(P&&R&&VIEW==='game')board();else render();store.set().catch(()=>{});return}
+  else if(k==='engprof'){
+   // The profile the server reads on the next engine boot. Answered in place, then saved: the switch
+   // is the only thing on screen that has to agree with the reader's click.
+   SET.engineProfile=v==='max'?'max':'balanced';b.classList.toggle('on',SET.engineProfile==='max');
+   b.setAttribute('aria-checked',String(SET.engineProfile==='max'));/** @type {HTMLElement} */ (b).dataset.set='engprof:'+(SET.engineProfile==='max'?'balanced':'max');
+   store.set().catch(()=>{});return}
   else if(k==='snd'){SET.snd=v==='1';b.classList.toggle('on',SET.snd);b.setAttribute('aria-checked',String(SET.snd));b.dataset.set='snd:'+(SET.snd?0:1);store.set().catch(()=>{});return}
   else if(k==='di'){SET.di=Math.max(0,Math.min(+v,depths().length-1));SET.diChosen=true;const sel=$('#dp');if(sel)sel.selectedIndex=SET.di;store.set().catch(()=>{});fillDepth();renderSet();return}
   // The switch is saved first: the server reads it when it builds the pool, and /api/info then

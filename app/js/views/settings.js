@@ -72,6 +72,10 @@ export function renderSet(){
        :row(`<span class="fx"><span class="st-dot"></span>${L('جارٍ تشغيل المحرك…','The engine is starting…')}</span><span class="mu">${L('جارٍ التشغيل','Starting')}</span>`,'t2'))+
      // The Light switch says what it costs, not only what it saves: one thread and 128MB is the
      // smallest footprint the app can analyse in, and the slowest analysis it can do.
+     // F08 shipped a stored engine profile that no screen could write: eco and max existed in the
+     // server and nowhere else. Max is the one worth a control - eco is the Light switch below it -
+     // and it takes effect on the next analysis, the same as the switch does.
+     row(`<div class="fx"><div>${L('أقصى أداء للمحرك','Maximum engine effort')}</div><div class="sm">${L('كل أنوية الجهاز على الوضع الواحد، بنفس ميزانية الذاكرة. أعمق تحليل وأبطأه. يطبَّق من التحليل التالي.','Every core on one position, inside the same memory budget. The deepest analysis, and the slowest. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.engineProfile==='max'?' on':''}" role="switch" aria-checked="${SET.engineProfile==='max'?'true':'false'}" aria-label="${L('أقصى أداء للمحرك','Maximum engine effort')}" data-set="engprof:${SET.engineProfile==='max'?'balanced':'max'}"></button></span>`,'t2')+
      row(`<div class="fx"><div>${L('وضع توفير الذاكرة','Low memory mode')}</div><div class="sm">${L('خيط واحد و128 ميجابايت: أقل ذاكرة، وأبطأ تحليل. يطبَّق من التحليل التالي.','One thread and 128 MB: the smallest memory use, and the slowest analysis. Applies from the next analysis.')}</div></div><span class="ctl"><button type="button" class="sw${SET.light?' on':''}" role="switch" aria-checked="${SET.light?'true':'false'}" aria-label="${L('وضع توفير الذاكرة','Low memory mode')}" data-set="light:${SET.light?0:1}"></button></span>`,'t2'))}
 
    ${grp(L('حساباتي','My accounts'),
