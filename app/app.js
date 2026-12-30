@@ -1489,7 +1489,6 @@ const ag=/** @type {HTMLElement} */ (e.target).closest('#impagain');
   $('#pgn').value=g.pgn;analyzeText(g.pgn,{av:{w:g.w.a,b:g.b.a},cc:{w:g.w.c||'',b:g.b.c||''},me:g.me||'',tc:g.tc,url:g.url,site:ISITE});return}
  if(d.i!==undefined&&!b.dataset.act){mv(+d.i);return}
  if(d.var!==undefined){const k=+d.var;setViewRow(k&&LN?{...LN,k}:null);board();return}
- if(d.ms){setMineSide(d.ms);renderMis();return}
  if(d.x){const X=b.closest('#ln2')?EB:EX;if(d.x==='undo')X.undo();else if(d.x==='redo')X.redo();else if(d.x==='reset'){X.reset(X.fen0);X.render();X.analyze()}else if(d.x==='back'){EX.on=false;setRetry(null);EX.note='';board()}else if(d.x==='again')retryAgain();else if(d.x==='next')nextRetry();else if(d.x==='hint')retryHint();else if(d.x==='skip')nextRetry();return}
  if(d.act){const a=d.act;
   if(a==='rejudge'){if(P&&P.pgn)analyzeText(P.pgn,P.meta||{});else toast(L('لا يوجد PGN محفوظ','No saved PGN'));return}
