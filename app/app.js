@@ -21,6 +21,7 @@ import { fenGrid, epOk, gridFen } from './js/domain/fen.js';
 import { parse, mat, losesMaterial } from './js/domain/pgn.js';
 import { api } from './js/services/api.js';
 import { toast } from './js/ui/toast.js';
+import { copyTxt } from './js/ui/clipboard.js';
 import { desc } from './js/util/errors.js';
 import { byNewest, fmtDate, nameRating } from './js/util/format.js';
 import { CL, cln, ORDER, bdg, evTxt } from './js/domain/labels.js';
@@ -1008,7 +1009,6 @@ function retryHint(){const i=RT.L[RT.k];EX.note=`${ic('lightbulb')} ${L('الح�
 /* export */
 function annotated(){const h=P.hd;let s='';for(const k in h)s+=`[${k} "${String(h[k]).replace(/"/g,"'")}"]\n`;s+='\n';const SY={brilliant:'!!',great:'!',inacc:'?!',mistake:'?',blunder:'??'};
  R.forEach((r,i)=>{if(i%2===0)s+=`${i/2+1}. `;const cp=(EV[i+1][0]||{}).cp||0;s+=r.m.san+(SY[r.k]||'')+` {[%eval ${Math.abs(cp)>=9000?(cp>0?'#':'#-')+(1e4-Math.abs(cp)):(cp/100).toFixed(2)}] ${cln(r.k)}${r.loss>=5?'. Best: '+sanOf(i,r.best):''}} `});return s+(h.Result||'*')}
-async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast(L('تم النسخ','Copied'))}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?L('تم النسخ','Copied'):L('تعذّر النسخ — الصق يدويًا','Copy failed — paste it manually'))}}
 
 /* ---------- analyze flow ---------- */
 // Two independent 32-bit hashes, not one: a single djb2 value is 32 bits, and two different

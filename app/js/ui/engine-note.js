@@ -4,6 +4,7 @@
 
 import { $ } from './dom.js';
 import { L } from '../i18n/index.js';
+import { copyTxt } from './clipboard.js';
 
 /** @type {{kind:string,text:string}|null} */
 let ENOTE = null;
@@ -62,8 +63,12 @@ function whyDetails(why) {
   const copy = document.createElement('button');
   copy.type = 'button';
   copy.className = 'bt';
-  copy.dataset.copy = why;
   copy.textContent = L('نسخ', 'Copy');
+  // The button carries its own handler. It used to rely on one delegated [data-copy] path in
+  // app.js, which was removed as unreachable because no markup in the page carries that attribute -
+  // this control is built here, at the moment the engine fails, and the click then did nothing at
+  // all on the one screen where the text is worth copying.
+  copy.addEventListener('click', () => copyTxt(why));
   body.append(code, copy);
   d.append(s, body);
   return d;

@@ -111,8 +111,13 @@ test('2.1 the desktop engine is retried before the slow engine is used, and the 
     await w(6500);
     const after=note();
     window.fetch=real;
-    const copyBtn=document.querySelector('#engnote [data-copy]');
-    return {before,clicked:true,n,after,details:!!document.querySelector('#engnote details'),why:why(),copy:copyBtn?copyBtn.dataset.copy||'':''}})()`);
+    // The copy button is pressed rather than read: what matters is that a press puts the line on
+    // the clipboard. Asserting the attribute it carried passed while the button did nothing.
+    const copyBtn=document.querySelector('#engnote details button.bt');
+    let got=null;
+    if(copyBtn){try{navigator.clipboard.writeText=t=>{got=String(t);return Promise.resolve()}}catch(e){}
+      copyBtn.click();await w(120)}
+    return {before,clicked:true,n,after,details:!!document.querySelector('#engnote details'),why:why(),copy:got==null?'':got}})()`);
   assert.ok(r.clicked, 'the notice offers a retry to press');
   assert.ok(r.n >= 4, 'the desktop engine is tried more than once before the slow one is used: ' + r.n);
   assert.equal(r.after.retry, true, 'and the notice is still there, with its retry, when it gives up again');
@@ -179,4 +184,29 @@ test('6.4 the library and the statistics screen fill themselves in', { skip }, a
   const cardsSel = "document.querySelectorAll('#stc .stcard').length";
   await waitFor(cardsSel + ' >= 4', 'the statistics cards', 8000);
   assert.ok((await ev(cardsSel)) >= 4, 'the cards under the headline arrive: ' + (await ev(cardsSel)));
+});
+
+// The engine notice is the one screen a reader copies from when something has gone wrong, and its
+// copy button is built in a module rather than in markup, so the failure branch of 2.1 only reaches
+// it on a machine where the engine cannot start. This drives the module itself: raise the notice,
+// press the button, read back what it handed to the clipboard.
+test('2.3 the copy button in the engine notice copies the line it sits next to', { skip }, async () => {
+  const { ev } = /** @type {any} */ (app);
+  const got = await ev(`(async()=>{
+    const w=ms=>new Promise(r=>setTimeout(r,ms));
+    const m=await import('/js/ui/engine-note.js');
+    m.setEngineNote('EACCES: permission denied, open engine', true);
+    await w(60);
+    const btn=document.querySelector('#engnote details button.bt');
+    if(!btn) return {missing:true,note:(document.querySelector('#engnote')||{}).textContent||''};
+    let seen=null;
+    try{navigator.clipboard.writeText=t=>{seen=String(t);return Promise.resolve()}}catch(e){}
+    btn.click();await w(150);
+    const out={seen,label:btn.textContent,why:(document.querySelector('#engwhy')||{}).textContent||''};
+    if(out.seen==null){try{out.read=await navigator.clipboard.readText()}catch(e){}}
+    m.setEngineNote('',false);
+    return out})()`);
+  assert.ok(!got.missing, 'the notice builds a copy button beside the technical line: ' + JSON.stringify(got));
+  const copied = got.seen == null ? got.read : got.seen;
+  assert.equal(copied, got.why, 'the button copies the line it sits next to: ' + JSON.stringify(got));
 });
