@@ -144,13 +144,9 @@ function makeNet(fetchImpl, version) {
   /* An avatar is a picture of a player, and the same rule that governs every other request governs
      this one: each hop is checked before it is followed. This used redirect:'follow', which checked
      the URL it started from and nothing after it, so an avatar URL that answered with a Location to
-     another host had us read that host. The hop loop is the one raw() uses, in miniature. */
-  /* An avatar is a picture of a player, and the same rule that governs every other request governs
-     this one: each hop is checked before it is followed. This used redirect:'follow', which checked
-     the URL it started from and nothing after it, so an avatar URL that answered with a Location to
      another host had us read that host. The hop loop is the one raw() uses, in miniature, and it is
      its own function so this one stays a short statement of what an avatar is. */
-  const avatarAt = (at, hopOk, signal) => fetchImpl(at, { signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual', cap: MAX_IMAGE }).then(r => {
+  const avatarAt = (at, hopOk, signal, hops = 0) => fetchImpl(at, { signal, headers: { 'User-Agent': UA_NOW, Accept: 'image/*' }, redirect: 'manual', cap: MAX_IMAGE }).then(r => {
     const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
     if (!loc) return hopOk(r.url || at) ? r : null;
     let next;
@@ -159,7 +155,11 @@ function makeNet(fetchImpl, version) {
     } catch (e) {
       return null;
     }
-    return hopOk(next) ? avatarAt(next, hopOk, signal) : null;
+    // A picture host that answers every request with a Location to itself is a loop, and checking
+    // each hop does not end one: every hop is allowed, so it went round until the 8s abort - and on a
+    // call that carries no abort, for ever. The ceiling is the same one raw() uses.
+    if (hops >= MAX_HOPS || !hopOk(next)) return null;
+    return avatarAt(next, hopOk, signal, hops + 1);
   });
   async function dataUri(url) {
     try {

@@ -70,6 +70,26 @@ test('an avatar that redirects off the allow-list is not read', async () => {
   assert.equal(acct.profile.avatar, 'https://images.chesscomfiles.com/u/x.png', 'the avatar falls back to its own URL, it does not become the other host\'s bytes');
 });
 
+test('an avatar that redirects to itself is given up after a few hops, not followed for ever', async () => {
+  // Every hop of this chain is allowed - the same URL, on the picture host - so checking each hop
+  // does not end it. Without a ceiling the loop only stopped when the 8s abort fired, and on the old
+  // tree it never even reached that: the hops are microtasks, so the timer never got to run.
+  let imageAsked = 0;
+  const imp = makeNet(async (url, opts) => {
+    if (url.includes('/pub/player/')) return reply(url, { username: 'someone', avatar: 'https://images.chesscomfiles.com/u/loop.png', stats: {} });
+    if (url.includes('images.chesscomfiles.com')) {
+      imageAsked++;
+      if (opts && opts.signal && opts.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      return statusReply(url, 302, { location: 'https://images.chesscomfiles.com/u/loop.png' });
+    }
+    return reply(url, {});
+  });
+  const acct = await imp.accountChesscom('someone');
+  assert.ok(imageAsked > 1, 'the first hop was followed, so this is a chain and not a refusal');
+  assert.ok(imageAsked <= 4, 'and it was given up after a few hops: asked ' + imageAsked + ' times');
+  assert.equal(acct.profile.avatar, 'https://images.chesscomfiles.com/u/loop.png', 'the avatar falls back to its own URL');
+});
+
 test('an avatar that stays on the allow-list is followed and inlined', async () => {
   const imp = makeNet(async url => {
     if (url.includes('/pub/player/')) return reply(url, { username: 'someone', avatar: 'https://images.chesscomfiles.com/u/y.png', stats: {} });
