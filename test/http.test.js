@@ -245,7 +245,7 @@ test('a wipe keeps the preferences it never said it would remove', async () => {
   assert.equal(s.settings.lang, 'ar', 'the language survives the wipe');
   assert.equal(s.settings.board, 'blue', 'and the board colours');
   assert.equal(s.settings.vol, 0.25, 'and the volume');
-  assert.ok(fs.existsSync(path.join(srv.store.dir, 'settings.enc')), 'the settings file is still on disk');
+  assert.ok(fs.existsSync(path.join(/** @type {any} */ (srv).store.dir, 'settings.enc')), 'the settings file is still on disk');
 });
 
 test('a backup says when a game file cannot be read instead of leaving it out quietly', async () => {

@@ -27,9 +27,10 @@ import { accuracyOf } from '../domain/stats.js';
 /* ---------- import (desktop: via local server · self-hosted site: direct from the browser) ---------- */
 const hdr=p=>{const o={};String(p).replace(/\[(\w+)\s+"([^"]*)"\]/g,(_,k,v)=>o[k]=v);return o};
 /* What went wrong, in two layers: a sentence a person can act on, and the technical line the person
-   who reports it needs. The second is behind a disclosure and can be copied with one click - the
-   page used to show only the sentence, keyed by the code, so "The import stopped short" was all
-   anyone ever saw of a 502 whose detail said exactly what had failed. */
+   who reports it needs. The second is behind a disclosure and is selectable text, so it can be copied
+   by hand - the Copy button that used to sit beside it was removed on purpose, and this comment kept
+   promising it. The page used to show only the sentence, keyed by the code, so "The import stopped
+   short" was all anyone ever saw of a 502 whose detail said exactly what had failed. */
 const impHost=()=>ISITE==='l'?'lichess.org':'chess.com';
 const impTech=e=>[e&&e.status?'HTTP '+e.status:'',(e&&e.code)||'',impHost(),(e&&e.detail)||''].filter(Boolean).join(' · ');
 const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-narrow"><div class="st-rule"><div class="tl">${L('لم يكتمل الاستيراد','The import stopped short')}</div><div class="sm">${acctError(c)}</div>
@@ -41,9 +42,6 @@ const impErrBox=(c,e)=>`<div class="cd st-card"><div class="st-in st-left st-nar
 // the pawn while the header, reading the profile from before, still had the photo.
 const keepProf=(old,fresh)=>{const o={...(old||{})};for(const[k,v]of Object.entries(fresh||{}))if(v!==''&&v!=null)o[k]=v;return o};
 export let IMPST={page:0,before:0,more:false,fold:false};
-/* Whose games this import is about, for this import only. It is not the reader's identity and it is
-   never written to SET: his account comes from settings, and a search must not be able to rename him. */
-export let IMPWHO={site:'',user:''};
 const fetchImport=(site,user,page,before)=>api(`/api/import?site=${site}&user=${encodeURIComponent(user)}${site==='c'?(page?'&page='+page:''):(before?'&before='+before:'')}`);
 const analyzedFor=g=>DB.games.find(e=>(g.url&&e.meta&&e.meta.url===g.url)||(!g.url&&e.w===g.w.n&&e.b===g.b.n&&e.date===g.date&&e.res===g.res));
 /* The avatar sits on the card's own centre line, not on the text beside it. The row does not wrap:
@@ -264,7 +262,6 @@ export async function doImport(more){
      settings card. His own account is written only from settings, by him. The searched name is a
      transient value: it belongs to this import and to nothing else, so the games are marked with the
      side the server found for that name and the profile card shows the searched profile directly. */
-  IMPWHO={site:ISITE,user:u.toLowerCase()};
   // The searched name is written down as a search, never into his account. It is the proof the repair
   // at start-up needs: a stored name that matches a search we ran is a name we put there, not his.
   SET.searched={...(SET.searched||{}),[ISITE]:u.toLowerCase()};
