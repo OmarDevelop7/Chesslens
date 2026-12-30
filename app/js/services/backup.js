@@ -13,7 +13,12 @@
 export function backupGameOk(g) {
   if (!g || typeof g.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(g.id)) return false;
   if (typeof g.pgn !== 'string' || !g.pgn.length || g.pgn.length > 300000) return false;
-  const acc = g.S, accOk = typeof acc === 'number' ? isFinite(acc) : !!(acc && typeof acc === 'object' && isFinite(acc.aw) && isFinite(acc.ab));
+  // A game whose analysis judged one side and not the other stores null for the side it could not
+  // judge, and that is a real record: it must restore. A number or null is accepted per side; a
+  // missing value is not, because that is a shape this app never writes.
+  const acc = g.S;
+  const side = v => v === null || isFinite(v);
+  const accOk = typeof acc === 'number' ? isFinite(acc) : !!(acc && typeof acc === 'object' && side(acc.aw) && side(acc.ab));
   if (!accOk) return false;
   if (!Array.isArray(g.ev) || g.ev.length < 2 || g.ev.length > 1000) return false;
   if (!g.ev.every(a => Array.isArray(a) && a.length && a[0] && typeof a[0].cp === 'number')) return false;

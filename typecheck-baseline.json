@@ -1,5 +1,5 @@
 {
-  "diagnostics": 430,
+  "diagnostics": 429,
   "note": "the gate fails above this count; lower it as the count falls",
   "keys": [
     "app/app.js TS18047: 'CF' is possibly 'null'.",
@@ -45,7 +45,6 @@
     "app/app.js TS18047: 'EV' is possibly 'null'.",
     "app/app.js TS18047: 'EV' is possibly 'null'.",
     "app/app.js TS18047: 'EV' is possibly 'null'.",
-    "app/app.js TS18047: 'P' is possibly 'null'.",
     "app/app.js TS18047: 'P' is possibly 'null'.",
     "app/app.js TS18047: 'P' is possibly 'null'.",
     "app/app.js TS18047: 'P' is possibly 'null'.",

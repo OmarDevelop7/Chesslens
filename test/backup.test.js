@@ -107,6 +107,20 @@ test('a batch the server refuses falls back to one game at a time', async () => 
   assert.deepEqual({ saved: res.saved, failed: res.failed }, { saved: 130, failed: 0 });
 });
 
+// A game whose analysis judged one side and not the other stores null for the side it could not
+// judge. That is a real record and it has to restore; a backup with real numbers has to keep
+// restoring too, which is the case every library built before this change is.
+test('a backup restores a game whose accuracy is unknown on one side, and one with real numbers', async () => {
+  const { backupGameOk } = await import('../app/js/services/backup.js');
+  /** @type {any} */ (globalThis).Chess = chessClass();
+  const half = { ...game('n1'), S: { aw: null, ab: 74, cw: {}, cb: {}, pw: [0, 0, 0], pb: [0, 0, 0] } };
+  assert.equal(backupGameOk(half), true, 'a null accuracy is accepted: it means "not known", not "corrupt"');
+  const real = game('n2');
+  assert.equal(backupGameOk(real), true, 'and an ordinary backup with numbers still restores');
+  const missing = { ...game('n3'), S: { aw: 74 } };
+  assert.equal(backupGameOk(missing), false, 'a side that is missing rather than null is still refused');
+});
+
 // A batch is sized by weight, not only by count. A flat 100 games is fine for short ones and well
 // over the server's body cap for long analysed ones, and the refusal cost a "Could not save" toast
 // for a restore that then worked.

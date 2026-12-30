@@ -131,7 +131,11 @@ function gameAccuracy(winW,rows){
  rows.forEach((r,i)=>{const w=weights[i];if(w==null||r.acc==null)return;acc[r.m.color].push([r.acc,w])});
  const out={};
  for(const c of ['w','b']){
-  const a=acc[c];if(!a.length){out[c]=0;continue}
+  const a=acc[c];
+  // A side with nothing judged has no accuracy, and 0 is the one number it must not be: this file
+  // refuses to judge a position it has no line for, and a 0 here reads as the worst game ever
+  // played. null travels to the store as null and the card says it does not know.
+  if(!a.length){out[c]=null;continue}
   const sw=a.reduce((s,x)=>s+x[1],0);
   const weighted=sw?a.reduce((s,x)=>s+x[0]*x[1],0)/sw:0;
   const pos=a.filter(x=>x[0]>0);

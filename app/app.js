@@ -1104,7 +1104,7 @@ async function cancelAnalysis(){const tk=ABORT;if(!busy||!tk)return;tk.stop=true
  if(KIND!=='native'){WPEND.forEach(no=>{try{no(CANC())}catch(_){}});WPEND.clear();POOL.forEach(w=>{try{w.terminate&&w.terminate()}catch(_){}});POOL=[];KIND=''}}
 $('#pstop').addEventListener('click',cancelAnalysis);
 async function saveGame(txt){
- const rs=c=>R.filter(r=>r.m.color===c),acc=c=>(P.acc&&P.acc[c])||0,cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
+ const rs=c=>R.filter(r=>r.m.color===c),pa=P.acc,acc=c=>(pa&&pa[c]!=null?pa[c]:null),cnt=c=>{const o={};rs(c).forEach(r=>o[r.k]=(o[r.k]||0)+1);return o},ph=c=>{const o=[0,0,0];R.forEach((r,i)=>{if(r.m.color===c&&r.loss>=10)o[i<20?0:i<60?1:2]++});return o};
  const h=P.hd,id=hs(P.moves.map(m=>m.uci).join(' ')+(h.Date||'')+(h.White||'')+(h.Black||''));
  // The open game has to know its own id: the Tools tab's delete row carries it, and without one the
  // row asked to delete the empty string, which is a press that can never do anything.

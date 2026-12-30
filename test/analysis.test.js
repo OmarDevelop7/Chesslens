@@ -74,6 +74,17 @@ test('gameAccuracy is the lila blend of weighted mean and harmonic mean', () => 
   assert.ok(bad.w < 90, 'one disaster pulls that side down, it is not averaged away: ' + bad.w);
 });
 
+test('a side with nothing judged has no accuracy, not a zero', () => {
+  // Every white move came back with no line and every black move was judged. The old code wrote
+  // 0 for white, which reads as the worst game ever played - the same number this file refuses to
+  // produce for a single refused move.
+  const winW = [50, 52, 48, 55, 40, 60, 30, 70, 20, 80, 15, 85];
+  const rows = winW.map((w, i) => ({ m: { color: i % 2 ? 'b' : 'w' }, acc: i % 2 ? 90 : null }));
+  const out = A.gameAccuracy(winW, rows);
+  assert.equal(out.w, null, 'white has no number at all, got ' + out.w);
+  near(out.b, 90, 1e-9);
+});
+
 test('gameAccuracy needs a game to score', () => {
   assert.deepEqual(A.gameAccuracy([], []), { w: 100, b: 100 });
   assert.deepEqual(A.gameAccuracy([50, 50], [{ m: { color: 'w' }, acc: 90 }]), { w: 100, b: 100 });
