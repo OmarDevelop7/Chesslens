@@ -361,7 +361,12 @@ export function renderLib(){hooks.syncNav();
   lg.innerHTML=html`${raw('<div class="empty"><span class="sp"></span></div>')}`;
  }else{
   const blank=qv?emptyBox('search',L('لا توجد نتائج','No matches'),L(`لا توجد لعبة تطابق «${esc(qv)}».`,'No game matches your search.'),`<button class="btn sm" data-libclear="1">${L('امسح البحث','Clear the search')}</button>`)
-   :DB.notice&&DB.writable===false?emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
+   :DB.notice&&DB.writable===false?(DB.notice.code==='key_mismatch'
+    // The banner above already says what is wrong. This card must not name a different cause: "the
+    // library could not be read" is true of a corrupt list and false of a missing key, and the two
+    // states read as one contradiction when both are on screen.
+    ?emptyBox('circle-alert',L('هذه الألعاب تحتاج مفتاحها','These games need their key'),L('الألعاب على هذا الجهاز ولم تُمسّ. أعِد المفتاح إلى مكانه، أو ابدأ مكتبة جديدة واحتفظ بها جانبًا.','They are on this computer and they are untouched. Put the key back where it was, or start a new library and keep them aside.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`)
+    :emptyBox('triangle-alert',L('تعذّرت قراءة المكتبة','The library could not be read'),L('ألعابك على الجهاز، لكن البرنامج لا يستطيع الوصول إليها. أي تحليل الآن لن يُحفظ.','Your games are on this computer, but the app cannot reach them. Anything you analyse now will not be saved.'),`<button type="button" class="btn" data-newlib="1">${L('ابدأ مكتبة جديدة واحتفظ بالمكتبة القديمة','Start a new library and keep the old one')}</button>`))
    :emptyBox('folder',L('المكتبة فارغة','The library is empty'),L('حلّل لعبة وسيُحفظ كل تحليل هنا.','Analyze a game and every analysis is kept here.'),`<button class="btn pri" data-nav="home">${ic('plus')} ${L('تحليل جديد','New analysis')}</button>`);
   lg.innerHTML=html`${raw(blank)}`;
   // The list settles instead of jumping: each row carries its own step, so the stagger is one rule.
