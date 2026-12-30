@@ -173,7 +173,7 @@ test('a failed engine with a reason behind it offers the reason, and a note with
   globalThis.document = /** @type {any} */ ({
     querySelector: s => (s === '#dp' ? dp : s === '#engnote' ? made.find(n => n.id === 'engnote') || null : null),
     createElement: tag => {
-      const n = { tag, className: '', dataset: {}, textContent: '', style: {}, children: /** @type {any[]} */ ([]), innerHTML: '', append(...k) { this.children.push(...k); }, appendChild(k) { this.children.push(k); } };
+      const n = { tag, className: '', dataset: {}, textContent: '', style: {}, children: /** @type {any[]} */ ([]), innerHTML: '', on: /** @type {any} */ ({}), addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }, append(...k) { this.children.push(...k); }, appendChild(k) { this.children.push(k); } };
       made.push(n);
       return n;
     }
@@ -195,4 +195,10 @@ test('a failed engine with a reason behind it offers the reason, and a note with
   const code = flat(details).find(c => c.id === 'engwhy');
   assert.equal(code.textContent, 'EACCES on the engine binary', 'with the reason the server gave');
   assert.equal(code.dir, 'ltr', 'and the path in it is not mirrored by the Arabic layout');
+  // The copy control answers its own click. It used to carry a data-copy attribute for a delegated
+  // handler in app.js, which was removed as unreachable - this element is built here, so nothing
+  // answered it and the button on the failure screen did nothing.
+  const copy = flat(details).find(c => c.tag === 'button' && c.className === 'bt');
+  assert.ok(copy, 'the reason can be copied');
+  assert.equal((copy.on.click || []).length, 1, 'and the button has its own click handler');
 });
