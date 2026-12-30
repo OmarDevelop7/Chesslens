@@ -183,6 +183,7 @@ function makeStore(dir, protect, resolvedKey, onProgress) {
      which is where the speed comes from, and the folder is flushed once at the end. */
   const syncFiles = async files => {
     for (const f of files) {
+      /** @type {import('fs/promises').FileHandle|null} */
       let fh = null;
       try {
         fh = await fsp.open(f, 'r+');
