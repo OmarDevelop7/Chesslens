@@ -57,6 +57,16 @@ test('an API call without the token is refused', async () => {
   assert.equal(wrong.status, 401);
 });
 
+test('a cookie that is not valid percent-encoding is refused, not answered with a 500', async () => {
+  // The cookie a browser gets when it trades ?t= is percent-decoded before it is compared. A cookie
+  // that is not valid percent-encoding ("%E0%A4%A") made decodeURIComponent throw, and the throw left
+  // the router through its catch-all: an unauthenticated request answered 500 and the page was told
+  // the server had broken. It is a request with no valid token, which is a 401.
+  const r = await fetch(base + '/api/store', { headers: { cookie: 'cl_t=%E0%A4%A' } });
+  assert.equal(r.status, 401, 'a malformed cookie is an unauthenticated request, not a server error');
+  assert.equal((await r.json()).error, 'unauthorized');
+});
+
 test('a call from another origin is refused even with the token', async () => {
   const r = await call('/api/store', { headers: { origin: 'https://evil.example' } });
   assert.equal(r.status, 403);

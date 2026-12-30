@@ -42,7 +42,15 @@ function tokenOf(req) {
   if (h) return h;
   const raw = req.headers.cookie || '';
   const m = /(?:^|;\s*)cl_t=([^;]+)/.exec(raw);
-  return m ? decodeURIComponent(m[1]) : '';
+  if (!m) return '';
+  // A cookie that is not valid percent-encoding made decodeURIComponent throw, and the throw left
+  // through the router's catch-all: a request with no usable token was answered 500 instead of 401.
+  // A cookie that cannot be decoded is a cookie that does not match.
+  try {
+    return decodeURIComponent(m[1]);
+  } catch (_) {
+    return '';
+  }
 }
 
 function createRouter(ctx) {
