@@ -419,7 +419,15 @@ async function main() {
       console.log('\n[layout — overlaps, cut-off text, off-centre labels, no air under headings]');
       let total = 0; const byKind = {}; const sample = {};
       for (const lang of ['en', 'ar']) {
-        await app.nav('set'); await app.ev(`(document.querySelector('[data-lang=${lang}]')||{click(){}}).click()`); await sleep(500);
+        // The language control is a segmented button carrying data-set="lang:ar", not data-lang. The
+        // selector here was [data-lang=...], which matches nothing, so the "ar" pass of this loop was
+        // a second English pass: every Arabic screen it claimed to check was English, and an RTL
+        // defect could not have been found by it.
+        await app.nav('set'); await sleep(400);
+        const switched = await app.ev(`(()=>{const b=document.querySelector('[data-set="lang:${lang}"]');if(!b)return false;b.click();return true})()`);
+        await sleep(600);
+        if (!switched) rec('layout', 'the ' + lang + ' pass runs in ' + lang, false, 'no [data-set="lang:' + lang + '"] control on the settings screen');
+        else if ((await app.ev('document.documentElement.lang')) !== lang) rec('layout', 'the ' + lang + ' pass runs in ' + lang, false, 'the control did not change the page language');
         for (const [w, h] of [[1180, 800], [860, 800], [420, 560]]) {
           await app.call('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(420);
           for (const s of ['home', 'lib', 'stats', 'set', 'board', 'game']) {
