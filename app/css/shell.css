@@ -735,6 +735,13 @@ html[dir="rtl"] .pghead .pgt {
 /* 18: the archive shape. Two fixed lines per game, one group per player, and columns that stay put so a
    long name shortens inside its own cell instead of pushing the row around. */
 .imp-line{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap}
+/* The row is a flex line, and a flex item keeps its content's width unless it is told it may shrink.
+   The name cell is nowrap with no min-width, so at 420 the name and rating took the width they wanted,
+   pushed the side label past the edge, and the row's own overflow:hidden cut both: the name sliced
+   and "as White" landed on top of it. The name now takes the space and shortens inside it; the
+   picture, the flag and the side label keep their width. */
+.imp-line>*{flex:0 0 auto}
+.imp-line>.nm.el{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .imp2{display:flex;flex-direction:column;gap:4px;min-width:0}
 .stg{animation:rise var(--m-base) var(--m-move) both;animation-delay:calc(var(--m-stagger) * var(--n,0))}
 @keyframes rise    { from { opacity: 0; transform: translateY(calc(var(--m-travel) * 1.4)); } to { opacity: 1; transform: none; } }
