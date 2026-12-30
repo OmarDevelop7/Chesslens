@@ -23,6 +23,11 @@ function goLine(depth, movetime, searchmoves) {
 }
 
 const WATCHDOG_MS = Number(process.env.CL_SEARCH_WATCHDOG_MS) || 60 * 1000;   // F08: the hard stop for a search with no movetime
+// A timed search stops itself: the engine answers at movetime. "The engine answers" is a promise,
+// not a guarantee - a process that is stopped, wedged or killed mid-search sends no bestmove - so
+// the timed search gets a watchdog too, and this is how long past its own deadline the reply is
+// still worth waiting for.
+const SEARCH_GRACE_MS = Number(process.env.CL_SEARCH_GRACE_MS) || 15000;
 
 class Engine {
   /** @type {null|(() => void)} */
@@ -121,12 +126,13 @@ class Engine {
       // F08: a search with no movetime has no end but its own depth, so a slow position could run
       // until the app was closed - and the idle timer, which sees the engine's output as activity,
       // would never close it either. This is the hard stop the page's own cap cannot provide.
-      if (!movetime) {
-        watchdog = setTimeout(() => {
-          done(rej, Object.assign(new Error('the engine did not finish the search in time'), { code: 'timeout' }));
-          try { this.send('stop'); } catch (e) { /* already gone */ }
-        }, WATCHDOG_MS);
-      }
+      // A timed search was left to the engine on the grounds that it has its own deadline. It has,
+      // and a search that never answers one still holds the queue for ever, so it gets a watchdog
+      // as well: its own budget, plus the grace the reply is given on top of it.
+      watchdog = setTimeout(() => {
+        done(rej, Object.assign(new Error('the engine did not finish the search in time'), { code: 'timeout' }));
+        try { this.send('stop'); } catch (e) { /* already gone */ }
+      }, movetime ? movetime + SEARCH_GRACE_MS : WATCHDOG_MS);
     });
     this.pending++;
     const out = this.queue.then(run, run);

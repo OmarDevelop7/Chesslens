@@ -66,23 +66,28 @@ test('a search that never answers is stopped, not left running for ever', async 
   }
 });
 
-test('a search with a movetime is left to the engine, which has its own deadline', async () => {
-  process.env.CL_SEARCH_WATCHDOG_MS = '150';
+test('a timed search that never answers is stopped too, once its own deadline has passed', async () => {
+  // A movetime search was left to the engine, which stops itself at the deadline - unless it does
+  // not: a stopped, wedged or killed process sends no bestmove, and the queue waited for ever. The
+  // watchdog now covers it, at its own budget plus the grace the reply is given.
+  process.env.CL_SEARCH_WATCHDOG_MS = '60000';
+  process.env.CL_SEARCH_GRACE_MS = '150';
   const Engine = load();
   const e = new Engine(fakeEngine(), 1, 16, spawnNode);
   try {
     await e.init();
-    const p = e.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 30, 50);
-    const outcome = await Promise.race([
-      p.then(
-        () => 'answered',
-        err => (err && err.code) || 'error'
-      ),
-      new Promise(r => setTimeout(() => r('still-running'), 400))
-    ]);
-    assert.equal(outcome, 'still-running', 'the watchdog did not fire on a timed search');
+    const started = Date.now();
+    await assert.rejects(
+      () => e.analyze('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 30, 50),
+      err => err.code === 'timeout',
+      'a timed search that never answers is told it timed out'
+    );
+    const took = Date.now() - started;
+    assert.ok(took < 5000, 'and it did not wait for the engine to change its mind');
+    assert.ok(took >= 150, 'it waited for the grace on top of the movetime, not for nothing: ' + took + 'ms');
   } finally {
     e.close();
     delete process.env.CL_SEARCH_WATCHDOG_MS;
+    delete process.env.CL_SEARCH_GRACE_MS;
   }
 });
